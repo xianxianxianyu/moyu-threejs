@@ -1,5 +1,5 @@
 {
-  "backend": "webgpu",
+  "backend": "webgl2",
   "lint": [],
   "consoleErrors": []
 }

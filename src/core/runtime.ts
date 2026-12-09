@@ -2,11 +2,24 @@ import * as THREE from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import designSystem from '../design-system/clay-diorama.json';
+
 export async function initRuntime(container: HTMLElement) {
-  const renderer = new WebGPURenderer({ antialias: true, alpha: true });
+  const urlParams = new URLSearchParams(window.location.search);
+  const forceWebGL = urlParams.has('backend') && urlParams.get('backend') === 'webgl';
+
+  const renderer = new WebGPURenderer({ antialias: true, alpha: false, forceWebGL });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  
+  Object.assign(renderer.domElement.style, {
+      width: '100vw',
+      height: '100vh',
+      display: 'block'
+  });
+  
   container.appendChild(renderer.domElement);
 
   await renderer.init();
@@ -18,7 +31,10 @@ export async function initRuntime(container: HTMLElement) {
   };
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#f0f0f0');
+  scene.background = new THREE.Color(designSystem.palette['soft-white']);
+  
+  
+  
   
   const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
   camera.position.set(8, 6, 8);
