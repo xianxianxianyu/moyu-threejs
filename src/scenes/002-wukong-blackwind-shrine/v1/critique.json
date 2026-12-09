@@ -1,0 +1,16 @@
+{
+  "scores": {
+    "composition": 2,
+    "lighting": 2.5,
+    "geometry": 3,
+    "materials": 4
+  },
+  "defects": [
+    "Bamboo and boulders block sightlines in hero/top45 views.",
+    "Ground slab floats; missing large terrain.",
+    "Scene crushed near-black; missing PMREM IBL and proper exposure.",
+    "Missing warm-vs-cool contrast; needs glowing lanterns, firebox, and golden incense.",
+    "Primitive geometry for Shrine, Lanterns, Cauldron, Pines, and Bamboo.",
+    "Materials on lookdev sheet are too dark to read; patina is chaotic; moss and puddles lack distinction."
+  ]
+}

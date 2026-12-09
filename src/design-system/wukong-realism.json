@@ -3,26 +3,38 @@
   "palette": {
     "zenith": "#0a111a",
     "horizon": "#1f313d",
-    "moonlight": "#88abc2",
-    "firelight": "#ff8833",
-    "ambient-ground": "#111815"
+    "moonlight": "#8fb2d9",
+    "firelight": "#ff9c3b",
+    "shrine-light": "#ffb347",
+    "ambient-sky": "#5b7699",
+    "ambient-ground": "#2a221b"
   },
   "lighting": {
     "moon": {
       "color": "moonlight",
-      "intensity": 1.5,
+      "intensity": 2.2,
       "castShadow": true,
       "shadowMapSize": 2048
     },
     "fire": {
       "color": "firelight",
-      "intensity": 2.0,
-      "temperature": 2300
+      "intensity": 2.0
+    },
+    "ambient": {
+      "sky": "ambient-sky",
+      "ground": "ambient-ground",
+      "intensity": 1.0
     }
   },
   "atmosphere": {
     "fogDensity": 0.02,
     "exposure": 1.2
   },
-  "antiPatterns": []
+  "antiPatterns": [
+    "Placing bamboo or boulders in the central sightline (|x| < 3.5)",
+    "Flat square ground planes floating in the void",
+    "Crushed black unlit scenes",
+    "Primitive flat-pyramid roofs",
+    "Smooth spheres for pine needles"
+  ]
 }

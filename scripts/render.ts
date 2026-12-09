@@ -73,7 +73,7 @@ async function run() {
             process.exit(1);
         }
 
-        await capture(`http://localhost:5173/?scene=${scene}&lookdevSheet=1&capture=1&backend=${backend}`, `${base}/lookdev-sheet.png`);
+        await capture(`http://localhost:5173/?scene=${scene}&round=${round}&lookdevSheet=1&capture=1&backend=${backend}`, `${base}/lookdev-sheet.png`);
         
         const overviewHtml = `
         <!DOCTYPE html>
@@ -110,7 +110,37 @@ async function run() {
 
         if (compareIdx >= 0) {
             const prevRound = args[compareIdx + 1];
-            console.log(`Compare requested against ${prevRound}. Not generating diff image in this script but args accepted.`);
+            console.log(`Generating compare image against ${prevRound}...`);
+            const prevBase = `src/scenes/${scene}/${prevRound}/renders`;
+            
+            const compareHtml = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <style>
+                body { margin: 0; background: #222; color: #fff; font-family: sans-serif; }
+                .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+                .cell { display: flex; flex-direction: column; align-items: center; }
+                img { max-width: 100%; border: 2px solid #555; }
+                .label { margin-top: 5px; font-weight: bold; font-size: 24px; }
+            </style>
+            </head>
+            <body>
+                <div class="grid">
+                    <div class="cell"><div class="label">${prevRound} Hero</div><img src="file://${process.cwd()}/${prevBase}/hero.png"></div>
+                    <div class="cell"><div class="label">${round} Hero</div><img src="file://${process.cwd()}/${base}/hero.png"></div>
+                </div>
+            </body>
+            </html>
+            `;
+            const compTemp = path.join(process.cwd(), `temp-compare-${round}.html`);
+            fs.writeFileSync(compTemp, compareHtml);
+            
+            await page.setViewportSize({ width: 2580, height: 800 });
+            await page.goto(`file://${compTemp}`);
+            await page.waitForTimeout(1000);
+            await page.screenshot({ path: `${base}/compare-${prevRound}-vs-${round}.png`, fullPage: true });
+            fs.unlinkSync(compTemp);
         }
     }
 

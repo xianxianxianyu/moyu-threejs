@@ -1,0 +1,8 @@
+{
+  "fixes": {
+    "L3_Composition": "Enforce sightline corridor (|x| < 3.5 from z=1 to 14). Move boulders to flank. Add 80x80m terrain with cliffs.",
+    "L0_Lighting": "Add PMREM environment map, HemisphereLight, and directional moonlight. Add warm PointLights to lanterns, censer, and shrine.",
+    "L3_Geometry": "Upgrade Shrine to Tang/Song architecture with curved roof and dougong. Make hexagonal Lanterns with hollow firebox. Model tripod Cauldron with incense and golden wisp. Create curved Pines with layered pads. Build segmented Bamboo.",
+    "L1_Materials": "Improve Lookdev lighting. Fix bronze patina, enhance moss specular, and wet puddle smoothness."
+  }
+}

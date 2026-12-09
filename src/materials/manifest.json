@@ -53,8 +53,8 @@
   "weathered-mossy-stone": {
     "base": {
       "proceduralMap": "stone",
-      "normalScale": 1.5,
-      "roughness": 0.9
+      "normalScale": 2,
+      "roughness": 0.85
     },
     "layers": [
       {
@@ -69,7 +69,7 @@
     "base": {
       "proceduralMap": "stone",
       "normalScale": 1,
-      "roughness": 0.2
+      "roughness": 0.65
     },
     "layers": [
       {
@@ -111,9 +111,9 @@
   "patinated-bronze": {
     "base": {
       "proceduralMap": "bronze",
-      "metalness": 1,
-      "roughness": 0.6,
-      "normalScale": 0.8
+      "metalness": 0.85,
+      "roughness": 0.45,
+      "normalScale": 0.5
     },
     "layers": [
       {

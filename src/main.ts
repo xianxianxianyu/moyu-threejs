@@ -1,6 +1,7 @@
 import { initRuntime } from './core/runtime';
 import { buildScene as buildSceneRamen } from './scenes/001-ramen-onsen/v1/scene';
-import { buildScene as buildSceneWukong, buildLookdevSheet as buildLookdevSheetWukong } from './scenes/002-wukong-blackwind-shrine/v1/scene';
+import { buildScene as buildSceneWukongV1, buildLookdevSheet as buildLookdevSheetWukongV1 } from './scenes/002-wukong-blackwind-shrine/v1/scene';
+import { buildScene as buildSceneWukongV2, buildLookdevSheet as buildLookdevSheetWukongV2 } from './scenes/002-wukong-blackwind-shrine/v2/scene';
 import { createMaterial } from './core/layerStack';
 import * as THREE from 'three';
 
@@ -13,6 +14,7 @@ async function bootstrap() {
   const isLookDev = urlParams.has('lookdev');
   const lookdevSheet = urlParams.has('lookdevSheet');
   const sceneId = urlParams.get('scene') || '001-ramen-onsen';
+  const round = urlParams.get('round') || 'v1';
   
   const hud = document.getElementById('hud');
   if (hud) {
@@ -41,7 +43,7 @@ async function bootstrap() {
     camera.lookAt(0, 0, 0);
   } else if (lookdevSheet) {
     if (sceneId === '002-wukong-blackwind-shrine') {
-        const customScene = buildLookdevSheetWukong();
+        const customScene = round === 'v2' ? buildLookdevSheetWukongV2() : buildLookdevSheetWukongV1();
         scene.add(customScene);
     } else {
         const ids = ['soft-clay', 'glazed-ceramic', 'matte-wood', 'jelly-broth'];
@@ -63,7 +65,7 @@ async function bootstrap() {
     camera.lookAt(0, 0, 0);
   } else {
     if (sceneId === '002-wukong-blackwind-shrine') {
-        const wukongScene = buildSceneWukong();
+        const wukongScene = round === 'v2' ? buildSceneWukongV2() : buildSceneWukongV1();
         scene.add(wukongScene);
     } else {
         buildSceneRamen(scene);
