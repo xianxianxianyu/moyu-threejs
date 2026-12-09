@@ -4,12 +4,16 @@
     "base": {
       "color": "$palette.warm-clay",
       "roughness": 0.8,
-      "metalness": 0.0,
+      "metalness": 0,
       "clearcoat": 0.1,
       "clearcoatRoughness": 0.9
     },
     "layers": [
-      { "type": "microBump", "scale": 150, "strength": 0.2 }
+      {
+        "type": "microBump",
+        "scale": 150,
+        "strength": 0.2
+      }
     ]
   },
   "glazed-ceramic": {
@@ -17,8 +21,8 @@
     "base": {
       "color": "$palette.bowl-white",
       "roughness": 0.15,
-      "metalness": 0.0,
-      "clearcoat": 1.0,
+      "metalness": 0,
+      "clearcoat": 1,
       "clearcoatRoughness": 0.1
     },
     "layers": []
@@ -28,7 +32,7 @@
     "base": {
       "color": "$palette.wood-brown",
       "roughness": 0.75,
-      "metalness": 0.0
+      "metalness": 0
     },
     "layers": []
   },
@@ -37,7 +41,7 @@
     "base": {
       "color": "$palette.broth-gold",
       "roughness": 0.2,
-      "metalness": 0.0,
+      "metalness": 0,
       "transmission": 0.9,
       "ior": 1.33,
       "thickness": 1.5,
@@ -45,5 +49,142 @@
       "opacity": 0.9
     },
     "layers": []
+  },
+  "weathered-mossy-stone": {
+    "base": {
+      "proceduralMap": "stone",
+      "normalScale": 1.5,
+      "roughness": 0.9
+    },
+    "layers": [
+      {
+        "type": "worldMoss"
+      },
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "wet-flagstone": {
+    "base": {
+      "proceduralMap": "stone",
+      "normalScale": 1,
+      "roughness": 0.2
+    },
+    "layers": [
+      {
+        "type": "wetPuddle"
+      },
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "aged-temple-wood": {
+    "base": {
+      "proceduralMap": "wood",
+      "normalScale": 1.2,
+      "roughness": 0.8
+    },
+    "layers": [
+      {
+        "type": "worldMoss"
+      },
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "faded-vermilion-wood": {
+    "base": {
+      "proceduralMap": "wood",
+      "color": "#a33b3b",
+      "normalScale": 1,
+      "roughness": 0.7
+    },
+    "layers": [
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "patinated-bronze": {
+    "base": {
+      "proceduralMap": "bronze",
+      "metalness": 1,
+      "roughness": 0.6,
+      "normalScale": 0.8
+    },
+    "layers": [
+      {
+        "type": "bronzePatina"
+      }
+    ]
+  },
+  "glazed-roof-tile": {
+    "base": {
+      "proceduralMap": "roofTile",
+      "roughness": 0.3,
+      "clearcoat": 1,
+      "clearcoatRoughness": 0.2,
+      "normalScale": 1.5
+    },
+    "layers": [
+      {
+        "type": "worldMoss"
+      },
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "pine-bark": {
+    "base": {
+      "proceduralMap": "bark",
+      "roughness": 0.9,
+      "normalScale": 2
+    },
+    "layers": [
+      {
+        "type": "worldMoss"
+      }
+    ]
+  },
+  "bamboo-culm": {
+    "base": {
+      "proceduralMap": "wood",
+      "color": "#4d7a42",
+      "roughness": 0.4,
+      "normalScale": 0.5
+    },
+    "layers": [
+      {
+        "type": "weatheringGrime"
+      }
+    ]
+  },
+  "bamboo-leaf": {
+    "base": {
+      "color": "#385e2f",
+      "roughness": 0.6,
+      "transparent": true,
+      "opacity": 0.9
+    }
+  },
+  "ember-charcoal": {
+    "base": {
+      "proceduralMap": "stone",
+      "color": "#ff3300",
+      "roughness": 0.9,
+      "normalScale": 1
+    }
+  },
+  "tattered-talisman": {
+    "base": {
+      "color": "#d9c573",
+      "roughness": 1,
+      "transparent": true,
+      "opacity": 0.9
+    }
   }
 }

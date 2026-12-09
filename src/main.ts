@@ -1,5 +1,6 @@
 import { initRuntime } from './core/runtime';
-import { buildScene } from './scenes/001-ramen-onsen/v1/scene';
+import { buildScene as buildSceneRamen } from './scenes/001-ramen-onsen/v1/scene';
+import { buildScene as buildSceneWukong, buildLookdevSheet as buildLookdevSheetWukong } from './scenes/002-wukong-blackwind-shrine/v1/scene';
 import { createMaterial } from './core/layerStack';
 import * as THREE from 'three';
 
@@ -11,12 +12,15 @@ async function bootstrap() {
   const urlParams = new URLSearchParams(window.location.search);
   const isLookDev = urlParams.has('lookdev');
   const lookdevSheet = urlParams.has('lookdevSheet');
+  const sceneId = urlParams.get('scene') || '001-ramen-onsen';
   
-  const hud = document.getElementById('hud')!;
-  if (urlParams.has('capture')) {
-      hud.style.display = 'none';
-  } else {
-      hud.innerText = `Backend: ${(window as any).__RENDER_META__.backend}`;
+  const hud = document.getElementById('hud');
+  if (hud) {
+    if (urlParams.has('capture')) {
+        hud.style.display = 'none';
+    } else {
+        hud.innerText = `Backend: ${(window as any).__RENDER_META__.backend}`;
+    }
   }
 
   if (isLookDev) {
@@ -36,56 +40,68 @@ async function bootstrap() {
     camera.position.set(0, 0, 8);
     camera.lookAt(0, 0, 0);
   } else if (lookdevSheet) {
-    const ids = ['soft-clay', 'glazed-ceramic', 'matte-wood', 'jelly-broth'];
-    ids.forEach((id, i) => {
-        const mat = createMaterial(id);
-        const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), mat);
-        sphere.position.x = (i - 1.5) * 2.5;
-        scene.add(sphere);
-    });
-
-    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
-    scene.add(ambient);
-    const dlight = new THREE.DirectionalLight(0xffffff, 2.0);
-    dlight.position.set(5, 5, 5);
-    scene.add(dlight);
-    const hemi = new THREE.HemisphereLight('#ffffff', '#444444', 1.0);
-    scene.add(hemi);
-
+    if (sceneId === '002-wukong-blackwind-shrine') {
+        const customScene = buildLookdevSheetWukong();
+        scene.add(customScene);
+    } else {
+        const ids = ['soft-clay', 'glazed-ceramic', 'matte-wood', 'jelly-broth'];
+        ids.forEach((id, i) => {
+            const mat = createMaterial(id);
+            const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), mat);
+            sphere.position.x = (i - 1.5) * 2.5;
+            scene.add(sphere);
+        });
+        const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambient);
+        const dlight = new THREE.DirectionalLight(0xffffff, 2.0);
+        dlight.position.set(5, 5, 5);
+        scene.add(dlight);
+        const hemi = new THREE.HemisphereLight('#ffffff', '#444444', 1.0);
+        scene.add(hemi);
+    }
     camera.position.set(0, 0, 10);
     camera.lookAt(0, 0, 0);
   } else {
-    buildScene(scene);
+    if (sceneId === '002-wukong-blackwind-shrine') {
+        const wukongScene = buildSceneWukong();
+        scene.add(wukongScene);
+    } else {
+        buildSceneRamen(scene);
+    }
 
     const view = urlParams.get('view');
-    if (view === 'top45') {
-      camera.position.set(6, 12, 6);
-    } else if (view === 'closeup') {
-      camera.position.set(0, 2.5, 3.5);
+    let target = new THREE.Vector3(0, 1.5, 0);
+
+    if (sceneId === '002-wukong-blackwind-shrine') {
+        if (view === 'top45') {
+            camera.position.set(10, 10, 10);
+            target.set(0, 2, 0);
+        } else if (view === 'closeup') {
+            camera.position.set(0, 2, 3);
+            target.set(0, 1.5, 0);
+        } else {
+            camera.position.set(0, 4, 12);
+            target.set(0, 2, 0);
+        }
     } else {
-      // hero default
-      camera.position.set(8, 6, 8);
+        if (view === 'top45') {
+            camera.position.set(6, 12, 6);
+        } else if (view === 'closeup') {
+            camera.position.set(0, 2.5, 3.5);
+            target.set(0, 2.5, 0);
+        } else {
+            camera.position.set(8, 6, 8);
+        }
     }
-    camera.lookAt(0, 1.5, 0);
+    camera.lookAt(target);
+    controls.target.copy(target);
   }
 
-  controls.target.copy(camera.lookAt as any || new THREE.Vector3(0, 1.5, 0)); // Actually lookAt doesn't store target, but we set it manually
   if (isLookDev || lookdevSheet) {
     controls.target.set(0,0,0);
-  } else {
-    const view = urlParams.get('view');
-    if (view === 'closeup') {
-        controls.target.set(0, 2.5, 0);
-        camera.lookAt(0, 2.5, 0);
-    } else {
-        controls.target.set(0, 1.5, 0);
-        camera.lookAt(0, 1.5, 0);
-    }
   }
   controls.update();
 
-  controls.update();
-  // Force multiple renders
   renderer.render(scene, camera);
   requestAnimationFrame(() => {
     renderer.render(scene, camera);

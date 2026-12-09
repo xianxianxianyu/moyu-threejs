@@ -1,0 +1,28 @@
+{
+  "name": "Black Myth: Wukong - Black Wind Mountain",
+  "palette": {
+    "zenith": "#0a111a",
+    "horizon": "#1f313d",
+    "moonlight": "#88abc2",
+    "firelight": "#ff8833",
+    "ambient-ground": "#111815"
+  },
+  "lighting": {
+    "moon": {
+      "color": "moonlight",
+      "intensity": 1.5,
+      "castShadow": true,
+      "shadowMapSize": 2048
+    },
+    "fire": {
+      "color": "firelight",
+      "intensity": 2.0,
+      "temperature": 2300
+    }
+  },
+  "atmosphere": {
+    "fogDensity": 0.02,
+    "exposure": 1.2
+  },
+  "antiPatterns": []
+}

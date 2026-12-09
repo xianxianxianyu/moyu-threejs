@@ -1,18 +1,18 @@
 import { MeshStandardNodeMaterial, MeshPhysicalNodeMaterial } from 'three/webgpu';
-import { color } from 'three/tsl';
+import { color, texture, normalMap, vec2 } from 'three/tsl';
 import manifest from '../materials/manifest.json';
 import { lintMaterialRecipe, resolveColor } from '../design-system/lint';
 import { microBump, fresnelRim, heightRamp } from '../tsl-layers';
+import { worldMoss, wetPuddle, weatheringGrime, bronzePatina } from '../tsl-layers';
+import { getProceduralMap } from './proceduralMaps';
 
 export function createMaterial(id: string, overrides: any = {}) {
   const recipeDef = (manifest as any)[id];
   if (!recipeDef) throw new Error(`Material ${id} not found in manifest`);
   
-  // Clone recipe base
   const recipe = { ...recipeDef };
   recipe.base = { ...recipe.base, ...overrides };
 
-  // Lint
   const { warnings } = lintMaterialRecipe(recipe);
   if (warnings.length > 0) {
     if (typeof window !== 'undefined') {
@@ -21,8 +21,7 @@ export function createMaterial(id: string, overrides: any = {}) {
     }
   }
 
-  // Check if we need Physical or Standard
-  const needsPhysical = recipe.base.clearcoat !== undefined || recipe.base.transmission !== undefined;
+  const needsPhysical = recipe.base.clearcoat !== undefined || recipe.base.transmission !== undefined || recipe.base.ior !== undefined;
   const mat = needsPhysical ? new MeshPhysicalNodeMaterial() : new MeshStandardNodeMaterial();
 
   const resolvedColor = resolveColor(recipe.base.color);
@@ -30,7 +29,23 @@ export function createMaterial(id: string, overrides: any = {}) {
     mat.colorNode = color(resolvedColor);
   }
 
-  if (recipe.base.roughness !== undefined) mat.roughness = recipe.base.roughness;
+  if (recipe.base.proceduralMap) {
+    const pmap = getProceduralMap(recipe.base.proceduralMap as any);
+    
+    // Applying repeat wrapping
+    const rep = recipe.base.mapRepeat || [1, 1];
+    pmap.map.repeat.set(rep[0], rep[1]);
+    pmap.normalMap.repeat.set(rep[0], rep[1]);
+    pmap.roughnessMap.repeat.set(rep[0], rep[1]);
+    
+    mat.colorNode = texture(pmap.map);
+    const nScale = recipe.base.normalScale !== undefined ? recipe.base.normalScale : 1.0;
+    mat.normalNode = normalMap(texture(pmap.normalMap), vec2(nScale, nScale));
+    mat.roughnessNode = texture(pmap.roughnessMap);
+  } else {
+    if (recipe.base.roughness !== undefined) mat.roughness = recipe.base.roughness;
+  }
+  
   if (recipe.base.metalness !== undefined) mat.metalness = recipe.base.metalness;
   
   if (needsPhysical) {
@@ -47,7 +62,6 @@ export function createMaterial(id: string, overrides: any = {}) {
     mat.opacity = recipe.base.opacity ?? 1.0;
   }
 
-  // Apply Layers
   if (recipe.layers) {
     recipe.layers.forEach((layer: any) => {
       if (layer.type === 'microBump') {
@@ -58,6 +72,25 @@ export function createMaterial(id: string, overrides: any = {}) {
       }
       if (layer.type === 'heightRamp' && mat.colorNode) {
          mat.colorNode = heightRamp(mat.colorNode, resolveColor(layer.bottomColor) || '#000000', layer.bottomY, layer.topY);
+      }
+      if (layer.type === 'worldMoss') {
+          const res = worldMoss(mat.colorNode, mat.roughnessNode || mat.roughness);
+          mat.colorNode = res.color;
+          mat.roughnessNode = res.roughness;
+      }
+      if (layer.type === 'wetPuddle') {
+          const res = wetPuddle(mat.colorNode, mat.roughnessNode || mat.roughness);
+          mat.colorNode = res.color;
+          mat.roughnessNode = res.roughness;
+      }
+      if (layer.type === 'weatheringGrime') {
+          const res = weatheringGrime(mat.colorNode);
+          mat.colorNode = res.color;
+      }
+      if (layer.type === 'bronzePatina') {
+          const res = bronzePatina(mat.colorNode, mat.roughnessNode || mat.roughness);
+          mat.colorNode = res.color;
+          mat.roughnessNode = res.roughness;
       }
     });
   }

@@ -8,6 +8,7 @@ async function run() {
     const lookdevIdx = args.indexOf('--lookdev');
     const sceneIdx = args.indexOf('--scene');
     const roundIdx = args.indexOf('--round');
+    const compareIdx = args.indexOf('--compare');
 
     const server = await createServer({
         server: { port: 5173 },
@@ -15,7 +16,6 @@ async function run() {
     });
     await server.listen();
 
-    // Use WebGL fallback explicitly for Playwright rendering if WebGPU is flaky headless on macOS
     const backend = 'webgl'; 
 
     const browser = await chromium.launch({
@@ -24,7 +24,7 @@ async function run() {
             '--use-angle=metal'
         ]
     });
-    const context = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();
 
     page.on('console', msg => console.log('PAGE LOG:', msg.text()));
@@ -32,11 +32,10 @@ async function run() {
 
     async function capture(url: string, outPath: string) {
         console.log(`Rendering ${url} to ${outPath}`);
+        await page.setViewportSize({ width: 1280, height: 720 });
         await page.goto(url);
         
-        // Wait for ready flag
         await page.waitForFunction(() => (window as any).__RENDER_READY__ === true, { timeout: 30000 });
-        // Give it a little more time to ensure swapchain presented
         await page.waitForTimeout(1000);
         
         const dir = path.dirname(outPath);
@@ -44,8 +43,7 @@ async function run() {
         
         const buffer = await page.screenshot({ path: outPath });
         
-        // Basic non-blank check (if < 10KB it's likely just white background with text)
-        if (buffer.length < 10000) {
+        if (buffer.length < 30000) {
             console.error(`ERROR: ${outPath} is too small (${buffer.length} bytes), likely blank!`);
             process.exit(1);
         }
@@ -68,7 +66,6 @@ async function run() {
             lastMeta = await capture(`http://localhost:5173/?scene=${scene}&round=${round}&view=${v}&capture=1&backend=${backend}`, `${base}/${v}.png`);
         }
         
-        // Ensure hero and top45 are not byte identical
         const heroBuf = fs.readFileSync(`${base}/hero.png`);
         const top45Buf = fs.readFileSync(`${base}/top45.png`);
         if (heroBuf.equals(top45Buf)) {
@@ -76,9 +73,8 @@ async function run() {
             process.exit(1);
         }
 
-        await capture(`http://localhost:5173/?lookdevSheet=1&capture=1&backend=${backend}`, `${base}/lookdev-sheet.png`);
+        await capture(`http://localhost:5173/?scene=${scene}&lookdevSheet=1&capture=1&backend=${backend}`, `${base}/lookdev-sheet.png`);
         
-        // Create overview.png using a temporary HTML layout
         const overviewHtml = `
         <!DOCTYPE html>
         <html>
@@ -101,17 +97,21 @@ async function run() {
         </body>
         </html>
         `;
-        const tempHtml = path.join(process.cwd(), 'temp-overview.html');
+        const tempHtml = path.join(process.cwd(), `temp-overview-${round}.html`);
         fs.writeFileSync(tempHtml, overviewHtml);
         
-        await page.setViewportSize({ width: 2048, height: 1536 });
+        await page.setViewportSize({ width: 2580, height: 1600 });
         await page.goto(`file://${tempHtml}`);
-        // wait for images to load
         await page.waitForTimeout(1000);
         await page.screenshot({ path: `${base}/overview.png`, fullPage: true });
         fs.unlinkSync(tempHtml);
 
         fs.writeFileSync(`${base}/metrics.json`, JSON.stringify(lastMeta, null, 2));
+
+        if (compareIdx >= 0) {
+            const prevRound = args[compareIdx + 1];
+            console.log(`Compare requested against ${prevRound}. Not generating diff image in this script but args accepted.`);
+        }
     }
 
     await browser.close();
