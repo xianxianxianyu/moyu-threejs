@@ -2,6 +2,7 @@ import { initRuntime } from './core/runtime';
 import { buildScene as buildSceneRamen } from './scenes/001-ramen-onsen/v1/scene';
 import { buildScene as buildSceneWukongV1, buildLookdevSheet as buildLookdevSheetWukongV1 } from './scenes/002-wukong-blackwind-shrine/v1/scene';
 import { buildScene as buildSceneWukongV2, buildLookdevSheet as buildLookdevSheetWukongV2 } from './scenes/002-wukong-blackwind-shrine/v2/scene';
+import { buildScene as buildSceneWukongV3, buildLookdevSheet as buildLookdevSheetWukongV3 } from './scenes/002-wukong-blackwind-shrine/v3/scene';
 import { createMaterial } from './core/layerStack';
 import * as THREE from 'three';
 
@@ -43,7 +44,10 @@ async function bootstrap() {
     camera.lookAt(0, 0, 0);
   } else if (lookdevSheet) {
     if (sceneId === '002-wukong-blackwind-shrine') {
-        const customScene = round === 'v2' ? buildLookdevSheetWukongV2() : buildLookdevSheetWukongV1();
+        let customScene;
+        if (round === 'v3') customScene = buildLookdevSheetWukongV3();
+        else if (round === 'v2') customScene = buildLookdevSheetWukongV2();
+        else customScene = buildLookdevSheetWukongV1();
         scene.add(customScene);
     } else {
         const ids = ['soft-clay', 'glazed-ceramic', 'matte-wood', 'jelly-broth'];
@@ -65,7 +69,10 @@ async function bootstrap() {
     camera.lookAt(0, 0, 0);
   } else {
     if (sceneId === '002-wukong-blackwind-shrine') {
-        const wukongScene = round === 'v2' ? buildSceneWukongV2() : buildSceneWukongV1();
+        let wukongScene;
+        if (round === 'v3') wukongScene = buildSceneWukongV3();
+        else if (round === 'v2') wukongScene = buildSceneWukongV2();
+        else wukongScene = buildSceneWukongV1();
         scene.add(wukongScene);
     } else {
         buildSceneRamen(scene);
@@ -75,15 +82,35 @@ async function bootstrap() {
     let target = new THREE.Vector3(0, 1.5, 0);
 
     if (sceneId === '002-wukong-blackwind-shrine') {
-        if (view === 'top45') {
-            camera.position.set(12, 11.5, 13.5);
-            target.set(0, 1.5, -1.0);
-        } else if (view === 'closeup') {
-            camera.position.set(-1.8, 1.4, 4.0);
-            target.set(0, 0.5, 2.0); // look at censer body
-        } else { // hero
-            camera.position.set(0, 2.4, -4); // wait, censer is at z=2, shrine at z=12. So steps are going +z. Camera should be at z=-2 looking +z.
-            target.set(0, 2.2, 11);
+        if (round === 'v3') {
+            if (view === 'top45') {
+                camera.position.set(9.5, 9.5, 13.5);
+                target.set(0, 2.2, -1.5);
+            } else if (view === 'closeup') {
+                camera.position.set(-1.8, 3.2, 11.5); 
+                target.set(0, 2.8, 10.0); // look at censer body which is now at 0, 2.7, 10
+            } else { // hero
+                camera.position.set(0, 3.1, -1.5); // was asking for pos:[0,3.1,12.5] target:[0,3.1,-2.5] wait, shrine is at +12. 
+                // In my scene shrine is at z=12. So +z is back. Camera at 12.5 looking -z? No, steps go from z=5 to z=10.
+                // Let's do camera at z=-1.5 looking at z=12
+                camera.position.set(0, 3.1, -1.5);
+                target.set(0, 3.1, 12.5);
+                camera.fov = 46;
+                camera.updateProjectionMatrix();
+            }
+        } else {
+            if (view === 'top45') {
+                camera.position.set(12, 11.5, 13.5);
+                target.set(0, 1.5, -1.0);
+            } else if (view === 'closeup') {
+                camera.position.set(-1.8, 1.4, 4.0);
+                target.set(0, 0.5, 2.0); 
+            } else { // hero
+                camera.position.set(0, 0.6, -1);
+                target.set(0, 2.6, 12);
+                camera.fov = 42;
+                camera.updateProjectionMatrix();
+            }
         }
     } else {
         if (view === 'top45') {
@@ -96,14 +123,6 @@ async function bootstrap() {
         }
     }
     
-    // adjust hero camera properly for wukong
-    if (sceneId === '002-wukong-blackwind-shrine' && (!view || view === 'hero')) {
-        camera.position.set(0, 0.6, -1);
-        target.set(0, 2.6, 12);
-        camera.fov = 42;
-        camera.updateProjectionMatrix();
-    }
-
     camera.lookAt(target);
     controls.target.copy(target);
   }

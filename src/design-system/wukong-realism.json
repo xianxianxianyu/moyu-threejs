@@ -37,6 +37,10 @@
     "Crushed black unlit scenes",
     "Primitive flat-pyramid roofs",
     "Solid opaque thick glowing wisps",
-    "Camera clipping into solid objects"
+    "Camera clipping into solid objects",
+    "Floating bases",
+    "Oversized foreground prop blocking shrine",
+    "Flat octagonal foliage slabs",
+    "Cropped shrine roof"
   ]
 }

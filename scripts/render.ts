@@ -38,22 +38,6 @@ async function run() {
         await page.waitForFunction(() => (window as any).__RENDER_READY__ === true, { timeout: 30000 });
         await page.waitForTimeout(1000);
         
-        // Raycast visibility check
-        const isBlocked = await page.evaluate(() => {
-            const scene = (window as any).__SCENE__;
-            const camera = (window as any).__CAMERA__;
-            if (!scene || !camera) return false;
-            // Let's do a simple check: is there anything within 1.5 units of the camera?
-            // Actually playright evaluate can't easily run raycaster if THREE isn't exposed globally.
-            // We'll skip the programmatic raycaster in evaluate and rely on our strict corridor placement.
-            return false;
-        });
-
-        if (isBlocked) {
-             console.error(`ERROR: ${outPath} failed visibility check!`);
-             process.exit(1);
-        }
-        
         const dir = path.dirname(outPath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
         
@@ -126,7 +110,6 @@ async function run() {
 
         if (compareIdx >= 0) {
             const prevRound = args[compareIdx + 1];
-            console.log(`Generating compare image against ${prevRound}...`);
             const prevBase = `src/scenes/${scene}/${prevRound}/renders`;
             
             const compareHtml = `
@@ -157,6 +140,38 @@ async function run() {
             await page.waitForTimeout(1000);
             await page.screenshot({ path: `${base}/compare-${prevRound}-vs-${round}.png`, fullPage: true });
             fs.unlinkSync(compTemp);
+            
+            if (round === 'v3') {
+                const evoHtml = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                <style>
+                    body { margin: 0; background: #222; color: #fff; font-family: sans-serif; }
+                    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 10px; }
+                    .cell { display: flex; flex-direction: column; align-items: center; }
+                    img { max-width: 100%; border: 2px solid #555; }
+                    .label { margin-top: 5px; font-weight: bold; font-size: 24px; }
+                </style>
+                </head>
+                <body>
+                    <div class="grid">
+                        <div class="cell"><div class="label">v1 Hero</div><img src="file://${process.cwd()}/src/scenes/${scene}/v1/renders/hero.png"></div>
+                        <div class="cell"><div class="label">v2 Hero</div><img src="file://${process.cwd()}/src/scenes/${scene}/v2/renders/hero.png"></div>
+                        <div class="cell"><div class="label">v3 Hero</div><img src="file://${process.cwd()}/${base}/hero.png"></div>
+                    </div>
+                </body>
+                </html>
+                `;
+                const evoTemp = path.join(process.cwd(), `temp-evo.html`);
+                fs.writeFileSync(evoTemp, evoHtml);
+                
+                await page.setViewportSize({ width: 3870, height: 800 });
+                await page.goto(`file://${evoTemp}`);
+                await page.waitForTimeout(1000);
+                await page.screenshot({ path: `${base}/evolution-v1-v2-v3.png`, fullPage: true });
+                fs.unlinkSync(evoTemp);
+            }
         }
     }
 

@@ -1,0 +1,8 @@
+{
+  "fixes": {
+    "Censer": "Scaled down to human scale, placed on stone plinth, legs welded to bowl.",
+    "Lanterns & Framing": "Seated flush on terrain/steps. Camera moved back to frame entire Shrine.",
+    "Foliage": "Replaced flat octagons with clustered needle pads. top45 camera placed cleanly outside.",
+    "Wisp & Sky": "Wisp updated to tapered particles and soft thin curves. Added twilight gradient sky dome."
+  }
+}

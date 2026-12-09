@@ -18,16 +18,24 @@ export function createGnarledPine() {
     trunk.receiveShadow = true;
     group.add(trunk);
 
-    // Layered flattened pads
-    const padGeo = new THREE.CylinderGeometry(2, 2.5, 0.4, 8);
-    for (let i = 0; i < 5; i++) {
-        const pad = new THREE.Mesh(padGeo, leafMat);
-        const pt = trunkPath.getPointAt(0.5 + i * 0.1);
+    // bend it into a cone-like cluster or use sphere with custom normals
+    const clumpGeo = new THREE.SphereGeometry(1.5, 12, 12);
+    const pos = clumpGeo.attributes.position;
+    for(let j=0; j<pos.count; j++) {
+        pos.setY(j, pos.getY(j) * 0.4); // flatten
+        pos.setX(j, pos.getX(j) + (Math.random()-0.5)*0.2);
+        pos.setZ(j, pos.getZ(j) + (Math.random()-0.5)*0.2);
+    }
+    clumpGeo.computeVertexNormals();
+
+    for (let i = 0; i < 8; i++) {
+        const pad = new THREE.Mesh(clumpGeo, leafMat);
+        const pt = trunkPath.getPointAt(0.3 + (i / 8) * 0.7);
         pad.position.copy(pt);
-        pad.position.x += (Math.random() - 0.5) * 3;
-        pad.position.z += (Math.random() - 0.5) * 3;
-        pad.rotation.x = (Math.random() - 0.5) * 0.2;
-        pad.rotation.z = (Math.random() - 0.5) * 0.2;
+        pad.position.x += (Math.random() - 0.5) * 4;
+        pad.position.z += (Math.random() - 0.5) * 4;
+        pad.rotation.x = (Math.random() - 0.5) * 0.4;
+        pad.rotation.z = (Math.random() - 0.5) * 0.4;
         pad.castShadow = true;
         group.add(pad);
     }
