@@ -1,0 +1,5 @@
+{
+  "backend": "webgpu",
+  "lint": [],
+  "consoleErrors": []
+}

@@ -1,0 +1,33 @@
+{
+  "palette": {
+    "warm-clay": "#e6c3a8",
+    "pale-clay": "#f4e4d4",
+    "burnt-orange": "#d96a41",
+    "soft-white": "#f9f8f6",
+    "golden-yellow": "#eeb422",
+    "scallion-green": "#85a666",
+    "fishcake-pink": "#f496a7",
+    "wood-brown": "#8c6b54",
+    "bowl-white": "#fdfdfa",
+    "bowl-rim-blue": "#4f7b9c",
+    "broth-gold": "#dcb95e"
+  },
+  "physicalBounds": {
+    "clay": { "roughness": [0.72, 0.92], "metalness": [0, 0.05] },
+    "glazed-ceramic": { "roughness": [0.08, 0.25], "metalness": [0, 0.05] },
+    "matte-wood": { "roughness": [0.65, 0.85], "metalness": [0, 0.05] },
+    "jelly": { "roughness": [0.1, 0.3], "metalness": [0, 0.1], "transmission": [0.8, 1.0] }
+  },
+  "lighting": {
+    "key": { "color": "#fff2e0", "intensity": 2.5, "position": [5, 8, 5] },
+    "fill": { "color": "#e0f2ff", "intensity": 1.2, "position": [-5, 4, -3] },
+    "rim": { "color": "#ffe0b2", "intensity": 1.8, "position": [0, 6, -6] }
+  },
+  "camera": {
+    "fov": 35,
+    "near": 0.1,
+    "far": 100,
+    "position": [8, 6, 8]
+  },
+  "antiPatterns": []
+}

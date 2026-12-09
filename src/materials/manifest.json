@@ -1,0 +1,49 @@
+{
+  "soft-clay": {
+    "type": "soft-clay",
+    "base": {
+      "color": "$palette.warm-clay",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "clearcoat": 0.1,
+      "clearcoatRoughness": 0.9
+    },
+    "layers": [
+      { "type": "microBump", "scale": 150, "strength": 0.2 }
+    ]
+  },
+  "glazed-ceramic": {
+    "type": "glazed-ceramic",
+    "base": {
+      "color": "$palette.bowl-white",
+      "roughness": 0.15,
+      "metalness": 0.0,
+      "clearcoat": 1.0,
+      "clearcoatRoughness": 0.1
+    },
+    "layers": []
+  },
+  "matte-wood": {
+    "type": "matte-wood",
+    "base": {
+      "color": "$palette.wood-brown",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    "layers": []
+  },
+  "jelly-broth": {
+    "type": "jelly-broth",
+    "base": {
+      "color": "$palette.broth-gold",
+      "roughness": 0.2,
+      "metalness": 0.0,
+      "transmission": 0.9,
+      "ior": 1.33,
+      "thickness": 1.5,
+      "transparent": true,
+      "opacity": 0.9
+    },
+    "layers": []
+  }
+}
