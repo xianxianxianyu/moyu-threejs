@@ -7,7 +7,8 @@
     "firelight": "#ff9c3b",
     "shrine-light": "#ffb347",
     "ambient-sky": "#5b7699",
-    "ambient-ground": "#2a221b"
+    "ambient-ground": "#2a221b",
+    "pine-needle": "#152418"
   },
   "lighting": {
     "moon": {
@@ -31,10 +32,11 @@
     "exposure": 1.2
   },
   "antiPatterns": [
-    "Placing bamboo or boulders in the central sightline (|x| < 3.5)",
+    "Placing bamboo or boulders in the central sightline (|x| < 4.5)",
     "Flat square ground planes floating in the void",
     "Crushed black unlit scenes",
     "Primitive flat-pyramid roofs",
-    "Smooth spheres for pine needles"
+    "Solid opaque thick glowing wisps",
+    "Camera clipping into solid objects"
   ]
 }

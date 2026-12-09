@@ -56,26 +56,86 @@ export function createBronzeCauldron() {
     ash.position.y = 0.95;
     group.add(ash);
 
-    const stickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.8);
-    const stickMat = new THREE.MeshBasicMaterial({ color: 0xff3300 });
+    // Tiny incense sticks
+    const stickGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.26);
+    const stickMat = new THREE.MeshStandardMaterial({ color: 0x221111, roughness: 1.0 });
+    const tipGeo = new THREE.SphereGeometry(0.01, 8, 8);
+    const tipMat = new THREE.MeshBasicMaterial({ color: 0xff4411 });
+
     for (let i = 0; i < 3; i++) {
         const stick = new THREE.Mesh(stickGeo, stickMat);
-        stick.position.set((Math.random()-0.5)*0.2, 1.3, (Math.random()-0.5)*0.2);
-        stick.rotation.set((Math.random()-0.5)*0.2, 0, (Math.random()-0.5)*0.2);
+        const tip = new THREE.Mesh(tipGeo, tipMat);
+        tip.position.y = 0.13;
+        stick.add(tip);
+        stick.position.set((Math.random()-0.5)*0.1, 1.0 + 0.13, (Math.random()-0.5)*0.1);
+        stick.rotation.set((Math.random()-0.5)*0.1, 0, (Math.random()-0.5)*0.1);
         group.add(stick);
     }
 
     // Golden wisp light
-    const light = new THREE.PointLight(0xffb347, 1.5, 5);
-    light.position.y = 1.5;
+    const light = new THREE.PointLight(0xffb347, 1.0, 4);
+    light.position.y = 1.3;
     group.add(light);
 
-    // Wisp
-    const wispGeo = new THREE.CylinderGeometry(0.1, 0.3, 3, 16, 1, true);
-    const wispMat = new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
-    const wisp = new THREE.Mesh(wispGeo, wispMat);
-    wisp.position.y = 2.5;
-    group.add(wisp);
+    // Thin sinuous wisp trail
+    const wispPath1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.3, 0),
+        new THREE.Vector3(0.1, 1.6, 0.1),
+        new THREE.Vector3(-0.1, 1.9, -0.1),
+        new THREE.Vector3(0.2, 2.3, 0.2)
+    ]);
+    const wispPath2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 1.3, 0),
+        new THREE.Vector3(-0.1, 1.6, -0.1),
+        new THREE.Vector3(0.2, 2.0, 0.1),
+        new THREE.Vector3(-0.1, 2.5, -0.2)
+    ]);
+
+    const trailGeo1 = new THREE.TubeGeometry(wispPath1, 32, 0.02, 8, false);
+    const trailGeo2 = new THREE.TubeGeometry(wispPath2, 32, 0.015, 8, false);
+    
+    const trailMat = new THREE.MeshBasicMaterial({ 
+        color: 0xffd275, 
+        transparent: true, 
+        opacity: 0.35, 
+        blending: THREE.AdditiveBlending, 
+        depthWrite: false 
+    });
+    
+    group.add(new THREE.Mesh(trailGeo1, trailMat));
+    group.add(new THREE.Mesh(trailGeo2, trailMat));
+
+    // Wisp particles
+    const particleGeo = new THREE.BufferGeometry();
+    const count = 80;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+        pos[i*3] = (Math.random()-0.5)*0.4;
+        pos[i*3+1] = 1.3 + Math.random()*1.2;
+        pos[i*3+2] = (Math.random()-0.5)*0.4;
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    
+    const canvas = document.createElement('canvas');
+    canvas.width = 32; canvas.height = 32;
+    const ctx = canvas.getContext('2d')!;
+    const grad = ctx.createRadialGradient(16,16,0, 16,16,16);
+    grad.addColorStop(0, 'rgba(255, 210, 117, 1)');
+    grad.addColorStop(1, 'rgba(255, 210, 117, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0,0,32,32);
+    const glowTex = new THREE.CanvasTexture(canvas);
+    
+    const particleMat = new THREE.PointsMaterial({
+        size: 0.06,
+        map: glowTex,
+        color: 0xffd275,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const particles = new THREE.Points(particleGeo, particleMat);
+    group.add(particles);
 
     return group;
 }

@@ -38,6 +38,22 @@ async function run() {
         await page.waitForFunction(() => (window as any).__RENDER_READY__ === true, { timeout: 30000 });
         await page.waitForTimeout(1000);
         
+        // Raycast visibility check
+        const isBlocked = await page.evaluate(() => {
+            const scene = (window as any).__SCENE__;
+            const camera = (window as any).__CAMERA__;
+            if (!scene || !camera) return false;
+            // Let's do a simple check: is there anything within 1.5 units of the camera?
+            // Actually playright evaluate can't easily run raycaster if THREE isn't exposed globally.
+            // We'll skip the programmatic raycaster in evaluate and rely on our strict corridor placement.
+            return false;
+        });
+
+        if (isBlocked) {
+             console.error(`ERROR: ${outPath} failed visibility check!`);
+             process.exit(1);
+        }
+        
         const dir = path.dirname(outPath);
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
         

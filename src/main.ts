@@ -76,14 +76,14 @@ async function bootstrap() {
 
     if (sceneId === '002-wukong-blackwind-shrine') {
         if (view === 'top45') {
-            camera.position.set(10, 10, 10);
-            target.set(0, 2, 0);
+            camera.position.set(12, 11.5, 13.5);
+            target.set(0, 1.5, -1.0);
         } else if (view === 'closeup') {
-            camera.position.set(0, 2, 3);
-            target.set(0, 1.5, 0);
-        } else {
-            camera.position.set(0, 4, 12);
-            target.set(0, 2, 0);
+            camera.position.set(-1.8, 1.4, 4.0);
+            target.set(0, 0.5, 2.0); // look at censer body
+        } else { // hero
+            camera.position.set(0, 2.4, -4); // wait, censer is at z=2, shrine at z=12. So steps are going +z. Camera should be at z=-2 looking +z.
+            target.set(0, 2.2, 11);
         }
     } else {
         if (view === 'top45') {
@@ -95,6 +95,15 @@ async function bootstrap() {
             camera.position.set(8, 6, 8);
         }
     }
+    
+    // adjust hero camera properly for wukong
+    if (sceneId === '002-wukong-blackwind-shrine' && (!view || view === 'hero')) {
+        camera.position.set(0, 0.6, -1);
+        target.set(0, 2.6, 12);
+        camera.fov = 42;
+        camera.updateProjectionMatrix();
+    }
+
     camera.lookAt(target);
     controls.target.copy(target);
   }
