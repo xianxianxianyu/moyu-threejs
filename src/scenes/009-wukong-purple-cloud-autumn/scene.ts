@@ -276,12 +276,16 @@ export function buildPurpleCloudScene(
   const hillsideSpecs: Array<[number, number, number, number, number, boolean]> = [
     // [x, z, height, spread, seed, crimson]
     [-11.8, -8.5, 7.6, 4.4, 9201, true],   // Crimson maple framing lower-left waterfall gorge!
-    [-15.2, -4.8, 8.4, 4.8, 9202, false],  // Golden autumn tree on left cliff verge
+    [-15.2, -5.8, 8.4, 4.8, 9202, false],  // Golden autumn tree on left cliff verge
     [-9.6, -13.4, 8.8, 5.0, 9203, true],   // Deep russet maple behind stone wall
     [-2.5, -14.8, 9.2, 5.2, 9204, false],  // Tall golden-olive valley tree (scene_purple_cloud.jpg!)
+    [1.8, -16.8, 8.8, 5.0, 9209, true],    // Mid-valley crimson maple screening cliff behind stone wall!
+    [-5.8, -19.5, 10.2, 5.6, 9210, false], // Layered misty golden autumn slope tree
+    [4.6, -21.5, 10.6, 5.8, 9211, false],  // Distant golden valley ridge tree behind pavilion/wall notch
+    [-0.4, -24.5, 11.0, 6.2, 9212, true],  // Far misty crimson ridge crown adding deep valley horizon!
     [12.8, -10.5, 9.5, 5.4, 9205, true],   // Fiery crimson maple crowning cliff above pavilion roof!
     [14.2, -3.2, 8.2, 4.6, 9206, false],   // Golden tree framing right side behind pavilion
-    [-12.5, 4.6, 7.2, 4.2, 9207, true],    // Left-foreground valley maple framing overview/top45
+    [-14.8, -1.6, 7.2, 4.2, 9207, true],   // Moved back so golden afternoon sun pours onto foreground courtyard!
     [14.2, 8.8, 7.5, 4.4, 9208, false],    // Right-back-side courtyard autumn framing tree (clear of overview camera!)
   ];
   for (const [tx, tz, th, tsp, tSeed, isCrim] of hillsideSpecs) {

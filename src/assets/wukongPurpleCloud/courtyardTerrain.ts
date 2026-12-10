@@ -44,29 +44,36 @@ export function terrainHeight(x: number, z: number): number {
   const gorgeDist = Math.hypot((x + 15.5) / 8.5, (z + 18.0) / 10.5);
   const gorgeCut = -5.2 * Math.exp(-(gorgeDist * gorgeDist));
 
-  // Dramatic Purple Cloud Mountain cliffs rising behind right-center & far left/back
-  // Right-back towering peak (visible behind & above pavilion roof in steam_2.jpg!)
+  // Dramatic layered Purple Cloud Mountain ridges rising smoothly behind the courtyard
+  // Uses smooth quadratic blending instead of hard Math.max creases so zero flat jagged cutouts appear behind the stone wall!
   const rightCliff =
-    smoothstep(8.0, 48.0, -z + x * 0.42) *
-    (22.0 + 26.0 * (0.5 + fbm2(x * 0.025, z * 0.025, 4, 31)));
+    smoothstep(14.0, 56.0, -z + x * 0.40) *
+    (20.0 + 24.0 * (0.5 + fbm2(x * 0.022, z * 0.022, 4, 31)));
 
-  // Far-back gorge cliff wall holding the cascading waterfall
   const backCliff =
-    smoothstep(18.0, 62.0, -z - 6.0) *
-    (16.0 + 30.0 * (0.5 + fbm2(x * 0.022 + 5, z * 0.022, 4, 47)));
+    smoothstep(16.0, 62.0, -z - 4.0) *
+    (15.0 + 28.0 * (0.5 + fbm2(x * 0.020 + 5, z * 0.020, 4, 47)));
 
-  // Left-side ridge slope (kept slightly lower at upper-left so pale morning sky gleams through the golden tree crown!)
   const leftRidge =
-    smoothstep(14.0, 56.0, -x - 4.0) *
-    (12.0 + 18.0 * (0.5 + fbm2(x * 0.028, z * 0.028 + 3, 4, 61)));
+    smoothstep(18.0, 62.0, -x - 6.0) *
+    (11.0 + 17.0 * (0.5 + fbm2(x * 0.024, z * 0.024 + 3, 4, 61)));
 
-  // Right flank & south-far perimeter enclosure (guarantees 0% void rays on orbit / top45 / overview)
   const rightFlank =
-    smoothstep(15.0, 58.0, x - 6.0) *
-    (14.0 + 20.0 * (0.5 + fbm2(x * 0.026, z * 0.026, 3, 73)));
+    smoothstep(16.0, 60.0, x - 6.0) *
+    (13.0 + 19.0 * (0.5 + fbm2(x * 0.024, z * 0.024, 3, 73)));
+
   const southPerimeter =
-    smoothstep(16.0, 64.0, z - 6.0) *
-    (8.0 + 16.0 * (0.5 + fbm2(x * 0.024, z * 0.024, 3, 89)));
+    smoothstep(18.0, 64.0, z - 6.0) *
+    (8.0 + 15.0 * (0.5 + fbm2(x * 0.022, z * 0.022, 3, 89)));
+
+  // Soft-max combination eliminates sharp angular cliff intersections in the midground valley notch
+  const ridgeSum = Math.sqrt(
+    rightCliff * rightCliff +
+      backCliff * backCliff +
+      leftRidge * leftRidge +
+      rightFlank * rightFlank +
+      southPerimeter * southPerimeter,
+  );
 
   // Combine courtyard + sculpted mountain amphitheater
   let h =
@@ -74,7 +81,7 @@ export function terrainHeight(x: number, z: number): number {
     treeMound +
     basinDip +
     gorgeCut * smoothstep(2.0, 9.0, courtDist) +
-    Math.max(rightCliff, backCliff, leftRidge, rightFlank, southPerimeter);
+    ridgeSum * 0.92;
 
   // Level the Daoist pavilion foundation footprint cleanly so the stone platform sits flush (|dy| <= 0.01 m)
   // Pavilion center at (6.4, -3.2) rotated -0.46 rad
@@ -123,26 +130,26 @@ export function createCourtyardTerrain(): CourtyardTerrainResult {
   nearMesh.castShadow = false;
   group.add(nearMesh);
 
-  // ---- 2. Outer towering Purple Cloud Mountain cliff amphitheater (280 m × 280 m skirt) ----
-  const farGeo = new THREE.PlaneGeometry(280, 280, 128, 128);
+  // ---- 2. Outer towering Purple Cloud Mountain cliff amphitheater (280 m × 280 m smooth layered ridges) ----
+  const farGeo = new THREE.PlaneGeometry(280, 280, 144, 144);
   farGeo.rotateX(-Math.PI / 2);
   const fPos = farGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < fPos.count; i++) {
     const x = fPos.getX(i);
     const z = fPos.getZ(i);
     let y = terrainHeight(x, z);
-    // Keep inner courtyard zone tucked cleanly underneath nearMesh to avoid z-fighting
+    // Keep inner courtyard zone tucked cleanly underneath nearMesh to avoid z-fighting or sharp cliff edges
     const inner = Math.max(Math.abs(x), Math.abs(z));
-    if (inner < 34) {
-      y -= 0.45 * (1 - smoothstep(26, 34, inner));
+    if (inner < 36) {
+      y -= 0.55 * (1 - smoothstep(28, 36, inner));
     } else {
-      // Dramatic distant ridge peaks beyond 42 m
       const r = Math.hypot(x, z);
-      const ridgeBoost = smoothstep(38, 125, r) * (24 + 34 * (0.5 + fbm2(x * 0.015, z * 0.015, 4, 103)));
-      // Carve a pale morning sky window at upper-left behind the golden tree crown (azimuth ~ -132°)
+      const ridgeBoost =
+        smoothstep(38, 128, r) * (22 + 36 * (0.5 + fbm2(x * 0.014, z * 0.014, 4, 103)));
+      // Carve a warm pale morning sky window at upper-left behind the golden hero tree crown
       const ang = Math.atan2(z, x);
-      const skyWindow = Math.exp(-Math.pow((ang + 2.32) / 0.36, 2)) * smoothstep(36, 110, r);
-      y += ridgeBoost * (1 - 0.62 * skyWindow);
+      const skyWindow = Math.exp(-Math.pow((ang + 2.30) / 0.38, 2)) * smoothstep(38, 112, r);
+      y += ridgeBoost * (1 - 0.64 * skyWindow);
     }
     fPos.setY(i, y);
   }

@@ -24,7 +24,8 @@ export interface HillsideAutumnTreeSpec {
 let sharedClusterGeo: THREE.BufferGeometry | null = null;
 function getClusterGeo(): THREE.BufferGeometry {
   if (!sharedClusterGeo) {
-    sharedClusterGeo = createAutumnLeafClusterGeometry(0.64);
+    // Tighter 0.50m sprig rosette for finer, lacier individual autumn leaf breakup (matching steam_2.jpg!)
+    sharedClusterGeo = createAutumnLeafClusterGeometry(0.50);
   }
   return sharedClusterGeo;
 }
@@ -38,16 +39,21 @@ function addCurvedLimb(
   radialSegs: number,
   gnarlAmp: number,
   seedPhase: number,
+  collarFlare = 0.24,
 ): THREE.CatmullRomCurve3 {
   const curve = new THREE.CatmullRomCurve3(pts);
   const geo = taperedTube(
     curve,
     tubularSegs,
     radialSegs,
-    (t) => rStart * (1 - t) + rEnd * t + rStart * 0.14 * Math.exp(-t * 14),
+    (t) => {
+      const smoothT = Math.pow(t, 0.85);
+      return rStart * (1 - smoothT) + rEnd * smoothT + rStart * collarFlare * Math.exp(-t * 10);
+    },
+    // Gentle organic longitudinal bark ridges (low angular frequency avoids sharp triangular spikes!)
     (t, a) =>
       gnarlAmp *
-      (0.62 * Math.sin(a * 5 + t * 18 + seedPhase) + 0.38 * Math.sin(a * 9 - t * 11 + seedPhase * 1.7)),
+      (0.68 * Math.sin(a * 4 + t * 12 + seedPhase) + 0.32 * Math.sin(a * 7 - t * 8 + seedPhase * 1.4)),
   );
   p.add('ancientBark', geo);
   return curve;
@@ -57,11 +63,11 @@ function addCurvedLimb(
  * Hero Colossal Twisted Ancient Autumn Tree (紫云山千年古秋树) — modeled on `steam_2.jpg`.
  *
  * Features:
- * - Muscular gnarled dark-bark trunk with gripping exposed buttress roots (`base diameter ~1.35 m`);
- * - 5 sculptural sprawling primary boughs arching boldly left AND sweeping right across the courtyard
- *   sky toward the Daoist pavilion eaves, splitting into sinuous secondary limbs and fine dark twigs;
- * - ~2,650 instanced crossed/cupped alpha-tested autumn leaf sprig clusters (`InstancedMesh`) placed
- *   along outer twigs, preserving airy sunlit sky pockets and casting crisp lacy dappled shadows!
+ * - Muscular gnarled dark-bark trunk with organically flared buttress roots;
+ * - 7 sinuous S-curved primary boughs smoothly flaring out of the trunk (zero angular joints),
+ *   arching boldly left AND sweeping horizontally right over the courtyard toward the Daoist pavilion;
+ * - Dense calligraphic network of curved secondary boughs & delicate dark tertiary twigs weaving
+ *   out into and through ~2,850 tightened alpha-tested golden autumn leaf sprig clusters;
  * - ZERO blob spheres or icosahedrons.
  */
 export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): AncientAutumnTreeResult {
@@ -70,33 +76,33 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
   const p = new PurpleCloudParts();
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x * S, y * S, z * S);
 
-  // ---- 1. Colossal gnarled muscular trunk (slightly leaning right-upward like steam_2.jpg) ----
+  // ---- 1. Colossal sinuous gnarled trunk with smooth organic muscular twist ----
   const trunkPts = [
-    v(0.0, -0.45, 0.0),
-    v(0.08, 0.75, 0.04),
-    v(-0.14, 1.95, -0.06),
-    v(0.16, 3.15, 0.08),
-    v(0.55, 4.35, -0.12),
-    v(0.85, 5.45, -0.25),
+    v(0.0, -0.5, 0.0),
+    v(0.06, 0.72, 0.05),
+    v(-0.22, 1.85, -0.04),
+    v(0.12, 3.05, 0.06),
+    v(0.58, 4.18, -0.10),
+    v(0.92, 5.25, -0.22),
   ];
   const trunk = new THREE.CatmullRomCurve3(trunkPts);
   const trunkRad = (t: number) =>
-    (0.66 * (1 - 0.56 * t) + 0.42 * Math.exp(-t * 9.5) + 0.06 * Math.sin(t * 14)) * S;
+    (0.64 * (1 - 0.52 * t) + 0.44 * Math.exp(-t * 8.5) + 0.045 * Math.sin(t * 11)) * S;
   p.add(
     'ancientBark',
     taperedTube(
       trunk,
-      56,
-      16,
+      60,
+      18,
       trunkRad,
       (t, a) =>
-        0.09 * Math.sin(a * 6 + t * 22) +
-        0.05 * Math.sin(a * 11 - t * 14) +
-        0.12 * Math.exp(-t * 7) * Math.cos(a * 5 + 0.7),
+        0.055 * Math.sin(a * 5 + t * 14) +
+        0.032 * Math.sin(a * 8 - t * 9) +
+        0.10 * Math.exp(-t * 6.5) * Math.cos(a * 5 + 0.6),
     ),
   );
 
-  // ---- 2. Gripping exposed muscular buttress roots anchoring into earth & boulders ----
+  // ---- 2. Organic flared muscular buttress roots gripping earth & mossy boulders ----
   const rootAngles = [-2.6, -1.8, -0.95, -0.15, 0.65, 1.55, 2.45];
   rootAngles.forEach((ang, idx) => {
     const a = ang + r.range(-0.15, 0.15);
@@ -104,15 +110,14 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
     const s = Math.sin(a);
     const len = r.range(1.9, 2.95) * S;
     const rootPts = [
-      new THREE.Vector3(c * 0.36 * S, 1.05 * S, s * 0.36 * S),
-      new THREE.Vector3(c * len * 0.42, 0.36 * S, s * len * 0.42),
-      new THREE.Vector3(c * len * 0.76, 0.08 * S, s * len * 0.76),
+      new THREE.Vector3(c * 0.25 * S, 1.15 * S, s * 0.25 * S),
+      new THREE.Vector3(c * len * 0.40, 0.40 * S, s * len * 0.40),
+      new THREE.Vector3(c * len * 0.74, 0.10 * S, s * len * 0.74),
       new THREE.Vector3(c * len, -0.35 * S, s * len),
     ];
-    addCurvedLimb(p, rootPts, 0.34 * S, 0.08 * S, 16, 9, 0.08, idx * 2.1);
+    addCurvedLimb(p, rootPts, 0.34 * S, 0.08 * S, 18, 10, 0.045, idx * 2.1, 0.2);
   });
 
-  // Collect leaf sprig cluster placements: position, outward direction, scale
   interface ClusterAnchor {
     pos: THREE.Vector3;
     dir: THREE.Vector3;
@@ -133,28 +138,27 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
     const pt = new THREE.Vector3();
     const tan = new THREE.Vector3();
     for (let i = 0; i < steps; i++) {
-      const u = tStart + ((i + r.range(0.05, 0.95)) / steps) * (tEnd - tStart);
+      const u = tStart + ((i + r.range(0.06, 0.94)) / steps) * (tEnd - tStart);
       curve.getPointAt(Math.min(0.995, Math.max(0.05, u)), pt);
       curve.getTangentAt(Math.min(0.995, Math.max(0.05, u)), tan);
 
-      // Place 2–4 clustered sprigs radiating organically around the twig
       const subCount = i === steps - 1 ? 4 : 2 + Math.floor(r.next() * 2);
       for (let k = 0; k < subCount; k++) {
         const off = new THREE.Vector3(
           r.range(-spreadRad, spreadRad),
-          r.range(-spreadRad * 0.42, spreadRad * 0.65),
+          r.range(-spreadRad * 0.38, spreadRad * 0.62),
           r.range(-spreadRad, spreadRad),
         );
         const pos = pt.clone().add(off);
-        const dir = off.clone().addScaledVector(tan, 0.4).add(new THREE.Vector3(0, 0.28, 0)).normalize();
-        const sc = baseScale * r.range(0.76, 1.32) * S;
+        const dir = off.clone().addScaledVector(tan, 0.42).add(new THREE.Vector3(0, 0.30, 0)).normalize();
+        const sc = baseScale * r.range(0.74, 1.24) * S;
         clusters.push({ pos, dir, scale: sc });
         if (k === 0 && r.next() < 0.14) leafSpawnPoints.push(pos.clone());
       }
     }
   };
 
-  // ---- 3. Five iconic sprawling primary boughs (matching steam_2.jpg silhouette!) ----
+  // ---- 3. Seven organically sinuous gnarled primary boughs (smooth flared collars, S-curves like steam_2.jpg!) ----
   const primarySpecs: Array<{
     pts: THREE.Vector3[];
     r0: number;
@@ -163,122 +167,130 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
     subLen: number;
     leafScale: number;
   }> = [
-    // Bough 1: Iconic dramatic sweeping RIGHT arch over the courtyard toward the Daoist pavilion!
-    {
-      pts: [
-        trunk.getPointAt(0.68),
-        v(2.1, 4.75, 0.25),
-        v(4.4, 5.65, 0.05),
-        v(6.6, 6.25, -0.35),
-        v(8.4, 7.15, -0.55),
-      ],
-      r0: 0.36 * S,
-      r1: 0.065 * S,
-      subCount: 7,
-      subLen: 2.55 * S,
-      leafScale: 1.05,
-    },
-    // Bough 2: Sweeping LOWER-RIGHT sculptural limb curving gracefully above midground
-    {
-      pts: [
-        trunk.getPointAt(0.52),
-        v(1.85, 3.65, 0.95),
-        v(3.85, 4.15, 1.25),
-        v(5.75, 4.85, 0.95),
-      ],
-      r0: 0.29 * S,
-      r1: 0.055 * S,
-      subCount: 6,
-      subLen: 2.15 * S,
-      leafScale: 0.96,
-    },
-    // Bough 3: Massive UPPER-LEFT-CENTER crown reaching high against the pale sunlit sky
-    {
-      pts: [
-        trunk.getPointAt(0.95),
-        v(0.25, 6.65, -0.18),
-        v(-1.35, 7.95, 0.15),
-        v(-2.95, 8.95, 0.35),
-        v(-4.35, 9.55, 0.15),
-      ],
-      r0: 0.34 * S,
-      r1: 0.058 * S,
-      subCount: 8,
-      subLen: 2.65 * S,
-      leafScale: 1.12,
-    },
-    // Bough 4: Sweeping LOW-LEFT gnarled arm overarching the misty waterfall gorge (left edge of steam_2.jpg!)
-    {
-      pts: [
-        trunk.getPointAt(0.56),
-        v(-1.75, 4.15, 0.35),
-        v(-3.85, 4.55, 0.72),
-        v(-5.95, 4.25, 0.85),
-        v(-7.55, 4.95, 0.65),
-      ],
-      r0: 0.33 * S,
-      r1: 0.06 * S,
-      subCount: 7,
-      subLen: 2.4 * S,
-      leafScale: 1.02,
-    },
-    // Bough 5: Forward-left overhanging canopy bough (casts crisp lacy dappled shadows onto foreground earth!)
-    {
-      pts: [
-        trunk.getPointAt(0.74),
-        v(-0.85, 5.25, 1.55),
-        v(-1.65, 5.95, 3.35),
-        v(-2.15, 6.45, 4.95),
-        v(-1.65, 6.95, 6.15),
-      ],
-      r0: 0.28 * S,
-      r1: 0.05 * S,
-      subCount: 6,
-      subLen: 2.35 * S,
-      leafScale: 1.04,
-    },
-    // Bough 6: Upper-right sunlit crown soaring high toward top-center sky
-    {
-      pts: [
-        trunk.getPointAt(0.92),
-        v(1.65, 6.85, -0.35),
-        v(3.15, 8.25, -0.65),
-        v(4.85, 9.15, -0.85),
-      ],
-      r0: 0.27 * S,
-      r1: 0.05 * S,
-      subCount: 6,
-      subLen: 2.25 * S,
-      leafScale: 1.06,
-    },
-    // Bough 7: Back-left depth limb giving full 3D silhouette from top45 & overview
+    // Bough 1: Iconic sweeping RIGHT gnarled S-arch overarching the courtyard toward the Daoist pavilion roof!
     {
       pts: [
         trunk.getPointAt(0.64),
-        v(-1.55, 4.85, -1.65),
-        v(-3.45, 5.85, -3.15),
-        v(-5.15, 6.65, -4.15),
+        v(1.25, 4.10, 0.15),
+        v(2.65, 4.78, 0.35),
+        v(4.45, 5.20, 0.12),
+        v(6.35, 5.88, -0.28),
+        v(8.15, 6.45, -0.45),
+        v(9.45, 7.10, -0.62),
       ],
-      r0: 0.26 * S,
-      r1: 0.05 * S,
-      subCount: 5,
-      subLen: 2.2 * S,
+      r0: 0.34 * S,
+      r1: 0.048 * S,
+      subCount: 7,
+      subLen: 2.35 * S,
+      leafScale: 1.02,
+    },
+    // Bough 2: Sweeping LOWER-RIGHT sculptural gnarled bough dipping gently then curving upward
+    {
+      pts: [
+        trunk.getPointAt(0.50),
+        v(1.10, 3.28, 0.42),
+        v(2.45, 3.68, 0.92),
+        v(3.95, 3.92, 1.12),
+        v(5.45, 4.48, 0.85),
+        v(6.65, 5.05, 0.55),
+      ],
+      r0: 0.27 * S,
+      r1: 0.042 * S,
+      subCount: 6,
+      subLen: 1.95 * S,
+      leafScale: 0.94,
+    },
+    // Bough 3: Tall twisting UPPER-LEFT-CENTER crown framing the pale morning sky
+    {
+      pts: [
+        trunk.getPointAt(0.94),
+        v(0.55, 6.05, -0.18),
+        v(-0.45, 7.10, 0.08),
+        v(-1.85, 7.95, 0.28),
+        v(-3.35, 8.78, 0.18),
+        v(-4.85, 9.45, -0.05),
+      ],
+      r0: 0.32 * S,
+      r1: 0.046 * S,
+      subCount: 8,
+      subLen: 2.45 * S,
+      leafScale: 1.08,
+    },
+    // Bough 4: Sweeping gnarled LOW-LEFT arm twisting gracefully toward the left gorge
+    {
+      pts: [
+        trunk.getPointAt(0.54),
+        v(-1.05, 3.55, 0.18),
+        v(-2.55, 4.18, 0.52),
+        v(-4.35, 4.02, 0.78),
+        v(-6.05, 4.48, 0.65),
+        v(-7.65, 5.12, 0.42),
+      ],
+      r0: 0.31 * S,
+      r1: 0.046 * S,
+      subCount: 7,
+      subLen: 2.25 * S,
       leafScale: 1.0,
+    },
+    // Bough 5: Shorter gracefully curved forward-left bough (lets golden afternoon sun blaze onto foreground earth!)
+    {
+      pts: [
+        trunk.getPointAt(0.72),
+        v(-0.45, 4.65, 0.82),
+        v(-1.25, 5.45, 1.95),
+        v(-1.75, 6.05, 2.95),
+        v(-1.35, 6.72, 3.65),
+      ],
+      r0: 0.25 * S,
+      r1: 0.040 * S,
+      subCount: 5,
+      subLen: 1.95 * S,
+      leafScale: 0.96,
+    },
+    // Bough 6: Soaring UPPER-RIGHT sculptural crown arching toward top-center sky
+    {
+      pts: [
+        trunk.getPointAt(0.90),
+        v(1.35, 6.12, -0.32),
+        v(2.45, 7.32, -0.58),
+        v(3.85, 8.15, -0.78),
+        v(5.35, 8.95, -0.95),
+      ],
+      r0: 0.25 * S,
+      r1: 0.042 * S,
+      subCount: 6,
+      subLen: 2.15 * S,
+      leafScale: 1.02,
+    },
+    // Bough 7: Back-left depth limb giving full 3D crown volume from top45 & overview
+    {
+      pts: [
+        trunk.getPointAt(0.62),
+        v(-1.15, 4.45, -1.15),
+        v(-2.65, 5.38, -2.45),
+        v(-4.15, 6.18, -3.55),
+        v(-5.35, 6.85, -4.35),
+      ],
+      r0: 0.25 * S,
+      r1: 0.042 * S,
+      subCount: 5,
+      subLen: 2.1 * S,
+      leafScale: 0.98,
     },
   ];
 
   const up = new THREE.Vector3(0, 1, 0);
 
   primarySpecs.forEach((bs, bIdx) => {
-    const bCurve = addCurvedLimb(p, bs.pts, bs.r0, bs.r1, 26, 10, 0.075, bIdx * 3.1 + 1.2);
+    const bCurve = addCurvedLimb(p, bs.pts, bs.r0, bs.r1, 32, 14, 0.045, bIdx * 3.1 + 1.2, 0.28);
 
     // Outer tip clusters of primary bough
-    spawnTwigClusters(bCurve, 0.65, 1.0, 5, bs.leafScale * 1.05, 0.72 * S);
+    spawnTwigClusters(bCurve, 0.62, 1.0, 5, bs.leafScale * 1.02, 0.62 * S);
 
-    // Secondary sinuous limbs branching off each primary bough
+    // Sinuous curved secondary limbs branching organically off each primary bough
     for (let sIdx = 0; sIdx < bs.subCount; sIdx++) {
-      const u = 0.26 + (0.72 * sIdx) / Math.max(1, bs.subCount - 1) + r.range(-0.04, 0.04);
-      const uc = Math.min(0.96, Math.max(0.22, u));
+      const u = 0.24 + (0.74 * sIdx) / Math.max(1, bs.subCount - 1) + r.range(-0.04, 0.04);
+      const uc = Math.min(0.96, Math.max(0.20, u));
       const origin = bCurve.getPointAt(uc);
       const tangent = bCurve.getTangentAt(uc);
       const side = new THREE.Vector3().crossVectors(tangent, up);
@@ -286,34 +298,40 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
       side.normalize();
 
       const flip = sIdx % 2 === 0 ? 1 : -1;
-      const yawSpread = r.range(0.55, 1.05) * flip;
+      const yawSpread = r.range(0.52, 1.02) * flip;
       const dir = tangent
         .clone()
         .multiplyScalar(r.range(0.45, 0.85))
         .addScaledVector(side, yawSpread)
-        .add(new THREE.Vector3(0, r.range(0.22, 0.68), 0))
+        .add(new THREE.Vector3(0, r.range(0.18, 0.62), 0))
         .normalize();
 
-      const len = bs.subLen * r.range(0.75, 1.2) * (1.1 - 0.35 * uc);
-      const mid1 = origin
+      const len = bs.subLen * r.range(0.75, 1.22) * (1.1 - 0.32 * uc);
+      // 4-point S-curved secondary bough so branches twist naturally instead of poking straight out!
+      const p1 = origin
         .clone()
-        .addScaledVector(dir, len * 0.46)
-        .add(new THREE.Vector3(r.range(-0.25, 0.25) * S, r.range(0.1, 0.42) * S, r.range(-0.25, 0.25) * S));
+        .addScaledVector(dir, len * 0.34)
+        .addScaledVector(side, flip * 0.16 * len)
+        .add(new THREE.Vector3(0, r.range(-0.08, 0.24) * S, 0));
+      const p2 = origin
+        .clone()
+        .addScaledVector(dir, len * 0.68)
+        .addScaledVector(side, -flip * 0.12 * len)
+        .add(new THREE.Vector3(0, r.range(0.12, 0.38) * S, 0));
       const tip = origin
         .clone()
         .addScaledVector(dir, len)
-        .add(new THREE.Vector3(r.range(-0.35, 0.35) * S, r.range(0.18, 0.58) * S, r.range(-0.35, 0.35) * S));
+        .add(new THREE.Vector3(r.range(-0.28, 0.28) * S, r.range(0.22, 0.56) * S, r.range(-0.28, 0.28) * S));
 
-      const sr0 = (bs.r0 * (1 - uc) + bs.r1 * uc) * 0.66;
-      const sCurve = addCurvedLimb(p, [origin, mid1, tip], sr0, 0.024 * S, 12, 7, 0.06, bIdx * 13 + sIdx);
+      const sr0 = (bs.r0 * (1 - uc) + bs.r1 * uc) * 0.62;
+      const sCurve = addCurvedLimb(p, [origin, p1, p2, tip], sr0, 0.020 * S, 16, 10, 0.035, bIdx * 13 + sIdx, 0.24);
 
-      // Foliage sprigs along outer 60% of secondary limb
-      spawnTwigClusters(sCurve, 0.38, 1.0, 5, bs.leafScale * 0.96, 0.68 * S);
+      spawnTwigClusters(sCurve, 0.36, 1.0, 5, bs.leafScale * 0.94, 0.58 * S);
 
-      // Tertiary dark calligraphic twigs (crucial for steam_2.jpg fine lacy branch silhouette!)
-      const twigCount = 3;
+      // Calligraphic twisting dark tertiary twigs weaving right through the golden canopy!
+      const twigCount = 4;
       for (let tIdx = 0; tIdx < twigCount; tIdx++) {
-        const tu = 0.38 + (0.58 * tIdx) / (twigCount - 1);
+        const tu = 0.30 + (0.66 * tIdx) / (twigCount - 1);
         const tOrig = sCurve.getPointAt(tu);
         const tTan = sCurve.getTangentAt(tu);
         const tSide = new THREE.Vector3().crossVectors(tTan, up);
@@ -323,21 +341,24 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
         const tFlip = (tIdx + sIdx) % 2 === 0 ? 1 : -1;
         const tDir = tTan
           .clone()
-          .multiplyScalar(0.65)
-          .addScaledVector(tSide, tFlip * r.range(0.5, 0.95))
-          .add(new THREE.Vector3(0, r.range(0.18, 0.62), 0))
+          .multiplyScalar(0.62)
+          .addScaledVector(tSide, tFlip * r.range(0.45, 0.95))
+          .add(new THREE.Vector3(0, r.range(0.16, 0.58), 0))
           .normalize();
-        const tLen = len * r.range(0.42, 0.68);
-        const tMid = tOrig.clone().addScaledVector(tDir, tLen * 0.52).add(new THREE.Vector3(0, 0.14 * S, 0));
-        const tTip = tOrig.clone().addScaledVector(tDir, tLen).add(new THREE.Vector3(0, 0.28 * S, 0));
-        const tCurve = addCurvedLimb(p, [tOrig, tMid, tTip], sr0 * 0.42, 0.012 * S, 7, 5, 0.04, tIdx * 5 + sIdx);
+        const tLen = len * r.range(0.45, 0.74);
+        const tMid = tOrig
+          .clone()
+          .addScaledVector(tDir, tLen * 0.50)
+          .addScaledVector(tSide, -tFlip * 0.14 * tLen)
+          .add(new THREE.Vector3(0, 0.14 * S, 0));
+        const tTip = tOrig.clone().addScaledVector(tDir, tLen).add(new THREE.Vector3(0, 0.30 * S, 0));
+        const tCurve = addCurvedLimb(p, [tOrig, tMid, tTip], sr0 * 0.40, 0.009 * S, 9, 6, 0.02, tIdx * 5 + sIdx, 0.15);
 
-        spawnTwigClusters(tCurve, 0.35, 1.0, 4, bs.leafScale * 0.88, 0.56 * S);
+        spawnTwigClusters(tCurve, 0.34, 0.96, 3, bs.leafScale * 0.86, 0.48 * S);
       }
     }
   });
 
-  // Build dark-bark skeleton mesh group
   const root = p.build('heroAncientAutumnTree');
 
   // ---- 4. Instanced alpha-tested autumn leaf sprig clusters (ZERO sphere blobs!) ----
@@ -359,9 +380,9 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
     qAlign.setFromUnitVectors(yAxis, cl.dir);
     qSpin.setFromEuler(new THREE.Euler(r.range(-0.45, 0.45), r.range(0, Math.PI * 2), r.range(-0.45, 0.45)));
     dummy.quaternion.copy(qAlign).multiply(qSpin);
-    const sx = cl.scale * r.range(0.88, 1.15);
-    const sy = cl.scale * r.range(0.82, 1.12);
-    const sz = cl.scale * r.range(0.88, 1.15);
+    const sx = cl.scale * r.range(0.86, 1.14);
+    const sy = cl.scale * r.range(0.82, 1.10);
+    const sz = cl.scale * r.range(0.86, 1.14);
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
     canopyMesh.setMatrixAt(i, dummy.matrix);
@@ -371,7 +392,6 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
   canopyMesh.computeBoundingSphere();
   root.add(canopyMesh);
 
-  // Measure real dims & attach grounding metadata
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const contacts = [
@@ -390,7 +410,6 @@ export function createHeroAncientAutumnTree(spec: HeroAutumnTreeSpec = {}): Anci
 
 /**
  * Secondary Hillside Autumn Maple / Golden-Olive Mountain Tree (matching scene_purple_cloud.jpg).
- * Uses gnarled slender trunk + branching limbs + instanced alpha-tested sprig clusters.
  */
 export function createHillsideAutumnTree(spec: HillsideAutumnTreeSpec): THREE.Group {
   const r: Rng = rng(spec.seed);
@@ -402,34 +421,34 @@ export function createHillsideAutumnTree(spec: HillsideAutumnTreeSpec): THREE.Gr
   const leanX = r.range(-0.14, 0.14) * H;
   const leanZ = r.range(-0.14, 0.14) * H;
   const trunkPts = [
-    new THREE.Vector3(0, -0.4, 0),
+    new THREE.Vector3(0, -0.45, 0),
     new THREE.Vector3(leanX * 0.25, H * 0.25, leanZ * 0.25),
     new THREE.Vector3(leanX * 0.65 + r.range(-0.22, 0.22), H * 0.55, leanZ * 0.65 + r.range(-0.22, 0.22)),
     new THREE.Vector3(leanX, H * 0.84, leanZ),
   ];
-  const trunk = addCurvedLimb(p, trunkPts, r0, r0 * 0.22, 16, 8, 0.06, spec.seed);
+  const trunk = addCurvedLimb(p, trunkPts, r0, r0 * 0.20, 18, 9, 0.035, spec.seed, 0.2);
 
   const anchors: Array<{ pos: THREE.Vector3; dir: THREE.Vector3; scale: number }> = [];
   const limbCount = 5 + Math.floor(r.next() * 3);
   for (let i = 0; i < limbCount; i++) {
-    const u = 0.42 + (0.55 * i) / Math.max(1, limbCount - 1);
+    const u = 0.40 + (0.56 * i) / Math.max(1, limbCount - 1);
     const orig = trunk.getPointAt(Math.min(0.98, u));
-    const ang = (i * 2.39996) + r.range(-0.35, 0.35);
+    const ang = i * 2.39996 + r.range(-0.35, 0.35);
     const dir = new THREE.Vector3(Math.cos(ang), r.range(0.32, 0.72), Math.sin(ang)).normalize();
     const len = W * r.range(0.45, 0.85) * (1.12 - 0.35 * u);
     const mid = orig.clone().addScaledVector(dir, len * 0.52).add(new THREE.Vector3(0, 0.18, 0));
     const tip = orig.clone().addScaledVector(dir, len).add(new THREE.Vector3(0, 0.32, 0));
-    const lCurve = addCurvedLimb(p, [orig, mid, tip], r0 * 0.48 * (1 - 0.4 * u), 0.02, 8, 6, 0.04, i * 3 + spec.seed);
+    const lCurve = addCurvedLimb(p, [orig, mid, tip], r0 * 0.46 * (1 - 0.4 * u), 0.018, 10, 7, 0.025, i * 3 + spec.seed, 0.18);
 
-    for (let k = 0; k < 18; k++) {
-      const tu = r.range(0.32, 1.0);
+    for (let k = 0; k < 20; k++) {
+      const tu = r.range(0.30, 1.0);
       const pt = lCurve.getPointAt(tu);
       const spread = W * 0.22;
       const pos = pt.clone().add(new THREE.Vector3(r.range(-spread, spread), r.range(-spread * 0.4, spread * 0.6), r.range(-spread, spread)));
       anchors.push({
         pos,
         dir: dir.clone().add(new THREE.Vector3(r.range(-0.4, 0.4), 0.4, r.range(-0.4, 0.4))).normalize(),
-        scale: r.range(0.85, 1.38) * (H / 7.5),
+        scale: r.range(0.88, 1.42) * (H / 7.5),
       });
     }
   }

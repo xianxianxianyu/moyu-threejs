@@ -9,10 +9,10 @@
         "cam": "hero",
         "mood": "goldenSun",
         "post": false,
-        "lutBakeMs": 42,
-        "sprigBakeMs": 170,
+        "lutBakeMs": 41,
+        "sprigBakeMs": 152,
         "drawCalls": 61,
-        "triangles": 667897,
+        "triangles": 772017,
         "reflectorReceiverDraws": 0,
         "gates": {
           "round": "r5",
@@ -48,7 +48,7 @@
             {
               "id": "foliageCraft",
               "pass": true,
-              "detail": "3118 alpha-tested leaf sprig instances, 0 blob spheres"
+              "detail": "3775 alpha-tested leaf sprig instances, 0 blob spheres"
             },
             {
               "id": "pavilionVerandaDepth",
@@ -58,7 +58,7 @@
             {
               "id": "pbrCoverage",
               "pass": true,
-              "detail": "51/51 PBR TSL meshes, 0 normal overwrites"
+              "detail": "59/59 PBR TSL meshes, 0 normal overwrites"
             },
             {
               "id": "noAdditiveCones",
@@ -69,11 +69,11 @@
         }
       },
       "luma": {
-        "mean": 0.4108,
-        "nearBlackFrac": 0.0413,
+        "mean": 0.4229,
+        "nearBlackFrac": 0.044,
         "clipFrac": 0,
-        "warmFrac": 0.3378,
-        "coolFrac": 0.3746
+        "warmFrac": 0.4293,
+        "coolFrac": 0.2191
       },
       "consoleErrors": [],
       "pageErrors": [],

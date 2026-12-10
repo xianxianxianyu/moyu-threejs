@@ -272,19 +272,19 @@ export function buildPurpleCloudMaterials(
       midColorNoise: mid,
     });
 
-    // Dry ochre earth with warm golden-tan sun patches & darker compacted foot-trail bands
+    // Sun-baked warm ochre-sienna mountain courtyard earth (matching steam_2.jpg warm golden ground!)
     const dryOchre = hex(pal.courtyardEarth);
-    const warmDust = hex('#a98552');
-    const darkLoam = hex('#423322');
-    let albedo = mix(darkLoam, dryOchre, sat(n01(macro).mul(0.75).add(n01(mid).mul(0.35))));
-    albedo = mix(albedo, warmDust, smoothstep(0.12, 0.62, macro.add(mid.mul(0.4))).mul(0.52));
-    albedo = albedo.mul(float(0.92).add(fine.mul(0.14)).add(sand.mul(0.18)).add(grainN.mul(0.1)));
-    albedo = mix(albedo, hex('#3a2e22'), cracks.mul(0.42));
-    albedo = mix(albedo, hex('#453d34'), fleck.mul(0.35)).mul(float(1).add(quartz.mul(0.18)));
+    const warmDust = hex('#c99a5b');
+    const darkLoam = hex('#593e22');
+    let albedo = mix(darkLoam, dryOchre, sat(n01(macro).mul(0.72).add(n01(mid).mul(0.38))));
+    albedo = mix(albedo, warmDust, smoothstep(0.08, 0.60, macro.add(mid.mul(0.42))).mul(0.58));
+    albedo = albedo.mul(float(0.92).add(fine.mul(0.14)).add(sand.mul(0.16)).add(grainN.mul(0.09)));
+    albedo = mix(albedo, hex('#422e19'), cracks.mul(0.38));
+    albedo = mix(albedo, hex('#52402b'), fleck.mul(0.24)).mul(float(1).add(quartz.mul(0.14)));
     // Moss only in damp peripheral hollows & steep rock seams
-    const edgeMoss = moss.mul(smoothstep(0.45, 0.9, float(1).sub(o).add(smoothstep(0.15, 0.55, macro.negate()).mul(0.55))));
-    albedo = mix(albedo, mossColor, edgeMoss.mul(0.78));
-    albedo = mix(albedo, hex('#2f261d'), sat(float(1).sub(o).add(sat(k.negate().mul(0.08)))).mul(0.58));
+    const edgeMoss = moss.mul(smoothstep(0.55, 0.94, float(1).sub(o).add(smoothstep(0.22, 0.62, macro.negate()).mul(0.48))));
+    albedo = mix(albedo, mossColor, edgeMoss.mul(0.65));
+    albedo = mix(albedo, hex('#332415'), sat(float(1).sub(o).add(sat(k.negate().mul(0.08)))).mul(0.52));
 
     const roughness = mix(
       range([0.78, 0.96], n01(mid).mul(0.65).add(n01(grainN).mul(0.25)).add(cracks.mul(0.15))),
@@ -542,23 +542,23 @@ export function buildPurpleCloudMaterials(
     const strataSample = texture3D(fbmTex, vec3(P.x.mul(0.08 / 8), P.y.mul(0.36 / 8), P.z.mul(0.08 / 8)));
     const strata = strataSample.b.mul(3.0).sub(1.5);
     const fine = strataSample.a.mul(2.0).sub(1.0).mul(lod(1.5));
-    const fracture = float(1).sub(smoothstep(0.0, 0.14, lutCellEdge(P.mul(0.22))));
+    const fracture = float(1).sub(smoothstep(0.0, 0.10, lutCellEdge(P.mul(0.55)))).mul(lod(0.8));
 
     const cliffGrey = hex(pal.mountainCliff);
     const cliffDark = hex('#2d333a');
     const cliffWarm = hex('#6c665c');
     let albedo = mix(cliffDark, cliffGrey, sat(n01(strata).mul(0.7).add(n01(macro).mul(0.4))));
     albedo = mix(albedo, cliffWarm, smoothstep(0.2, 0.65, macro).mul(0.35));
-    albedo = mix(albedo, hex('#23272c'), fracture.mul(0.45));
+    albedo = mix(albedo, hex('#23272c'), fracture.mul(0.20));
 
-    // Autumn hillside foliage/scrub bands clinging to gentler cliff ledges (matching scene_purple_cloud.jpg!)
-    const ledgeMask = smoothstep(0.36, 0.78, N.y).mul(smoothstep(-0.2, 0.35, cliffSample.g.mul(2.7).sub(1.35)));
+    // Autumn hillside foliage/scrub bands clinging to mountain slopes (rich crimson-amber autumn ridges!)
+    const ledgeMask = smoothstep(0.22, 0.70, N.y).mul(smoothstep(-0.35, 0.30, cliffSample.g.mul(2.7).sub(1.35)));
     const autumnBand = mix(
-      hex('#8b3e1d'),
-      mix(hex('#b57c24'), hex('#565b2d'), smoothstep(-0.2, 0.4, cliffSample.a.mul(2.0).sub(1.0))),
+      hex('#8f3412'),
+      mix(hex('#c27618'), hex('#63541c'), smoothstep(-0.2, 0.4, cliffSample.a.mul(2.0).sub(1.0))),
       smoothstep(-0.3, 0.35, macro),
     );
-    albedo = mix(albedo, autumnBand, ledgeMask.mul(0.78));
+    albedo = mix(albedo, autumnBand, ledgeMask.mul(0.84));
 
     const roughness = range([0.74, 0.97], n01(strata).mul(0.55).add(fracture.mul(0.3)).add(ledgeMask.mul(0.2)));
     const height = strata.mul(0.12).add(fine.mul(0.03)).sub(fracture.mul(0.08));
@@ -631,8 +631,9 @@ export function buildPurpleCloudMaterials(
     }
     out[id] = mat;
   };
-  buildCanopy('autumnCanopy', '#e08b0c', '#a83c0c', '#826016', '#ffae24', 0.92);
-  buildCanopy('autumnCanopyCrimson', '#c44214', '#7e1e0c', '#9c5612', '#ff7024', 0.74);
+  // Blazing molten honey-gold (#e69e1c) + deep sunlit amber (#c96d12) + warm russet accents (#993812)
+  buildCanopy('autumnCanopy', '#d97e04', '#a84406', '#7d5608', '#ff9e08', 0.96);
+  buildCanopy('autumnCanopyCrimson', '#c43e0a', '#7c1a06', '#9e520a', '#ff6410', 0.80);
 
   // 12. fallenLeaves — curled instanced fallen autumn leaf carpet (rich golden ginkgo + burnt maple + crimson)
   {

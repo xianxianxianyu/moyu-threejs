@@ -5,14 +5,14 @@
   "palette": {
     "rule": "60/30/10 — 60% sun-dappled ochre earth, weathered granite flagstones, dark charcoal-umber ancient bark, slate-grey Daoist roof tiles & misty blue-grey cliffs; 30% rich saturated golden-amber, honey-ochre, burnt maple & olive-bronze autumn foliage; 10% crimson falling leaves, antique bronze, silver cliff waterfall & warm lantern accents",
     "dominant60": {
-      "courtyardEarth": "#8c6d45",
-      "flagstone": "#5b574f",
-      "stoneDark": "#3b3935",
-      "stoneCarved": "#676258",
-      "ancientBark": "#221810",
-      "daoistRoofTile": "#32353a",
-      "plasterWall": "#5e574c",
-      "mountainCliff": "#484f59",
+      "courtyardEarth": "#a67b48",
+      "flagstone": "#635a4e",
+      "stoneDark": "#3f3932",
+      "stoneCarved": "#6e6558",
+      "ancientBark": "#24180f",
+      "daoistRoofTile": "#34363b",
+      "plasterWall": "#61574b",
+      "mountainCliff": "#4f5054",
       "ridgeNear": "#3c434d",
       "ridgeFar": "#6d7a8a",
       "skyZenith": "#9eb2c6",
@@ -56,52 +56,52 @@
     "exposure": 0.98,
     "neutralOverride": { "color": "#9a9a9a", "roughness": 0.78, "metalness": 0 },
     "goldenSun": {
-      "exposure": 1.04,
+      "exposure": 1.06,
       "sky": {
         "model": "SkyMesh (Preetham) -> PMREM",
-        "sunElevationDeg": 27.0,
-        "sunAzimuthDeg": -124.0,
-        "turbidity": 5.2,
-        "rayleigh": 1.45,
-        "mieCoefficient": 0.010,
-        "mieDirectionalG": 0.88,
-        "envIntensity": 0.44,
-        "iblGround": "#3c2c1a"
+        "sunElevationDeg": 24.0,
+        "sunAzimuthDeg": -118.0,
+        "turbidity": 6.4,
+        "rayleigh": 1.75,
+        "mieCoefficient": 0.012,
+        "mieDirectionalG": 0.89,
+        "envIntensity": 0.34,
+        "iblGround": "#4f3418"
       },
       "sun": {
-        "color": "#ffd28a",
-        "intensity": 7.6,
-        "dirFrom": [-0.76, 0.54, -0.26],
+        "color": "#ffcb74",
+        "intensity": 6.4,
+        "dirFrom": [-0.78, 0.56, 0.24],
         "shadowMapSize": 4096,
         "shadowBounds": 22,
         "shadowBias": -0.0003,
         "shadowNormalBias": 0.02
       },
       "hemi": {
-        "sky": "#d2c7b4",
-        "ground": "#5c4326",
+        "sky": "#e2cfa8",
+        "ground": "#6e4b24",
         "intensity": 0.34
       },
       "verandaBounce": {
-        "color": "#b88a52",
-        "intensity": 0.65,
+        "color": "#c9924c",
+        "intensity": 0.72,
         "distance": 7.5,
         "decay": 2
       },
       "lanternFire": {
         "color": "#ffa83d",
-        "intensity": 1.15,
+        "intensity": 1.25,
         "distance": 6.0,
         "decay": 2
       },
       "brazierEmber": {
         "color": "#ff7a28",
-        "intensity": 1.1,
+        "intensity": 1.2,
         "distance": 5.0,
         "decay": 2
       },
-      "warmLightScale": 0.55,
-      "foliageSunScale": 1.15
+      "warmLightScale": 0.72,
+      "foliageSunScale": 1.12
     },
     "crimsonDusk": {
       "exposure": 1.04,
@@ -139,14 +139,14 @@
   },
   "atmosphere": {
     "goldenSun": {
-      "fogColor": "#ccc3b4",
-      "fogDensity": 0.0022,
+      "fogColor": "#c9b89c",
+      "fogDensity": 0.0020,
       "fogFalloff": 0.18,
       "fogBase": -5.0,
-      "aerial": 0.013,
-      "aerialStart": 22.0,
-      "maxFog": 0.76,
-      "mistColor": "#e3dcd0",
+      "aerial": 0.0135,
+      "aerialStart": 21.0,
+      "maxFog": 0.78,
+      "mistColor": "#e6d8be",
       "mistOpacity": 0.24
     },
     "crimsonDusk": {
@@ -166,14 +166,14 @@
       "crimson": "#bd3414"
     },
     "post": {
-      "aoStrength": 0.70,
+      "aoStrength": 0.68,
       "aoRadius": 0.42,
-      "bloomStrength": 0.46,
+      "bloomStrength": 0.48,
       "bloomRadius": 0.42,
-      "bloomThreshold": 0.26,
+      "bloomThreshold": 0.24,
       "vignette": 0.28,
-      "gradeShadows": "#e8dfd2",
-      "gradeHighlights": "#fff1d0"
+      "gradeShadows": "#e8dac2",
+      "gradeHighlights": "#ffebc0"
     }
   },
   "gates": {

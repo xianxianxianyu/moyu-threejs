@@ -154,11 +154,11 @@ export function getAutumnSprigAtlas(size = 512): AutumnSprigAtlas {
     { ax: 0.70, ay: 0.65, bx: 0.82, by: 0.62, rad: 0.0032 },
   ];
 
-  // Populate ~72 crisp SMALL individual autumn leaves (len 0.075–0.125) along the forked twigs
+  // Populate ~84 crisp delicate small autumn leaves (len 0.056-0.090) along the forked twigs
   const leaves: SmallLeaf[] = [];
   const pushLeaf = (cx: number, cy: number, angle: number, scale = 1.0, warmBias = 0.5) => {
-    const len = r.range(0.068, 0.106) * scale;
-    const hw = len * r.range(0.27, 0.36);
+    const len = r.range(0.056, 0.090) * scale;
+    const hw = len * r.range(0.25, 0.34);
     const pad = len * 1.15;
     leaves.push({
       cx,
@@ -166,10 +166,10 @@ export function getAutumnSprigAtlas(size = 512): AutumnSprigAtlas {
       angle,
       len,
       hw,
-      curve: r.range(-0.15, 0.15),
-      lobes: r.next() < 0.45 ? 3 : 1,
-      shade: r.range(0.74, 1.0),
-      warmShift: Math.max(0, Math.min(1, warmBias + r.range(-0.22, 0.22))),
+      curve: r.range(-0.18, 0.18),
+      lobes: r.next() < 0.5 ? 3 : 1,
+      shade: r.range(0.72, 1.0),
+      warmShift: Math.max(0, Math.min(1, warmBias + r.range(-0.24, 0.24))),
       minX: Math.max(0, cx - pad),
       maxX: Math.min(1, cx + pad),
       minY: Math.max(0, cy - pad),
@@ -180,18 +180,16 @@ export function getAutumnSprigAtlas(size = 512): AutumnSprigAtlas {
   for (let sIdx = 0; sIdx < stems.length; sIdx++) {
     const st = stems[sIdx];
     const segAngle = Math.atan2(st.by - st.ay, st.bx - st.ax) - Math.PI / 2;
-    const nodes = sIdx < 3 ? 5 : 4;
+    const nodes = sIdx < 3 ? 6 : 5;
     for (let k = 1; k <= nodes; k++) {
-      const t = k / (nodes + 0.35);
+      const t = k / (nodes + 0.3);
       const px = st.ax + (st.bx - st.ax) * t;
       const py = st.ay + (st.by - st.ay) * t;
       const warm = 0.25 + 0.65 * py;
-      // Opposite/alternate leaf pair radiating off the twig node
-      pushLeaf(px, py, segAngle + r.range(0.55, 1.15), r.range(0.85, 1.12), warm);
-      pushLeaf(px, py, segAngle - r.range(0.55, 1.15), r.range(0.85, 1.12), warm);
+      pushLeaf(px, py, segAngle + r.range(0.52, 1.18), r.range(0.82, 1.12), warm);
+      pushLeaf(px, py, segAngle - r.range(0.52, 1.18), r.range(0.82, 1.12), warm);
     }
-    // Terminal leaf tuft at twig tip
-    pushLeaf(st.bx, st.by, segAngle + r.range(-0.28, 0.28), r.range(0.82, 1.05), 0.35 + 0.6 * st.by);
+    pushLeaf(st.bx, st.by, segAngle + r.range(-0.28, 0.28), r.range(0.80, 1.04), 0.35 + 0.6 * st.by);
   }
 
   const distToSeg = (px: number, py: number, s: StemSeg): number => {
@@ -278,7 +276,7 @@ export function getAutumnSprigAtlas(size = 512): AutumnSprigAtlas {
  * Q3 Geometry Operator (`photoreal-ornate`):
  * Crossed & gently cupped 3-card autumn twig-spray rosette (24 triangles per instance).
  */
-export function createAutumnLeafClusterGeometry(radius = 0.62): THREE.BufferGeometry {
+export function createAutumnLeafClusterGeometry(radius = 0.52): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -457,29 +455,28 @@ export function autumnSubsurfaceFoliage(
   const thinMask = isOpaque ? float(0.75).add(micro.mul(0.2)) : sample.b;
   const alpha = isOpaque ? float(1) : sample.a;
 
-  const goldCol = hexToVec3(params.goldenColor ?? '#d98910');
-  const russetCol = hexToVec3(params.russetColor ?? '#9e380e');
-  const oliveCol = hexToVec3(params.oliveGoldColor ?? '#7a5c18');
-  const sssCol = hexToVec3(params.translucencyColor ?? '#ffa924');
-  const sssStrength = params.translucencyStrength ?? 0.78;
+  const goldCol = hexToVec3(params.goldenColor ?? '#c97808');
+  const russetCol = hexToVec3(params.russetColor ?? '#8c3108');
+  const oliveCol = hexToVec3(params.oliveGoldColor ?? '#6e4c0e');
+  const sssCol = hexToVec3(params.translucencyColor ?? '#f28b0c');
+  const sssStrength = params.translucencyStrength ?? 0.85;
   const sunScale = params.sunIntensity ?? float(1.0);
 
-  // Rich autumn palette distribution: deep golden-amber core + burnt russet depth + olive-gold accents
-  const russetMix = sat(h1.mul(0.78).add(macro.mul(0.42)).sub(0.26));
-  const oliveMix = sat(h2.mul(0.58).sub(0.32)).mul(float(1).sub(tipGrad.mul(0.55)));
-  let baseLeaf = mix(goldCol, russetCol, smoothstep(0.18, 0.84, russetMix).mul(0.78));
-  baseLeaf = mix(baseLeaf, oliveCol, smoothstep(0.24, 0.85, oliveMix).mul(0.42));
+  // Hero golden autumn tree palette: 80% pure luminous golden ginkgo + 20% deep amber-ochre & warm russet accents!
+  const russetMix = sat(h1.mul(0.75).add(macro.mul(0.35)).sub(0.36));
+  const oliveMix = sat(h2.mul(0.45).sub(0.35)).mul(float(1).sub(tipGrad.mul(0.55)));
+  let baseLeaf = mix(goldCol, russetCol, smoothstep(0.28, 0.88, russetMix).mul(0.42));
+  baseLeaf = mix(baseLeaf, oliveCol, smoothstep(0.30, 0.88, oliveMix).mul(0.26));
 
-  // Woody inner twigs stay dark charcoal-umber so calligraphic branchlet tracery reads sharply!
-  const twigCol = vec3(0.032, 0.020, 0.012);
+  // Woody inner twigs stay deep dark charcoal-umber so calligraphic branchlet tracery reads sharply!
+  const twigCol = vec3(0.024, 0.014, 0.008);
   const isTwig = isOpaque ? float(0) : float(1).sub(smoothstep(0.22, 0.40, leafLum));
 
-  // Canopy depth shading: underside drops to warm deep burnt-amber (never grey-black),
-  // upper & sunlit crown glows rich saturated honey-gold!
-  const crownHeightShade = isOpaque ? float(1.0) : smoothstep(1.8, 8.2, positionWorld.y).mul(0.40).add(0.60);
-  const upShade = smoothstep(-0.65, 0.75, normalWorld.y).mul(0.32).add(0.68);
+  // Canopy depth shading: deep warm burnt-sienna undersides -> blazing rich amber-gold upper crown!
+  const crownHeightShade = isOpaque ? float(1.0) : smoothstep(1.8, 8.6, positionWorld.y).mul(0.46).add(0.54);
+  const upShade = smoothstep(-0.65, 0.78, normalWorld.y).mul(0.34).add(0.66);
   baseLeaf = mix(
-    baseLeaf.mul(float(0.62).add(leafLum.mul(0.48)).add(micro.mul(0.10))).mul(crownHeightShade).mul(upShade),
+    baseLeaf.mul(float(0.52).add(leafLum.mul(0.54)).add(micro.mul(0.08))).mul(crownHeightShade).mul(upShade),
     twigCol,
     isTwig,
   );
@@ -490,29 +487,30 @@ export function autumnSubsurfaceFoliage(
   const backDot = sat(dot(V, L.negate()));
   const backScatter = backDot.mul(backDot).mul(backDot); // exact pow(sat(dot(V, -L)), 3)
   const sunWrap = sat(dot(normalWorld, L).mul(0.5).add(0.5));
-  const skyExposure = smoothstep(-0.2, 0.85, normalWorld.y);
+  const skyExposure = smoothstep(-0.15, 0.85, normalWorld.y);
 
-  // Backlit honey-amber glow makes sunlit leaves blaze like molten gold against the morning sky
+  // Deep saturated honey-gold transmission glow (pure golden yellow R/G ratio -> blazes molten ginkgo gold under AgX!)
   const sssFactor = backScatter
-    .mul(1.05)
-    .add(sunWrap.mul(skyExposure).mul(0.26))
+    .mul(0.95)
+    .add(sunWrap.mul(skyExposure).mul(0.42))
     .mul(thinMask)
     .mul(sunScale)
     .mul(sssStrength)
     .mul(float(1).sub(isTwig));
-  const warmTint = mix(sssCol, baseLeaf.mul(2.4), float(0.45));
-  const emissive = warmTint.mul(sssFactor).mul(float(0.46));
+  const warmTint = mix(sssCol, vec3(0.98, 0.46, 0.004), float(0.62));
+  const emissive = warmTint.mul(sssFactor).mul(float(0.38));
 
-  const albedo = baseLeaf.mul(float(0.92).add(backScatter.mul(thinMask).mul(0.32)));
+  // Calibrated for AgX max-chroma sweet spot: prevents bright sun from bleaching golden leaves into pale straw!
+  const albedo = baseLeaf.mul(float(0.58).add(backScatter.mul(thinMask).mul(0.22)));
 
-  // Warm velvety matte-satin dry autumn leaf roughness (0.72..0.94): eliminates cool blue sky glare on angled cards!
+  // Warm velvety matte dry autumn leaf roughness (0.80..0.96): eliminates all cool sky glare!
   const roughness = clamp(
-    float(0.72)
-      .add(float(1).sub(thinMask).mul(0.14))
-      .add(micro.mul(0.08))
-      .add(isTwig.mul(0.10)),
-    0.68,
-    0.95,
+    float(0.80)
+      .add(float(1).sub(thinMask).mul(0.10))
+      .add(micro.mul(0.06))
+      .add(isTwig.mul(0.08)),
+    0.78,
+    0.97,
   );
 
   // Opaque LookDev specimen uses bumpNormal; alpha-tested foliage cards use dome-blended vertex normals

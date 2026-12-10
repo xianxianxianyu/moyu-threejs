@@ -50,6 +50,8 @@ export function createPurpleCloudPost(
       shadowTint: P.gradeShadows,
       highlightTint: P.gradeHighlights,
       lumaRange: [0.04, 0.58],
+      saturation: 1.18,
+      contrast: 1.07,
     },
     vignette: {
       shape: 'radial',
