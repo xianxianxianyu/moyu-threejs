@@ -9,6 +9,7 @@ A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FP
 ```bash
 npm ci
 npm run typecheck                  # Strict TypeScript check (0 errors)
+npm run verify:skills              # Validate 4-Layer x 7R skills, repo links & L2 manifests
 npm run build:showcases            # Build both standalone offline R7 HTML showcases
 npm run build:showcase:wukong-7r   # Build dist-showcase/wukong-shrine-7r-60fps.html
 npm run build:showcase:vice-7r     # Build dist-showcase/vice-ocean-drive-7r.html
@@ -36,6 +37,20 @@ Both R7 scenes were built through a strict seven-round visual & programmatic gat
 | **R5** | Material Integration | World-space TSL integration, single-height Mikkelsen bump composition, planar wet reflections, anti-tiling & flat-block checks |
 | **R6** | Atmosphere & Post | Height/aerial fog, volumetric VFX (smoke, embers, wisp, steam), single-MRT GTAO + selective emissive bloom + split-tone + SMAA |
 | **R7** | Optimization, Promotion & Deliverable | Lossless render proxy & 60 FPS runtime acceleration, pixel parity verification, manifest promotion (`promoted`), standalone single-file offline HTML |
+
+---
+
+## Agent Skills — 4-Layer × 7-Round Playbook (`.agents/skills/`)
+
+See [`AGENTS.md`](AGENTS.md) for the agent entry index. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
+
+| Skill | Layer | Purpose |
+|---|---|---|
+| [`scene-evolution-7r`](.agents/skills/scene-evolution-7r/SKILL.md) | **Master Playbook** | 7-Round × 4-Layer permission matrix, Step 06 Fault-to-Layer routing table, R7 reverse promotion flywheel |
+| [`moyu-runtime-perf`](.agents/skills/moyu-runtime-perf/SKILL.md) | **L1 Runtime** | Exact APIs for `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`), mandatory ablation protocol, Zero-Detail-Loss Law |
+| [`moyu-library-curator`](.agents/skills/moyu-library-curator/SKILL.md) | **L2 Library** | Lookup-Before-Create protocol, manifest schemas (`src/materials/manifest.json`, `src/assets/manifest.json`), R4 LookDev qualification, R7 promotion |
+| [`moyu-scene-director`](.agents/skills/moyu-scene-director/SKILL.md) | **L3 Scenes** | R1–R6 spatial/silhouette/lighting/integration/post discipline, AAA anti-clay realism bar, Step 06 honest critique contract |
+| [`moyu-showcase-ship`](.agents/skills/moyu-showcase-ship/SKILL.md) | **L4 Deliverables** | Vite 8 single-file bundling (`vite-plugin-singlefile`), mandatory HUD/Quality/DPR checklist, Playwright `file://` dual-backend (WebGPU + WebGL2) gate |
 
 ---
 

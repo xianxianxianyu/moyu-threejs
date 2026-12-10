@@ -1,0 +1,98 @@
+---
+name: scene-evolution-7r
+description: Master playbook for the 4-Layer × 7-Round Gated Pipeline (R1–R7) in moyu-threejs. Use when starting any new photorealistic Three.js (WebGPU/TSL) scene, running multi-round visual evolution, enforcing per-round layer write boundaries, routing Step 06 visual or performance faults, or executing the R7 reverse promotion flywheel.
+---
+
+# Scene Evolution 7R — Master Playbook (`moyu-threejs`)
+
+Executable orchestration protocol for building AAA photorealistic procedural Three.js (`three/webgpu` + TSL) scenes in `moyu-threejs` through 7 gated rounds (`R1`–`R7`) across 4 strict architectural layers (`L1`–`L4`).
+
+## When to Use
+
+- Starting any new photorealistic 3D scene under `src/scenes/`.
+- Advancing an active scene between rounds (`R1` → `R7`) with programmatic + visual gates.
+- Diagnosing a visual regression, material defect, grounding/scale error, or FPS drop during Step 06 critique.
+- Promoting proven scene materials, modular assets, or runtime primitives back into the shared library at `R7`.
+
+---
+
+## 1. The 4-Layer Architecture Map
+
+Every file in `moyu-threejs` belongs to one layer. Never bypass layer boundaries with cross-layer hacks.
+
+| Layer | Name | Exact Repo Paths | Owner Skill | Responsibility |
+|---|---|---|---|---|
+| **L1** | Runtime Acceleration Core | `src/runtime/index.ts`, `src/runtime/VolumeNoiseLUT.ts`, `src/runtime/StaticShadowBaker.ts`, `src/runtime/StaticMergeProxy.ts`, `src/runtime/AdaptivePostStack.ts`, `src/runtime/DirtyPlanarReflector.ts` | [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md) | Pure algorithmic WebGPU/WebGL2 rendering primitives: 64³ 3D noise LUTs, single-bake shadows, lossless static merge proxy, single-MRT cinematic post, camera-dirty planar reflections. Zero scene logic. |
+| **L2** | Library & Design Tokens | `src/materials/manifest.json`, `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/assets/manifest.json`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/design-system/` | [`moyu-library-curator`](../moyu-library-curator/SKILL.md) | Reusable LookDev-verified TSL material recipes (48 total, 33 R7-verified), promoted parametric 3D assets (31 promoted), and palette/PBR/gate design-system JSON tokens + linters. |
+| **L3** | Scene Assembly & Gates | `src/scenes/<id>/` (e.g. `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`) | [`moyu-scene-director`](../moyu-scene-director/SKILL.md) | Scene `brief.json`, spatial layout, lighting rig, atmosphere, dressing, LookDev harness, scene-specific `gates.ts`, and round render evidence (`r4/`, `r7/`). |
+| **L4** | Standalone Deliverables | `dist-showcase/`, `vite.wukong-7r-60fps.config.ts`, `vite.vice-7r-showcase.config.ts`, `package.json`, `scripts/verify-showcase.ts` | [`moyu-showcase-ship`](../moyu-showcase-ship/SKILL.md) | Zero-network single-file offline HTML bundles (`vite-plugin-singlefile`), interactive HUD & Quality/DPR controls, Playwright `file://` dual-backend verification & perf benchmarks. |
+
+---
+
+## 2. Core Operating Invariants
+
+1. **Library-First Lookup (Before R1/R4)**: Always inspect `src/materials/manifest.json` and `src/assets/manifest.json` before authoring new assets or shaders. Reuse or parameterize existing L2 assets/recipes first.
+2. **Performance Built In from R3/R4**: Author every R4 TSL recipe on `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`) and plan static shadow/proxy layers from R3–R5. Do not wait until R7 to fight 5 FPS shader ALU spikes.
+3. **Zero-Detail-Loss Law**: Never cut foliage, pine needles, bamboo culms, props, bevels, shadows, reflections, or cinematic post to hit an FPS budget. Fix performance in L1/L4 only.
+4. **No Regression of Prior Rounds**: When adding R7 polish (e.g., new paint slot or atmosphere profile), guard it behind a stage flag or new design-system slot/profile (`blueHourV4`, `paintR7`) so earlier round renders (`R1`–`R6`) remain reproducible.
+5. **Dual-Backend Parity**: Every shader, reflector, shadow baker, and post pass must run cleanly on both **WebGPU** and **WebGL2** with **0 console errors, 0 page errors, and 0 GL/shader warnings**.
+
+---
+
+## 3. 7-Round × 4-Layer Permission Matrix (`R1` → `R7`)
+
+Do not advance to Round `N+1` until Round `N` passes **both** its machine gates **and** Step 06 honest visual critique.
+
+| Round | Stage | Allowed Write Layers | Forbidden Layers | Invoke Skill(s) | Machine & Visual Gate Criteria |
+|---|---|---|---|---|---|
+| **R1** | Whitebox & Scale | **L3** (`brief.json`, layout/whitebox, `gates.ts`), **L2** (new `src/design-system/<scene>.json`) | **L1**, **L4**, L2 shaders | `moyu-scene-director`, `moyu-library-curator` (lookup only) | 100% inventory coverage; contact `\|dy\| <= 0.02 m`; 0 illegal clipping pairs; 0 void rays; camera clear (`nearOccluderDistance` clear); real-world scale within ±5%. |
+| **R2** | Silhouette & Color Blockout | **L2** (modular asset geometry under `src/assets/<pack>/`), **L3** (scene assembly & blockout) | **L1**, **L4**, L2 final TSL shaders | `moyu-scene-director`, `moyu-library-curator` | Unobstructed focal sightline (`heroOcclusionMaxFrac <= 0.10`); focal coverage `0.35–0.55`; landmarks uncropped; silhouette reads cleanly without primitive clay slabs. |
+| **R3** | Neutral-Material Lighting & Value | **L3** (lighting rig, sky/PMREM IBL), **L2** (`design-system` lighting tokens), **L1** (wire `StaticShadowBaker` early) | **L4**, L2 final surface recipes | `moyu-scene-director`, `moyu-runtime-perf` | Neutral clay override (`#9a9a9a`, roughness `0.78`); AgX luma contract (`mean 0.18–0.38`, near-black `< 10%`, clipped `< 1.5%`); warm/cool contrast ratio; clean key + practical shadow readability. |
+| **R4** | Material LookDev Lab | **L2** (`src/materials/<pack>/`, `src/materials/manifest.json`, `src/design-system/lint*.ts`), **L3** (`lookdev.ts`) | **L3** layout/lighting, **L4** | `moyu-library-curator`, `moyu-runtime-perf` (`VolumeNoiseLUT`) | Isolated LookDev studio (sphere / rounded cube / bevel plate); `VolumeNoiseLUT` backed (zero heavy per-pixel 3D noise loops); single-height Mikkelsen bump; AOV albedo/roughness/metalness lint = 0 errors; non-uniform roughness (`σ > 0`); 0 shader warnings. |
+| **R5** | Material Integration & Hero Fidelity | **L3** (material slot/role wiring, vertex `aOcc`/`aGrain`/`aSway`, planar reflector), **L2** (recipe bugfixes via R4 re-check) | **L4**, inline shader hacks in L3 | `moyu-scene-director`, `moyu-library-curator`, `moyu-runtime-perf` (`DirtyPlanarReflector`) | 100% PBR recipe coverage; 0 normal-overwrite violations; reflector `0` receiver draws in mirror pass; `flatBlockMaxFrac <= 0.10`; anti-tiling pass; hero/closeup focal contrast & luma checks. |
+| **R6** | Set Dressing, Atmosphere & Post | **L3** (`dressing.ts`, `atmosphere.ts`, `post.ts`), **L2** (`design-system` atmosphere/post tokens), **L1** (`AdaptivePostStack` wiring) | **L4**, L2 geometry cuts | `moyu-scene-director`, `moyu-runtime-perf` | Instanced micro-dressing grounded; height/aerial fog depth separation (`FG > MG > BG` Weber contrast); zero additive light-cone hacks; single-MRT `AdaptivePostStack` (GTAO + selective emissive bloom + split-tone + AgX + SMAA) verified against `hero-nopost.png`. |
+| **R7** | Optimization, Promotion & Deliverable | **L1** (runtime perf primitives), **L2** (manifest promotion only), **L3** (`optimize.ts`, `r7/`), **L4** (showcase entry, Vite config, `dist-showcase/`) | Cutting L2/L3 geometry, foliage, or props | `moyu-runtime-perf`, `moyu-showcase-ship`, `moyu-library-curator` | Ablation-proven 60 FPS optimization; lossless `StaticMergeProxy` (equal tris & world AABB); pixel parity `mean \|ΔRGB\| <= 0.002` (static) or `<= 0.022` (animated LUT); manifests promoted; standalone `file://` HTML passes WebGPU + WebGL2 with 0 network reqs / 0 errors / 0 warnings. |
+
+---
+
+## 4. Mandatory Step 06 Honest Critique & Loop-Back Protocol
+
+At the end of **every** round (`R1`–`R7`), visually inspect the rendered views (`hero.png`, `closeup.png`, `top45.png`, `overview.png`, plus `lookdev-sheet.png` in R4), write an honest score + explicit weakness list (`score.json` / `gate-report.md`), and route every defect using the table below **before** advancing.
+
+### Fault-to-Layer Routing Table
+
+| Step 06 Symptom | Responsible Layer | Target Skill | Mandatory Action & Loop-Back Round | Hard Prohibition |
+|---|---|---|---|---|
+| **FPS drop / Retina DPR 2 stutter / high draw calls** | **L1** (+ **L4** DPR toggle) | `moyu-runtime-perf`, `moyu-showcase-ship` | Run ablation (`noshadow`, `freeze`, `noreflect`, `nopost`, `flat`) at `1280×720 @ 1×` and `1440×900 @ 2×`; apply `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack` (`0.5×` AO / `0.35×` bloom), `DirtyPlanarReflector`. Loop within **R7** (or fix LUT in **R4**). | **HARD BAN** on deleting foliage, pine needles, bamboo culms, props, bevels, shadows, reflections, or post in L2/L3. |
+| **Plastic / flat / clay / tiled / stretched material** | **L2** | `moyu-library-curator` | Return to **R4 LookDev studio**. Fix height layering, micro-roughness variance, world-space scale, or `userData.assetLocal` inside `src/materials/<pack>/`, re-verify AOV bounds & LookDev sheet, then re-render **R5**. | **NO inline material overrides or ad-hoc uniform hacks in L3 scene code.** |
+| **Floating objects / clipping / bad scale / broken silhouette / blocked hero** | **L2** (asset) + **L3** (placement) | `moyu-library-curator`, `moyu-scene-director` | Loop back to **R1** (contact/scale/brief) or **R2** (asset silhouette/framing). Fix `realDims`, ground contact anchors, or camera/occluder clearance rules and re-run gates. | Do not hide floating geometry with fog, camera tilt, or thicker grass. |
+| **Muddy contrast / blown-out exposure / washed-out haze / dead shadows** | **L2** (design tokens) + **L1** (`AdaptivePostStack`) | `moyu-scene-director`, `moyu-runtime-perf` | Retune `src/design-system/<scene>.json` (`lighting`, `atmosphere`, `post` tokens) and `AdaptivePostStack` (`grade`, `vignette`, `ao`, `bloom`). Loop back to **R3** (value) or **R6** (atmosphere/post). | Do not crank emissive intensity past `pbrClassBounds` or use additive cone meshes. |
+| **WebGL2 feedback loop / shader warning / missing asset over `file://`** | **L1** / **L4** | `moyu-runtime-perf`, `moyu-showcase-ship` | Switch multi-receiver mirrors to `DirtyPlanarReflector` (`userData.reflective`), check Vite 8 `rolldownOptions.output.codeSplitting: false`, remove any external URL/font/CDN fetch, re-run Playwright `file://` gate. | Do not ship WebGPU-only builds or test only on `http://localhost`. |
+
+---
+
+## 5. R7 Reverse Promotion Flywheel
+
+A scene is **not finished** at R7 until its reusable breakthroughs are promoted downward into L2/L1 so the next scene starts faster and stronger:
+
+1. **Materials → L2 (`src/materials/manifest.json`)**:
+   - Every new recipe used in the scene is backed by `VolumeNoiseLUT`, passes R4 LookDev + R7 integration, and carries `lookdev: { status: "verified", ... }`.
+2. **Assets → L2 (`src/assets/manifest.json`)**:
+   - Every reusable modular asset lives under `src/assets/<pack>/`, passes contact/clipping/scale gates, and is recorded with `status: "promoted"`, `file`/`source`, `realDims`, and referenced `materials`/`recipes`.
+3. **Runtime Primitives → L1 (`src/runtime/`)**:
+   - Any general rendering optimization invented in `src/scenes/<id>/optimize.ts`, `post.ts`, or `reflector.ts` is extracted into `src/runtime/` and re-exported from `src/runtime/index.ts`. Scene code becomes a thin config adapter.
+4. **Standalone Deliverable → L4 (`dist-showcase/`)**:
+   - Built via `vite-plugin-singlefile` with `emptyOutDir: false` (never wipe existing showcases), wired into `package.json` `build:showcase:<id>` and `build:showcases`, and verified over `file://` on WebGPU + WebGL2.
+5. **Repo Integrity Gate**:
+   - Run `npm run typecheck` and `npm run verify:skills` — both must exit `0`.
+
+---
+
+## Reference Scenes & Skills
+
+- **Reference R7 Scenes**: `src/scenes/004-wukong-shrine-7r/` (`r7/gate-report.md`, `r7/perf-60fps-report.md`), `src/scenes/005-vice-ocean-drive-7r/` (`r7/gate-report.md`).
+- **Layered Skills**:
+  - L1 Runtime & Performance: [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md)
+  - L2 Materials, Assets & Tokens: [`moyu-library-curator`](../moyu-library-curator/SKILL.md)
+  - L3 Scene Assembly & Visual Critique: [`moyu-scene-director`](../moyu-scene-director/SKILL.md)
+  - L4 Standalone HTML Packaging & Verification: [`moyu-showcase-ship`](../moyu-showcase-ship/SKILL.md)

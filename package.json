@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "verify:skills": "tsx scripts/verify-skills.ts",
     "build:showcase:wukong-7r": "vite build --config vite.wukong-7r-60fps.config.ts",
     "build:showcase:vice-7r": "vite build --config vite.vice-7r-showcase.config.ts",
     "build:showcases": "npm run build:showcase:wukong-7r && npm run build:showcase:vice-7r",

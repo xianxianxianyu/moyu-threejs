@@ -1,0 +1,152 @@
+---
+name: moyu-library-curator
+description: L2 Library & Design Tokens skill for moyu-threejs. Use before creating any material or 3D asset (Lookup-Before-Create), when authoring R4 LookDev TSL recipes backed by VolumeNoiseLUT, editing src/materials/manifest.json, src/assets/manifest.json, or src/design-system/*.json, or executing R7 asset and material promotion.
+---
+
+# `moyu-library-curator` — L2 Materials, Assets & Design Tokens
+
+Governs the reusable L2 library in `moyu-threejs`: **48 procedural materials** (33 LookDev-verified R7 TSL recipes), **31 promoted modular assets**, and **design-system token files**.
+
+---
+
+## 1. Lookup-Before-Create Protocol (Mandatory at R1 & R4)
+
+Never write a material shader or parametric asset from scratch without first checking what already exists in L2. Run this read-only inventory query before starting a new scene or round:
+
+```bash
+node -e "
+const mats = require('./src/materials/manifest.json');
+const assets = require('./src/assets/manifest.json');
+console.log('=== VERIFIED MATERIALS ===');
+for (const [k, v] of Object.entries(mats)) {
+  if (v.lookdev?.status === 'verified') console.log(k, '|', v.class || v.classes?.join(','), '|', v.layers?.length, 'layers');
+}
+console.log('=== PROMOTED ASSETS ===');
+for (const [k, v] of Object.entries(assets)) {
+  if (v.status === 'promoted') console.log(k, '|', v.file || v.source || '(legacy)');
+}
+"
+```
+
+### Decision Tree
+1. **Exact match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
+2. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
+3. **Genuinely new archetype** → Create under a clean pack namespace (`src/materials/<pack>/`, `src/assets/<pack>/`), register in the manifest, and qualify it through R4 LookDev (materials) or R1/R2/R7 gates (assets).
+
+---
+
+## 2. Exact Manifest Schemas & Naming Conventions
+
+Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifest.json`. Never invent duplicate keys or break existing parsers (`src/materials/wukong7r/recipes.ts`, `src/materials/vice7r/recipes.ts`, `src/design-system/lint-vice7r.ts`).
+
+### 2.1 `src/materials/manifest.json`
+- **Key format**: `<pack>/<kebab-case-id>` (e.g., `wukong7r/mossy-granite`, `vice7r/stucco-pastel`).
+- **Required fields for new R7-grade recipes**:
+  ```json
+  "<pack>/<recipe-name>": {
+    "type": "<pack>",
+    "class": "dielectric | metal | glass | emissive | foliage",
+    "base": {
+      "color": "#727370",
+      "roughness": [0.72, 0.95],
+      "metalness": 0
+    },
+    "variants": { "dark": { "color": "#5b5d5d" } },
+    "layers": [
+      "height: macro fbm + worley + grain (single bump)",
+      "crevice darkening",
+      "contact grime"
+    ],
+    "description": "Concise physical description of surface layers and weathering.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/<scene>/r4/renders/metrics.json",
+      "sheet": "src/scenes/<scene>/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/<scene>/r7/renders/metrics.json"
+    }
+  }
+  ```
+  *(Note: `wukong7r/*` entries also carry `builder`, `classes[]`, `params`, and numeric AOV stats `roughness`, `roughnessStd`, `albedo`, `metalness` inside `lookdev`; `vice7r/*` entries carry `class`, `physical`, `description`, and evidence paths inside `lookdev`. Preserve both schemas untouched; for new packs, include `type`, `class`, `base.roughness: [lo, hi]`, `base.metalness`, `layers[]`, `description`, and `lookdev.status`.)*
+
+### 2.2 `src/assets/manifest.json`
+- **Key format**: `<pack>/<camelCaseAsset>` (e.g., `wukong7r/keepersShrine`, `vice7r/artDecoHotel`).
+- **Required fields for new R7-grade assets**:
+  ```json
+  "<pack>/<assetName>": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/<pack>/<assetName>.ts",
+    "factory": "createAssetName",
+    "scene": "<scene-id>",
+    "realDims": [2.6, 4.1, 2.2],
+    "materials": ["<pack>/<recipe-id>"],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/<scene>/r7/renders/metrics.json"
+    }
+  }
+  ```
+  *(Existing entries use `file` in `wukong7r/*` and `source` + `recipes` in `vice7r/*`. Both `file` and `source` MUST point to an actual `.ts` file on disk. Variant references inside `materials` use `<pack>/<recipe>:<variant>`, e.g., `wukong7r/mossy-granite:carved`, where `<variant>` must exist in that recipe's `variants` map.)*
+
+### 2.3 Design-System Tokens (`src/design-system/`)
+- Reference tokens: `src/design-system/wukong-7r.json` and `src/design-system/vice-7r.json`.
+- Every new scene gets a single source-of-truth token file `src/design-system/<pack>.json` defining:
+  - `palette` (60/30/10 dominant / secondary / accent rule),
+  - `physicalBounds` or `pbrClassBounds` (dielectric linear albedo `[0.03, 0.8]`, non-uniform roughness ranges per class, metalness bounds, emissive intensity bounds),
+  - `lighting` (AgX exposure, sky/PMREM params, directional/practical rigs, `lumaContract`),
+  - `atmosphere` & `post` (fog density/falloff, GTAO, bloom, split-tone grade, vignette),
+  - `gates` & `antiPatterns` (numeric thresholds + banned regressions).
+- Lint recipes & slots automatically against `pbrClassBounds` (follow `src/design-system/lint-vice7r.ts`).
+
+---
+
+## 3. R4 Material LookDev Qualification Contract
+
+Every material in L2 must pass R4 LookDev **before** entering R5 scene integration:
+
+1. **World-Space & `VolumeNoiseLUT`-Backed**:
+   - Use `lutNoise`, `lutFbm`, `lutWarpVec3`, `lutCellEdge`, `lutCellDist` from `src/runtime/VolumeNoiseLUT.ts` (`@/runtime`).
+   - Do NOT write raw multi-octave per-pixel 3D Perlin/Worley loops or UV-tiled bitmaps.
+   - Apply distance anti-aliasing (`lod(freq)`) to high-frequency micro-detail so distant surfaces never shimmer.
+2. **Single-Height Mikkelsen Bump Composition**:
+   - Accumulate all height contributions (`macro + chisel/aggregate + micro-grain`) into **one** scalar `height` field, and write `normalNode` **exactly once** via surface-gradient bump (`bumpNormal` in `src/materials/wukong7r/nodes.ts` or `src/materials/vice7r/recipes.ts`).
+   - Layers must NEVER overwrite an earlier layer's normal.
+3. **Mandatory Surface Variation (Anti-Plastic Rule)**:
+   - Every recipe must drive `roughnessNode` spatially across a non-degenerate range (`roughness[1] > roughness[0]`, measured `roughnessStd > 0`).
+   - Include at least 3 physical cues where appropriate: macro value/hue drift, micro-texture/bump, and contact/crevice weathering (`aOcc`, curvature, or height-based grime).
+4. **Runtime Compatibility Flags**:
+   - If a shader uses local object coordinates (e.g., radial tire treads, per-frond wind sway), set `material.userData.assetLocal = true` and read `attribute('assetLocal', 'vec3')` so `StaticMergeProxy` preserves local space after world-space merging.
+   - If a shader samples a multi-receiver `DirtyPlanarReflector`, set `material.userData.reflective = true` so `collectReceivers()` automatically hides it during the mirror pass (preventing WebGL2 feedback loops).
+5. **Dual-Backend Safety**:
+   - Pure TSL (`three/tsl` + `three/webgpu` node materials). Zero raw GLSL `onBeforeCompile` or WebGL-only extensions.
+   - Render in the isolated LookDev studio (`src/scenes/004-wukong-shrine-7r/lookdev.ts` or `src/scenes/005-vice-ocean-drive-7r/lookdev.ts`) on sphere, rounded cube, and bevel plate; assert **0 shader/GL warnings** on both WebGPU and WebGL2, and verify AOV albedo/roughness/metalness lint passes with **0 errors**.
+
+---
+
+## 4. R7 Asset & Material Promotion Protocol
+
+Promotion is **monotonic** and happens **only** in R7 after every machine gate and visual critique has passed:
+
+### Material Promotion (`lookdev.status: "verified"`)
+- [ ] Recipe lives in `src/materials/<pack>/` and uses `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`).
+- [ ] Passed R4 LookDev sheet + AOV physical-bounds lint (`0` errors).
+- [ ] Passed R5–R7 scene integration (0 normal-overwrite violations, `flatBlockMaxFrac <= 0.10`, 0 console/shader warnings on WebGPU & WebGL2).
+- [ ] `src/materials/manifest.json` updated with `lookdev.status = "verified"` and evidence pointers (`metrics.json` / `lookdev-sheet.png` or AOV stats).
+
+### Asset Promotion (`status: "promoted"`)
+- [ ] Modular factory lives in `src/assets/<pack>/<name>.ts` (pure, parameterized, zero hardcoded scene globals).
+- [ ] Real-world dimensions (`realDims`) match live bounding box within `1–5%` (`assetDims` gate pass).
+- [ ] Passes contact grounding (`|dy| <= 0.02 m`), 0 illegal clipping pairs, and 100% PBR material coverage.
+- [ ] `src/assets/manifest.json` updated to `"status": "promoted"` with `file`/`source`, `realDims`, `materials`/`recipes`, and `promotion` evidence.
+- [ ] Earlier rounds (`R5`/`R6`) accept both `"candidate"` and `"promoted"` so monotonic promotion never breaks prior gates.
+
+### Final L2 Integrity Gate
+Run both checks after any manifest or design-system edit:
+```bash
+npm run typecheck
+npm run verify:skills
+```
+Verify: valid JSON, zero duplicate keys, every `file`/`source` and evidence path exists on disk, and zero broken material references.

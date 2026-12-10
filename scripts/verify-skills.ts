@@ -1,0 +1,294 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const SKILLS_DIR = path.join(ROOT, '.agents', 'skills');
+const REQUIRED_SKILLS = [
+  'scene-evolution-7r',
+  'moyu-runtime-perf',
+  'moyu-library-curator',
+  'moyu-scene-director',
+  'moyu-showcase-ship',
+] as const;
+
+const errors: string[] = [];
+let checkedRepoPaths = 0;
+let checkedLinks = 0;
+
+function fail(msg: string): void {
+  errors.push(msg);
+}
+
+/** Parse simple YAML frontmatter (`name` and `description` keys) from a SKILL.md file. */
+function parseFrontmatter(content: string): Record<string, string> | null {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
+  if (!match) return null;
+  const out: Record<string, string> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const colon = trimmed.indexOf(':');
+    if (colon === -1) continue;
+    const key = trimmed.slice(0, colon).trim();
+    let val = trimmed.slice(colon + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
+/** Strip fenced code blocks so we validate prose/table backticks and markdown links accurately. */
+function stripFencedCodeBlocks(md: string): string {
+  return md.replace(/^```[\s\S]*?^```/gm, '');
+}
+
+const LOCAL_PATH_PREFIXES = [
+  'src/',
+  'dist-showcase/',
+  'scripts/',
+  '.agents/',
+  'vite.',
+];
+
+const EXACT_ROOT_FILES = new Set([
+  'package.json',
+  'README.md',
+  'AGENTS.md',
+  'tsconfig.json',
+]);
+
+function isCandidateRepoPath(token: string): boolean {
+  if (EXACT_ROOT_FILES.has(token)) return true;
+  if (!LOCAL_PATH_PREFIXES.some((p) => token.startsWith(p))) return false;
+  // Ignore template placeholders, globs, or query strings
+  if (/[<>*?\s]/.test(token)) return false;
+  return true;
+}
+
+function validateMarkdownDoc(absPath: string): void {
+  const rel = path.relative(ROOT, absPath);
+  const content = fs.readFileSync(absPath, 'utf8');
+  const body = stripFencedCodeBlocks(content);
+
+  // 1. Validate backtick-referenced local repo paths
+  const backtickRe = /`([^`\r\n]+)`/g;
+  let m: RegExpExecArray | null;
+  while ((m = backtickRe.exec(body)) !== null) {
+    const raw = m[1].trim();
+    // Handle `path/to/file.ts: symbol` patterns by stripping trailing `: ...`
+    const token = raw.includes(':') ? raw.split(':')[0].trim() : raw;
+    if (!isCandidateRepoPath(token)) continue;
+    checkedRepoPaths++;
+    const target = path.resolve(ROOT, token);
+    if (!fs.existsSync(target)) {
+      fail(`${rel}: referenced path does not exist on disk -> \`${token}\``);
+    }
+  }
+
+  // 2. Validate relative Markdown links `[text](target)`
+  const linkRe = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  while ((m = linkRe.exec(body)) !== null) {
+    const href = m[1];
+    if (
+      href.startsWith('http://') ||
+      href.startsWith('https://') ||
+      href.startsWith('#') ||
+      href.startsWith('mailto:') ||
+      href.startsWith('file://')
+    ) {
+      continue;
+    }
+    const cleanHref = href.split('#')[0].split('?')[0];
+    if (!cleanHref) continue;
+    checkedLinks++;
+    const resolved = path.resolve(path.dirname(absPath), cleanHref);
+    if (!fs.existsSync(resolved)) {
+      fail(`${rel}: broken relative link -> (${href}) resolved to ${path.relative(ROOT, resolved)}`);
+    }
+  }
+}
+
+/** Detect duplicate keys at the top level of a JSON object (JSON.parse silently overwrites duplicates). */
+function findDuplicateTopLevelJsonKeys(raw: string): string[] {
+  const seen = new Set<string>();
+  const dups: string[] = [];
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  let strBuf = '';
+  let lastString = '';
+
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escape) {
+        escape = false;
+        strBuf += ch;
+      } else if (ch === '\\') {
+        escape = true;
+      } else if (ch === '"') {
+        inString = false;
+        lastString = strBuf;
+      } else {
+        strBuf += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      strBuf = '';
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+    } else if (ch === ':' && depth === 1 && lastString !== '') {
+      if (seen.has(lastString)) dups.push(lastString);
+      seen.add(lastString);
+      lastString = '';
+    }
+  }
+  return dups;
+}
+
+function validateManifests(): { materials: number; verified: number; assets: number; promoted: number } {
+  const matPath = path.join(ROOT, 'src', 'materials', 'manifest.json');
+  const assetPath = path.join(ROOT, 'src', 'assets', 'manifest.json');
+
+  const matRaw = fs.readFileSync(matPath, 'utf8');
+  const assetRaw = fs.readFileSync(assetPath, 'utf8');
+
+  for (const dup of findDuplicateTopLevelJsonKeys(matRaw)) {
+    fail(`src/materials/manifest.json: duplicate top-level key "${dup}"`);
+  }
+  for (const dup of findDuplicateTopLevelJsonKeys(assetRaw)) {
+    fail(`src/assets/manifest.json: duplicate top-level key "${dup}"`);
+  }
+
+  let materials: Record<string, Record<string, unknown>> = {};
+  let assets: Record<string, Record<string, unknown>> = {};
+
+  try {
+    materials = JSON.parse(matRaw) as Record<string, Record<string, unknown>>;
+  } catch (e) {
+    fail(`src/materials/manifest.json: invalid JSON (${String(e)})`);
+  }
+  try {
+    assets = JSON.parse(assetRaw) as Record<string, Record<string, unknown>>;
+  } catch (e) {
+    fail(`src/assets/manifest.json: invalid JSON (${String(e)})`);
+  }
+
+  let verified = 0;
+  for (const [id, entry] of Object.entries(materials)) {
+    const ld = entry.lookdev as Record<string, unknown> | undefined;
+    if (ld?.status === 'verified') verified++;
+    for (const field of ['lookdevEvidence', 'sheet', 'integrationEvidence']) {
+      const p = ld?.[field];
+      if (typeof p === 'string' && !fs.existsSync(path.resolve(ROOT, p))) {
+        fail(`src/materials/manifest.json[${id}].lookdev.${field}: file does not exist -> ${p}`);
+      }
+    }
+  }
+
+  let promoted = 0;
+  for (const [id, entry] of Object.entries(assets)) {
+    if (entry.status === 'promoted') promoted++;
+    for (const field of ['file', 'source']) {
+      const p = entry[field];
+      if (typeof p === 'string' && !fs.existsSync(path.resolve(ROOT, p))) {
+        fail(`src/assets/manifest.json[${id}].${field}: file does not exist -> ${p}`);
+      }
+    }
+    const promo = entry.promotion as Record<string, unknown> | undefined;
+    if (typeof promo?.evidence === 'string' && !fs.existsSync(path.resolve(ROOT, promo.evidence))) {
+      fail(`src/assets/manifest.json[${id}].promotion.evidence: file does not exist -> ${promo.evidence}`);
+    }
+    for (const listField of ['materials', 'recipes']) {
+      const list = entry[listField];
+      if (!Array.isArray(list)) continue;
+      for (const ref of list) {
+        if (typeof ref !== 'string' || !ref.includes('/')) continue;
+        const [recipeId, variant] = ref.split(':');
+        if (!(recipeId in materials)) {
+          fail(`src/assets/manifest.json[${id}].${listField}: unknown material recipe "${ref}"`);
+          continue;
+        }
+        if (variant) {
+          const variants = materials[recipeId].variants as Record<string, unknown> | undefined;
+          if (!variants || !(variant in variants)) {
+            fail(`src/assets/manifest.json[${id}].${listField}: unknown variant "${variant}" on recipe "${recipeId}"`);
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    materials: Object.keys(materials).length,
+    verified,
+    assets: Object.keys(assets).length,
+    promoted,
+  };
+}
+
+function main(): void {
+  if (!fs.existsSync(SKILLS_DIR)) {
+    fail('Missing .agents/skills/ directory');
+  } else {
+    for (const skill of REQUIRED_SKILLS) {
+      const skillFile = path.join(SKILLS_DIR, skill, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) {
+        fail(`Missing required skill file: .agents/skills/${skill}/SKILL.md`);
+      }
+    }
+
+    const dirs = fs.readdirSync(SKILLS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory());
+    for (const dir of dirs) {
+      const skillFile = path.join(SKILLS_DIR, dir.name, 'SKILL.md');
+      if (!fs.existsSync(skillFile)) {
+        fail(`Skill directory .agents/skills/${dir.name}/ is missing SKILL.md`);
+        continue;
+      }
+      const content = fs.readFileSync(skillFile, 'utf8');
+      const fm = parseFrontmatter(content);
+      if (!fm) {
+        fail(`.agents/skills/${dir.name}/SKILL.md: missing or invalid YAML frontmatter`);
+      } else {
+        if (fm.name !== dir.name) {
+          fail(`.agents/skills/${dir.name}/SKILL.md: frontmatter name "${fm.name ?? ''}" must match directory "${dir.name}"`);
+        }
+        if (!fm.description || fm.description.length < 20) {
+          fail(`.agents/skills/${dir.name}/SKILL.md: frontmatter description is missing or too short`);
+        }
+      }
+      validateMarkdownDoc(skillFile);
+    }
+  }
+
+  const agentsMd = path.join(ROOT, 'AGENTS.md');
+  if (!fs.existsSync(agentsMd)) {
+    fail('Missing root AGENTS.md skill discovery index');
+  } else {
+    validateMarkdownDoc(agentsMd);
+  }
+
+  const stats = validateManifests();
+
+  if (errors.length > 0) {
+    console.error(`FAIL: verify:skills found ${errors.length} error(s):`);
+    for (const err of errors) console.error(`  - ${err}`);
+    process.exit(1);
+  }
+
+  console.log(
+    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md validated ` +
+      `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
+      `${stats.materials} materials [${stats.verified} verified], ` +
+      `${stats.assets} assets [${stats.promoted} promoted]).`,
+  );
+}
+
+main();

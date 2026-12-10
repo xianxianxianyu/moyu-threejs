@@ -1,0 +1,100 @@
+---
+name: moyu-scene-director
+description: L3 Scene Assembly & Visual Critique skill for moyu-threejs. Use when authoring scene briefs (brief.json), running R1–R6 layout/silhouette/lighting/integration/atmosphere passes under src/scenes/, enforcing the AAA anti-clay realism bar, or writing Step 06 honest visual critiques and Fault-to-Layer routing decisions.
+---
+
+# `moyu-scene-director` — L3 Scene Assembly & Visual Critique
+
+Governs L3 (`src/scenes/<id>/`) across **R1–R6**: spatial truth, silhouette discipline, lighting value structure, material integration, atmospheric depth, and honest visual self-critique.
+
+---
+
+## 1. Scene Contract & Directory Anatomy
+
+Model every new scene on `src/scenes/004-wukong-shrine-7r/` and `src/scenes/005-vice-ocean-drive-7r/`:
+
+- `brief.json` — Single spatial source of truth: `units` (`1 unit = 1 m`), coordinate axes, layout zones, `elements` / `inventory` with real-world `dims`, `support` & `contact` (`flush` vs `rooted`), `focalSet`, and canonical `cameras` (`hero`, `top45`, `closeup`).
+- `src/design-system/<scene>.json` — Palette (`60/30/10`), PBR bounds, lighting/atmosphere/post tokens, numeric gate thresholds, and scene-specific `antiPatterns`.
+- `gates.ts` — Programmatic machine gates (`runGates`, `runLookdevGates`) checking every round's geometric, radiometric, and performance invariants without human guesswork.
+- Stage modules (`layout.ts` / `scene.ts`, `lighting.ts`, `lookdev.ts`, `integrate.ts`, `dressing.ts`, `atmosphere.ts`, `post.ts`, `reflector.ts`, `optimize.ts`).
+
+---
+
+## 2. Round-by-Round L3 Artistic & Geometric Discipline (`R1`–`R6`)
+
+### R1 — Whitebox Layout & Physical Scale
+- Build exact spatial volumes from `brief.json` using real-world metric dimensions (`1 unit = 1 m`).
+- Anchor every object explicitly:
+  - `flush` objects (shrines, lanterns, cars, café tables): `|dy| <= 0.02 m` against their support surface (`contact` gate).
+  - `rooted` objects (trees, boulders, stairways): cleanly embedded into terrain within `rootedEmbedMax` — never hovering above slopes.
+- **Required Machine Gates**:
+  - `inventory`: `100%` of brief elements present with matching IDs.
+  - `contact`: `0` floating objects (`|dy| <= 0.02 m`).
+  - `clipping`: `0` illegal solid overlap pairs (`> 0.01–0.02 m` on all axes).
+  - `voidRays` & `cameraClear`: `0%` camera rays hitting empty world void; zero near-lens occluders within `nearOccluderDistance` (e.g., `3.0 m`).
+
+### R2 — Silhouette & Color Blockout
+- Replace whitebox boxes with real parametric L2 modular assets (`src/assets/<pack>/`).
+- Enforce architectural & natural silhouette readability before any lighting or shaders:
+  - Recessed depth (e.g., open shrine alcove `>= 0.6 m` deep with Keeper idol `>= 60%` visible; recessed hotel storefronts `>= 1.65 m` deep with visible interior back walls).
+  - Natural canopy/foliage layering (irregular foliage pads + needle fringes or curved palm fronds — **no** primitive cones, spheres, or flat octagonal slabs).
+  - Framing & landmark integrity: `focalCoverage` in `0.35–0.55`, `heroOcclusionMaxFrac <= 0.10`, hero skyline/pylon uncropped with clean sky margin.
+
+### R3 — Neutral-Material Lighting & Value Study
+- Override **all** non-emissive surfaces with neutral matte clay (`#9a9a9a`, roughness `0.78`, metalness `0` — see `src/design-system/wukong-7r.json`).
+- Establish the full value hierarchy using physical lighting only:
+  - Preetham / twilight sky → PMREM IBL (`scene.environment`), directional key (sun/moon), hemisphere bounce, and physically decaying (`decay = 2`) practical lights (lanterns, alcove, neon, streetlights, interiors).
+  - Tone mapping: `THREE.AgXToneMapping` with exposure from `src/design-system/<scene>.json`.
+  - Wire `StaticShadowBaker` (`src/runtime/StaticShadowBaker.ts`) early so shadow bounds, bias, and caster layers are validated from R3.
+- **AgX Luma Contract**:
+  - Frame mean luminance in `0.18–0.38`.
+  - Near-black pixels (`< 0.02`) `< 10%`; clipped pixels (`> 0.98`) `< 1.5%`.
+  - Distinct warm/cool temperature separation (`warmPixelMinFrac` / `coolPixelMinFrac`) guiding the eye to the focal subject.
+
+### R4 → R5 — Material Integration & Hero Fidelity
+- Wait until L2 recipes pass R4 LookDev (`moyu-library-curator`). Never hack surface appearance inline in L3.
+- Map roles/slots cleanly to verified L2 recipes (follow `ROLE_RECIPE` in `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts` or `MaterialLibrary` in `src/scenes/005-vice-ocean-drive-7r/layout.ts`).
+- Bake world-space geometry attributes that ground materials into the environment:
+  - `aGrain` (world-oriented wood/bamboo fibre direction),
+  - `aOcc` (baked contact occlusion skirts around stair risers, plinths, tree trunks, boulders, kerbs, and wall bases — `bakeOcc` in `src/materials/wukong7r/attributes.ts`),
+  - `aSway` (wind height factor above terrain).
+- Wire wet puddles / carriageway reflections via `DirtyPlanarReflector` (`src/runtime/DirtyPlanarReflector.ts`), asserting `0` receiver draws inside mirror passes.
+- **Required R5 Gates**: `100%` PBR recipe coverage, `0` normal-overwrite violations, `flatBlockMaxFrac <= 0.10` (no large plastic/flat regions), anti-tiling pass, hero & closeup contrast checks.
+
+### R6 — Set Dressing, Atmosphere & Post
+- Add grounded instanced micro-dressing (`InstancedMesh` / instanced `Sprite`): fallen leaves/leaflets, ferns, pebbles, flyers, tabletop sets, offerings — all grounded via terrain/surface raycasts or analytic height fields.
+- Layer depth with height/aerial fog + subtle volumetric VFX (smoke, rising steam, embers, wisps). **Hard Ban**: zero additive-blended fake light-cone meshes (`additive-cone-god-rays`).
+- Wire `AdaptivePostStack` (`src/runtime/AdaptivePostStack.ts`) using design-system tokens: single-MRT (`output`, `normalView`, `emissive`), half-res GTAO (`0.5×`), scaled selective emissive bloom (`0.35×`), split-tone grade, AgX, vignette, and SMAA.
+- **Required R6 Gates**: foreground > midground > background Weber contrast separation (`fogDepth`), selective bloom halo (`glowMinDelta` without washing out non-emissive stone/stucco), and clean visual delta vs `hero-nopost.png`.
+
+---
+
+## 3. AAA Realism Bar (Anti-Clay / Anti-Toy Checklist)
+
+Distilled directly from defects caught and fixed in `004-wukong-shrine-7r` and `005-vice-ocean-drive-7r`:
+
+- **No Toy-Scale Errors**: Anchor every hero prop to human-scale references (`1.72 m` stone lantern, `0.85 m` bronze censer, `4.62 m` classic car, `3.3 m` upper storey, `0.15 m` curb). Measure bounding boxes against `brief.json` (`<= 5%` error).
+- **No Floaters or Sterile Contact Seams**: Every object meeting a floor/terrace/curb needs BOTH geometric flushness (`|dy| <= 0.02 m`) AND darkened contact grime/AO (`aOcc` skirt + GTAO).
+- **No Flat Plastic Blocks**: Any large surface (cliff wall, stucco facade, car hood, lawn, terrace) must show multi-scale breakup (macro value drift + mid-frequency wear/drip/moss + micro-roughness/bump) so `flatBlockMaxFrac <= 0.10`.
+- **No Sealed Cardboard Facades**: Recessed alcoves, windows, and storefronts must have real physical depth, glazing reflections, and lit interior depth behind them.
+- **No Unbounded Void Horizon**: Always ring the playable zone with distant ridges, backdrop blocks, skyline towers, or ocean/beach so `voidRays === 0%` from every camera preset (including `top45`).
+- **No Cross-Round Slot Mutations**: Never edit a shared R4/R5/R6 material slot or atmosphere profile during R7 polish! Create a new slot or profile (`car_paint_teal`, `blueHourV4`) gated by stage so prior round renders remain bit-reproducible.
+
+---
+
+## 4. Step 06 Self-Critique Output Contract
+
+After rendering `hero.png`, `closeup.png`, `top45.png`, and `overview.png` (using `npm run render` / `scripts/render.ts` or scene render harness), **open and inspect every PNG visually**. Never rubber-stamp a round because machine checks passed.
+
+### Required Critique Artifact (`score.json` + `gate-report.md` section)
+1. **Honest 0–10 Dimensional Rubric** (`10 = shipped AAA key art`; never inflate scores):
+   - `composition_framing`, `lighting_value`, `materials_detail`, `atmosphere_depth`, `technical` (plus `performance` & `delivery` in R7).
+   - Every dimension MUST cite **concrete measured evidence** AND at least one **honest weakness** (model on `src/scenes/004-wukong-shrine-7r/r7/score.json` and `src/scenes/005-vice-ocean-drive-7r/r7/score.json`).
+2. **Deterministic Fault-to-Layer Routing Block**:
+   For every visual or metric weakness blocking the target quality bar, emit an explicit routing line before taking action:
+   ```text
+   - [Symptom]: <what is visibly wrong in hero/closeup/top45>
+     -> Layer: <L1 | L2 | L3 | L4> | Skill: <moyu-runtime-perf | moyu-library-curator | moyu-scene-director | moyu-showcase-ship>
+     -> Loop-back Round: <R1..R7> | Action: <exact fix without violating layer boundaries>
+   ```
+3. **Advance Gate**: Proceed to Round `N+1` ONLY when all machine gates pass AND no P0 visual defects remain in the current round's responsibility scope.
