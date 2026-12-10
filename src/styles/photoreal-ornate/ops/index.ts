@@ -65,3 +65,37 @@ export {
   type EbonyCloudInlayParams,
   type EbonyCloudInlayResult,
 } from './porcelainGlazeGilt';
+
+export {
+  snowAccumulation,
+  applySnowAccumulation,
+  type SnowAccumulationParams,
+  type SnowAccumulationResult,
+  type SnowBlendSurface,
+} from './snowAccumulation';
+
+export {
+  windErodedSandstone,
+  type WindErodedSandstoneParams,
+  type WindErodedSandstoneResult,
+} from './windErodedSandstone';
+
+export {
+  getAutumnSprigAtlas,
+  createAutumnLeafClusterGeometry,
+  createFallenLeafGeometry,
+  autumnSubsurfaceFoliage,
+  type AutumnSprigAtlas,
+  type AutumnSubsurfaceFoliageParams,
+  type AutumnSubsurfaceFoliageResult,
+} from './autumnSubsurfaceFoliage';
+
+export {
+  getOrBakeCarvedScriptMaps,
+  prewarmCarvedScriptMaps,
+  carvedScriptRelief,
+  type CarvedScriptKind,
+  type CarvedScriptTextureBundle,
+  type CarvedScriptReliefParams,
+  type CarvedScriptReliefResult,
+} from './carvedScriptRelief';

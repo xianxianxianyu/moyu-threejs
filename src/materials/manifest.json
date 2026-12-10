@@ -2363,5 +2363,1737 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
     }
+  },
+  "wukongThunderclap/snow-drift": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#e4ecf5",
+      "roughness": [
+        0.38,
+        0.74
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT wind-sculpted drift ripples",
+      "snowAccumulation cool ice-blue subsurface troughs & crystal glints",
+      "single-height bumpNormal"
+    ],
+    "description": "Deep wind-sculpted alpine snow bank with cool ice-blue subsurface troughs and LOD-faded crystal glints.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/roof-snow": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#e8eef5",
+      "roughness": [
+        0.36,
+        0.7
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT wind-packed drift contour",
+      "snowAccumulation eave subsurface blue shadow & micro-crystal sparkle",
+      "single-height bumpNormal"
+    ],
+    "description": "Sunlit wind-packed temple roof snow pillows with cool subsurface eave shadows and micro-crystal sparkle.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/granite-flagstone": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#595f66",
+      "roughness": [
+        0.54,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit quarry granite flecks & mortar frost seams",
+      "snowAccumulation upward ledge frost & crevice snow",
+      "single-height bumpNormal"
+    ],
+    "description": "Frost-cracked dark granite courtyard flagstones with mortar frost seams and quarry slab tone variation.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/granite-carved": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#656a70",
+      "roughness": [
+        0.58,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit carved masonry grain & crevice soot",
+      "snowAccumulation ledge snow pillows & frost rim",
+      "single-height bumpNormal"
+    ],
+    "description": "Chiseled temple granite masonry, lotus pedestals, and lattice balustrades with crevice soot and ledge snow.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/granite-dark": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#3d4248",
+      "roughness": [
+        0.56,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit dark mountain granite grain & weathering pits",
+      "snowAccumulation frost-rim weathering",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered dark mountain granite plinths, lotus-bud finials, and pagoda walls with frost-rim weathering.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/alpine-rock": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#474f59",
+      "roughness": [
+        0.46,
+        0.94
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT ridged Himalayan slate strata",
+      "snowAccumulation slope-driven alpine snowfields & couloirs",
+      "single-height bumpNormal"
+    ],
+    "description": "Jagged Himalayan slate cliff faces transitioning along slope normals into alpine snowfields and couloirs.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/timber-dark": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#2b2019",
+      "roughness": [
+        0.58,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch dark cedar fibres",
+      "snowAccumulation windward frost dust & contactOccNode",
+      "single-height bumpNormal"
+    ],
+    "description": "Monumental dark weathered cedar portico columns and eaves beams with anisotropic grain and frost dust.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/timber-aged": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#453124",
+      "roughness": [
+        0.56,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch & woodGrowthRings aged cedar brackets",
+      "snowAccumulation rime frost edge accents",
+      "single-height bumpNormal"
+    ],
+    "description": "Aged temple cedar bracket sets (斗拱) and carved eaves fascia with wood growth rings and rime frost.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/lacquer-deep": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#591e1a",
+      "roughness": [
+        0.42,
+        0.84
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch weathered crimson-umber temple lacquer",
+      "chipped convex edge wear & cold frost dusting",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered crimson-umber temple colonnade lacquer with chipped timber edges and subtle cold frost.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/roof-slate": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#343b44",
+      "roughness": [
+        0.44,
+        0.86
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "procedural curved Chinese temple roof tile courses (筒瓦)",
+      "snowAccumulation windward snow frost & eave rime",
+      "single-height bumpNormal"
+    ],
+    "description": "Curved dark slate Chinese temple roof tiles (筒瓦) with procedural tile courses and windward snow frost.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/pine-bark": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#35271e",
+      "roughness": [
+        0.62,
+        0.94
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch deeply fissured ancient pine bark plates",
+      "snowAccumulation clinging upper-trunk snow pillows",
+      "single-height bumpNormal"
+    ],
+    "description": "Deeply fissured ancient mountain pine bark dusted along upper trunk arcs with clinging snow pillows.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/pine-needle": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#263a2d",
+      "roughness": [
+        0.48,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT evergreen needle hue variation",
+      "snowAccumulation windward snow-rime dusting + cold-wind vertex sway",
+      "single-height bumpNormal"
+    ],
+    "description": "Frosted winter alpine pine needle fans with windward snow-rime dusting and gentle cold-wind sway.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/winter-twig": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "snowAccumulation",
+    "base": {
+      "color": "#2c2521",
+      "roughness": [
+        0.56,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch winter branch grain",
+      "snowAccumulation crisp windward rime frost coating",
+      "single-height bumpNormal"
+    ],
+    "description": "Dark alpine winter deciduous branches coated with crisp windward rime frost.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/bronze-aged": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#5c4b34",
+      "roughness": [
+        0.28,
+        0.68
+      ],
+      "metalness": 0.88
+    },
+    "layers": [
+      "antiqueBronzePatina hammered bronze dimples & verdigris crevices",
+      "snowAccumulation cold frost-rim patina",
+      "single-height bumpNormal"
+    ],
+    "description": "Hammered antique temple bronze eaves lanterns, censer, and pagoda spire base with frost-rim patina.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/bronze-gold": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#a8833e",
+      "roughness": [
+        0.22,
+        0.56
+      ],
+      "metalness": 0.92
+    },
+    "layers": [
+      "antiqueBronzePatina gilded antique sacred bronze",
+      "cold frost specular rim highlights",
+      "single-height bumpNormal"
+    ],
+    "description": "Gilded antique bronze sacred rings (相轮), finials, and dragon-ear handles with cold frost highlights.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/lantern-flame": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "base": {
+      "color": "#ffbe66",
+      "roughness": [
+        0.2,
+        0.4
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "animated warm amber temple lantern candle flicker",
+      "HDR emissive output driving selective MRT bloom"
+    ],
+    "description": "Warm amber temple lantern candle core driving selective MRT emissive bloom.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/altar-warm": {
+    "type": "wukong-thunderclap-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongThunderclap/recipes.ts",
+    "base": {
+      "color": "#ffa44d",
+      "roughness": [
+        0.25,
+        0.5
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "recessed Mahavira Hall sanctuary altar warm bounce glow",
+      "incense censer ember shimmer driving selective bloom"
+    ],
+    "description": "Warm recessed Mahavira Hall sanctuary altar glow & incense censer ember bed.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/gate-report.md",
+      "sheet": "src/scenes/007-wukong-thunderclap-snow/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/sandstone-cliff": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "windErodedSandstone",
+    "base": {
+      "color": "#7c6044",
+      "roughness": [
+        0.74,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "windErodedSandstone stratified sedimentary bedding & aeolian wind flutes",
+      "ochre sand ledge accumulation & crevice darkening",
+      "single-height bumpNormal"
+    ],
+    "description": "Stratified wind-eroded Yellow Wind Ridge canyon cliff walls with undercut sedimentary bedding and ochre sand dust.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/sandstone-outcrop": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "windErodedSandstone",
+    "base": {
+      "color": "#70563c",
+      "roughness": [
+        0.72,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "windErodedSandstone close-range canyon rock strata & wind flutes",
+      "blood waterline capillary wicking band near Y=0",
+      "single-height bumpNormal"
+    ],
+    "description": "Waterline sandstone canyon outcrops and banks with capillary blood-wicking stain along the pool edge.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/sandstone-far": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "windErodedSandstone",
+    "base": {
+      "color": "#82674a",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "windErodedSandstone ALU-lean distant mesa bedding (detail: false)",
+      "single-height bumpNormal"
+    ],
+    "description": "Distant sunlit sandstone mesas and Yellow Wind Ridge canyon backdrop silhouettes.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/carved-buddha-stone": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "windErodedSandstone",
+    "base": {
+      "color": "#6c5e4f",
+      "roughness": [
+        0.68,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "windErodedSandstone carved temple sandstone strata",
+      "lutCellEdge chisel fracture seams & blood waterline wicking",
+      "single-height bumpNormal"
+    ],
+    "description": "Monumental weathered temple sandstone for the colossal headless Buddha with chiseled drapery seams and desert dust crevices.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/temple-ashlar-stone": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#635445",
+      "roughness": [
+        0.64,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit + granularSandFuzz + weatheringPits",
+      "creviceCavityMask mortar courses, chipped sun-bleached stair nosing & blood wicking",
+      "single-height bumpNormal"
+    ],
+    "description": "Chipped fractured temple ashlar stairs, front parapet walls, and altar stonework with ochre sand pockets.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/votive-statue-stone": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#5c4d3e",
+      "roughness": [
+        0.64,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit + weatheringPits pitted canyon sculpture stone",
+      "creviceCavityMask eroded rim wear, shoulder dust & blood waterline wicking",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered chiseled stone for guardian tiger statues, standing cliff Bodhisattva, and waterline votive figurines.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/blood-pool-water": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "water",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#2c0503",
+      "roughness": [
+        0.02,
+        0.12
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT wind-warped concentric ripples & capillary wavelets",
+      "DirtyPlanarReflector oxidized crimson blood mirror with HDR roll-off & golden sun glints",
+      "single-height bumpNormal"
+    ],
+    "description": "Deep glassy oxidized crimson blood-water arena mirror backed by DirtyPlanarReflector with organic ripple waves.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/blood-pool-floor": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#1c0403",
+      "roughness": [
+        0.75,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT dark submerged crimson silt absorption"
+    ],
+    "description": "Dark submerged oxidized crimson-silt floor beneath the Crouching Tiger Temple blood pool.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/gnarled-desert-bark": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "organicGrainStretch",
+    "base": {
+      "color": "#211711",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "stretchAlongGrain & organicGrainStretch deep charred bark fissures",
+      "upward ochre desert dust & contactOccNode root shadow",
+      "single-height bumpNormal"
+    ],
+    "description": "Charred dark umber-charcoal bark for skeletal gnarled desert trees framing the sunlit sandstone canyon.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/dry-desert-sand": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#96754b",
+      "roughness": [
+        0.82,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit + granularSandFuzz quartz sand sparkle",
+      "wind-rippled dune ridges & single-height bumpNormal"
+    ],
+    "description": "Sun-baked wind-rippled ochre desert sand with quartz mineral glint.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/dry-canyon-grass": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#7a5d34",
+      "roughness": [
+        0.62,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT arid root-to-tip ochre gradient",
+      "vertex-animated dry desert breeze sway"
+    ],
+    "description": "Sun-parched desert canyon grass tufts swaying in the dry Yellow Wind Ridge breeze.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/antique-temple-bronze": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#7a5d32",
+      "roughness": [
+        0.24,
+        0.68
+      ],
+      "metalness": 0.92
+    },
+    "layers": [
+      "antiqueBronzePatina hammered dimples & verdigris crevices",
+      "single-height bumpNormal"
+    ],
+    "description": "Hammered antique temple bronze for ritual braziers and colossal Buddha chest altar fittings.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/altar-gold-emissive": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#ffd57a",
+      "roughness": [
+        0.18,
+        0.36
+      ],
+      "metalness": 0.1
+    },
+    "layers": [
+      "VolumeNoiseLUT shimmering golden altar radiance",
+      "HDR emissive output driving selective MRT bloom"
+    ],
+    "description": "Glowing sacred golden altar core recessed inside the colossal headless Buddha chest niche.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/woven-wine-jar": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#624833",
+      "roughness": [
+        0.65,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "procedural woven straw-rope binding bands",
+      "VolumeNoiseLUT stoneware mottling & single-height bumpNormal"
+    ],
+    "description": "Rope-bound ceramic temple offering wine jars lining the blood-pool parapet.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/crimson-jar-seal": {
+    "type": "wukong-tiger-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongTiger/recipes.ts",
+    "base": {
+      "color": "#681d15",
+      "roughness": [
+        0.55,
+        0.85
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT aged crimson cloth weave",
+      "MeshPhysicalNodeMaterial crimson silk sheen & single-height bumpNormal"
+    ],
+    "description": "Tied crimson ritual cloth seals capping the Crouching Tiger Temple offering wine jars.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/metrics.json",
+      "sheet": "src/scenes/008-wukong-tiger-blood-pool/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/courtyardEarth": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#a67b48",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit ochre mountain earth grit & silt cracks",
+      "worldMossAccumulation mossy verge & contact grime",
+      "single-height bumpNormal"
+    ],
+    "description": "Sun-dappled dry packed mountain ochre earth with pebble grit, silt cracks, mossy verge & contact grime.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/flagstone": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#74726b",
+      "roughness": [
+        0.7,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit granite flecks & chisel seams",
+      "worldMossAccumulation moss crevices & contactOccNode",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered mountain granite flagstones & terrace steps with chisel seams, quartz flecks & moss crevices.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/stoneCarved": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#6f6c64",
+      "roughness": [
+        0.68,
+        0.94
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit carved Daoist stone grain",
+      "creviceCavityMask patina & moss accumulation",
+      "single-height bumpNormal"
+    ],
+    "description": "Carved Daoist stone lantern, pillar plinth & cloud-scroll masonry with crevice patina.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/ancientBark": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "organicGrainStretch",
+    "base": {
+      "color": "#2c231c",
+      "roughness": [
+        0.8,
+        0.97
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch deeply furrowed ancient bark plates",
+      "worldMossAccumulation mossy trunk hollows & crevice shadow",
+      "single-height bumpNormal"
+    ],
+    "description": "Deeply furrowed gnarled dark ancient bark with anisotropic plates, crevice shadow & mossy hollows.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/daoistRoofTile": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "worldMossAccumulation",
+    "base": {
+      "color": "#3d4147",
+      "roughness": [
+        0.36,
+        0.84
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "curved Chinese 筒瓦 roof tile courses catching raking sheen",
+      "worldMossAccumulation trough moss & weathered dust",
+      "single-height bumpNormal"
+    ],
+    "description": "Charcoal-slate curved Chinese roof tiles catching raking morning sheen with trough moss & weathered dust.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/darkPavilionTimber": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "organicGrainStretch",
+    "base": {
+      "color": "#2b1e17",
+      "roughness": [
+        0.56,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "organicGrainStretch & woodGrowthRings dark lacquered Daoist timber",
+      "contactOccNode joint darkening & edge wear",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered dark brown-charcoal lacquered Daoist columns, beams, rafters & dougong brackets.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/plasterWall": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#b8ab96",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT aged lime-plaster mottling & hairline cracks",
+      "vertical water streaks & damp base skirt",
+      "single-height bumpNormal"
+    ],
+    "description": "Aged Daoist courtyard lime-plaster veranda wall with water streaks, hairline cracks & damp skirt.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/antiqueBronze": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#6e5735",
+      "roughness": [
+        0.26,
+        0.72
+      ],
+      "metalness": 0.92
+    },
+    "layers": [
+      "antiqueBronzePatina hammered bronze dimples & verdigris patina",
+      "single-height bumpNormal"
+    ],
+    "description": "Hammered antique temple bronze brazier & ornaments with concave verdigris patina.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/mountainCliff": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "worldMossAccumulation",
+    "base": {
+      "color": "#594e43",
+      "roughness": [
+        0.74,
+        0.97
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT stratified mountain granite cliffs",
+      "autumn crimson-ochre hillside moss & scrub bands",
+      "single-height bumpNormal"
+    ],
+    "description": "Stratified Purple Cloud Mountain granite cliffs with autumn crimson-ochre hillside moss & scrub bands.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/waterfallFlow": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "water",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "base": {
+      "color": "#d4e2ec",
+      "roughness": [
+        0.06,
+        0.24
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "animated cascading waterfall foam streaks via VolumeNoiseLUT",
+      "soft misty gorge spray sheen"
+    ],
+    "description": "Cascading silver-white distant gorge waterfall with animated foam streaks and soft misty spray.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/autumnCanopy": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "autumnSubsurfaceFoliage",
+    "base": {
+      "color": "#d97e04",
+      "roughness": [
+        0.38,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "512x512 procedural 84-leaf fine botanical sprig atlas",
+      "autumnSubsurfaceFoliage backlit honey-gold/amber SSS & lacy alpha cutout",
+      "gentle autumn breeze sway"
+    ],
+    "description": "Backlit golden-amber/russet/olive-gold instanced leaf sprig clusters via Q3 autumnSubsurfaceFoliage.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/autumnCanopyCrimson": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "autumnSubsurfaceFoliage",
+    "base": {
+      "color": "#a83316",
+      "roughness": [
+        0.4,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "512x512 procedural botanical sprig atlas",
+      "autumnSubsurfaceFoliage fiery crimson-russet maple SSS & lacy alpha cutout",
+      "gentle autumn breeze sway"
+    ],
+    "description": "Fiery crimson-russet mountain maple sprig clusters for flanking gorge slopes.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/fallenLeaves": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "autumnSubsurfaceFoliage",
+    "base": {
+      "color": "#c97816",
+      "roughness": [
+        0.46,
+        0.86
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "per-instance honey-gold to russet leaf palette variation",
+      "micro-vein relief & single-height bumpNormal"
+    ],
+    "description": "Curled fallen golden ginkgo & crimson maple leaf carpet on courtyard earth and roof tiles.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/pebbleRock": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#666057",
+      "roughness": [
+        0.72,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "microMineralGrit fractured granite gravel",
+      "single-height bumpNormal"
+    ],
+    "description": "Angular weathered mountain gravel & fractured granite stones.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/lanternGlow": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "base": {
+      "color": "#ffbe62",
+      "roughness": [
+        0.45,
+        0.65
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "warm Daoist paper-lantern & brazier ember core",
+      "HDR selective MRT bloom"
+    ],
+    "description": "Warm Daoist paper-lantern & brazier ember core feeding MRT selective bloom.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/courtyardPuddle": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "water",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "base": {
+      "color": "#2c2720",
+      "roughness": [
+        0.04,
+        0.22
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "DirtyPlanarReflector shallow mountain spring reflection",
+      "VolumeNoiseLUT gentle wind ripple micro-bump"
+    ],
+    "description": "Shallow mountain spring rainwater seepage in stone basin backed by DirtyPlanarReflector.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/fernFoliage": {
+    "type": "wukong-purple-cloud-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "foliage",
+    "file": "src/materials/wukongPurpleCloud/recipes.ts",
+    "base": {
+      "color": "#7a6f33",
+      "roughness": [
+        0.48,
+        0.84
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT sun-dried golden-olive fern variation",
+      "subtle breeze vertex sway"
+    ],
+    "description": "Sun-dried autumn mountain fern & golden-olive grass tufts tucked beside boulders.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/metrics.json",
+      "sheet": "src/scenes/009-wukong-purple-cloud-autumn/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/pagodaBronzeScroll": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#243632",
+      "roughness": [
+        0.22,
+        0.95
+      ],
+      "metalness": 0.85
+    },
+    "layers": [
+      "reliefCavityGoldPolish lotusCloud openwork scroll relief",
+      "antiqueBronzePatina jade-verdigris cavities & icy top-rim frost",
+      "single-height bumpNormal"
+    ],
+    "description": "Sculpted monumental cast-bronze openwork cloud-scroll and Ruyi plinth arches with deep brooding cavities and icy zenith specular bevels.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/pagodaSutraDrum": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "carvedScriptRelief",
+    "base": {
+      "color": "#263734",
+      "roughness": [
+        0.28,
+        0.86
+      ],
+      "metalness": 0.82
+    },
+    "layers": [
+      "1024x512 carvedScriptRelief incised Buddhist sutra drum & huiwen border maps",
+      "patina-filled carved stroke grooves + pulsed Crimson Curse Chant emissive mask",
+      "single-height bumpNormal"
+    ],
+    "description": "Hero inscribed Buddhist sutra drum band driven by Q3 carvedScriptRelief with dual-mood crimson curse glyph luminescence.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/pagodaCloudFrieze": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "carvedScriptRelief",
+    "base": {
+      "color": "#243432",
+      "roughness": [
+        0.26,
+        0.88
+      ],
+      "metalness": 0.84
+    },
+    "layers": [
+      "1024x512 carvedScriptRelief embossed cloud-scroll, lotus & taotie relief frieze",
+      "oxidized jade-bronze cavities & burnished crests",
+      "single-height bumpNormal"
+    ],
+    "description": "Mid-drum embossed cloud-scroll, lotus, and taotie bronze relief frieze on the monumental Mani-Wheel Pagoda.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/pagodaUpperStupa": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "carvedScriptRelief",
+    "base": {
+      "color": "#2b3c3d",
+      "roughness": [
+        0.24,
+        0.94
+      ],
+      "metalness": 0.78
+    },
+    "layers": [
+      "1024x512 carvedScriptRelief recessed miniature seated-Buddha stupa niches",
+      "microMineralGrit weathering & high-altitude winter frost",
+      "single-height bumpNormal"
+    ],
+    "description": "Towering tapered multi-tier upper stupa studded with recessed miniature Buddha niches and winter rime.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/pagodaGuardianBronze": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#344540",
+      "roughness": [
+        0.26,
+        0.74
+      ],
+      "metalness": 0.86
+    },
+    "layers": [
+      "antiqueBronzePatina fine cast antique guardian bronze",
+      "surfaceCurvature armor rim highlight & microMineralGrit",
+      "single-height bumpNormal"
+    ],
+    "description": "Fine cast antique bronze for silhouetted Vajra guardian statues, lamellar armor, and ritual staffs.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/chasmRedRock": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#6b2c1e",
+      "roughness": [
+        0.72,
+        0.99
+      ],
+      "metalness": 0.01
+    },
+    "layers": [
+      "VolumeNoiseLUT stepped sedimentary terracotta strata & Worley cleavage fissures",
+      "microMineralGrit + creviceCavityMask abyssal darkening & upper-rim winter frost",
+      "single-height bumpNormal"
+    ],
+    "description": "Craggy fractured stratified iron-red canyon chasm cliffs with abyssal base darkening and snow-dusted upper rims.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/chasmFloorSlab": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "microMineralGrit",
+    "base": {
+      "color": "#2e1814",
+      "roughness": [
+        0.4,
+        0.96
+      ],
+      "metalness": 0.03
+    },
+    "layers": [
+      "VolumeNoiseLUT fractured dark iron-basalt slabs",
+      "microMineralGrit + weatheringPits + damp patches & frost rime",
+      "single-height bumpNormal"
+    ],
+    "description": "Fractured dark iron-basalt chasm floor slabs and carved prison cliff ledges.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/prisonTimber": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "organicGrainStretch",
+    "base": {
+      "color": "#301d15",
+      "roughness": [
+        0.58,
+        0.96
+      ],
+      "metalness": 0.02
+    },
+    "layers": [
+      "organicGrainStretch + woodGrowthRings charred prison planks & scaffold beams",
+      "lutCellEdge timber split cracks & contactOccNode",
+      "single-height bumpNormal"
+    ],
+    "description": "Weathered charred timber planks, corbel struts, and upper-left chasm sky scaffolds.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/prisonIron": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#363230",
+      "roughness": [
+        0.34,
+        0.84
+      ],
+      "metalness": 0.82
+    },
+    "layers": [
+      "antiqueBronzePatina forged dark iron with rust-oxide crevices",
+      "single-height bumpNormal"
+    ],
+    "description": "Rusted dark forged iron hanging chains, twisted cell bars, and woven lantern cages.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/lanternEmissive": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "base": {
+      "color": "#ffad4c",
+      "roughness": [
+        0.45,
+        0.45
+      ],
+      "metalness": 0.05
+    },
+    "layers": [
+      "procedural woven prison lantern lattice",
+      "dual-mood warm amber -> blazing crimson curse emissive flicker"
+    ],
+    "description": "Woven Pagoda Realm prison lantern shifting from warm amber firelight to blazing crimson in Crimson Curse Chant mood.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/curseRuneEmissive": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "base": {
+      "color": "#ff7224",
+      "roughness": [
+        0.55,
+        0.55
+      ],
+      "metalness": 0.08
+    },
+    "layers": [
+      "pulsed brazier ember & crimson curse sigil glow",
+      "HDR selective MRT bloom"
+    ],
+    "description": "Pulsing chasm brazier embers and Pagoda Realm crimson curse sigils.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/snowRim": {
+    "type": "wukong-pagoda-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukongPagoda/index.ts",
+    "base": {
+      "color": "#9eb2c2",
+      "roughness": [
+        0.62,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT wind-packed winter snow drifts",
+      "curse-mood tint shift & single-height bumpNormal"
+    ],
+    "description": "Wind-packed winter snow drifts crowning the upper Pagoda Realm chasm rim.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/010-wukong-pagoda-realm/r7/gate-report.md",
+      "sheet": "src/scenes/010-wukong-pagoda-realm/r7/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
   }
 }

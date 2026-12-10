@@ -27,6 +27,10 @@ const REQUIRED_PHOTOREAL_ORNATE_OPS = [
   'filigreeOpenworkRelief.ts',
   'iridescentMembrane.ts',
   'porcelainGlazeGilt.ts',
+  'snowAccumulation.ts',
+  'windErodedSandstone.ts',
+  'autumnSubsurfaceFoliage.ts',
+  'carvedScriptRelief.ts',
 ] as const;
 
 const errors: string[] = [];

@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **87 procedural materials** (including **72 LookDev-verified R7 TSL recipes**), **43 promoted modular 3D assets**, three complete **7-Round Gated Pipeline (R7)** environment showcases, and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **148 procedural materials** (including **133 LookDev-verified R7 TSL recipes**), **76 promoted modular 3D assets**, seven complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`010`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -15,14 +15,18 @@ npm run build:showcases            # Build all standalone offline R7 environment
 npm run build:props                # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases
 npm run verify:showcases           # Verify R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina)
 npm run fetch:refs -- --help       # Gate 0 multi-angle reference pack fetcher & resolution verifier
-npm run build:showcase:wukong-7r   # Build dist-showcase/wukong-shrine-7r-60fps.html
-npm run build:showcase:vice-7r     # Build dist-showcase/vice-ocean-drive-7r.html
-npm run build:showcase:anime-6r    # Build dist-showcase/shinkai-coastal-anime-7r.html
-npm run build:prop:jingubang       # Build dist-showcase/prop-wukong-jingubang.html
-npm run build:prop:wind-tamer      # Build dist-showcase/prop-wukong-wind-tamer.html
-npm run build:prop:plantain-fan    # Build dist-showcase/prop-wukong-plantain-fan.html
-npm run build:prop:medicine-gourd  # Build dist-showcase/prop-wukong-medicine-gourd.html
-npm run dev                        # Interactive Vite dev server
+npm run build:showcase:wukong-7r           # Build dist-showcase/wukong-shrine-7r-60fps.html
+npm run build:showcase:vice-7r             # Build dist-showcase/vice-ocean-drive-7r.html
+npm run build:showcase:anime-6r            # Build dist-showcase/shinkai-coastal-anime-7r.html
+npm run build:showcase:wukong-thunderclap  # Build dist-showcase/wukong-thunderclap-snow-7r.html
+npm run build:showcase:wukong-tiger        # Build dist-showcase/wukong-tiger-blood-pool-7r.html
+npm run build:showcase:wukong-purple-cloud # Build dist-showcase/wukong-purple-cloud-autumn-7r.html
+npm run build:showcase:wukong-pagoda       # Build dist-showcase/wukong-pagoda-realm-7r.html
+npm run build:prop:jingubang               # Build dist-showcase/prop-wukong-jingubang.html
+npm run build:prop:wind-tamer              # Build dist-showcase/prop-wukong-wind-tamer.html
+npm run build:prop:plantain-fan            # Build dist-showcase/prop-wukong-plantain-fan.html
+npm run build:prop:medicine-gourd          # Build dist-showcase/prop-wukong-medicine-gourd.html
+npm run dev                                # Interactive Vite dev server
 ```
 
 Open any standalone showcase directly via `file://` (WebGPU by default; append `?backend=webgl` to force WebGL2, `?quality=native|balanced|perf` to select DPR tier):
@@ -30,6 +34,11 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
 - **Black Myth: Wukong — Black Wind Mountain Keeper's Shrine (`004-wukong-shrine-7r`)**: `dist-showcase/wukong-shrine-7r-60fps.html`
 - **GTA 6 — Vice Ocean Drive Post-Rain Blue Hour (`005-vice-ocean-drive-7r`)**: `dist-showcase/vice-ocean-drive-7r.html`
 - **Makoto Shinkai / Ghibli — Coastal Boardwalk & Rainbow Terraces (`006-shinkai-coastal-anime`)**: `dist-showcase/shinkai-coastal-anime-7r.html`
+- **Wave 2 *Black Myth: Wukong* Biome Showcases (`007`–`010`, Retina `2×` `>= 60 FPS` on WebGPU + WebGL2)**:
+  - **小雷音寺 · 雪境山门与六层佛塔 (`007-wukong-thunderclap-snow`)**: `dist-showcase/wukong-thunderclap-snow-7r.html`
+  - **黄风岭 · 卧虎寺巨佛血池 (`008-wukong-tiger-blood-pool`)**: `dist-showcase/wukong-tiger-blood-pool-7r.html`
+  - **紫云山 · 金秋古树与古观庭院 (`009-wukong-purple-cloud-autumn`)**: `dist-showcase/wukong-purple-cloud-autumn-7r.html`
+  - **浮屠界 · 深渊青铜巨塔 (`010-wukong-pagoda-realm`)**: `dist-showcase/wukong-pagoda-realm-7r.html`
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -92,10 +101,10 @@ Style-defining mathematical and procedural-geometry craft operators — extracte
 
 | Style Profile | Directory | Exported Q3 Operators |
 |---|---|---|
-| **`photoreal-ornate`** *(Black Myth: Wukong)* | `src/styles/photoreal-ornate/ops/` | `microMineralGrit` (`38~55/m` stone grain, flecks, quartz glint, weathering pits), `crevicePatinaPolish` (cavity darkening + hammered bronze verdigris), `worldMossAccumulation` (slope + cavity velvet moss), `organicGrainStretch` (`aGrain` anisotropic fiber & growth rings), `reliefCavityGoldPolish` (startup-baked high-relief bronze/gold cavity polish & seal script), `filigreeOpenworkRelief` (2048×1024 equirectangular pierced silver filigree SDF atlas & tarnish), `iridescentMembrane` (thin-film rainbow interference, dendritic venation & smoked-crystal translucency), `porcelainGlazeGilt` (cobalt kiln-crazing porcelain glaze + raised gold-leaf lotus & carved ebony cloud inlay) |
+| **`photoreal-ornate`** *(Black Myth: Wukong — 12 ops)* | `src/styles/photoreal-ornate/ops/` | `microMineralGrit` (`38~55/m` stone grain, flecks, quartz glint, weathering pits), `crevicePatinaPolish` (cavity darkening + hammered bronze verdigris), `worldMossAccumulation` (slope + cavity velvet moss), `organicGrainStretch` (`aGrain` anisotropic fiber & growth rings), `reliefCavityGoldPolish` (startup-baked high-relief bronze/gold cavity polish & seal script), `filigreeOpenworkRelief` (2048×1024 equirectangular pierced silver filigree SDF atlas & tarnish), `iridescentMembrane` (thin-film rainbow interference, dendritic venation & smoked-crystal translucency), `porcelainGlazeGilt` (cobalt kiln-crazing porcelain glaze + raised gold-leaf lotus & carved ebony cloud inlay), `snowAccumulation` (upward-slope & windward snow pillows, ice-blue subsurface shadows, frost rim & LOD-faded crystal glints), `windErodedSandstone` (stratified horizontal sedimentary bedding, aeolian wind flutes, chiseled pitting & ledge ochre sand), `autumnSubsurfaceFoliage` (startup-baked 512×512 fine botanical multi-leaf sprig atlas + backlit honey-gold/crimson SSS & breeze sway), `carvedScriptRelief` (startup-baked 1024×512 Buddhist sutra drum, cloud frieze & stupa niche relief + patina & curse-glow mask) |
 | **`photoreal-cinematic`** *(GTA 6 Ocean Drive)* | `src/styles/photoreal-cinematic/ops/` | `stuccoWaterStreak` (Art Deco trowel breakup, eyebrow drip streaks, parapet wear), `bentTubeNeonGlow` (filament hot-core + hum/flicker), `metallicClearcoatPaint` (900/m flake + R7 flop + rain beads), `wetAsphaltReflect` (Lagarde porosity wetness, puddles, jittered streaked mirror) |
 | **`anime-painterly`** *(Shinkai / Ghibli)* | `src/styles/anime-painterly/ops/` | `PainterlyCloudSky` (single-draw 360° LUT cumulus castles & day/sunset mood), `animeCelGradient` (brush-warped cel terminator + cobalt-violet shadow shift), `sunHalationRim` (warm apricot grazing rim-wrap), `transferDomeNormals` (3-plane cupped rosette + dome normals + 7-lobe leaf cutout), `diagonalWindowGlint` (per-bay diagonal sky reflection bands) |
-| **`photoreal-gritty`** *(Battlefield — ready for 007+)* | `src/styles/photoreal-gritty/ops/` | Strictly-typed contracts (`ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`) ready for Q3 craft passes |
+| **`photoreal-gritty`** *(Battlefield — ready for 011+)* | `src/styles/photoreal-gritty/ops/` | Strictly-typed contracts (`ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`) ready for Q3 craft passes |
 
 ### Minimal Usage Example
 
@@ -139,6 +148,10 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`wukong-shrine-7r-60fps.html`** | 1.11 MB | **295 / 229 FPS** | **75 / 66 FPS** | 93 / 0.84 M | **0.0019** vs R7 60fps |
 | **`vice-ocean-drive-7r.html`** | 1.13 MB | **163 / 81 FPS** | **41 / 29 FPS** *(1-click Balanced 1.5× / Perf 1.0× HUD toggle)* | 140 / 1.11 M | **0.0129** vs R7 ref |
 | **`shinkai-coastal-anime-7r.html`** | 1.16 MB | **359 / 279 FPS** | **115 / 86 FPS** | 116 / 0.56 M | **0.0010** vs R7 ref |
+| **`wukong-thunderclap-snow-7r.html`** | 1.07 MB | **272 / 221 FPS** | **75 / 72 FPS** | 88 / 0.57 M | **0.0005** vs R7 ref |
+| **`wukong-tiger-blood-pool-7r.html`** | 1.05 MB | **337 / 286 FPS** | **82 / 78 FPS** | 49 / 0.15 M | Ref-verified (`compare-ref-vs-3d.png`) |
+| **`wukong-purple-cloud-autumn-7r.html`** | 1.09 MB | **319 / 224 FPS** | **111 / 82 FPS** | 61 / 0.47 M | **0.0010** vs R7 ref |
+| **`wukong-pagoda-realm-7r.html`** | 1.07 MB | **327 / 253 FPS** | **73 / 69 FPS** | 55 / 0.23 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |
@@ -158,7 +171,7 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 
 ---
 
-## Material Catalog (`src/materials/manifest.json` — 87 Total, 72 LookDev-Verified R7 Recipes)
+## Material Catalog (`src/materials/manifest.json` — 148 Total, 133 LookDev-Verified R7 Recipes)
 
 ### Black Myth: Wukong R7 (`src/materials/wukong7r/` — 13 Scene + 27 Wave 1 Hero Prop LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
 
@@ -183,6 +196,13 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 - **Wind Tamer (6)**: `wukong7r/wind-tamer-filigree-outer`, `wukong7r/wind-tamer-filigree-wall`, `wukong7r/wind-tamer-filigree-inner`, `wukong7r/wind-tamer-burnished-silver`, `wukong7r/wind-tamer-gimbal-metal`, `wukong7r/wind-tamer-wind-core` (powered by Q3 `filigreeOpenworkRelief`).
 - **Plantain Fan (8)**: `wukong7r/antique-silver` (`oxidized` variant), `wukong7r/gnarled-silver-bronze-stem`, `wukong7r/gilded-wire-wrap`, `wukong7r/emerald-jade-cabochon`, `wukong7r/iridescent-leaf-membrane`, `wukong7r/raw-silk-tassel`, `wukong7r/carved-ivory-charm`, `wukong7r/moonstone-pearl-bead` (powered by Q3 `iridescentMembrane`).
 - **Medicine Sage Gourd (8)**: `wukong7r/cobalt-porcelain-gilt`, `wukong7r/ebony-cloud-inlay`, `wukong7r/antique-brass-waist`, `wukong7r/engraved-pewter-mouth`, `wukong7r/fluted-pale-jade`, `wukong7r/crimson-braided-silk`, `wukong7r/crimson-silk-tassel`, `wukong7r/tassel-antique-gold` (powered by Q3 `porcelainGlazeGilt` + `ebonyCloudInlay`).
+
+### Wave 2 *Black Myth: Wukong* Biome Packs (`007`–`010` — 61 LookDev-Verified R7 TSL Recipes, `VolumeNoiseLUT`-accelerated)
+
+- **New Thunderclap Temple Snow (`src/materials/wukongThunderclap/`, 17 verified)**: `snow-drift`, `roof-snow`, `granite-flagstone`, `granite-carved`, `granite-dark`, `alpine-rock`, `timber-dark`, `timber-aged`, `lacquer-deep`, `roof-slate`, `pine-bark`, `pine-needle`, `winter-twig`, `bronze-aged`, `bronze-gold`, `lantern-flame`, `altar-warm` (powered by Q3 `snowAccumulation`).
+- **Crouching Tiger Temple Blood Pool (`src/materials/wukongTiger/`, 15 verified)**: `sandstone-cliff`, `sandstone-outcrop`, `sandstone-far`, `carved-buddha-stone`, `temple-ashlar-stone`, `votive-statue-stone`, `blood-pool-water` (`DirtyPlanarReflector`), `blood-pool-floor`, `gnarled-desert-bark`, `dry-desert-sand`, `dry-canyon-grass`, `antique-temple-bronze`, `altar-gold-emissive`, `woven-wine-jar`, `crimson-jar-seal` (powered by Q3 `windErodedSandstone`).
+- **Purple Cloud Mountain Autumn Courtyard (`src/materials/wukongPurpleCloud/`, 17 verified)**: `courtyardEarth`, `flagstone`, `stoneCarved`, `ancientBark`, `daoistRoofTile`, `darkPavilionTimber`, `plasterWall`, `antiqueBronze`, `mountainCliff`, `waterfallFlow`, `autumnCanopy`, `autumnCanopyCrimson`, `fallenLeaves`, `pebbleRock`, `lanternGlow`, `courtyardPuddle` (`DirtyPlanarReflector`), `fernFoliage` (powered by Q3 `autumnSubsurfaceFoliage`).
+- **Pagoda Realm Chasm (`src/materials/wukongPagoda/`, 12 verified)**: `pagodaBronzeScroll`, `pagodaSutraDrum`, `pagodaCloudFrieze`, `pagodaUpperStupa`, `pagodaGuardianBronze`, `chasmRedRock`, `chasmFloorSlab`, `prisonTimber`, `prisonIron`, `lanternEmissive`, `curseRuneEmissive`, `snowRim` (powered by Q3 `carvedScriptRelief`).
 
 ### GTA 6 Vice Ocean Drive R7 (`src/materials/vice7r/` — 20 LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
 
@@ -230,7 +250,7 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 
 ---
 
-## Promoted Asset Catalog (`src/assets/manifest.json` — 43 Total Promoted Assets)
+## Promoted Asset Catalog (`src/assets/manifest.json` — 76 Total Promoted Assets)
 
 ### Black Myth: Wukong R7 (`src/assets/wukong7r/` — 17 Promoted Assets: 13 Shrine + 4 Wave 1 Hero Props)
 - `wukong7r/keepersShrine` (`keepersShrine.ts`) — Carved wood/stone shrine pavilion with 76 roof 瓦当, alcove, Keeper idol, tattered silk
@@ -250,6 +270,12 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 - `wukong7r/windTamer` (`windTamer.ts`) — 定风珠 (Wind Tamer) 3-shell pierced antique silver filigree censer orb with equatorial bead clasp, Tang double-gimbal, animated glowing Wind Core & articulated silver chain
 - `wukong7r/plantainFan` (`plantainFan.ts`) — 芭蕉扇 (Plantain Fan) waisted silver cloud-scroll frame, 2-tier lotus-pod throat with emerald cabochons, thin-film iridescent veined crystal leaf & wire-threaded jade/ivory charms
 - `wukong7r/medicineGourd` (`medicineGourd.ts`) — 药师青花葫芦 (Medicine Sage Gourd) double-bulb cobalt gilt porcelain & carved ebony cloud-inlay gourd with hammered brass waist, 12-rib fluted pale-jade stopper & 3-strand braided crimson silk cord
+
+### Wave 2 *Black Myth: Wukong* Biome Assets (`007`–`010` — 33 Promoted Modular Assets)
+- **`src/assets/wukongThunderclap/` (13 promoted)**: `courtyardTerrain`, `alpineMountains`, `snowCourtyardWall`, `stoneTempleLantern`, `courtyardBronzeCenser`, `snowBoulder`, `mountainGatePortico`, `hangingBronzeLantern`, `lotusGuardianPedestal`, `mahaviraHall`, `sixTierPagoda`, `snowGnarledPine`, `frostedWinterTree`.
+- **`src/assets/wukongTiger/` (8 promoted)**: `colossalBuddha`, `sandstoneCanyon`, `waterlineFigurines`, `guardianTigerStatue`, `cliffBodhisattva`, `gnarledDesertTree`, `templeBraziers`, `templeWineJars`.
+- **`src/assets/wukongPurpleCloud/` (9 promoted)**: `heroAncientAutumnTree`, `hillsideAutumnTree`, `daoistPavilion`, `courtyardTerrain`, `daoistStoneLantern`, `bronzeIncenseBrazier`, `weatheredBoulder`, `dryStoneWall`, `timberBalustrade`.
+- **`src/assets/wukongPagoda/` (3 promoted)**: `maniPagoda` (`45.2 m` carved bronze-jade Mani-Wheel Pagoda with openwork cloud-scroll arches, sutra drum & Vajra guardians), `chasmCliffs` (`125×56 m` fractured iron-red canyon chasm & snowy rim), `prisonWalkways` (cantilevered prison timber galleries, sky scaffolds, chains & woven lanterns).
 
 ### GTA 6 Vice Ocean Drive R7 (`src/assets/vice7r/` — 10 Promoted Assets)
 - `vice7r/streetSection` (`streetSection.ts`) — Ocean Drive carriageway, wet puddles, lane markings, curbs, terrazzo sidewalks, Lummus Park lawn, beach & ocean
@@ -293,26 +319,38 @@ src/
 │   ├── contactOcclusion.ts         # Universal CPU vertex contact-occlusion baker (bakeOcc)
 │   └── index.ts
 ├── styles/                         # Q3 · Style-specific pure TSL & geometry operators
-│   ├── photoreal-ornate/ops/       # Wukong: microMineralGrit, crevicePatinaPolish, worldMossAccumulation, organicGrainStretch, reliefCavityGoldPolish, filigreeOpenworkRelief, iridescentMembrane, porcelainGlazeGilt
+│   ├── photoreal-ornate/ops/       # Wukong (12 ops): microMineralGrit, crevicePatinaPolish, worldMossAccumulation, organicGrainStretch, reliefCavityGoldPolish, filigreeOpenworkRelief, iridescentMembrane, porcelainGlazeGilt, snowAccumulation, windErodedSandstone, autumnSubsurfaceFoliage, carvedScriptRelief
 │   ├── photoreal-cinematic/ops/    # GTA 6: stuccoWaterStreak, bentTubeNeonGlow, metallicClearcoatPaint, wetAsphaltReflect
 │   ├── anime-painterly/ops/        # Shinkai: PainterlyCloudSky, animeCelGradient, sunHalationRim, transferDomeNormals, diagonalWindowGlint
-│   ├── photoreal-gritty/ops/       # Battlefield: typed Q3 contracts ready for scene 007+
+│   ├── photoreal-gritty/ops/       # Battlefield: typed Q3 contracts ready for scene 011+
 │   └── index.ts
 ├── materials/
-│   ├── manifest.json               # Q2 · 87 materials (72 LookDev-verified R7)
+│   ├── manifest.json               # Q2 · 148 materials (133 LookDev-verified R7)
 │   ├── wukong7r/                   # Q4 · 13 Wukong R7 scene + 27 Wave 1 Hero Prop TSL recipes (Q1 + Q3 backed)
 │   ├── vice7r/                     # Q4 · 20 Vice R7 TSL recipes (Q1 + Q3 backed)
-│   └── anime6r/                    # Q4 · 12 Shinkai R7 TSL recipes (Q1 + Q3 backed)
+│   ├── anime6r/                    # Q4 · 12 Shinkai R7 TSL recipes (Q1 + Q3 backed)
+│   ├── wukongThunderclap/          # Q4 · 17 New Thunderclap Temple Snow R7 TSL recipes
+│   ├── wukongTiger/                # Q4 · 15 Crouching Tiger Temple Blood Pool R7 TSL recipes
+│   ├── wukongPurpleCloud/          # Q4 · 17 Purple Cloud Mountain Autumn R7 TSL recipes
+│   └── wukongPagoda/               # Q4 · 12 Pagoda Realm Chasm R7 TSL recipes
 ├── assets/
-│   ├── manifest.json               # Q2 · 43 promoted assets (35 R7/Wave 1 + 8 legacy)
+│   ├── manifest.json               # Q2 · 76 promoted assets (68 R7/Wave1/Wave2 + 8 legacy)
 │   ├── wukong7r/                   # Q4 · 17 promoted Wukong R7 modular & hero prop assets
 │   ├── vice7r/                     # Q4 · 10 promoted Vice R7 modular assets
-│   └── anime6r/                    # Q4 · 8 promoted Shinkai R7 modular assets
+│   ├── anime6r/                    # Q4 · 8 promoted Shinkai R7 modular assets
+│   ├── wukongThunderclap/          # Q4 · 13 promoted Thunderclap Snow modular assets
+│   ├── wukongTiger/                # Q4 · 8 promoted Crouching Tiger Blood Pool modular assets
+│   ├── wukongPurpleCloud/          # Q4 · 9 promoted Purple Cloud Autumn modular assets
+│   └── wukongPagoda/               # Q4 · 3 promoted Pagoda Realm monumental assemblies
 ├── design-system/
 │   ├── styles/                     # Q4 · 4 Style Profiles + cross-style-transforms.json
-│   ├── wukong-7r.json              # Wukong R7 tokens
-│   ├── vice-7r.json                # Vice R7 tokens
-│   ├── anime-6r.json               # Shinkai R7 tokens
+│   ├── wukong-7r.json              # Wukong 004 tokens
+│   ├── vice-7r.json                # Vice 005 tokens
+│   ├── anime-6r.json               # Shinkai 006 tokens
+│   ├── wukong-thunderclap.json     # Thunderclap 007 tokens
+│   ├── wukong-tiger.json           # Tiger Blood Pool 008 tokens
+│   ├── wukong-purple-cloud.json    # Purple Cloud Autumn 009 tokens
+│   ├── wukong-pagoda.json          # Pagoda Realm 010 tokens
 │   ├── lint-vice7r.ts
 │   └── lint-anime6r.ts
 └── scenes/
@@ -321,12 +359,20 @@ src/
     ├── 004-wukong-shrine-7r/       # Wukong R7 scene, 60fps showcase, reports & key renders
     ├── 005-vice-ocean-drive-7r/    # Vice R7 scene, showcase, reports & key renders
     ├── 006-shinkai-coastal-anime/  # Shinkai R7 scene, showcase, reports & key renders
+    ├── 007-wukong-thunderclap-snow/# Wave 2 Wukong R7: New Thunderclap Temple Snow
+    ├── 008-wukong-tiger-blood-pool/# Wave 2 Wukong R7: Crouching Tiger Temple Blood Pool
+    ├── 009-wukong-purple-cloud-autumn/# Wave 2 Wukong R7: Purple Cloud Mountain Autumn
+    ├── 010-wukong-pagoda-realm/    # Wave 2 Wukong R7: Pagoda Realm Chasm
     └── props/                      # Wave 1 360° Hero Prop museum showcases, gate reports & compare-ref-vs-3d renders
 dist-showcase/
 ├── showcase.html                   # Legacy v3 showcase
-├── wukong-shrine-7r-60fps.html     # Standalone offline Wukong R7 60fps HTML
-├── vice-ocean-drive-7r.html        # Standalone offline Vice R7 HTML
-├── shinkai-coastal-anime-7r.html   # Standalone offline Shinkai R7 HTML
+├── wukong-shrine-7r-60fps.html     # Standalone offline Wukong 004 R7 60fps HTML
+├── vice-ocean-drive-7r.html        # Standalone offline Vice 005 R7 HTML
+├── shinkai-coastal-anime-7r.html   # Standalone offline Shinkai 006 R7 HTML
+├── wukong-thunderclap-snow-7r.html # Standalone offline Wukong 007 R7 HTML
+├── wukong-tiger-blood-pool-7r.html # Standalone offline Wukong 008 R7 HTML
+├── wukong-purple-cloud-autumn-7r.html # Standalone offline Wukong 009 R7 HTML
+├── wukong-pagoda-realm-7r.html     # Standalone offline Wukong 010 R7 HTML
 ├── prop-wukong-jingubang.html      # Standalone 360° Hero Prop: 如意金箍棒
 ├── prop-wukong-wind-tamer.html     # Standalone 360° Hero Prop: 定风珠
 ├── prop-wukong-plantain-fan.html   # Standalone 360° Hero Prop: 芭蕉扇

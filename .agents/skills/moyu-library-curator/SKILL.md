@@ -5,7 +5,7 @@ description: L2 Library & Design Tokens skill for moyu-threejs. Use before creat
 
 # `moyu-library-curator` — L2 (Q2 + Q3 + Q4) Materials, Style Ops, Assets & Tokens
 
-Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **87 procedural materials** (72 LookDev-verified R7 TSL recipes), **43 promoted modular assets**, **4 orthogonal Style Profiles**, and **Q3 operator libraries**.
+Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **148 procedural materials** (133 LookDev-verified R7 TSL recipes), **76 promoted modular assets**, **4 orthogonal Style Profiles**, and **Q3 operator libraries**.
 
 ---
 

@@ -1007,5 +1007,717 @@
       "hero": "src/scenes/props/wukong-medicine-gourd/renders/hero.png",
       "report": "src/scenes/props/wukong-medicine-gourd/gate-report.md"
     }
+  },
+  "wukongThunderclap/courtyardTerrain": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createCourtyardTerrain",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      110,
+      14,
+      130
+    ],
+    "materials": [
+      "wukongThunderclap/snow-drift",
+      "wukongThunderclap/granite-flagstone",
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/alpineMountains": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createAlpineMountains",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      480,
+      95,
+      480
+    ],
+    "materials": [
+      "wukongThunderclap/alpine-rock"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/snowCourtyardWall": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createSnowCourtyardWall",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      1.4,
+      3.8,
+      25
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/roof-slate",
+      "wukongThunderclap/timber-dark",
+      "wukongThunderclap/roof-snow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/stoneTempleLantern": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createStoneTempleLantern",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      1.05,
+      2.65,
+      1.05
+    ],
+    "materials": [
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/snow-drift",
+      "wukongThunderclap/lantern-flame"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/courtyardBronzeCenser": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createCourtyardBronzeCenser",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      1.55,
+      2.05,
+      1.55
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/bronze-aged",
+      "wukongThunderclap/bronze-gold",
+      "wukongThunderclap/altar-warm",
+      "wukongThunderclap/snow-drift"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/snowBoulder": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/courtyardAndMountains.ts",
+    "factory": "createSnowBoulder",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      2.2,
+      1.6,
+      2
+    ],
+    "materials": [
+      "wukongThunderclap/alpine-rock",
+      "wukongThunderclap/granite-dark"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/mountainGatePortico": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/mountainGate.ts",
+    "factory": "createMountainGatePortico",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      12.4,
+      8.2,
+      7.6
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/timber-dark",
+      "wukongThunderclap/timber-aged",
+      "wukongThunderclap/bronze-aged",
+      "wukongThunderclap/roof-slate",
+      "wukongThunderclap/roof-snow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/hangingBronzeLantern": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/mountainGate.ts",
+    "factory": "createHangingBronzeLantern",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      0.68,
+      1.38,
+      0.68
+    ],
+    "materials": [
+      "wukongThunderclap/bronze-aged",
+      "wukongThunderclap/bronze-gold",
+      "wukongThunderclap/lantern-flame"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/lotusGuardianPedestal": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/mountainGate.ts",
+    "factory": "createLotusGuardianPedestal",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      2.05,
+      3.35,
+      2.05
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/snow-drift"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/mahaviraHall": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/mahaviraHall.ts",
+    "factory": "createMahaviraHall",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      18.8,
+      10.6,
+      12
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/snow-drift",
+      "wukongThunderclap/timber-dark",
+      "wukongThunderclap/timber-aged",
+      "wukongThunderclap/altar-warm",
+      "wukongThunderclap/lacquer-deep",
+      "wukongThunderclap/roof-slate",
+      "wukongThunderclap/roof-snow",
+      "wukongThunderclap/bronze-aged",
+      "wukongThunderclap/bronze-gold"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/sixTierPagoda": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/sixTierPagoda.ts",
+    "factory": "createSixTierPagoda",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      11.6,
+      30.8,
+      11.6
+    ],
+    "materials": [
+      "wukongThunderclap/granite-dark",
+      "wukongThunderclap/granite-carved",
+      "wukongThunderclap/snow-drift",
+      "wukongThunderclap/timber-dark",
+      "wukongThunderclap/timber-aged",
+      "wukongThunderclap/roof-slate",
+      "wukongThunderclap/roof-snow",
+      "wukongThunderclap/bronze-aged",
+      "wukongThunderclap/bronze-gold"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/snowGnarledPine": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/snowFoliage.ts",
+    "factory": "createSnowGnarledPine",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      9.2,
+      11.2,
+      8
+    ],
+    "materials": [
+      "wukongThunderclap/pine-bark",
+      "wukongThunderclap/pine-needle",
+      "wukongThunderclap/snow-drift"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongThunderclap/frostedWinterTree": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongThunderclap/snowFoliage.ts",
+    "factory": "createFrostedWinterTree",
+    "scene": "007-wukong-thunderclap-snow",
+    "realDims": [
+      6.2,
+      9.2,
+      6
+    ],
+    "materials": [
+      "wukongThunderclap/winter-twig",
+      "wukongThunderclap/snow-drift"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/007-wukong-thunderclap-snow/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/colossalBuddha": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/colossalBuddha.ts",
+    "factory": "createColossalBuddhaComplex",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      14.8,
+      11.4,
+      9.6
+    ],
+    "materials": [
+      "wukongTiger/carved-buddha-stone",
+      "wukongTiger/temple-ashlar-stone",
+      "wukongTiger/antique-temple-bronze",
+      "wukongTiger/altar-gold-emissive"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/sandstoneCanyon": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/sandstoneCanyon.ts",
+    "factory": "createSandstoneCanyonAndPool",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      180,
+      42,
+      180
+    ],
+    "materials": [
+      "wukongTiger/sandstone-cliff",
+      "wukongTiger/sandstone-outcrop",
+      "wukongTiger/sandstone-far",
+      "wukongTiger/dry-desert-sand",
+      "wukongTiger/blood-pool-water",
+      "wukongTiger/blood-pool-floor"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/waterlineFigurines": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/votiveStatues.ts",
+    "factory": "createWaterlineFigurines",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      13,
+      0.8,
+      1.4
+    ],
+    "materials": [
+      "wukongTiger/votive-statue-stone"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/guardianTigerStatue": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/votiveStatues.ts",
+    "factory": "createGuardianTigerStatue",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      2.2,
+      2.75,
+      2.6
+    ],
+    "materials": [
+      "wukongTiger/votive-statue-stone"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/cliffBodhisattva": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/votiveStatues.ts",
+    "factory": "createCliffBodhisattva",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      2.2,
+      5.4,
+      2
+    ],
+    "materials": [
+      "wukongTiger/votive-statue-stone"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/gnarledDesertTree": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/gnarledDesertTree.ts",
+    "factory": "createGnarledDesertTree",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      12.5,
+      11.2,
+      9.5
+    ],
+    "materials": [
+      "wukongTiger/gnarled-desert-bark"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/templeBraziers": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/templeProps.ts",
+    "factory": "createTempleBraziers",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      12,
+      1.35,
+      2
+    ],
+    "materials": [
+      "wukongTiger/antique-temple-bronze",
+      "wukongTiger/altar-gold-emissive"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongTiger/templeWineJars": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongTiger/templeProps.ts",
+    "factory": "createTempleWineJars",
+    "scene": "008-wukong-tiger-blood-pool",
+    "realDims": [
+      2.4,
+      0.95,
+      1.4
+    ],
+    "materials": [
+      "wukongTiger/woven-wine-jar",
+      "wukongTiger/crimson-jar-seal"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/008-wukong-tiger-blood-pool/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/heroAncientAutumnTree": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/ancientAutumnTree.ts",
+    "factory": "createHeroAncientAutumnTree",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      16.8,
+      10.6,
+      11.4
+    ],
+    "materials": [
+      "wukongPurpleCloud/ancientBark",
+      "wukongPurpleCloud/autumnCanopy"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/hillsideAutumnTree": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/ancientAutumnTree.ts",
+    "factory": "createHillsideAutumnTree",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      10,
+      9.5,
+      9
+    ],
+    "materials": [
+      "wukongPurpleCloud/ancientBark",
+      "wukongPurpleCloud/autumnCanopy",
+      "wukongPurpleCloud/autumnCanopyCrimson"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/daoistPavilion": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/daoistPavilion.ts",
+    "factory": "createDaoistPavilion",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      10.8,
+      6.6,
+      7
+    ],
+    "materials": [
+      "wukongPurpleCloud/darkPavilionTimber",
+      "wukongPurpleCloud/flagstone",
+      "wukongPurpleCloud/stoneCarved",
+      "wukongPurpleCloud/plasterWall",
+      "wukongPurpleCloud/daoistRoofTile",
+      "wukongPurpleCloud/antiqueBronze",
+      "wukongPurpleCloud/lanternGlow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/courtyardTerrain": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardTerrain.ts",
+    "factory": "createCourtyardTerrain",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      120,
+      32,
+      120
+    ],
+    "materials": [
+      "wukongPurpleCloud/courtyardEarth",
+      "wukongPurpleCloud/mountainCliff",
+      "wukongPurpleCloud/flagstone",
+      "wukongPurpleCloud/stoneCarved",
+      "wukongPurpleCloud/courtyardPuddle",
+      "wukongPurpleCloud/waterfallFlow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/daoistStoneLantern": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardProps.ts",
+    "factory": "createDaoistStoneLantern",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      0.92,
+      1.96,
+      0.92
+    ],
+    "materials": [
+      "wukongPurpleCloud/stoneCarved",
+      "wukongPurpleCloud/lanternGlow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/bronzeIncenseBrazier": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardProps.ts",
+    "factory": "createBronzeIncenseBrazier",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      1.12,
+      1.26,
+      1.12
+    ],
+    "materials": [
+      "wukongPurpleCloud/stoneCarved",
+      "wukongPurpleCloud/antiqueBronze",
+      "wukongPurpleCloud/lanternGlow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/weatheredBoulder": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardProps.ts",
+    "factory": "createWeatheredBoulder",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      3.8,
+      1.5,
+      3.2
+    ],
+    "materials": [
+      "wukongPurpleCloud/flagstone",
+      "wukongPurpleCloud/stoneCarved"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/dryStoneWall": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardProps.ts",
+    "factory": "createDryStoneWall",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      7.6,
+      1.35,
+      0.85
+    ],
+    "materials": [
+      "wukongPurpleCloud/flagstone",
+      "wukongPurpleCloud/stoneCarved"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPurpleCloud/timberBalustrade": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPurpleCloud/courtyardProps.ts",
+    "factory": "createTimberBalustrade",
+    "scene": "009-wukong-purple-cloud-autumn",
+    "realDims": [
+      5.4,
+      1.2,
+      0.3
+    ],
+    "materials": [
+      "wukongPurpleCloud/darkPavilionTimber",
+      "wukongPurpleCloud/stoneCarved"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/009-wukong-purple-cloud-autumn/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/maniPagoda": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPagoda/maniPagoda.ts",
+    "factory": "createManiPagoda",
+    "scene": "010-wukong-pagoda-realm",
+    "realDims": [
+      18.8,
+      45.2,
+      18.8
+    ],
+    "materials": [
+      "wukongPagoda/pagodaBronzeScroll",
+      "wukongPagoda/pagodaSutraDrum",
+      "wukongPagoda/pagodaCloudFrieze",
+      "wukongPagoda/pagodaGuardianBronze",
+      "wukongPagoda/pagodaUpperStupa"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/chasmCliffs": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPagoda/chasmCliffs.ts",
+    "factory": "createChasmCliffs",
+    "scene": "010-wukong-pagoda-realm",
+    "realDims": [
+      125,
+      56,
+      125
+    ],
+    "materials": [
+      "wukongPagoda/chasmFloorSlab",
+      "wukongPagoda/chasmRedRock",
+      "wukongPagoda/snowRim"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
+  },
+  "wukongPagoda/prisonWalkways": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukongPagoda/prisonWalkways.ts",
+    "factory": "createPrisonWalkways",
+    "scene": "010-wukong-pagoda-realm",
+    "realDims": [
+      32,
+      34,
+      30
+    ],
+    "materials": [
+      "wukongPagoda/prisonIron",
+      "wukongPagoda/prisonTimber",
+      "wukongPagoda/lanternEmissive",
+      "wukongPagoda/curseRuneEmissive"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
+    }
   }
 }

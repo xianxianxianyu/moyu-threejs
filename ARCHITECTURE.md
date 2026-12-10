@@ -80,7 +80,7 @@ flowchart TB
   `Terrain → Arch → Foliage → Props → Light → Atmos → Post`
 - **Universal Declarative Contracts**:
   - Scene spatial contract: `brief.json` (`1 unit = 1 m`, `flush`/`rooted` anchors, vetted Gate 0 `references[]`, canonical `cameras`)
-  - Library registries: `src/materials/manifest.json` (87 materials, 72 LookDev-verified), `src/assets/manifest.json` (43 promoted assets)
+  - Library registries: `src/materials/manifest.json` (148 materials, 133 LookDev-verified), `src/assets/manifest.json` (76 promoted assets)
   - Integrity, reference & ship CLIs: `scripts/fetch-refs.ts`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/render.ts`
 
 ---
@@ -91,10 +91,10 @@ flowchart TB
 
 | Style Profile | Directory | Extracted Operators & Symbols | Proven Source Scene |
 |---|---|---|---|
-| **`photoreal-ornate`** | `src/styles/photoreal-ornate/ops/` | `microMineralGrit.ts` (`microMineralGrit`, `granularSandFuzz`, `weatheringPits`), `crevicePatinaPolish.ts` (`creviceCavityMask`, `antiqueBronzePatina`), `worldMossAccumulation.ts` (`worldMossAccumulation`), `organicGrainStretch.ts` (`stretchAlongGrain`, `organicGrainStretch`, `woodGrowthRings`), `reliefCavityGoldPolish.ts` (`getOrBakeReliefMaps`, `reliefCavityGoldPolish`), `filigreeOpenworkRelief.ts` (`FILIGREE_LAYOUT`, `bakeFiligreeOpenworkMap`, `filigreeOpenworkRelief`, `filigreeRimSparkle`), `iridescentMembrane.ts` (`iridescentMembrane`), `porcelainGlazeGilt.ts` (`getPorcelainGiltAtlas`, `getEbonyCloudInlayAtlas`, `porcelainGlazeGilt`, `ebonyCloudInlay`, `prewarmPorcelainGiltAtlases`) | `004-wukong-shrine-7r` + Wave 1 Hero Props (`jingubang`, `windTamer`, `plantainFan`, `medicineGourd`) |
+| **`photoreal-ornate`** | `src/styles/photoreal-ornate/ops/` | `microMineralGrit.ts` (`microMineralGrit`, `granularSandFuzz`, `weatheringPits`), `crevicePatinaPolish.ts` (`creviceCavityMask`, `antiqueBronzePatina`), `worldMossAccumulation.ts` (`worldMossAccumulation`), `organicGrainStretch.ts` (`stretchAlongGrain`, `organicGrainStretch`, `woodGrowthRings`), `reliefCavityGoldPolish.ts` (`getOrBakeReliefMaps`, `reliefCavityGoldPolish`), `filigreeOpenworkRelief.ts` (`FILIGREE_LAYOUT`, `bakeFiligreeOpenworkMap`, `filigreeOpenworkRelief`, `filigreeRimSparkle`), `iridescentMembrane.ts` (`iridescentMembrane`), `porcelainGlazeGilt.ts` (`getPorcelainGiltAtlas`, `getEbonyCloudInlayAtlas`, `porcelainGlazeGilt`, `ebonyCloudInlay`, `prewarmPorcelainGiltAtlases`), `snowAccumulation.ts` (`snowAccumulation`, `applySnowAccumulation`), `windErodedSandstone.ts` (`windErodedSandstone`), `autumnSubsurfaceFoliage.ts` (`getAutumnSprigAtlas`, `createAutumnLeafClusterGeometry`, `createFallenLeafGeometry`, `autumnSubsurfaceFoliage`), `carvedScriptRelief.ts` (`getOrBakeCarvedScriptMaps`, `prewarmCarvedScriptMaps`, `carvedScriptRelief`) | `004-wukong-shrine-7r` + Wave 1 Hero Props (`jingubang`, `windTamer`, `plantainFan`, `medicineGourd`) + Wave 2 Wukong Biomes (`007`–`010`) |
 | **`photoreal-cinematic`** | `src/styles/photoreal-cinematic/ops/` | `stuccoWaterStreak.ts` (`stuccoWaterStreak`), `bentTubeNeonGlow.ts` (`bentTubeNeonGlow`), `metallicClearcoatPaint.ts` (`metallicClearcoatPaint`), `wetAsphaltReflect.ts` (`porosityWetten`, `streakedPlanarReflection`, `wetAsphaltReflect`) | `005-vice-ocean-drive-7r` |
 | **`anime-painterly`** | `src/styles/anime-painterly/ops/` | `PainterlyCloudSky.ts` (`PainterlyCloudSky`, `createPainterlyCloudSky`, `skyDirFromAzEl`, `SHINKAI_DAY_PALETTE`, `SHINKAI_SUNSET_PALETTE`, `DEFAULT_SHINKAI_TOWERS`), `animeCelGradient.ts` (`animeCelTerms`, `animeCelMix`), `sunHalationRim.ts` (`sunHalationRim`), `transferDomeNormals.ts` (`createCuppedLeafCard`, `createLeafClusterRosetteGeometry`, `getLeafClusterRosetteGeometry`, `computeCanopyDomeNormal`, `scallopedLeafClusterAlpha`), `diagonalWindowGlint.ts` (`diagonalWindowGlint`) | `006-shinkai-coastal-anime` |
-| **`photoreal-gritty`** | `src/styles/photoreal-gritty/ops/` | `index.ts` (typed contracts for planned Battlefield-archetype ops: `ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`, `PHOTOREAL_GRITTY_PLANNED_OPS`) | Ready for Scene `007+` |
+| **`photoreal-gritty`** | `src/styles/photoreal-gritty/ops/` | `index.ts` (typed contracts for planned Battlefield-archetype ops: `ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`, `PHOTOREAL_GRITTY_PLANNED_OPS`) | Ready for Scene `011+` |
 
 ---
 
@@ -107,9 +107,9 @@ flowchart TB
   - `src/design-system/styles/anime-painterly.json`
   - `src/design-system/styles/photoreal-gritty.json`
   - `src/design-system/styles/cross-style-transforms.json`
-- **Scene Design Systems**: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, `src/design-system/anime-6r.json`, plus automated linters (`src/design-system/lint-vice7r.ts`, `src/design-system/lint-anime6r.ts`).
-- **Material & Asset Packs**: `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`.
-- **Scenes & Hero Props**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, `src/scenes/props/wukong-jingubang/`, `src/scenes/props/wukong-wind-tamer/`, `src/scenes/props/wukong-plantain-fan/`, `src/scenes/props/wukong-medicine-gourd/`.
+- **Scene Design Systems**: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, `src/design-system/anime-6r.json`, `src/design-system/wukong-thunderclap.json`, `src/design-system/wukong-tiger.json`, `src/design-system/wukong-purple-cloud.json`, `src/design-system/wukong-pagoda.json`, plus automated linters (`src/design-system/lint-vice7r.ts`, `src/design-system/lint-anime6r.ts`).
+- **Material & Asset Packs**: `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/materials/wukongThunderclap/`, `src/materials/wukongTiger/`, `src/materials/wukongPurpleCloud/`, `src/materials/wukongPagoda/`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`, `src/assets/wukongThunderclap/`, `src/assets/wukongTiger/`, `src/assets/wukongPurpleCloud/`, `src/assets/wukongPagoda/`.
+- **Scenes & Hero Props (`004`–`010` + Wave 1 Props)**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, `src/scenes/007-wukong-thunderclap-snow/`, `src/scenes/008-wukong-tiger-blood-pool/`, `src/scenes/009-wukong-purple-cloud-autumn/`, `src/scenes/010-wukong-pagoda-realm/`, `src/scenes/props/wukong-jingubang/`, `src/scenes/props/wukong-wind-tamer/`, `src/scenes/props/wukong-plantain-fan/`, `src/scenes/props/wukong-medicine-gourd/`.
 
 ---
 
@@ -168,4 +168,4 @@ flowchart TD
 
 ## 5. Legacy v1 MVP Note
 
-The earliest exploratory directories — `src/core/`, `src/tsl-layers/`, `src/scenes/001-ramen-onsen/`, `src/scenes/002-wukong-blackwind-shrine/`, and `dist-showcase/showcase.html` — represent the **v1 MVP architecture** preserved intact for historical comparison and regression reference. All new development, R7 scenes (`004`, `005`, `006`, and `007+`), and agent workflows exclusively target the **2 × 2 Orthogonal Architecture** (`src/runtime/`, `src/styles/`, `src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/`).
+The earliest exploratory directories — `src/core/`, `src/tsl-layers/`, `src/scenes/001-ramen-onsen/`, `src/scenes/002-wukong-blackwind-shrine/`, and `dist-showcase/showcase.html` — represent the **v1 MVP architecture** preserved intact for historical comparison and regression reference. All new development, R7 scenes (`004`–`010` and `011+`), and agent workflows exclusively target the **2 × 2 Orthogonal Architecture** (`src/runtime/`, `src/styles/`, `src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/`).
