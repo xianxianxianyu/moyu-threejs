@@ -30,7 +30,6 @@ export function normalizeGeo(geo: THREE.BufferGeometry, defaultOcc = 1.0): THREE
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
   }
-  // Drop stray attributes so all merged geometries share exact layout
   for (const key of Object.keys(g.attributes)) {
     if (key !== 'position' && key !== 'normal' && key !== 'uv' && key !== 'aOcc') {
       g.deleteAttribute(key);
@@ -81,8 +80,10 @@ export function tagMesh(
 }
 
 /**
- * Build a sculpted tapered 3D tube along a CatmullRomCurve3 with custom radius profile and
- * optional square-beveled relief cross-section (ideal for carved bronze cloud scrolls & ribbons).
+ * Build a heavy cast-bronze sculpted beveled molding along a 3D CatmullRom spline.
+ * Uses a stepped architectural fluted/grooved cross-section (`profileMode: 'fluted'`) so carved
+ * cloud scrolls read as thick solid cast-bronze reliefs with crisp specular bevels and deep grooves
+ * instead of thin bent sheet-metal ribbons!
  */
 export function buildSculptedTube(
   points: THREE.Vector3[],
@@ -90,10 +91,12 @@ export function buildSculptedTube(
     tubularSegments?: number;
     radialSegments?: number;
     radiusFn: (t: number) => number;
-    /** Optional cross-section squaring/beveling factor [0=circle, 0.35=chamfered carved scroll rib]. */
+    /** Cross-section chamfer/flute relief depth (0 = round, 0.25..0.42 = deeply beveled cast-bronze molding). */
     bevelFactor?: number;
-    /** Optional radial flattening along curve normal vs binormal `[scaleN, scaleB]`. */
+    /** Cross-section aspect `[scaleN, scaleB]`. */
     aspect?: readonly [number, number];
+    /** Add an architectural chased twin-ridge relief groove along the scroll crest. */
+    fluted?: boolean;
     closed?: boolean;
     uScale?: number;
     vScale?: number;
@@ -102,11 +105,12 @@ export function buildSculptedTube(
 ): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points, opts.closed ?? false, 'centripetal', 0.5);
   const tSegs = opts.tubularSegments ?? 28;
-  const rSegs = opts.radialSegments ?? 8;
-  const bevel = opts.bevelFactor ?? 0.22;
-  const [scaleN, scaleB] = opts.aspect ?? [1.0, 0.72];
-  const uScale = opts.uScale ?? 1.0;
-  const vScale = opts.vScale ?? 2.0;
+  const rSegs = opts.radialSegments ?? 12;
+  const bevel = opts.bevelFactor ?? 0.28;
+  const [scaleN, scaleB] = opts.aspect ?? [1.0, 0.88];
+  const uScale = opts.uScale ?? 0.6;
+  const vScale = opts.vScale ?? 1.4;
+  const fluted = opts.fluted ?? false;
 
   const frames = curve.computeFrenetFrames(tSegs, opts.closed ?? false);
   const positions: number[] = [];
@@ -122,22 +126,32 @@ export function buildSculptedTube(
     curve.getPointAt(t, P);
     const N = frames.normals[i];
     const B = frames.binormals[i];
-    const r = Math.max(0.015, opts.radiusFn(t));
+    const r = Math.max(0.02, opts.radiusFn(t));
 
     for (let j = 0; j <= rSegs; j++) {
       const s = j / rSegs;
       const ang = s * Math.PI * 2;
-      // Subtle superellipse chamfer gives carved architectural bronze bevels instead of noodle tubes!
       const ca = Math.cos(ang);
       const sa = Math.sin(ang);
-      const sculpt = 1.0 + bevel * Math.cos(4 * ang) * 0.25;
+
+      // Stepped architectural cast-bronze cross-section: bold square-chamfer shoulders + chased groove!
+      let sculpt = 1.0 + bevel * Math.cos(4 * ang) * 0.26;
+      if (fluted) {
+        // Deep incised central bronze relief channel flanked by raised twin specular bead ridges
+        sculpt -= Math.exp(-Math.pow((ang - Math.PI * 0.5) / 0.34, 2)) * 0.24;
+        sculpt += Math.exp(-Math.pow((ang - Math.PI * 0.24) / 0.18, 2)) * 0.14;
+        sculpt += Math.exp(-Math.pow((ang - Math.PI * 0.76) / 0.18, 2)) * 0.14;
+      }
+
       const rn = r * sculpt * scaleN * ca;
       const rb = r * sculpt * scaleB * sa;
 
       vPos.copy(P).addScaledVector(N, rn).addScaledVector(B, rb);
       positions.push(vPos.x, vPos.y, vPos.z);
       uvs.push(s * uScale, t * vScale);
-      occs.push(opts.occFn ? opts.occFn(t, ang) : 0.85 + 0.15 * Math.sin(ang));
+      const grooveOcc = fluted ? 1.0 - Math.exp(-Math.pow((ang - Math.PI * 0.5) / 0.36, 2)) * 0.42 : 1.0;
+      const baseOcc = opts.occFn ? opts.occFn(t, ang) : 0.78 + 0.22 * Math.sin(ang);
+      occs.push(Math.max(0.22, baseOcc * grooveOcc));
     }
   }
 
@@ -152,13 +166,12 @@ export function buildSculptedTube(
     }
   }
 
-  // End caps when open
   if (!opts.closed) {
     const addCap = (ringStart: number, centerPt: THREE.Vector3, flip: boolean) => {
       const cIdx = positions.length / 3;
       positions.push(centerPt.x, centerPt.y, centerPt.z);
       uvs.push(0.5, flip ? 0 : 1);
-      occs.push(0.75);
+      occs.push(0.55);
       for (let j = 0; j < rSegs; j++) {
         const a = ringStart + j;
         const b = ringStart + j + 1;
@@ -180,8 +193,9 @@ export function buildSculptedTube(
 }
 
 /**
- * Create an angular, stratified sedimentary canyon rock monolith / stepped cliff slab
- * (sharply terraced horizontal bedding planes + faceted fracture faces — zero smooth blobby spheres!).
+ * Create a craggy, sharply terraced, fractured sedimentary red-rock cliff monolith.
+ * Uses quantized sedimentary bedding shelves + ridged angular cleavage planes (`1 - |n|`) +
+ * deep undercut overhang crevices so rock walls read as real weathered canyon cliffs (zero smooth boxes!).
  */
 export function createStratifiedRockMonolith(
   width: number,
@@ -198,26 +212,28 @@ export function createStratifiedRockMonolith(
     roughnessAmp?: number;
   } = {},
 ): THREE.BufferGeometry {
-  const segX = opts.segX ?? 6;
-  const segY = opts.segY ?? 10;
-  const segZ = opts.segZ ?? 6;
-  const strataSteps = opts.strataSteps ?? 5;
+  const segX = opts.segX ?? 9;
+  const segY = opts.segY ?? 18;
+  const segZ = opts.segZ ?? 9;
+  const strataSteps = opts.strataSteps ?? 7;
   const overhangTilt = opts.overhangTilt ?? 0;
-  const taperTop = opts.taperTop ?? 0.82;
-  const amp = opts.roughnessAmp ?? 0.22;
+  const taperTop = opts.taperTop ?? 0.78;
+  const amp = opts.roughnessAmp ?? 0.30;
 
   const geo = new THREE.BoxGeometry(width, height, depth, segX, segY, segZ);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const rand = makeRng(seed);
-  const p1 = rand() * 12;
-  const p2 = rand() * 12;
-  const p3 = rand() * 12;
+  const p1 = rand() * 17;
+  const p2 = rand() * 17;
+  const p3 = rand() * 17;
 
-  // Deterministic pseudo-3D trigonometric rock fracture field
-  const n3 = (x: number, y: number, z: number) =>
-    Math.sin(x * 1.13 + p1 + Math.cos(y * 0.77 + z * 0.91)) * 0.55 +
-    Math.cos(y * 1.71 + p2 - Math.sin(z * 1.37 + x * 0.63)) * 0.30 +
-    Math.sin(z * 2.41 + p3 + x * 1.93) * 0.15;
+  // Ridged multi-octave angular fracture field for sharp geological cleavage faces
+  const fbm = (x: number, y: number, z: number) =>
+    Math.sin(x * 1.27 + p1 + Math.cos(y * 0.89 + z * 1.07)) * 0.50 +
+    Math.cos(y * 1.93 + p2 - Math.sin(z * 1.57 + x * 0.79)) * 0.30 +
+    Math.sin(z * 3.11 + p3 + x * 2.33 - y * 1.41) * 0.20;
+
+  const ridged = (x: number, y: number, z: number) => 1.0 - 2.0 * Math.abs(fbm(x, y, z));
 
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
@@ -225,28 +241,43 @@ export function createStratifiedRockMonolith(
     let z = pos.getZ(i);
 
     const ny = (y + height * 0.5) / Math.max(height, 1e-4); // 0 bottom .. 1 top
-    const taper = THREE.MathUtils.lerp(1.08, taperTop, ny);
+    const taper = THREE.MathUtils.lerp(1.12, taperTop, ny);
 
-    // Distinct stepped horizontal sandstone strata ledges (iconic Pagoda Realm canyon walls!)
-    const strataWave = Math.sin(ny * Math.PI * 2 * strataSteps + p1 * 0.4);
-    const strataLedge = Math.sign(strataWave) * Math.pow(Math.abs(strataWave), 0.55) * 0.14;
+    // Sharp stepped sedimentary strata shelves (terraced overhang lips + recessed shale undercuts!)
+    const strataCoord = ny * strataSteps + fbm(x * 0.14, y * 0.08, z * 0.14) * 0.32;
+    const strataFrac = strataCoord - Math.floor(strataCoord);
+    // Asymmetric stepped cliff profile: sharp jutting sandstone lip at top of bed, deep recessed undercut below!
+    const strataShelf =
+      strataFrac < 0.24
+        ? -0.18 * (1.0 - strataFrac / 0.24)
+        : 0.16 * Math.pow((strataFrac - 0.24) / 0.76, 0.45);
 
-    const fracture = n3(x * 0.24, y * 0.18, z * 0.24);
-    const radScale = taper + strataLedge + fracture * amp;
+    // Vertical angular cleavage ribs & craggy jutting rock spurs
+    const macroBreak = fbm(x * 0.20, y * 0.14, z * 0.20);
+    const cragRidge = ridged(x * 0.38, y * 0.22, z * 0.38);
+    const fineChip = fbm(x * 0.65, y * 0.55, z * 0.65);
+
+    const radScale = Math.max(
+      0.42,
+      taper + strataShelf + macroBreak * amp * 0.85 + cragRidge * amp * 0.42 + fineChip * 0.07,
+    );
 
     x *= radScale;
     z *= radScale;
-    // Slight inward overhang lean toward chasm center
+    // Slight angular diagonal strata shear & inward overhang lean
+    x += Math.sin(ny * Math.PI * 1.5 + p2) * width * 0.08;
     z += overhangTilt * ny * ny;
-    // Craggy fractured top cap
-    if (ny > 0.88) {
-      y += n3(x * 0.3, 1.5, z * 0.3) * height * 0.08;
+
+    // Jagged craggy top silhouette ridge (no flat tabletop boxes!)
+    if (ny > 0.84) {
+      const topMix = (ny - 0.84) / 0.16;
+      y += (cragRidge * 0.55 + macroBreak * 0.45) * height * 0.12 * topMix;
     }
 
     pos.setXYZ(i, x, y, z);
   }
 
-  // Convert to non-indexed before computing normals for crisp faceted sedimentary rock breaks!
+  // Non-indexed normals produce crisp faceted angular sandstone fracture planes!
   const nonIdx = geo.toNonIndexed();
   geo.dispose();
   nonIdx.computeVertexNormals();

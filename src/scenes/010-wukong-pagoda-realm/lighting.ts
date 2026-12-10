@@ -112,39 +112,31 @@ export async function setupPagodaLighting(
   const skyPack = createChasmSkyDome();
   scene.add(skyPack.sky);
 
-  // Build crisp PMREM IBL environment directly from a lightweight procedural cube room scene
+  // Build brooding chasm PMREM IBL: near-black abyssal walls/floor + narrow blazing zenith skylight slit
+  // so specular highlights carve ONLY sky-facing bronze ridges & scroll bevels (zero flat frontal fill!)
   const pmrem = new PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#283440');
+  envScene.background = new THREE.Color('#090d14');
   const topPanel = new THREE.Mesh(
-    new THREE.PlaneGeometry(32, 32),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(2.8, 3.2, 3.6), side: THREE.DoubleSide }),
+    new THREE.PlaneGeometry(18, 18),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(4.8, 5.4, 6.2), side: THREE.DoubleSide }),
   );
-  topPanel.position.set(-2, 16, 2);
+  topPanel.position.set(1, 18, -2);
   topPanel.rotation.x = Math.PI / 2;
   envScene.add(topPanel);
 
-  // Warm left terracotta canyon wall bounce card in IBL
+  // Subtle warm terracotta canyon bounce ONLY on left wall; right & bottom stay deep abyssal shadow
   const leftCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(26, 22),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.44, 0.30), side: THREE.DoubleSide }),
+    new THREE.PlaneGeometry(20, 14),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.20, 0.14), side: THREE.DoubleSide }),
   );
-  leftCard.position.set(-16, 4, 2);
+  leftCard.position.set(-18, 8, 0);
   leftCard.rotation.y = Math.PI / 2;
   envScene.add(leftCard);
 
-  // Cool right shadowed chasm bounce card in IBL
-  const rightCard = new THREE.Mesh(
-    new THREE.PlaneGeometry(26, 22),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.24, 0.34, 0.42), side: THREE.DoubleSide }),
-  );
-  rightCard.position.set(16, 4, 2);
-  rightCard.rotation.y = -Math.PI / 2;
-  envScene.add(rightCard);
-
   const envRT = pmrem.fromScene(envScene, 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.92;
+  scene.environmentIntensity = 0.58;
   pmrem.dispose();
 
   // 1. Primary Sky Opening Key Directional Light (single-bake static shadow!)
@@ -206,12 +198,13 @@ export async function setupPagodaLighting(
     practicals.push({ light: pt, baseSkylight: 22, baseCrimson: 75, phase: 4.5 + i * 2.3 });
   }
 
-  // Dramatic lower-chasm upward curse fill (subtle cool bounce in skylight -> blazing red curse chant in crimson!)
-  const abyssPulse = new THREE.PointLight('#3a5468', 18, 42, 1.5);
+  // Dramatic lower-chasm curse uplight: OFF (0) in Cold Chasm Skylight to keep brooding foreground shadow,
+  // blazing blood-crimson (145) in Crimson Curse Chant mood!
+  const abyssPulse = new THREE.PointLight('#ff192b', 0, 44, 1.5);
   abyssPulse.name = 'chasm_curse_uplight';
   abyssPulse.position.set(0, 8.5, 9.5);
   scene.add(abyssPulse);
-  practicals.push({ light: abyssPulse, baseSkylight: 18, baseCrimson: 135, phase: 0.7 });
+  practicals.push({ light: abyssPulse, baseSkylight: 0, baseCrimson: 145, phase: 0.7 });
 
   // Q1 StaticShadowBaker: freeze key directional shadow map -> 0 shadow passes/frame steady state!
   const shadows = createStaticShadowBaker(scene);
@@ -237,13 +230,13 @@ export async function setupPagodaLighting(
     cliffBounce.color.set(cfg.cliffBounceColor);
     cliffBounce.intensity = cfg.cliffBounceIntensity;
 
-    scene.environmentIntensity = mood === 'skylight' ? 0.94 : 0.48;
+    scene.environmentIntensity = mood === 'skylight' ? 0.58 : 0.36;
 
     skyPack.uZenith.value.copy(colorVec(cfg.skyZenith));
     skyPack.uMid.value.copy(colorVec(cfg.skyMid));
     skyPack.uHorizon.value.copy(colorVec(cfg.skyHorizon));
     skyPack.uAbyss.value.copy(colorVec(cfg.skyAbyss));
-    skyPack.uGlareBoost.value = mood === 'skylight' ? 2.45 : 0.62;
+    skyPack.uGlareBoost.value = mood === 'skylight' ? 2.85 : 0.62;
 
     for (let i = 0; i < practicals.length; i++) {
       const p = practicals[i];

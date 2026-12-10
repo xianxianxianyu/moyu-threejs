@@ -18,7 +18,6 @@ import {
   lod,
   lutCellEdge,
   lutFbm,
-  lutNoise,
   surfaceCurvature,
 } from '@/runtime';
 import {
@@ -103,8 +102,8 @@ export function buildPagodaMaterial(
 
   switch (role) {
     case 'pagodaBronzeScroll': {
-      // Sculpted monumental openwork cloud-scroll & ruyi plinth arches:
-      // Deep moody dark verdigris-jade cast bronze where 3D sculptural volute geometry + AO + sky rim light dominate!
+      // Sculpted monumental cast-bronze openwork cloud-scroll & ruyi plinth arches:
+      // Deep brooding antique jade-bronze with crisp cold sky-catching beveled ridges and rich dark shadow pockets!
       matClass = 'metal';
       const rel = reliefCavityGoldPolish({
         P,
@@ -112,41 +111,41 @@ export function buildPagodaMaterial(
         curvature: curv,
         kind: 'lotusCloud',
         uvRepeat: opts.uvRepeat ?? [1.5, 1.0],
-        cavityColor: hexVec('#0d1514'),
-        midBrassColor: hexVec('#20312e'),
-        ridgeGoldColor: hexVec('#465a54'),
-        crestHighlightColor: hexVec('#7c8a7a'),
-        reliefDepth: 0.0085,
-        hammerFreq: 32,
-        hammerDepth: 0.0008,
-        geoCurvatureWeight: 0.85,
-        cavityRoughness: 0.88,
-        ridgeRoughness: 0.30,
-        ridgeMetalness: 0.84,
-        cavityMetalness: 0.24,
-        reliefStrength: 0.42,
+        cavityColor: hexVec('#080e0e'),
+        midBrassColor: hexVec('#192826'),
+        ridgeGoldColor: hexVec('#3c514b'),
+        crestHighlightColor: hexVec('#7e928b'),
+        reliefDepth: 0.011,
+        hammerFreq: 34,
+        hammerDepth: 0.0009,
+        geoCurvatureWeight: 0.90,
+        cavityRoughness: 0.90,
+        ridgeRoughness: 0.26,
+        ridgeMetalness: 0.88,
+        cavityMetalness: 0.20,
+        reliefStrength: 0.38,
       });
       const pat = antiqueBronzePatina({
         P,
         N,
         occ,
         curvature: curv,
-        hammerFreq: 34,
-        baseColor: hexVec('#2b3e3a'),
-        darkColor: hexVec('#111a19'),
-        verdigrisColor: hexVec('#345b52'),
-        roughnessRange: [0.32, 0.78],
-        metalness: 0.82,
+        hammerFreq: 36,
+        baseColor: hexVec('#243632'),
+        darkColor: hexVec('#0b1212'),
+        verdigrisColor: hexVec('#2d524a'),
+        roughnessRange: [0.28, 0.78],
+        metalness: 0.85,
       });
-      const macro = lutFbm(P.mul(0.22), 3);
-      const streak = lutFbm(vec3(P.x.mul(0.85), P.y.mul(0.18), P.z.mul(0.85)), 3);
-      const upFrost = smoothstep(0.62, 0.94, N.y).mul(smoothstep(-0.15, 0.45, macro)).mul(0.22);
-      const col = mix(rel.albedo, pat.albedo, pat.verdigrisMask.mul(0.55).add(0.25))
-        .mul(float(0.88).add(macro.mul(0.16)).add(streak.mul(0.08)));
-      mat.colorNode = mix(col, hexVec('#6a7b82'), upFrost).mul(mix(float(0.38), float(1.0), occ));
-      mat.roughnessNode = mix(clamp(rel.roughness.mul(0.55).add(pat.roughness.mul(0.45)), 0.26, 0.94), float(0.86), upFrost);
-      mat.metalnessNode = mix(clamp(rel.metalness.mul(0.6).add(pat.metalness.mul(0.4)), 0.14, 0.88), float(0.06), upFrost);
-      mat.normalNode = bumpNormal(rel.height.add(pat.height.mul(0.45)).add(macro.mul(0.006)), 1.0);
+      const macro = lutFbm(P.mul(0.24), 3);
+      const streak = lutFbm(vec3(P.x.mul(0.90), P.y.mul(0.20), P.z.mul(0.90)), 3);
+      const upRim = smoothstep(0.55, 0.92, N.y).mul(smoothstep(-0.2, 0.45, macro));
+      const col = mix(rel.albedo, pat.albedo, pat.verdigrisMask.mul(0.52).add(0.24))
+        .mul(float(0.84).add(macro.mul(0.16)).add(streak.mul(0.10)));
+      mat.colorNode = mix(col, hexVec('#6a8288'), upRim.mul(0.24)).mul(mix(float(0.24), float(1.0), occ));
+      mat.roughnessNode = mix(clamp(rel.roughness.mul(0.55).add(pat.roughness.mul(0.45)), 0.22, 0.95), float(0.76), upRim.mul(0.22));
+      mat.metalnessNode = mix(clamp(rel.metalness.mul(0.6).add(pat.metalness.mul(0.4)), 0.14, 0.90), float(0.14), upRim.mul(0.25));
+      mat.normalNode = bumpNormal(rel.height.add(pat.height.mul(0.55)).add(macro.mul(0.008)), 1.2);
       break;
     }
 
@@ -265,60 +264,65 @@ export function buildPagodaMaterial(
     }
 
     case 'chasmRedRock': {
-      // Deep Stratified Iron-Red / Burnt-Umber Canyon Cliffs (matches dark dramatic terracotta of reference!)
+      // Craggy Fractured Stratified Iron-Red Canyon Cliffs: sharp horizontal bedding steps +
+      // Worley cleavage fissures + crisp microMineralGrit normal breakup (3x 3D LUT fetches/px for 70+ FPS Retina!).
       matClass = 'dielectric';
-      const warp = lutFbm(P.mul(0.12), 3);
-      const strataY = P.y.mul(0.75).add(warp.mul(1.35)).add(lutNoise(P.mul(0.36)).mul(0.32));
+      const macro = lutFbm(P.mul(0.18).add(vec3(4.1, 1.7, 2.3)), 3);
+      const strataY = P.y.mul(0.82).add(macro.mul(1.35));
       const strataBand = sin(strataY.mul(3.14159)).mul(0.5).add(0.5);
-      const fineStrata = sin(strataY.mul(16.0).add(warp.mul(2.4))).mul(0.5).add(0.5);
-      const ledgeStep = smoothstep(0.24, 0.76, strataBand);
+      // Sharp terraced sedimentary step transition instead of smooth stripes!
+      const ledgeStep = smoothstep(0.34, 0.62, strataBand);
+      const fineStrata = smoothstep(0.38, 0.68, sin(strataY.mul(17.5).add(macro.mul(2.6))).mul(0.5).add(0.5));
 
-      const macro = lutFbm(P.mul(0.22).add(vec3(4.1, 1.7, 2.3)), 4);
-      const fracture = lutCellEdge(vec3(P.x.mul(0.55), P.y.mul(0.95), P.z.mul(0.55)));
-      const { grainN, fleck, quartz } = microMineralGrit(P.mul(0.45));
-      const pit = weatheringPits(P.mul(0.55));
-      const { crev } = creviceCavityMask(occ, curv, fracture, pit, macro);
+      const macroCrack = lutCellEdge(vec3(P.x.mul(0.48), P.y.mul(1.12), P.z.mul(0.48)));
+      const crackMask = smoothstep(0.14, 0.01, macroCrack).mul(0.76);
 
-      // Rich burnt-umber / iron-oxide terracotta palette (never pastel salmon!)
-      const deepUmber = hexVec('#180a08');
-      const ironRed = hexVec('#461c14');
-      const terracotta = hexVec('#7d3826');
-      const ochreEdge = hexVec('#ae644c');
+      const { grainN, fleck, quartz } = microMineralGrit(P.mul(0.55));
+      const pit = fleck.mul(0.65);
+      const { crev } = creviceCavityMask(occ, curv, macroCrack, pit, macro);
+
+      // Deep dark overhang shadow crevices + weathered iron-oxide terracotta ridges
+      const overhangShadow = smoothstep(0.15, -0.55, N.y);
+      const deepUmber = hexVec('#110605');
+      const ironRed = hexVec('#421912');
+      const terracotta = hexVec('#823927');
+      const ochreEdge = hexVec('#b86e54');
 
       let rock = mix(ironRed, terracotta, ledgeStep);
-      rock = mix(rock, ochreEdge, smoothstep(0.60, 0.94, fineStrata).mul(smoothstep(-0.15, 0.42, macro)).mul(0.48));
-      rock = mix(rock, deepUmber, crev.mul(0.74));
-      rock = rock.mul(float(0.82).add(macro.mul(0.24)).add(grainN.mul(0.12)));
-      rock = mix(rock, hexVec('#160a08'), fleck.mul(0.40)).mul(float(1).add(quartz.mul(0.16)));
+      rock = mix(rock, ochreEdge, fineStrata.mul(smoothstep(-0.1, 0.45, macro)).mul(0.52));
+      rock = mix(rock, deepUmber, clamp(crev.mul(0.72).add(crackMask.mul(0.54)).add(overhangShadow.mul(0.50)), 0, 0.90));
+      rock = rock.mul(float(0.82).add(macro.mul(0.24)).add(grainN.mul(0.14)));
+      rock = mix(rock, hexVec('#140807'), fleck.mul(0.40)).mul(float(1).add(quartz.mul(0.14)));
 
-      // Abyssal depth darkening near chasm bottom (y < 9 m) + subtle frost dusting on high upper rim ledges!
+      // Brooding abyssal darkening near chasm bottom (y < 11 m) + cold winter frost dusting on high upper ledges!
       const abyssFade = smoothstep(-2.0, 11.0, P.y);
-      rock = rock.mul(mix(float(0.38), float(1.0), abyssFade));
-      const highRim = smoothstep(24.0, 40.0, P.y);
-      const snowDust = smoothstep(0.54, 0.86, N.y)
-        .mul(highRim.mul(0.78).add(0.08))
+      rock = rock.mul(mix(float(0.32), float(1.0), abyssFade));
+      const highRim = smoothstep(25.0, 40.0, P.y);
+      const snowDust = smoothstep(0.56, 0.88, N.y)
+        .mul(highRim.mul(0.76).add(0.06))
         .mul(smoothstep(-0.15, 0.45, macro));
-      rock = mix(rock, hexVec('#8d9ca8'), snowDust.mul(0.70));
-      rock = rock.mul(mix(float(0.36), float(1.0), occ));
+      rock = mix(rock, hexVec('#8c9ca8'), snowDust.mul(0.66));
+      rock = rock.mul(mix(float(0.34), float(1.0), occ));
 
       mat.colorNode = rock;
       mat.roughnessNode = clamp(
-        mix(float(0.94), float(0.68), ledgeStep.mul(0.45).add(quartz.mul(0.28)))
-          .add(crev.mul(0.06))
-          .add(snowDust.mul(0.08)),
-        0.62,
-        0.98,
+        mix(float(0.96), float(0.74), ledgeStep.mul(0.38).add(quartz.mul(0.22)))
+          .add(crev.mul(0.05))
+          .add(crackMask.mul(0.12))
+          .add(snowDust.mul(0.06)),
+        0.72,
+        0.99,
       );
-      mat.metalnessNode = float(0.02);
+      mat.metalnessNode = float(0.01);
 
-      // Single scalar heightfield combining horizontal strata ledges, vertical fracture cracks & mineral grit
-      const height = ledgeStep.mul(0.055)
-        .add(fineStrata.mul(0.015).mul(lod(4)))
-        .add(smoothstep(0.0, 0.18, fracture).mul(0.030))
-        .add(macro.mul(0.032))
-        .add(grainN.mul(0.005))
-        .sub(pit.mul(0.009));
-      mat.normalNode = bumpNormal(height, 1.45);
+      // Single crisp multi-scale rock heightfield into Q1 bumpNormal() (smooth non-aliasing crevice gradients!)
+      const height = ledgeStep.mul(0.045)
+        .add(fineStrata.mul(0.012).mul(lod(4.0)))
+        .sub(smoothstep(0.18, 0.02, macroCrack).mul(0.015))
+        .add(macro.mul(0.028))
+        .add(grainN.mul(0.007))
+        .sub(pit.mul(0.006));
+      mat.normalNode = bumpNormal(height, 1.25);
       break;
     }
 

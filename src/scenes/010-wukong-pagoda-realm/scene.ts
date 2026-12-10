@@ -185,29 +185,32 @@ function bakeSceneContactOcclusion(root: THREE.Object3D): void {
 
     if (role === 'pagodaBronzeScroll' || role === 'pagodaSutraDrum' || role === 'pagodaCloudFrieze' || role === 'pagodaUpperStupa' || role === 'pagodaGuardianBronze') {
       bakeOcc(mesh, (p) => {
-        const floorFade = THREE.MathUtils.lerp(0.36, 1.0, THREE.MathUtils.smoothstep(p.y, 0.0, 2.8));
-        // Darken recessed interior core behind openwork plinth cloud-scroll arches!
+        // Brooding abyssal darkening near chasm base while preserving carved bronze relief legibility!
+        const floorFade = THREE.MathUtils.lerp(0.32, 1.0, THREE.MathUtils.smoothstep(p.y, 0.0, 8.2));
+        // Deep shadow cavity behind the openwork cast-bronze plinth cloud-scroll arches!
         const r = Math.hypot(p.x, p.z);
-        const plinthVoid = p.y > 2.5 && p.y < 9.6
-          ? THREE.MathUtils.lerp(0.32, 1.0, THREE.MathUtils.smoothstep(r, 5.7, 7.1))
+        const plinthVoid = p.y > 2.2 && p.y < 9.6
+          ? THREE.MathUtils.lerp(0.20, 1.0, THREE.MathUtils.smoothstep(r, 5.4, 6.95))
           : 1.0;
-        // Subtle tier-underhang cornice AO shadows at major architectural breaks
         const tierShadow =
           Math.abs(p.y - 9.4) < 0.7 || Math.abs(p.y - 15.1) < 0.7 || Math.abs(p.y - 21.6) < 0.8
-            ? 0.72
+            ? 0.65
             : 1.0;
         return Math.min(1, floorFade * plinthVoid * tierShadow);
       });
     } else if (role === 'chasmRedRock' || role === 'chasmFloorSlab') {
       bakeOcc(mesh, (p) => {
         const fy = chasmFloorHeight(p.x, p.z);
-        const baseSkirt = THREE.MathUtils.lerp(0.42, 1.0, THREE.MathUtils.smoothstep(p.y - fy, 0.0, 3.2));
-        // Contact occlusion ring where pagoda plinth roots into chasm floor
+        const baseSkirt = THREE.MathUtils.lerp(0.26, 1.0, THREE.MathUtils.smoothstep(p.y - fy, 0.0, 6.5));
         const rPag = Math.hypot(p.x, p.z);
-        const pagSkirt = p.y < 2.2
-          ? THREE.MathUtils.lerp(0.32, 1.0, THREE.MathUtils.smoothstep(rPag, 8.6, 11.4))
+        const pagSkirt = p.y < 2.5
+          ? THREE.MathUtils.lerp(0.24, 1.0, THREE.MathUtils.smoothstep(rPag, 8.6, 11.4))
           : 1.0;
-        return baseSkirt * pagSkirt;
+        // Deepen foreground-right overhanging cliff silhouette shadow
+        const rightSilhouette = p.x > 8.5 && p.z > 3.5
+          ? THREE.MathUtils.lerp(0.42, 0.85, THREE.MathUtils.smoothstep(p.y, 8.0, 34.0))
+          : 1.0;
+        return baseSkirt * pagSkirt * rightSilhouette;
       });
     } else if (role === 'prisonTimber' || role === 'prisonIron') {
       bakeOcc(mesh, (p) => {

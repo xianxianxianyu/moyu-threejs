@@ -11,228 +11,379 @@ export interface ManiPagodaResult {
 }
 
 /**
- * Sculpt one monumental openwork 3D Chinese cloud-scroll & ruyi plinth arch bay (`y = 3.2..9.6 m`).
- * Directly inspired by the foreground baroque bronze-stone cloud volutes in `scene_pagoda_realm.jpg`:
- *   - Twin sweeping thick C-volute outer arch ribs curving outward & curling into bold inward spirals
- *   - Sculpted trefoil ruyi crown crest & central lotus-whorl medallion
- *   - Flanking curling scroll tendrils & projecting radial buttress fins
+ * Build a heavy, multi-tiered cast-bronze carved spiral volute coil + stepped fluted medallion
+ * rosette (`ExtrudeGeometry` + beveled concentric spiral turns — ZERO smooth spheres/eggs!).
+ */
+function buildCarvedBronzeVolute(
+  cx: number,
+  cy: number,
+  cz: number,
+  outerR: number,
+  depth: number,
+  spinSign: number,
+  tiltY = 0,
+): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+
+  // 1. Thick extruded beveled bronze backing disc with stepped scalloped rim
+  const rimShape = new THREE.Shape();
+  const lobes = 12;
+  for (let i = 0; i <= lobes * 4; i++) {
+    const a = (i / (lobes * 4)) * Math.PI * 2;
+    const r = outerR * (0.94 + 0.06 * Math.cos(a * lobes));
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r;
+    if (i === 0) rimShape.moveTo(px, py);
+    else rimShape.lineTo(px, py);
+  }
+  const backing = new THREE.ExtrudeGeometry(rimShape, {
+    depth: depth * 0.52,
+    bevelEnabled: true,
+    bevelThickness: depth * 0.16,
+    bevelSize: outerR * 0.08,
+    bevelSegments: 2,
+    curveSegments: 8,
+  });
+  backing.translate(0, 0, -depth * 0.26);
+  parts.push(backing);
+
+  // 2. Real 3D carved double-turn Archimedean spiral bronze coil raised proudly out of the backing!
+  const spiralPts: THREE.Vector3[] = [];
+  const steps = 22;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const ang = spinSign * (0.2 + t * Math.PI * 3.1);
+    const rad = outerR * (0.86 * (1 - t * 0.78));
+    const zLift = depth * (0.34 + 0.22 * t);
+    spiralPts.push(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad, zLift));
+  }
+  const coil = buildSculptedTube(spiralPts, {
+    tubularSegments: 22,
+    radialSegments: 8,
+    radiusFn: (t) => outerR * (0.22 - 0.08 * t),
+    bevelFactor: 0.34,
+    aspect: [1.0, 0.85],
+    fluted: true,
+    uScale: 0.5,
+    vScale: 1.8,
+  });
+  parts.push(coil);
+
+  // 3. Stepped octagonal bronze center jewel boss (faceted relief ring, NOT a smooth egg!)
+  const innerRing = new THREE.TorusGeometry(outerR * 0.24, outerR * 0.075, 6, 8);
+  innerRing.translate(0, 0, depth * 0.54);
+  parts.push(innerRing);
+
+  const centerCap = new THREE.CylinderGeometry(outerR * 0.12, outerR * 0.20, depth * 0.24, 8);
+  centerCap.rotateX(Math.PI / 2);
+  centerCap.translate(0, 0, depth * 0.58);
+  parts.push(centerCap);
+
+  const merged = mergeClean(parts);
+  if (tiltY !== 0) merged.rotateY(tiltY);
+  merged.translate(cx, cy, cz);
+  return merged;
+}
+
+/**
+ * Build an ornate stepped cast-bronze Ruyi trefoil cloud-rosette keystone (`ExtrudeGeometry`
+ * with stepped concentric beveled borders & carved radial lotus petals — zero smooth spheres!).
+ */
+function buildRuyiKeystoneRosette(cx: number, cy: number, cz: number, scale: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+
+  // Heavy trefoil Ruyi shield extruded in thick beveled cast bronze
+  const shape = new THREE.Shape();
+  const pts = 40;
+  for (let i = 0; i <= pts; i++) {
+    const a = (i / pts) * Math.PI * 2;
+    // Classic Chinese 3-lobe Ruyi cloud outline (plump upper crown + twin cheek volutes + tapered waist)
+    const r =
+      scale *
+      (0.86 +
+        0.22 * Math.cos(3 * a - Math.PI * 0.5) +
+        0.09 * Math.cos(6 * a));
+    const px = Math.cos(a) * r * 1.12;
+    const py = Math.sin(a) * r * 0.92;
+    if (i === 0) shape.moveTo(px, py);
+    else shape.lineTo(px, py);
+  }
+  const shield = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.54 * scale,
+    bevelEnabled: true,
+    bevelThickness: 0.14 * scale,
+    bevelSize: 0.11 * scale,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  shield.translate(0, 0, -0.22 * scale);
+  parts.push(shield);
+
+  // Raised stepped concentric Ruyi inner relief frame + carved spiral eye
+  const innerShape = new THREE.Shape();
+  for (let i = 0; i <= 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const r = scale * 0.56 * (0.9 + 0.16 * Math.cos(3 * a - Math.PI * 0.5));
+    const px = Math.cos(a) * r * 1.08;
+    const py = Math.sin(a) * r * 0.90;
+    if (i === 0) innerShape.moveTo(px, py);
+    else innerShape.lineTo(px, py);
+  }
+  const innerPlate = new THREE.ExtrudeGeometry(innerShape, {
+    depth: 0.34 * scale,
+    bevelEnabled: true,
+    bevelThickness: 0.10 * scale,
+    bevelSize: 0.08 * scale,
+    bevelSegments: 2,
+    curveSegments: 8,
+  });
+  innerPlate.translate(0, 0, 0.24 * scale);
+  parts.push(innerPlate);
+
+  // Carved radial lotus-petal bezel + stepped octagonal core rosette
+  const bezel = new THREE.TorusGeometry(scale * 0.38, scale * 0.09, 6, 12);
+  bezel.translate(0, 0, 0.56 * scale);
+  parts.push(bezel);
+
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const petal = new THREE.BoxGeometry(scale * 0.14, scale * 0.34, scale * 0.16);
+    petal.rotateZ(a);
+    petal.translate(Math.cos(a + Math.PI * 0.5) * scale * 0.26, Math.sin(a + Math.PI * 0.5) * scale * 0.26, 0.54 * scale);
+    parts.push(petal);
+  }
+
+  const core = new THREE.CylinderGeometry(scale * 0.16, scale * 0.24, scale * 0.24, 8);
+  core.rotateX(Math.PI / 2);
+  core.translate(0, 0, 0.62 * scale);
+  parts.push(core);
+
+  const merged = mergeClean(parts);
+  merged.translate(cx, cy, cz);
+  return merged;
+}
+
+/**
+ * Sculpt one monumental solid cast-bronze openwork cloud-scroll & Ruyi plinth arch bay (`y = 2.6..9.6 m`).
+ * Directly modeled on the heavy baroque bronze-stone relief arches in `scene_pagoda_realm.jpg`:
+ *   - Thick extruded beveled openwork ogee/cloud-scroll arch spandrel with deep shadow cavity behind
+ *   - Heavy fluted double-ridged 3D scrolling bronze volute moldings (NO thin bent sheet ribbons!)
+ *   - Real multi-turn carved spiral volute coils & Ruyi rosette keystone (ZERO smooth oval eggs!)
+ *   - Heavy stepped architectural cast-bronze buttress piers framing each bay
  */
 function buildCloudScrollArchBay(radius: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  const pushScroll = (
+  // 1. Solid beveled cast-bronze openwork spandrel arch frame recessed cleanly behind the high-relief scrolls!
+  const spandrel = new THREE.Shape();
+  spandrel.moveTo(-2.55, 2.65);
+  spandrel.lineTo(-2.55, 9.25);
+  spandrel.lineTo(2.55, 9.25);
+  spandrel.lineTo(2.55, 2.65);
+  spandrel.lineTo(1.78, 2.65);
+  // Generous lobed openwork cloud-arch void so sweeping bronze scroll ribs cast dramatic shadow depth!
+  spandrel.bezierCurveTo(1.85, 5.25, 1.48, 7.05, 0.0, 7.38);
+  spandrel.bezierCurveTo(-1.48, 7.05, -1.85, 5.25, -1.78, 2.65);
+  spandrel.closePath();
+
+  const archFrame = new THREE.ExtrudeGeometry(spandrel, {
+    depth: 0.64,
+    bevelEnabled: true,
+    bevelThickness: 0.14,
+    bevelSize: 0.12,
+    bevelSegments: 2,
+    curveSegments: 14,
+  });
+  archFrame.translate(0, 0, radius - 0.14);
+  parts.push(archFrame);
+
+  // Heavy fluted scrolling relief molding helper (chunky architectural bronze, never thin ribbons!)
+  const pushFlutedScroll = (
     pts: [number, number, number][],
     r0: number,
     rMid: number,
     r1: number,
-    aspect: [number, number] = [1.0, 0.72],
   ) => {
     parts.push(
       buildSculptedTube(
         pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
         {
           tubularSegments: 24,
-          radialSegments: 10,
+          radialSegments: 12,
           radiusFn: (t) => {
             const bell = Math.sin(t * Math.PI);
             return THREE.MathUtils.lerp(r0, r1, t) + (rMid - (r0 + r1) * 0.5) * bell;
           },
-          bevelFactor: 0.24,
-          aspect,
-          uScale: 0.65,
-          vScale: 1.5,
-          occFn: (t) => 0.55 + 0.45 * Math.sin(t * Math.PI * 0.85),
+          bevelFactor: 0.34,
+          aspect: [1.0, 0.92],
+          fluted: true,
+          uScale: 0.55,
+          vScale: 1.35,
+          occFn: (t) => 0.48 + 0.52 * Math.sin(t * Math.PI * 0.85),
         },
       ),
     );
   };
 
-  // Symmetric left & right primary openwork arch volutes framing a deep hollow archway!
+  // 2. Symmetric thick fluted double-volute cast-bronze cloud scrolls proudly projecting in high relief!
   for (const s of [-1, 1]) {
-    // 1. Colossal main outer arch rib sweeping from pedestal foot up to crown and curling into an inner spiral
-    pushScroll(
+    // Primary colossal sweeping arch molding tracing the openwork arch edge & curling into a tight upper volute
+    pushFlutedScroll(
       [
-        [s * 2.55, 2.7, radius + 0.55],
-        [s * 2.45, 4.6, radius + 1.05],
-        [s * 1.95, 6.4, radius + 1.15],
-        [s * 1.05, 7.65, radius + 0.85],
-        [s * 0.42, 7.35, radius + 1.12],
-        [s * 0.72, 6.55, radius + 1.28],
-        [s * 1.18, 6.72, radius + 1.24],
+        [s * 2.24, 2.75, radius + 0.98],
+        [s * 2.08, 4.55, radius + 1.24],
+        [s * 1.62, 6.28, radius + 1.32],
+        [s * 0.78, 7.22, radius + 1.26],
+        [s * 0.44, 6.65, radius + 1.34],
+        [s * 0.94, 6.45, radius + 1.38],
       ],
       0.56,
-      0.48,
-      0.24,
-      [1.0, 0.72],
+      0.52,
+      0.30,
     );
 
-    // 2. Lower outward-flaring cloud-scroll hook curling boldly outward toward the foreground camera!
-    pushScroll(
+    // Secondary bold flanking S-scroll cloud wave cresting along the spandrel shoulder
+    pushFlutedScroll(
       [
-        [s * 2.15, 3.6, radius + 0.95],
-        [s * 1.75, 4.95, radius + 1.48],
-        [s * 1.25, 5.45, radius + 1.62],
-        [s * 0.95, 4.75, radius + 1.58],
-        [s * 1.28, 4.35, radius + 1.52],
+        [s * 2.38, 6.95, radius + 1.05],
+        [s * 1.98, 8.12, radius + 1.28],
+        [s * 1.28, 8.65, radius + 1.32],
+        [s * 0.68, 8.32, radius + 1.22],
       ],
-      0.42,
+      0.40,
       0.44,
-      0.22,
-      [1.0, 0.74],
-    );
-
-    // 3. Secondary upper ruyi flame-scroll flanking the crown cornice
-    pushScroll(
-      [
-        [s * 2.35, 7.35, radius + 0.62],
-        [s * 1.95, 8.25, radius + 1.02],
-        [s * 1.25, 8.72, radius + 1.08],
-        [s * 0.65, 8.48, radius + 0.96],
-        [s * 0.82, 8.05, radius + 1.05],
-      ],
-      0.32,
-      0.38,
-      0.19,
-      [1.0, 0.65],
-    );
-
-    // 4. Inner lower strut tying arch volutes cleanly into the dark bronze plinth base
-    pushScroll(
-      [
-        [s * 1.65, 2.5, radius + 0.25],
-        [s * 1.55, 3.9, radius + 0.72],
-        [s * 1.95, 5.5, radius + 1.02],
-      ],
-      0.34,
-      0.32,
       0.26,
-      [0.95, 0.72],
     );
 
-    // Sculpted spiral volute boss medallions at each curl eye
-    const boss1 = new THREE.SphereGeometry(0.42, 10, 8);
-    boss1.scale(1.0, 1.0, 0.62);
-    boss1.translate(s * 1.22, 4.72, radius + 1.54);
-    parts.push(boss1);
+    // Thick projecting lower cloud-foot volute anchoring arch into stepped plinth apron
+    pushFlutedScroll(
+      [
+        [s * 1.72, 2.72, radius + 0.88],
+        [s * 1.54, 4.18, radius + 1.46],
+        [s * 1.18, 4.78, radius + 1.56],
+        [s * 0.98, 4.12, radius + 1.48],
+      ],
+      0.46,
+      0.46,
+      0.28,
+    );
 
-    const boss2 = new THREE.SphereGeometry(0.32, 10, 8);
-    boss2.scale(1.0, 1.0, 0.58);
-    boss2.translate(s * 0.96, 6.72, radius + 1.26);
-    parts.push(boss2);
+    // Real carved multi-turn bronze spiral volute medallions (replaces smooth oval eggs!)
+    parts.push(buildCarvedBronzeVolute(s * 1.28, 4.46, radius + 1.42, 0.56, 0.48, s, s * 0.18));
+    parts.push(buildCarvedBronzeVolute(s * 1.08, 6.68, radius + 1.30, 0.44, 0.42, -s, s * 0.14));
+    parts.push(buildCarvedBronzeVolute(s * 1.76, 8.15, radius + 1.24, 0.38, 0.36, s, s * 0.16));
   }
 
-  // 5. Central trefoil Ruyi crest & lotus keystone crowning the openwork arch
-  const keystone = new THREE.CylinderGeometry(0.72, 0.88, 1.35, 10);
-  keystone.scale(1.2, 1.0, 0.68);
-  keystone.translate(0, 8.15, radius + 0.82);
-  parts.push(keystone);
+  // 3. Ornate Central Cast-Bronze Ruyi Keystone Rosette crowning the arch!
+  parts.push(buildRuyiKeystoneRosette(0, 7.82, radius + 1.18, 0.98));
 
-  const centerBoss = new THREE.SphereGeometry(0.56, 12, 10);
-  centerBoss.scale(1.15, 1.05, 0.62);
-  centerBoss.translate(0, 8.05, radius + 1.25);
-  parts.push(centerBoss);
+  // 4. Heavy Stepped Cast-Bronze Architectural Buttress Pier framing bay corner (solid monumental weight!)
+  const pierLower = new THREE.BoxGeometry(1.12, 3.2, 1.48);
+  pierLower.translate(2.58, 4.2, radius + 0.72);
+  parts.push(pierLower);
 
-  // Sculpted curved corner lotus-scroll buttress rib (replaces blocky box pillar!)
-  pushScroll(
-    [
-      [2.62, 2.6, radius + 0.85],
-      [2.58, 4.8, radius + 1.12],
-      [2.48, 7.0, radius + 0.88],
-      [2.32, 8.95, radius + 0.58],
-    ],
-    0.54,
-    0.46,
-    0.34,
-    [0.9, 1.15],
-  );
-  const buttressCap = new THREE.SphereGeometry(0.46, 10, 8);
-  buttressCap.scale(1.0, 0.72, 1.0);
-  buttressCap.translate(2.42, 8.92, radius + 0.68);
-  parts.push(buttressCap);
+  const pierUpper = new THREE.BoxGeometry(0.92, 3.6, 1.22);
+  pierUpper.translate(2.58, 7.35, radius + 0.64);
+  parts.push(pierUpper);
+
+  // Flanged stepped pier capital & molded collar rings
+  const pierCap1 = new THREE.BoxGeometry(1.26, 0.38, 1.58);
+  pierCap1.translate(2.58, 5.75, radius + 0.76);
+  parts.push(pierCap1);
+
+  const pierCap2 = new THREE.BoxGeometry(1.34, 0.46, 1.66);
+  pierCap2.translate(2.58, 9.12, radius + 0.78);
+  parts.push(pierCap2);
+
+  // Carved bronze volute corbel bracket crowning the corner buttress pier
+  parts.push(buildCarvedBronzeVolute(2.58, 7.95, radius + 1.26, 0.44, 0.40, 1, 0));
 
   return mergeClean(parts);
 }
 
 /**
- * Sculpt one monumental 4.2 m Vajra Guardian / Lokapala Warrior Statue perched on a cloud pedestal
- * wielding a tall 5.6 m ritual halberd/khakkhara staff jutting dramatically against the pale sky!
+ * Sculpt one monumental 4.2 m Vajra Guardian / Lokapala Warrior Statue perched on a carved cloud pedestal
+ * wielding a tall 5.8 m ritual halberd/khakkhara staff jutting dramatically against the pale sky.
+ * Uses faceted cast-bronze layered lamellar armor plates & ridged pauldrons (no smooth spheres!).
  */
 function buildGuardianStatue(poseSign: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
 
-  // 1. Carved lotus-cloud pedestal cantilevered outward
-  const pedBase = new THREE.CylinderGeometry(0.95, 1.25, 0.75, 12);
-  pedBase.translate(0, 0.37, 0);
+  // 1. Stepped octagonal carved lotus-cloud pedestal cantilevered outward
+  const pedBase = new THREE.CylinderGeometry(0.96, 1.28, 0.76, 10);
+  pedBase.translate(0, 0.38, 0);
   parts.push(pedBase);
 
-  const pedRim = new THREE.TorusGeometry(1.02, 0.24, 8, 14);
-  pedRim.rotateX(Math.PI / 2);
-  pedRim.translate(0, 0.72, 0);
+  const pedRim = new THREE.CylinderGeometry(1.16, 1.04, 0.32, 12);
+  pedRim.translate(0, 0.78, 0);
   parts.push(pedRim);
 
-  // 2. Wide armored warrior stance (two armored legs + heavy layered battle tassets/skirt)
+  // 2. Armored warrior legs + layered flared lamellar battle tassets
   for (const s of [-1, 1]) {
-    const leg = new THREE.CylinderGeometry(0.24, 0.28, 1.35, 8);
+    const leg = new THREE.CylinderGeometry(0.24, 0.29, 1.35, 8);
     leg.rotateZ(s * 0.14);
     leg.translate(s * 0.36, 1.38, 0.08);
     parts.push(leg);
   }
-  const skirt = new THREE.CylinderGeometry(0.58, 0.92, 1.15, 10);
-  skirt.translate(0, 1.62, 0.04);
-  parts.push(skirt);
+  const skirtLower = new THREE.CylinderGeometry(0.68, 0.98, 0.72, 10);
+  skirtLower.translate(0, 1.38, 0.04);
+  parts.push(skirtLower);
 
-  // 3. Broad Tang/Song armored cuirass torso + heavy carved waist belt + layered chest plates & shoulder pauldrons
-  const torso = new THREE.CylinderGeometry(0.72, 0.56, 1.38, 12);
-  torso.scale(1.14, 1.0, 0.84);
+  const skirtUpper = new THREE.CylinderGeometry(0.58, 0.80, 0.62, 10);
+  skirtUpper.translate(0, 1.88, 0.05);
+  parts.push(skirtUpper);
+
+  // 3. Broad Tang/Song angular cuirass torso + heavy carved waist belt + faceted breastplate & dragon pauldrons
+  const torso = new THREE.CylinderGeometry(0.74, 0.56, 1.38, 8);
+  torso.scale(1.14, 1.0, 0.82);
   torso.translate(0, 2.68, 0.05);
   parts.push(torso);
 
-  const belt = new THREE.TorusGeometry(0.66, 0.16, 8, 14);
-  belt.rotateX(Math.PI / 2);
-  belt.scale(1.12, 0.88, 1.0);
-  belt.translate(0, 2.08, 0.06);
+  const belt = new THREE.CylinderGeometry(0.76, 0.76, 0.28, 10);
+  belt.scale(1.12, 1.0, 0.88);
+  belt.translate(0, 2.12, 0.06);
   parts.push(belt);
 
-  const chestBoss = new THREE.SphereGeometry(0.36, 10, 8);
-  chestBoss.scale(1.25, 0.95, 0.58);
-  chestBoss.translate(0, 2.78, 0.48);
-  parts.push(chestBoss);
+  const chestPlate = new THREE.CylinderGeometry(0.32, 0.44, 0.48, 6);
+  chestPlate.rotateX(Math.PI / 2);
+  chestPlate.scale(1.22, 0.96, 0.55);
+  chestPlate.translate(0, 2.78, 0.44);
+  parts.push(chestPlate);
 
   for (const s of [-1, 1]) {
-    const pauldron = new THREE.SphereGeometry(0.48, 10, 8);
-    pauldron.scale(1.24, 0.88, 0.98);
-    pauldron.translate(s * 0.78, 3.16, 0.08);
+    // Tiered angular cast-bronze beast-mask shoulder pauldron (faceted octagons + flanged wing fin)
+    const pauldron = new THREE.CylinderGeometry(0.36, 0.54, 0.56, 7);
+    pauldron.rotateZ(-s * 0.58);
+    pauldron.translate(s * 0.82, 3.16, 0.08);
     parts.push(pauldron);
 
-    const shoulderFang = new THREE.ConeGeometry(0.16, 0.52, 6);
-    shoulderFang.rotateZ(-s * 0.78);
-    shoulderFang.translate(s * 1.08, 3.38, 0.08);
+    const shoulderFang = new THREE.ConeGeometry(0.18, 0.58, 5);
+    shoulderFang.rotateZ(-s * 0.82);
+    shoulderFang.translate(s * 1.12, 3.40, 0.08);
     parts.push(shoulderFang);
   }
 
   // 4. Fierce crested warrior head + flared helmet brim + tall horned Buddhist guardian crown
-  const head = new THREE.SphereGeometry(0.36, 10, 8);
-  head.scale(0.92, 1.08, 0.98);
-  head.translate(0, 3.68, 0.10);
+  const head = new THREE.CylinderGeometry(0.30, 0.34, 0.62, 8);
+  head.translate(0, 3.66, 0.10);
   parts.push(head);
 
-  const helmBrim = new THREE.CylinderGeometry(0.42, 0.50, 0.22, 10);
-  helmBrim.translate(0, 3.84, 0.08);
+  const helmBrim = new THREE.CylinderGeometry(0.42, 0.54, 0.24, 8);
+  helmBrim.translate(0, 3.86, 0.08);
   parts.push(helmBrim);
 
-  const crown = new THREE.ConeGeometry(0.28, 0.76, 8);
-  crown.translate(0, 4.26, 0.06);
+  const crown = new THREE.ConeGeometry(0.28, 0.80, 6);
+  crown.translate(0, 4.30, 0.06);
   parts.push(crown);
 
-  // Crown side fins/horns for crisp sky silhouette
   for (const s of [-1, 1]) {
-    const horn = new THREE.ConeGeometry(0.10, 0.48, 6);
-    horn.rotateZ(-s * 0.55);
-    horn.translate(s * 0.32, 4.02, 0.06);
+    const horn = new THREE.ConeGeometry(0.11, 0.54, 5);
+    horn.rotateZ(-s * 0.58);
+    horn.translate(s * 0.34, 4.06, 0.06);
     parts.push(horn);
   }
 
-  // 5. Raised weapon arm + resting guard arm
+  // 5. Raised weapon arm + guard arm
   const weaponArm = buildSculptedTube(
     [
       new THREE.Vector3(poseSign * 0.72, 3.12, 0.08),
@@ -253,7 +404,7 @@ function buildGuardianStatue(poseSign: number): THREE.BufferGeometry {
   );
   parts.push(offArm);
 
-  // 6. Iconic billowing celestial ribbon scarf (`飘带`) arching behind the guardian's shoulders!
+  // 6. Iconic billowing celestial ribbon scarf (`飘带`) arching behind the guardian's shoulders
   const scarf = buildSculptedTube(
     [
       new THREE.Vector3(-0.85, 1.55, -0.18),
@@ -273,7 +424,7 @@ function buildGuardianStatue(poseSign: number): THREE.BufferGeometry {
   );
   parts.push(scarf);
 
-  // 7. Towering 5.8 m Ritual Vajra Halberd / Khakkhara Staff angling boldly outward against the sky!
+  // 7. Towering 5.8 m Ritual Vajra Halberd / Khakkhara Staff angling boldly outward against the sky
   const staffStart = new THREE.Vector3(poseSign * 0.92, 0.95, 0.25);
   const staffEnd = new THREE.Vector3(poseSign * 2.18, 6.45, 0.78);
   const staffDir = staffEnd.clone().sub(staffStart);
@@ -289,13 +440,12 @@ function buildGuardianStatue(poseSign: number): THREE.BufferGeometry {
   );
   parts.push(shaft);
 
-  // Ornate crescent-blade / khakkhara ring finial at staff tip
-  const finialRing = new THREE.TorusGeometry(0.36, 0.07, 7, 14);
+  const finialRing = new THREE.TorusGeometry(0.36, 0.07, 7, 12);
   finialRing.applyQuaternion(staffQuat);
   finialRing.translate(staffEnd.x, staffEnd.y, staffEnd.z);
   parts.push(finialRing);
 
-  const finialSpike = new THREE.ConeGeometry(0.14, 0.72, 6);
+  const finialSpike = new THREE.ConeGeometry(0.14, 0.74, 6);
   finialSpike.applyQuaternion(staffQuat);
   const tipPos = staffEnd.clone().addScaledVector(staffDir.clone().normalize(), 0.55);
   finialSpike.translate(tipPos.x, tipPos.y, tipPos.z);
@@ -305,13 +455,7 @@ function buildGuardianStatue(poseSign: number): THREE.BufferGeometry {
 }
 
 /**
- * Create the monumental 44-meter Carved Bronze-Jade Mani-Wheel Pagoda (`浮屠界青铜巨塔`).
- * Composed of 5 distinct architectural tiers anchored cleanly at `y = 0`:
- *   - Tier 0 (`0.0..4.2 m`): Heavy stepped dark bronze-stone foundation plinth
- *   - Tier 1 (`3.2..9.8 m`): 8 colossal openwork 3D cloud-scroll & ruyi plinth arches
- *   - Tier 2 (`9.5..15.2 m`): Carved dentil cornice + Inscribed Buddhist Sutra Drum Band (`carvedScriptRelief`)
- *   - Tier 3 (`15.0..22.2 m`): 6 silhouetted Vajra Guardian Statues w/ ritual halberds + Embossed Cloud Frieze Drum
- *   - Tier 4 (`22.0..44.2 m`): 11-tier tapered upper stupa studded with 264 protruding eave brackets + 132 niche canopies + finial
+ * Create the monumental 45.2-meter Carved Bronze-Jade Mani-Wheel Pagoda (`浮屠界青铜巨塔`).
  */
 export function createManiPagoda(): ManiPagodaResult {
   const group = new THREE.Group();
@@ -332,20 +476,20 @@ export function createManiPagoda(): ManiPagodaResult {
     step2.translate(0, 2.15, 0);
     baseParts.push(step2);
 
-    // Recessed inner core cylinder behind the openwork cloud-scroll arches (creates dramatic dark shadow voids!)
-    const innerCore = new THREE.CylinderGeometry(5.65, 6.25, 6.8, 32);
+    // Deeply recessed inner core cylinder behind openwork cloud-scroll arches (dark brooding shadow voids!)
+    const innerCore = new THREE.CylinderGeometry(5.25, 5.85, 6.8, 32);
     innerCore.translate(0, 6.2, 0);
     baseParts.push(innerCore);
 
     const baseGeo = mergeClean(baseParts);
-    group.add(tagMesh(baseGeo, 'pagodaBronzeScroll', 'pagoda_plinth_core', { uvRepeat: [6, 3] }));
+    group.add(tagMesh(baseGeo, 'pagodaBronzeScroll', 'pagoda_plinth_core', { uvRepeat: [3, 2] }));
   }
 
   // -------------------------------------------------------------------------
-  // TIER 1: Massive Openwork 3D Cloud-Scroll & Ruyi Plinth Arches (y = 3.2..9.8 m)
+  // TIER 1: Monumental Solid Cast-Bronze Openwork Cloud-Scroll & Ruyi Arches (y = 2.6..9.6 m)
   // -------------------------------------------------------------------------
   {
-    const singleBay = buildCloudScrollArchBay(6.15);
+    const singleBay = buildCloudScrollArchBay(6.05);
     const allBays: THREE.BufferGeometry[] = [];
     const bayCount = 8;
     for (let i = 0; i < bayCount; i++) {
@@ -363,34 +507,33 @@ export function createManiPagoda(): ManiPagodaResult {
   // -------------------------------------------------------------------------
   {
     const corniceParts: THREE.BufferGeometry[] = [];
-    const lowerLip = new THREE.CylinderGeometry(6.75, 6.95, 0.72, 48);
+    const lowerLip = new THREE.CylinderGeometry(6.85, 7.12, 0.76, 48);
     lowerLip.translate(0, 9.65, 0);
     corniceParts.push(lowerLip);
 
-    const beadRing = new THREE.TorusGeometry(6.58, 0.24, 10, 48);
+    const beadRing = new THREE.TorusGeometry(6.62, 0.25, 10, 48);
     beadRing.rotateX(Math.PI / 2);
     beadRing.translate(0, 10.12, 0);
     corniceParts.push(beadRing);
 
-    // 48 protruding carved bronze dentil teeth encircling the base of the sutra drum
     for (let i = 0; i < 48; i++) {
       const a = (i / 48) * Math.PI * 2;
-      const dent = new THREE.BoxGeometry(0.42, 0.44, 0.56);
+      const dent = new THREE.BoxGeometry(0.42, 0.46, 0.62);
       dent.rotateY(-a);
-      dent.translate(Math.cos(a) * 6.82, 9.52, Math.sin(a) * 6.82);
+      dent.translate(Math.cos(a) * 6.92, 9.52, Math.sin(a) * 6.92);
       corniceParts.push(dent);
     }
 
-    const upperCap = new THREE.CylinderGeometry(6.65, 6.18, 0.85, 48);
+    const upperCap = new THREE.CylinderGeometry(6.68, 6.18, 0.85, 48);
     upperCap.translate(0, 15.05, 0);
     corniceParts.push(upperCap);
 
-    const upperBead = new THREE.TorusGeometry(6.48, 0.26, 10, 48);
+    const upperBead = new THREE.TorusGeometry(6.50, 0.26, 10, 48);
     upperBead.rotateX(Math.PI / 2);
     upperBead.translate(0, 15.48, 0);
     corniceParts.push(upperBead);
 
-    group.add(tagMesh(mergeClean(corniceParts), 'pagodaBronzeScroll', 'pagoda_sutra_cornices', { uvRepeat: [6, 1] }));
+    group.add(tagMesh(mergeClean(corniceParts), 'pagodaBronzeScroll', 'pagoda_sutra_cornices', { uvRepeat: [4, 1] }));
 
     // HERO SUTRA INSCRIPTION DRUM — crisp cylindrical UV wrap for Q3 `carvedScriptRelief('sutraDrum')`!
     const drumGeo = normalizeGeo(new THREE.CylinderGeometry(5.96, 6.26, 4.65, 72, 1, true));
@@ -402,12 +545,10 @@ export function createManiPagoda(): ManiPagodaResult {
   // TIER 3: Guardian Statue Gallery + Embossed Cloud Frieze Drum (y = 15.4..22.2 m)
   // -------------------------------------------------------------------------
   {
-    // Embossed Cloud-Scroll & Taotie Frieze Drum
     const friezeGeo = normalizeGeo(new THREE.CylinderGeometry(5.28, 5.56, 5.15, 64, 1, true));
     friezeGeo.translate(0, 18.25, 0);
     group.add(tagMesh(friezeGeo, 'pagodaCloudFrieze', 'pagoda_cloud_frieze_drum', { uvRepeat: [3, 1] }));
 
-    // 12 Heavy vertical carved pilaster ribs + deep stepped triple cornice crowning Tier 3
     const tier3Trim: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -429,17 +570,13 @@ export function createManiPagoda(): ManiPagodaResult {
     eaveRing.translate(0, 22.05, 0);
     tier3Trim.push(eaveRing);
 
-    group.add(tagMesh(mergeClean(tier3Trim), 'pagodaBronzeScroll', 'pagoda_tier3_trim', { uvRepeat: [5, 2] }));
+    group.add(tagMesh(mergeClean(tier3Trim), 'pagodaBronzeScroll', 'pagoda_tier3_trim', { uvRepeat: [4, 2] }));
 
-    // 6 Monumental Silhouetted Vajra Guardian Statues perched radially around the ledge!
-    // Positioned specifically to mirror `scene_pagoda_realm.jpg`:
-    //   - Dramatic left-horizon warrior holding tall halberd silhouetted sharply against the bright winter sky!
-    //   - Foreground-right looming guardian + far-right silhouette!
     const guardianGeos: THREE.BufferGeometry[] = [];
     const guardianAngles = [
-      Math.PI * 0.34, // foreground center-right looming guardian
-      Math.PI * 0.04, // far-right silhouette with spear
-      Math.PI * 0.76, // HERO UPPER-LEFT SILHOUETTED GUARDIAN AGAINST BLAZING SKY!
+      Math.PI * 0.34,
+      Math.PI * 0.04,
+      Math.PI * 0.76,
       Math.PI * 1.12,
       Math.PI * 1.46,
       Math.PI * 1.76,
@@ -448,7 +585,6 @@ export function createManiPagoda(): ManiPagodaResult {
       const ang = guardianAngles[i];
       const poseSign = i % 2 === 0 ? 1 : -1;
       const stat = buildGuardianStatue(poseSign);
-      // Orient statue outward radially from pagoda center
       stat.rotateY(-ang + Math.PI * 0.5);
       stat.translate(Math.cos(ang) * 6.18, 15.22, Math.sin(ang) * 6.18);
       guardianGeos.push(stat);
@@ -465,12 +601,10 @@ export function createManiPagoda(): ManiPagodaResult {
     const rBottom = 4.92;
     const rTop = 2.25;
 
-    // Tapered carved bronze-stone stupa shaft mapped cleanly with `stupaNiche` miniature Buddha niches!
     const shaftGeo = normalizeGeo(new THREE.CylinderGeometry(rTop, rBottom, stupaH, 56, 1, true));
     shaftGeo.translate(0, stupaBaseY + stupaH * 0.5, 0);
     group.add(tagMesh(shaftGeo, 'pagodaUpperStupa', 'pagoda_upper_stupa_shaft', { uvRepeat: [2, 3] }));
 
-    // 11 stepped horizontal cornice collars + towering multi-ring Buddhist spire finial (刹顶)
     const tiers = 11;
     const collarParts: THREE.BufferGeometry[] = [];
     for (let t = 0; t <= tiers; t++) {
@@ -482,7 +616,6 @@ export function createManiPagoda(): ManiPagodaResult {
       collarParts.push(collar);
     }
 
-    // Spire crown & sacred rings at y = 41.7..45.2 m
     const crownCap = new THREE.CylinderGeometry(1.15, rTop + 0.2, 1.3, 32);
     crownCap.translate(0, stupaBaseY + stupaH + 0.65, 0);
     collarParts.push(crownCap);
@@ -498,14 +631,13 @@ export function createManiPagoda(): ManiPagodaResult {
     finialNeedle.translate(0, stupaBaseY + stupaH + 4.0, 0);
     collarParts.push(finialNeedle);
 
-    group.add(tagMesh(mergeClean(collarParts), 'pagodaBronzeScroll', 'pagoda_stupa_collars', { uvRepeat: [4, 2] }));
+    group.add(tagMesh(mergeClean(collarParts), 'pagodaBronzeScroll', 'pagoda_stupa_collars', { uvRepeat: [3, 2] }));
 
-    // SIGNATURE SPIKY STUPA SILHOUETTE: 11 tiers × 24 radial upcurved carved eave-bracket teeth (InstancedMesh!)
+    // 11 tiers × 24 radial upcurved carved eave-bracket teeth (InstancedMesh)
     const bracketParts: THREE.BufferGeometry[] = [];
     const arm = new THREE.BoxGeometry(0.34, 0.48, 1.05);
     arm.translate(0, 0.06, 0.48);
     bracketParts.push(arm);
-    // Upcurved upturned dragon-eave tip hook!
     const hook = new THREE.ConeGeometry(0.24, 0.62, 6);
     hook.rotateX(0.42);
     hook.translate(0, 0.36, 0.96);
@@ -542,7 +674,7 @@ export function createManiPagoda(): ManiPagodaResult {
     brackets.instanceMatrix.needsUpdate = true;
     group.add(brackets);
 
-    // 11 tiers × 12 miniature projecting Buddha niche canopies (InstancedMesh!)
+    // 11 tiers × 12 miniature projecting Buddha niche canopies (InstancedMesh)
     const canopyGeo = normalizeGeo(new THREE.ConeGeometry(0.46, 0.55, 6));
     canopyGeo.scale(1.15, 0.85, 0.72);
     const canopyMat = new THREE.MeshStandardMaterial({ color: 0x5c6e6a, roughness: 0.6 });
@@ -570,7 +702,6 @@ export function createManiPagoda(): ManiPagodaResult {
     group.add(canopies);
   }
 
-  // Chain anchor points around Tier 2 & Tier 3 cornices for catenary iron chains
   const chainAnchors: THREE.Vector3[] = [
     new THREE.Vector3(-6.2, 15.2, 2.2),
     new THREE.Vector3(-5.8, 21.8, -1.5),

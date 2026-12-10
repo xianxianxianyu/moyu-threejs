@@ -127,12 +127,13 @@ export function createPagodaAtmosphere(
 
   const mistCards: { mesh: THREE.Mesh; baseX: number; baseY: number; baseZ: number; phase: number }[] = [];
   const mistCoords: [number, number, number, number][] = [
-    [-6.5, 13.5, -5.5, 16],
-    [6.8, 17.0, -6.2, 18],
-    [0.0, 26.0, -7.8, 22],
-    [-8.5, 22.0, 2.5, 14],
-    [8.2, 10.5, 3.5, 14],
-    [0.0, 5.5, -10.5, 20],
+    [-8.5, 13.5, -5.5, 20],
+    [8.2, 17.5, -6.5, 22],
+    [0.0, 27.5, -9.5, 26],
+    [-10.2, 22.5, 0.5, 18],
+    [-9.5, 8.5, -2.5, 18],
+    [0.0, 6.5, -11.5, 22],
+    [7.5, 25.0, -4.2, 20],
   ];
   const mistPlaneGeo = new THREE.PlaneGeometry(1, 0.55);
   for (let i = 0; i < mistCoords.length; i++) {
@@ -172,14 +173,14 @@ export function createPagodaAtmosphere(
       scene.fog.density = m.fogDensity;
     }
     if (mood === 'skylight') {
-      uMoteColor.value.set('#d2e4f0');
-      uMistColor.value.set('#88a3ba');
-      uMistOpacity.value = 0.11;
+      uMoteColor.value.set('#dcebf6');
+      uMistColor.value.set('#9ab6cc');
+      uMistOpacity.value = 0.21;
       uEmberColor.value.set('#ff9e42');
     } else {
       uMoteColor.value.set('#ff4a56');
-      uMistColor.value.set('#6e1922');
-      uMistOpacity.value = 0.15;
+      uMistColor.value.set('#7a1822');
+      uMistOpacity.value = 0.22;
       uEmberColor.value.set('#ff2236');
     }
   };
