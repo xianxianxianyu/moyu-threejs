@@ -67,13 +67,27 @@ Model every standalone entrypoint on `src/scenes/004-wukong-shrine-7r/r7/showcas
 
 ## 3. Mandatory Playwright `file://` Verification Gate
 
-**Never verify only on `http://localhost`**. Always drive the built standalone file directly over `file://` on **BOTH** backends (`file://<abs-path>` for WebGPU, and `file://<abs-path>?backend=webgl` for WebGL2). See `scripts/verify-showcase.ts` for the baseline Playwright pattern.
+**Never verify only on `http://localhost`**. Always drive the built standalone file directly over `file://` on **BOTH** backends (`file://<abs-path>` for WebGPU, and `file://<abs-path>?backend=webgl` for WebGL2) using the reusable dual-backend verifier `scripts/verify-showcase.ts` (`npm run verify:showcase` / `npm run verify:showcases`):
 
-### Required Chromium Launch Flags (macOS Metal / ANGLE)
-- Functional & visual verification:
-  `--enable-unsafe-webgpu --use-gl=angle --use-angle=metal`
-- Uncapped FPS performance benchmarking:
-  `--enable-unsafe-webgpu --use-gl=angle --use-angle=metal --disable-gpu-vsync --disable-frame-rate-limit`
+```bash
+# Full R7 dual-backend (WebGPU + WebGL2) × dual-resolution (720p@1x + Retina 1440x900@2x) gate
+npm run verify:showcase -- --html dist-showcase/<scene>.html
+
+# Verify all committed R7 showcases at once (pass --include-legacy to include dist-showcase/showcase.html)
+npm run verify:showcases
+
+# Fast single-pass functional check during iteration (1280x720@1x, WebGPU + WebGL2)
+npm run verify:showcase -- --html dist-showcase/<scene>.html --quick
+
+# Capture verification screenshot, check pixel parity against R7 reference, and enforce FPS floors
+npm run verify:showcase -- --html dist-showcase/<scene>.html --no-hud --static \
+  --screenshot src/scenes/<scene>/r7/renders/standalone-verify.png \
+  --ref src/scenes/<scene>/r7/renders/hero.png --max-diff 0.022 \
+  --min-fps-720 60 --min-fps-retina 30 --json
+```
+
+### Required Chromium Launch Flags (macOS Metal / ANGLE, enforced by `scripts/verify-showcase.ts`)
+- `--enable-unsafe-webgpu --use-gl=angle --use-angle=metal --disable-gpu-vsync --disable-frame-rate-limit`
 
 ### Hard Pass/Fail Assertions (Both WebGPU AND WebGL2)
 1. **Zero External Network Requests**: Every `page.on('request')` URL MUST start with `file:`, `data:`, or `blob:`. (`externalReqCount === 0`).

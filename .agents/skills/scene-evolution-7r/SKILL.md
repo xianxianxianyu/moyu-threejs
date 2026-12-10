@@ -23,7 +23,7 @@ Every file in `moyu-threejs` belongs to one layer. Never bypass layer boundaries
 | Layer | Name | Exact Repo Paths | Owner Skill | Responsibility |
 |---|---|---|---|---|
 | **L1** | Runtime Acceleration Core | `src/runtime/index.ts`, `src/runtime/VolumeNoiseLUT.ts`, `src/runtime/StaticShadowBaker.ts`, `src/runtime/StaticMergeProxy.ts`, `src/runtime/AdaptivePostStack.ts`, `src/runtime/DirtyPlanarReflector.ts` | [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md) | Pure algorithmic WebGPU/WebGL2 rendering primitives: 64³ 3D noise LUTs, single-bake shadows, lossless static merge proxy, single-MRT cinematic post, camera-dirty planar reflections. Zero scene logic. |
-| **L2** | Library & Design Tokens | `src/materials/manifest.json`, `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/assets/manifest.json`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/design-system/` | [`moyu-library-curator`](../moyu-library-curator/SKILL.md) | Reusable LookDev-verified TSL material recipes (48 total, 33 R7-verified), promoted parametric 3D assets (31 promoted), and palette/PBR/gate design-system JSON tokens + linters. |
+| **L2** | Library & Design Tokens | `src/materials/manifest.json`, `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/assets/manifest.json`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/design-system/`, `scripts/promote.ts` | [`moyu-library-curator`](../moyu-library-curator/SKILL.md) | Reusable LookDev-verified TSL material recipes (48 total, 33 R7-verified), promoted parametric 3D assets (31 promoted), palette/PBR/gate design-system JSON tokens + linters, and the `npm run promote` manifest promotion & integrity CLI. |
 | **L3** | Scene Assembly & Gates | `src/scenes/<id>/` (e.g. `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`) | [`moyu-scene-director`](../moyu-scene-director/SKILL.md) | Scene `brief.json`, spatial layout, lighting rig, atmosphere, dressing, LookDev harness, scene-specific `gates.ts`, and round render evidence (`r4/`, `r7/`). |
 | **L4** | Standalone Deliverables | `dist-showcase/`, `vite.wukong-7r-60fps.config.ts`, `vite.vice-7r-showcase.config.ts`, `package.json`, `scripts/verify-showcase.ts` | [`moyu-showcase-ship`](../moyu-showcase-ship/SKILL.md) | Zero-network single-file offline HTML bundles (`vite-plugin-singlefile`), interactive HUD & Quality/DPR controls, Playwright `file://` dual-backend verification & perf benchmarks. |
 
@@ -76,15 +76,15 @@ At the end of **every** round (`R1`–`R7`), visually inspect the rendered views
 A scene is **not finished** at R7 until its reusable breakthroughs are promoted downward into L2/L1 so the next scene starts faster and stronger:
 
 1. **Materials → L2 (`src/materials/manifest.json`)**:
-   - Every new recipe used in the scene is backed by `VolumeNoiseLUT`, passes R4 LookDev + R7 integration, and carries `lookdev: { status: "verified", ... }`.
+   - Every new recipe used in the scene is backed by `VolumeNoiseLUT`, passes R4 LookDev + R7 integration, and is promoted via `npm run promote` to `lookdev: { status: "verified", ... }`.
 2. **Assets → L2 (`src/assets/manifest.json`)**:
-   - Every reusable modular asset lives under `src/assets/<pack>/`, passes contact/clipping/scale gates, and is recorded with `status: "promoted"`, `file`/`source`, `realDims`, and referenced `materials`/`recipes`.
+   - Every reusable modular asset lives under `src/assets/<pack>/`, passes contact/clipping/scale gates, and is promoted via `npm run promote` with `status: "promoted"`, `file`/`source`, `realDims`, and verified `materials`/`recipes`.
 3. **Runtime Primitives → L1 (`src/runtime/`)**:
    - Any general rendering optimization invented in `src/scenes/<id>/optimize.ts`, `post.ts`, or `reflector.ts` is extracted into `src/runtime/` and re-exported from `src/runtime/index.ts`. Scene code becomes a thin config adapter.
 4. **Standalone Deliverable → L4 (`dist-showcase/`)**:
-   - Built via `vite-plugin-singlefile` with `emptyOutDir: false` (never wipe existing showcases), wired into `package.json` `build:showcase:<id>` and `build:showcases`, and verified over `file://` on WebGPU + WebGL2.
+   - Built via `vite-plugin-singlefile` with `emptyOutDir: false` (never wipe existing showcases), wired into `package.json` `build:showcase:<id>` and `build:showcases`, and verified via `npm run verify:showcase -- --html dist-showcase/<scene>.html` over `file://` on WebGPU + WebGL2.
 5. **Repo Integrity Gate**:
-   - Run `npm run typecheck` and `npm run verify:skills` — both must exit `0`.
+   - Run `npm run typecheck`, `npm run promote -- --check`, `npm run verify:skills`, and `npm run verify:showcases` — all must exit `0`.
 
 ---
 

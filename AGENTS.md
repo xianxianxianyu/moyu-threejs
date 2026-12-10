@@ -26,7 +26,9 @@ Read the Master Playbook first before starting or modifying any scene:
 ## Verification Commands
 
 ```bash
-npm run typecheck        # Strict TypeScript check (0 errors)
-npm run verify:skills    # Validate all 5 skills, cross-links, repo paths, and L2 manifests
-npm run build:showcases  # Build standalone offline HTML showcases into dist-showcase/
+npm run typecheck             # Strict TypeScript check (0 errors)
+npm run verify:skills         # Validate all 5 skills, cross-links, repo paths, and L2 manifests
+npm run promote -- --check    # Audit L2 material/asset manifests, files on disk & cross-refs
+npm run build:showcases       # Build standalone offline HTML showcases into dist-showcase/
+npm run verify:showcases      # Verify committed R7 showcases over file:// on WebGPU & WebGL2
 ```

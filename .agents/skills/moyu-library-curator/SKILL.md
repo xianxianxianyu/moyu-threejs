@@ -143,10 +143,28 @@ Promotion is **monotonic** and happens **only** in R7 after every machine gate a
 - [ ] `src/assets/manifest.json` updated to `"status": "promoted"` with `file`/`source`, `realDims`, `materials`/`recipes`, and `promotion` evidence.
 - [ ] Earlier rounds (`R5`/`R6`) accept both `"candidate"` and `"promoted"` so monotonic promotion never breaks prior gates.
 
+### Automated Promotion & Integrity CLI (`scripts/promote.ts`)
+Use `npm run promote` (`scripts/promote.ts`) instead of editing manifest statuses by hand. The CLI validates JSON, duplicate top-level keys, file/evidence paths on disk, and asset-to-material cross-references **before** writing, and is strictly idempotent:
+
+```bash
+# Read-only audit of both L2 manifests (JSON, duplicate keys, disk files, cross-refs)
+npm run promote -- --check
+
+# Preview promotion of a pack without modifying files
+npm run promote -- --pack <pack-prefix> --dry-run
+
+# Promote an entire R7 pack (materials -> lookdev.status="verified", assets -> status="promoted")
+npm run promote -- --pack <pack-prefix> --round r7 --evidence src/scenes/<scene>/r7/renders/metrics.json
+
+# Or promote individual entries with optional R4 LookDev sheet metadata
+npm run promote -- --material <pack>/<recipe> --sheet src/scenes/<scene>/r4/renders/lookdev-sheet.png --asset <pack>/<asset>
+```
+
 ### Final L2 Integrity Gate
-Run both checks after any manifest or design-system edit:
+Run all three checks after any manifest or design-system edit:
 ```bash
 npm run typecheck
+npm run promote -- --check
 npm run verify:skills
 ```
-Verify: valid JSON, zero duplicate keys, every `file`/`source` and evidence path exists on disk, and zero broken material references.
+Verify: valid JSON, zero duplicate keys, every `file`/`source` and evidence path exists on disk, and zero broken material/variant references.

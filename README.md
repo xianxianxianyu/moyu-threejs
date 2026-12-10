@@ -10,7 +10,9 @@ A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FP
 npm ci
 npm run typecheck                  # Strict TypeScript check (0 errors)
 npm run verify:skills              # Validate 4-Layer x 7R skills, repo links & L2 manifests
+npm run promote -- --check         # Audit L2 manifests (JSON, duplicate keys, files, cross-refs)
 npm run build:showcases            # Build both standalone offline R7 HTML showcases
+npm run verify:showcases           # Verify R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina)
 npm run build:showcase:wukong-7r   # Build dist-showcase/wukong-shrine-7r-60fps.html
 npm run build:showcase:vice-7r     # Build dist-showcase/vice-ocean-drive-7r.html
 npm run dev                        # Interactive Vite dev server
