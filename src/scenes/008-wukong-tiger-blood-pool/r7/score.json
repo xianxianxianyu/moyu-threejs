@@ -1,0 +1,43 @@
+{
+  "scene": "008-wukong-tiger-blood-pool",
+  "round": "r7",
+  "styleProfile": "photoreal-ornate",
+  "overall": 9.0,
+  "scores": {
+    "composition_framing": {
+      "score": 9.0,
+      "evidence": "Hero frame closely echoes Gate 0 steam_1.jpg: expansive dark-crimson foreground blood pool, dead-center colossal headless seated Buddha with glowing golden chest altar & seated meditation Bodhisattva, steep 21-step fractured ashlar stairway, roaring carved guardian tigers left/right, sprawling gnarled dead tree left, standing cliff Bodhisattva & lacy desert tree framing the sunlit canyon gap right.",
+      "weakness": "Right-flank cliff wall sits slightly closer to the right border than steam_1.jpg's wider diagonal temple parapet run."
+    },
+    "lighting_value": {
+      "score": 8.9,
+      "evidence": "Hero AgX mean luma 0.2584 (within 0.18-0.38 contract), nearBlack 0.0000, clip 0.0181; raking golden desert sun carves sharp chiaroscuro highlights across terraced Buddha drapery, chipped stair nosings, guardian tiger mane curls, and sandstone cliff strata; dramatic Noon <-> Blood Dusk mood toggle.",
+      "weakness": "Blood Dusk mood mean luma (0.0788) keeps the far-left bank quite dark."
+    },
+    "materials_detail": {
+      "score": 9.1,
+      "evidence": "Zero cube heads, zero bowling-pin idol, zero smooth clay-dough shading: crisp chiseled stone pitting, fractured block cracks, dark crevice occlusion (aOcc + curvature), carved Buddhist mala beads, seated lotus Bodhisattva relief, diversified weathered waterline figurines, and rich full-width crimson-amber DirtyPlanarReflector blood pool across 15 VolumeNoiseLUT TSL recipes.",
+      "weakness": "Up-close inspection of the right cliff Bodhisattva still shows simpler vertical cloak fluting than the foreground colossal Buddha."
+    },
+    "atmosphere_depth": {
+      "score": 8.6,
+      "evidence": "Height-exponential + aerial desert dust fog (scene.fogNode), 5 depth-faded backlit canyon haze banks, 140 drifting sunlit desert dust motes, 64 rising golden altar sparks, 0 additive fake light cones, distant Crouching Tiger pagoda silhouettes in sunlit gap.",
+      "weakness": "Sunlit canyon gap sky could carry subtle high-altitude stratiform dust cloud wisps."
+    },
+    "technical": {
+      "score": 9.3,
+      "evidence": "npm run typecheck 0 errors; R7 11/11 machine gates pass; lossless StaticMergeProxy (49 draw calls / 0.15M tris); DirtyPlanarReflector receiverDrawsInPass === 0; 0 console/page/shader errors or warnings across WebGPU & WebGL2.",
+      "weakness": "top45 aerial camera reports 10/11 only because focal center-ray heuristic targets hero eye-level Buddha center."
+    },
+    "performance": {
+      "score": 9.5,
+      "evidence": "Zero-detail-loss Q1+Q3 optimization (4-5 LUT fetches in windErodedSandstone, single-bake StaticShadowBaker, 0.5x GTAO, 0.35x emissive bloom, camera-dirty blood mirror) achieves 337 FPS (720p) & 82 FPS (Native Retina 2880x1800) on WebGPU and 286 FPS (720p) & 78 FPS (Native Retina 2880x1800) on WebGL2.",
+      "weakness": "Initial cold WebGL2 shader compile takes ~6.8s on first page load before hitting 286/78 FPS steady state."
+    },
+    "delivery": {
+      "score": 9.3,
+      "evidence": "Standalone offline dist-showcase/wukong-tiger-blood-pool-7r.html (1.05 MB) passes 4/4 file:// dual-backend runs with 0 external requests, 0 errors/warnings, 5 presets, Noon/Dusk mood, Post, Quality/DPR (Native 2.0x default), and window.__SHOWCASE__.",
+      "weakness": "Vite 8 prints a harmless CJS/ESM config-loader notice on vite.wukong-tiger.config.ts because root package.json lacks type=module (outside worker ownership)."
+    }
+  }
+}

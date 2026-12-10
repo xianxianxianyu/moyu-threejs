@@ -1,0 +1,94 @@
+{
+  "id": "010-wukong-pagoda-realm",
+  "title": "浮屠界 · 深渊青铜巨塔 (Black Myth: Wukong — Pagoda Realm)",
+  "styleProfile": "photoreal-ornate",
+  "units": "1 unit = 1 meter (Y-up, right-handed)",
+  "references": [
+    {
+      "id": "ref_hero_pagoda_chasm",
+      "role": "Primary Hero Composition — Dramatic upward low-angle view of monumental carved bronze-jade Mani-Wheel Pagoda, openwork cloud-scroll plinth arches, sutra inscription drum, guardian statues, bracket-studded upper stupa, stratified red canyon walls & upper-left timber scaffold against blinding pale winter sky",
+      "resolution": "1920x1080",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/scene_pagoda_realm.jpg"
+    },
+    {
+      "id": "ref_great_pagoda_base",
+      "role": "Cross-Angle 2 — Great Pagoda interior scale, red lacquered walls, warm braziers & pale swirling spirit mist",
+      "resolution": "1920x1080",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s4_pagoda/great_pagoda.jpg"
+    },
+    {
+      "id": "ref_upper_pagoda_walkways",
+      "role": "Cross-Angle 3 — Upper Pagoda prison galleries, rust-red frost-dusted rock ledges, twisted iron cell bars, timber posts & woven hanging lanterns",
+      "resolution": "1920x1080",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s4_pagoda/upper_pagoda.jpg"
+    },
+    {
+      "id": "ref_outside_wheel_cliffs",
+      "role": "Cross-Angle 4 — Outside the Wheel cliff overhang, carved rock relief niches, fractured dark basalt slabs & warm incense contrast",
+      "resolution": "1920x1080",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s4_pagoda/outside_wheel.jpg"
+    },
+    {
+      "id": "ref_warding_temple_snow_rim",
+      "role": "Cross-Angle 5 — Warding Temple snowy winter chasm rim & freezing pale overcast skylight",
+      "resolution": "1920x1080",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s4_pagoda/warding_temple.jpg"
+    }
+  ],
+  "inventory": [
+    {
+      "id": "maniPagoda",
+      "label": "Monumental Carved Bronze-Jade Mani-Wheel Pagoda",
+      "dims": [18.8, 45.2, 18.8],
+      "support": "chasmFloor",
+      "contact": "rooted"
+    },
+    {
+      "id": "chasmCliffs",
+      "label": "Stratified Iron-Red Canyon Chasm Cliffs, Floor & Snowy Rim",
+      "dims": [125.0, 56.0, 125.0],
+      "support": "world",
+      "contact": "rooted"
+    },
+    {
+      "id": "prisonWalkways",
+      "label": "Cantilevered Timber Prison Galleries, Sky Scaffold, Iron Bars, Chains & Lanterns",
+      "dims": [32.0, 34.0, 30.0],
+      "support": "chasmCliffs",
+      "contact": "rooted"
+    }
+  ],
+  "focalSet": ["maniPagoda", "prisonWalkways"],
+  "cameras": {
+    "hero": {
+      "label": "浮屠仰望 · Chasm Hero Upward",
+      "pos": [-2.8, 3.6, 13.9],
+      "target": [0.7, 19.6, -0.8],
+      "fov": 56
+    },
+    "closeup": {
+      "label": "铭文祥云 · Sutra Drum & Scroll Macro",
+      "pos": [-1.8, 10.6, 10.8],
+      "target": [0.1, 11.8, 1.2],
+      "fov": 40
+    },
+    "walkway": {
+      "label": "崖壁牢栈 · Upper Cliff Walkway",
+      "pos": [-9.0, 15.8, 8.6],
+      "target": [-1.8, 16.0, -3.5],
+      "fov": 56
+    },
+    "top45": {
+      "label": "深渊俯瞰 · Snowy Rim 45°",
+      "pos": [-9.2, 49.5, 14.8],
+      "target": [0.0, 17.0, 0.0],
+      "fov": 54
+    },
+    "overview": {
+      "label": "巨塔全貌 · Full Pagoda Overview",
+      "pos": [2.8, 25.5, 17.8],
+      "target": [-0.8, 17.2, -0.5],
+      "fov": 58
+    }
+  }
+}

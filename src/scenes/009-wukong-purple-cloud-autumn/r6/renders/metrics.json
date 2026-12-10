@@ -1,0 +1,317 @@
+{
+  "round": "r6",
+  "captures": {
+    "hero": {
+      "state": {
+        "ready": true,
+        "backend": "WebGPU",
+        "round": "r6",
+        "cam": "hero",
+        "mood": "goldenSun",
+        "post": true,
+        "lutBakeMs": 38,
+        "sprigBakeMs": 156,
+        "drawCalls": 89,
+        "triangles": 928747,
+        "reflectorReceiverDraws": 0,
+        "gates": {
+          "round": "r6",
+          "pass": true,
+          "passed": 9,
+          "total": 9,
+          "checks": [
+            {
+              "id": "inventory",
+              "pass": true,
+              "detail": "9/9 brief elements present"
+            },
+            {
+              "id": "contact",
+              "pass": true,
+              "detail": "maxFlushErr=0.0000m (<=0.02m), maxRootEmbed=0.18m"
+            },
+            {
+              "id": "clipping",
+              "pass": true,
+              "detail": "0 illegal solid overlap pairs"
+            },
+            {
+              "id": "voidRays",
+              "pass": true,
+              "detail": "0/384 void downward rays (0.00%)"
+            },
+            {
+              "id": "cameraClear",
+              "pass": true,
+              "detail": "0 near-lens occluders (<2.5m) in hero view"
+            },
+            {
+              "id": "foliageCraft",
+              "pass": true,
+              "detail": "3775 alpha-tested leaf sprig instances, 0 blob spheres"
+            },
+            {
+              "id": "pavilionVerandaDepth",
+              "pass": true,
+              "detail": "verandaDepth=1.95m (>=1.60m)"
+            },
+            {
+              "id": "pbrCoverage",
+              "pass": true,
+              "detail": "62/62 PBR TSL meshes, 0 normal overwrites"
+            },
+            {
+              "id": "noAdditiveCones",
+              "pass": true,
+              "detail": "0 additive meshes"
+            }
+          ]
+        }
+      },
+      "luma": {
+        "mean": 0.3507,
+        "nearBlackFrac": 0.0165,
+        "clipFrac": 0,
+        "warmFrac": 0.581,
+        "coolFrac": 0.0296
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    },
+    "closeup": {
+      "state": {
+        "ready": true,
+        "backend": "WebGPU",
+        "round": "r6",
+        "cam": "closeup",
+        "mood": "goldenSun",
+        "post": true,
+        "lutBakeMs": 41,
+        "sprigBakeMs": 150,
+        "drawCalls": 89,
+        "triangles": 855231,
+        "reflectorReceiverDraws": 0,
+        "gates": {
+          "round": "r6",
+          "pass": true,
+          "passed": 9,
+          "total": 9,
+          "checks": [
+            {
+              "id": "inventory",
+              "pass": true,
+              "detail": "9/9 brief elements present"
+            },
+            {
+              "id": "contact",
+              "pass": true,
+              "detail": "maxFlushErr=0.0000m (<=0.02m), maxRootEmbed=0.18m"
+            },
+            {
+              "id": "clipping",
+              "pass": true,
+              "detail": "0 illegal solid overlap pairs"
+            },
+            {
+              "id": "voidRays",
+              "pass": true,
+              "detail": "0/384 void downward rays (0.00%)"
+            },
+            {
+              "id": "cameraClear",
+              "pass": true,
+              "detail": "0 near-lens occluders (<2.5m) in hero view"
+            },
+            {
+              "id": "foliageCraft",
+              "pass": true,
+              "detail": "3775 alpha-tested leaf sprig instances, 0 blob spheres"
+            },
+            {
+              "id": "pavilionVerandaDepth",
+              "pass": true,
+              "detail": "verandaDepth=1.95m (>=1.60m)"
+            },
+            {
+              "id": "pbrCoverage",
+              "pass": true,
+              "detail": "62/62 PBR TSL meshes, 0 normal overwrites"
+            },
+            {
+              "id": "noAdditiveCones",
+              "pass": true,
+              "detail": "0 additive meshes"
+            }
+          ]
+        }
+      },
+      "luma": {
+        "mean": 0.2401,
+        "nearBlackFrac": 0.0269,
+        "clipFrac": 0,
+        "warmFrac": 0.1424,
+        "coolFrac": 0.08
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    },
+    "top45": {
+      "state": {
+        "ready": true,
+        "backend": "WebGPU",
+        "round": "r6",
+        "cam": "top45",
+        "mood": "goldenSun",
+        "post": true,
+        "lutBakeMs": 40,
+        "sprigBakeMs": 149,
+        "drawCalls": 89,
+        "triangles": 948327,
+        "reflectorReceiverDraws": 0,
+        "gates": {
+          "round": "r6",
+          "pass": true,
+          "passed": 9,
+          "total": 9,
+          "checks": [
+            {
+              "id": "inventory",
+              "pass": true,
+              "detail": "9/9 brief elements present"
+            },
+            {
+              "id": "contact",
+              "pass": true,
+              "detail": "maxFlushErr=0.0000m (<=0.02m), maxRootEmbed=0.18m"
+            },
+            {
+              "id": "clipping",
+              "pass": true,
+              "detail": "0 illegal solid overlap pairs"
+            },
+            {
+              "id": "voidRays",
+              "pass": true,
+              "detail": "0/384 void downward rays (0.00%)"
+            },
+            {
+              "id": "cameraClear",
+              "pass": true,
+              "detail": "0 near-lens occluders (<2.5m) in hero view"
+            },
+            {
+              "id": "foliageCraft",
+              "pass": true,
+              "detail": "3775 alpha-tested leaf sprig instances, 0 blob spheres"
+            },
+            {
+              "id": "pavilionVerandaDepth",
+              "pass": true,
+              "detail": "verandaDepth=1.95m (>=1.60m)"
+            },
+            {
+              "id": "pbrCoverage",
+              "pass": true,
+              "detail": "62/62 PBR TSL meshes, 0 normal overwrites"
+            },
+            {
+              "id": "noAdditiveCones",
+              "pass": true,
+              "detail": "0 additive meshes"
+            }
+          ]
+        }
+      },
+      "luma": {
+        "mean": 0.4534,
+        "nearBlackFrac": 0.0014,
+        "clipFrac": 0,
+        "warmFrac": 0.8625,
+        "coolFrac": 0
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    },
+    "overview": {
+      "state": {
+        "ready": true,
+        "backend": "WebGPU",
+        "round": "r6",
+        "cam": "overview",
+        "mood": "goldenSun",
+        "post": true,
+        "lutBakeMs": 42,
+        "sprigBakeMs": 148,
+        "drawCalls": 89,
+        "triangles": 944181,
+        "reflectorReceiverDraws": 0,
+        "gates": {
+          "round": "r6",
+          "pass": true,
+          "passed": 9,
+          "total": 9,
+          "checks": [
+            {
+              "id": "inventory",
+              "pass": true,
+              "detail": "9/9 brief elements present"
+            },
+            {
+              "id": "contact",
+              "pass": true,
+              "detail": "maxFlushErr=0.0000m (<=0.02m), maxRootEmbed=0.18m"
+            },
+            {
+              "id": "clipping",
+              "pass": true,
+              "detail": "0 illegal solid overlap pairs"
+            },
+            {
+              "id": "voidRays",
+              "pass": true,
+              "detail": "0/384 void downward rays (0.00%)"
+            },
+            {
+              "id": "cameraClear",
+              "pass": true,
+              "detail": "0 near-lens occluders (<2.5m) in hero view"
+            },
+            {
+              "id": "foliageCraft",
+              "pass": true,
+              "detail": "3775 alpha-tested leaf sprig instances, 0 blob spheres"
+            },
+            {
+              "id": "pavilionVerandaDepth",
+              "pass": true,
+              "detail": "verandaDepth=1.95m (>=1.60m)"
+            },
+            {
+              "id": "pbrCoverage",
+              "pass": true,
+              "detail": "62/62 PBR TSL meshes, 0 normal overwrites"
+            },
+            {
+              "id": "noAdditiveCones",
+              "pass": true,
+              "detail": "0 additive meshes"
+            }
+          ]
+        }
+      },
+      "luma": {
+        "mean": 0.4631,
+        "nearBlackFrac": 0.0012,
+        "clipFrac": 0.0018,
+        "warmFrac": 0.8076,
+        "coolFrac": 0.0172
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    }
+  }
+}

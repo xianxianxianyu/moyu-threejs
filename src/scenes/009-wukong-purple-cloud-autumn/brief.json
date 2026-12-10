@@ -1,0 +1,158 @@
+{
+  "id": "009-wukong-purple-cloud-autumn",
+  "title": "紫云山 · 金秋古树与古观庭院 (Purple Cloud Mountain Golden Autumn Courtyard)",
+  "styleProfile": "photoreal-ornate",
+  "units": "1 unit = 1 m (Y-up, courtyard front +Z, sun back-left -X/-Z)",
+  "references": [
+    {
+      "id": "ref_hero_steam_2",
+      "role": "primary-hero",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/steam_2.jpg",
+      "resolution": "1920x1080",
+      "notes": "Primary hero composition: colossal twisted dark-bark ancient autumn tree arching golden backlit leaf canopy from left-center across sky toward grey-tiled Daoist courtyard pavilion on right; sun-dappled ochre earth with crisp lacy canopy shadows, scattered fallen leaves/pebbles, waterfall peek at lower-left, misty mountain cliffs behind."
+    },
+    {
+      "id": "ref_purple_cloud_vista",
+      "role": "cross-angle-landscape",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/scene_purple_cloud.jpg",
+      "resolution": "1920x1080",
+      "notes": "Purple Cloud Mountain autumn cliff slopes, golden-olive & fiery crimson maple bands, towering distant misty cliffside waterfall."
+    },
+    {
+      "id": "ref_valley_blooms",
+      "role": "cross-angle-courtyard-details",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s3_purple/valley_blooms.jpg",
+      "resolution": "1920x1080",
+      "notes": "Warm sunlit ochre mountain earth, traditional dark timber balustrade with lotus-bud finials, mossy stones & autumn ferns."
+    },
+    {
+      "id": "ref_petalfall_hamlet",
+      "role": "cross-angle-shadows-and-lanterns",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s3_purple/petalfall_hamlet.jpg",
+      "resolution": "1920x1080",
+      "notes": "Crisp lacy dappled sunlight shadows on ochre courtyard earth with bright russet/golden fallen leaves & carved stone Daoist cloud-scroll lanterns."
+    },
+    {
+      "id": "ref_cloudnest_peak",
+      "role": "cross-angle-masonry-backdrop",
+      "path": "/Users/moyu/Library/Application Support/orca/agy-sessions/74d3adb7a771f644a91ebeb4599ae63a/brain/41b3036c-d33f-470b-8ee6-15989b20172a/scratch/wukong-refs/multi/s3_purple/cloudnest_peak.jpg",
+      "resolution": "1920x1080",
+      "notes": "Dry-laid mountain cobblestone retaining wall, steep rocky cliffs, warm courtyard brazier embers & pale misty peak backdrop."
+    }
+  ],
+  "elements": [
+    {
+      "id": "heroAncientAutumnTree",
+      "kind": "hero-foliage",
+      "pos": [-4.3, 0, -2.6],
+      "rotY": 0.14,
+      "dims": [16.8, 10.6, 11.4],
+      "support": "terrain",
+      "contact": "rooted"
+    },
+    {
+      "id": "daoistPavilion",
+      "kind": "hero-architecture",
+      "pos": [6.4, 0, -3.2],
+      "rotY": -0.46,
+      "dims": [10.8, 6.6, 7.0],
+      "support": "terrain",
+      "contact": "flush"
+    },
+    {
+      "id": "bronzeIncenseBrazier",
+      "kind": "courtyard-prop",
+      "pos": [1.55, 0, 2.05],
+      "rotY": 0.35,
+      "dims": [1.12, 1.26, 1.12],
+      "support": "terrain",
+      "contact": "flush"
+    },
+    {
+      "id": "stoneLanternLeft",
+      "kind": "courtyard-prop",
+      "pos": [-2.75, 0, 3.25],
+      "rotY": 0.42,
+      "dims": [0.92, 1.96, 0.92],
+      "support": "terrain",
+      "contact": "flush"
+    },
+    {
+      "id": "stoneLanternRight",
+      "kind": "courtyard-prop",
+      "pos": [6.95, 0, 2.35],
+      "rotY": -0.52,
+      "dims": [0.92, 1.96, 0.92],
+      "support": "terrain",
+      "contact": "flush"
+    },
+    {
+      "id": "timberBalustradeLeft",
+      "kind": "courtyard-prop",
+      "pos": [-7.9, 0, -0.35],
+      "rotY": 1.24,
+      "dims": [5.4, 1.2, 0.3],
+      "support": "terrain",
+      "contact": "rooted"
+    },
+    {
+      "id": "dryStoneWallBack",
+      "kind": "courtyard-prop",
+      "pos": [-0.35, 0, -7.8],
+      "rotY": 0.16,
+      "dims": [7.6, 1.35, 0.85],
+      "support": "terrain",
+      "contact": "rooted"
+    },
+    {
+      "id": "rootBoulderCluster",
+      "kind": "natural-prop",
+      "pos": [-5.2, 0, -1.8],
+      "rotY": 0.4,
+      "dims": [3.8, 1.5, 3.2],
+      "support": "terrain",
+      "contact": "rooted"
+    },
+    {
+      "id": "hillsideMapleGrove",
+      "kind": "secondary-foliage",
+      "pos": [-11.5, 0, -9.5],
+      "rotY": 0.0,
+      "dims": [26.0, 12.0, 18.0],
+      "support": "terrain",
+      "contact": "rooted"
+    }
+  ],
+  "focalSet": [
+    "heroAncientAutumnTree",
+    "daoistPavilion",
+    "bronzeIncenseBrazier"
+  ],
+  "cameras": {
+    "hero": {
+      "pos": [-0.25, 1.48, 9.85],
+      "target": [0.35, 3.35, -2.65],
+      "fov": 46
+    },
+    "closeup": {
+      "pos": [1.15, 2.15, 4.15],
+      "target": [5.25, 3.15, -2.15],
+      "fov": 40
+    },
+    "top45": {
+      "pos": [-11.8, 12.6, 14.8],
+      "target": [0.6, 2.2, -2.0],
+      "fov": 44
+    },
+    "overview": {
+      "pos": [13.5, 9.8, 15.6],
+      "target": [-1.2, 2.8, -2.4],
+      "fov": 46
+    },
+    "veranda": {
+      "pos": [-4.8, 1.35, 6.2],
+      "target": [-1.6, 3.6, -2.8],
+      "fov": 46
+    }
+  }
+}
