@@ -1,0 +1,2385 @@
+{
+  "scene": "004-wukong-shrine-7r",
+  "round": "r7",
+  "generatedAt": "2026-12-10T04:07:44.206Z",
+  "vitePort": 53013,
+  "objects": {
+    "hero": [
+      {
+        "name": "stairway",
+        "pixels": 111513,
+        "mean": 0.1971,
+        "std": 0.0692,
+        "p90": 0.292
+      },
+      {
+        "name": "shrine",
+        "pixels": 91572,
+        "mean": 0.2532,
+        "std": 0.0866,
+        "p90": 0.3747
+      },
+      {
+        "name": "censerPlinth",
+        "pixels": 10229,
+        "mean": 0.1916,
+        "std": 0.0653,
+        "p90": 0.2809
+      },
+      {
+        "name": "censer",
+        "pixels": 7441,
+        "mean": 0.2213,
+        "std": 0.1027,
+        "p90": 0.3467
+      },
+      {
+        "name": "lanternTerraceL",
+        "pixels": 8936,
+        "mean": 0.306,
+        "std": 0.1757,
+        "p90": 0.5787
+      },
+      {
+        "name": "lanternTerraceR",
+        "pixels": 9103,
+        "mean": 0.3456,
+        "std": 0.1582,
+        "p90": 0.5543
+      },
+      {
+        "name": "offeringCup",
+        "pixels": 219,
+        "mean": 0.1678,
+        "std": 0.0482,
+        "p90": 0.2355
+      },
+      {
+        "name": "incenseBundle",
+        "pixels": 170,
+        "mean": 0.1122,
+        "std": 0.017,
+        "p90": 0.1314
+      },
+      {
+        "name": "stoneTablet",
+        "pixels": 475,
+        "mean": 0.1897,
+        "std": 0.0139,
+        "p90": 0.2048
+      },
+      {
+        "name": "pineBackL",
+        "pixels": 58989,
+        "mean": 0.1311,
+        "std": 0.0262,
+        "p90": 0.1646
+      },
+      {
+        "name": "pineBackR",
+        "pixels": 27143,
+        "mean": 0.1187,
+        "std": 0.0204,
+        "p90": 0.1422
+      },
+      {
+        "name": "boulder02",
+        "pixels": 6770,
+        "mean": 0.1462,
+        "std": 0.0184,
+        "p90": 0.174
+      },
+      {
+        "name": "boulder03",
+        "pixels": 5638,
+        "mean": 0.1281,
+        "std": 0.0101,
+        "p90": 0.1394
+      },
+      {
+        "name": "boulder07",
+        "pixels": 6696,
+        "mean": 0.1762,
+        "std": 0.0347,
+        "p90": 0.2263
+      },
+      {
+        "name": "boulder08",
+        "pixels": 38,
+        "mean": 0.1471,
+        "std": 0.0147,
+        "p90": 0.1662
+      },
+      {
+        "name": "boulder11",
+        "pixels": 21692,
+        "mean": 0.1972,
+        "std": 0.0476,
+        "p90": 0.2086
+      },
+      {
+        "name": "boulder12",
+        "pixels": 7354,
+        "mean": 0.1912,
+        "std": 0.008,
+        "p90": 0.1996
+      },
+      {
+        "name": "boulder13",
+        "pixels": 2834,
+        "mean": 0.1381,
+        "std": 0.0174,
+        "p90": 0.1503
+      },
+      {
+        "name": "terrain",
+        "pixels": 467673,
+        "mean": 0.2014,
+        "std": 0.0591,
+        "p90": 0.2904
+      },
+      {
+        "name": "ridges",
+        "pixels": 8795,
+        "mean": 0.3104,
+        "std": 0.0159,
+        "p90": 0.3294
+      },
+      {
+        "name": "dressing",
+        "pixels": 5566,
+        "mean": 0.1661,
+        "std": 0.0567,
+        "p90": 0.2477
+      },
+      {
+        "name": "idol",
+        "pixels": 4085,
+        "mean": 0.4736,
+        "std": 0.1222,
+        "p90": 0.6433
+      }
+    ],
+    "top45": [
+      {
+        "name": "stairway",
+        "pixels": 83595,
+        "mean": 0.2709,
+        "std": 0.0633,
+        "p90": 0.362
+      },
+      {
+        "name": "shrine",
+        "pixels": 11634,
+        "mean": 0.2507,
+        "std": 0.0635,
+        "p90": 0.344
+      },
+      {
+        "name": "censerPlinth",
+        "pixels": 859,
+        "mean": 0.2524,
+        "std": 0.0604,
+        "p90": 0.3337
+      },
+      {
+        "name": "censer",
+        "pixels": 496,
+        "mean": 0.4329,
+        "std": 0.242,
+        "p90": 0.8074
+      },
+      {
+        "name": "lanternFootL",
+        "pixels": 1190,
+        "mean": 0.3428,
+        "std": 0.1913,
+        "p90": 0.625
+      },
+      {
+        "name": "lanternFootR",
+        "pixels": 1286,
+        "mean": 0.3668,
+        "std": 0.1629,
+        "p90": 0.6107
+      },
+      {
+        "name": "lanternTerraceL",
+        "pixels": 767,
+        "mean": 0.3574,
+        "std": 0.173,
+        "p90": 0.621
+      },
+      {
+        "name": "lanternTerraceR",
+        "pixels": 858,
+        "mean": 0.3932,
+        "std": 0.1785,
+        "p90": 0.6756
+      },
+      {
+        "name": "offeringCup",
+        "pixels": 13,
+        "mean": 0.2715,
+        "std": 0.1004,
+        "p90": 0.3967
+      },
+      {
+        "name": "incenseBundle",
+        "pixels": 6,
+        "mean": 0.1603,
+        "std": 0.0149,
+        "p90": 0.1872
+      },
+      {
+        "name": "stoneTablet",
+        "pixels": 170,
+        "mean": 0.2363,
+        "std": 0.0185,
+        "p90": 0.252
+      },
+      {
+        "name": "pineFlankL",
+        "pixels": 31183,
+        "mean": 0.1179,
+        "std": 0.0371,
+        "p90": 0.171
+      },
+      {
+        "name": "pineFlankR",
+        "pixels": 19217,
+        "mean": 0.0962,
+        "std": 0.0287,
+        "p90": 0.134
+      },
+      {
+        "name": "pineBackL",
+        "pixels": 6682,
+        "mean": 0.1451,
+        "std": 0.0223,
+        "p90": 0.1775
+      },
+      {
+        "name": "pineBackR",
+        "pixels": 5048,
+        "mean": 0.1312,
+        "std": 0.0289,
+        "p90": 0.1657
+      },
+      {
+        "name": "bambooL",
+        "pixels": 26698,
+        "mean": 0.1413,
+        "std": 0.0292,
+        "p90": 0.1766
+      },
+      {
+        "name": "bambooR",
+        "pixels": 47902,
+        "mean": 0.2011,
+        "std": 0.0594,
+        "p90": 0.2783
+      },
+      {
+        "name": "boulder00",
+        "pixels": 5453,
+        "mean": 0.1823,
+        "std": 0.0269,
+        "p90": 0.2066
+      },
+      {
+        "name": "boulder01",
+        "pixels": 2177,
+        "mean": 0.1887,
+        "std": 0.0197,
+        "p90": 0.2184
+      },
+      {
+        "name": "boulder02",
+        "pixels": 1548,
+        "mean": 0.2101,
+        "std": 0.0122,
+        "p90": 0.2228
+      },
+      {
+        "name": "boulder03",
+        "pixels": 998,
+        "mean": 0.167,
+        "std": 0.0097,
+        "p90": 0.1789
+      },
+      {
+        "name": "boulder04",
+        "pixels": 4936,
+        "mean": 0.1582,
+        "std": 0.0085,
+        "p90": 0.1682
+      },
+      {
+        "name": "boulder06",
+        "pixels": 4733,
+        "mean": 0.2938,
+        "std": 0.0399,
+        "p90": 0.3403
+      },
+      {
+        "name": "boulder07",
+        "pixels": 9867,
+        "mean": 0.2166,
+        "std": 0.052,
+        "p90": 0.2887
+      },
+      {
+        "name": "boulder08",
+        "pixels": 784,
+        "mean": 0.2732,
+        "std": 0.0485,
+        "p90": 0.3319
+      },
+      {
+        "name": "boulder09",
+        "pixels": 1326,
+        "mean": 0.2529,
+        "std": 0.0294,
+        "p90": 0.2862
+      },
+      {
+        "name": "boulder11",
+        "pixels": 6180,
+        "mean": 0.2,
+        "std": 0.0108,
+        "p90": 0.2078
+      },
+      {
+        "name": "boulder12",
+        "pixels": 1095,
+        "mean": 0.1849,
+        "std": 0.0084,
+        "p90": 0.194
+      },
+      {
+        "name": "boulder13",
+        "pixels": 1328,
+        "mean": 0.1541,
+        "std": 0.0133,
+        "p90": 0.1685
+      },
+      {
+        "name": "terrain",
+        "pixels": 571697,
+        "mean": 0.1992,
+        "std": 0.0577,
+        "p90": 0.2814
+      },
+      {
+        "name": "dressing",
+        "pixels": 2141,
+        "mean": 0.2232,
+        "std": 0.0596,
+        "p90": 0.3016
+      },
+      {
+        "name": "idol",
+        "pixels": 333,
+        "mean": 0.4499,
+        "std": 0.1008,
+        "p90": 0.5882
+      }
+    ],
+    "closeup": [
+      {
+        "name": "stairway",
+        "pixels": 259588,
+        "mean": 0.2615,
+        "std": 0.0914,
+        "p90": 0.393
+      },
+      {
+        "name": "shrine",
+        "pixels": 177786,
+        "mean": 0.2383,
+        "std": 0.0975,
+        "p90": 0.3719
+      },
+      {
+        "name": "censerPlinth",
+        "pixels": 41753,
+        "mean": 0.1744,
+        "std": 0.0889,
+        "p90": 0.3179
+      },
+      {
+        "name": "censer",
+        "pixels": 24312,
+        "mean": 0.2446,
+        "std": 0.1729,
+        "p90": 0.4923
+      },
+      {
+        "name": "lanternTerraceL",
+        "pixels": 17167,
+        "mean": 0.3041,
+        "std": 0.1818,
+        "p90": 0.545
+      },
+      {
+        "name": "lanternTerraceR",
+        "pixels": 35417,
+        "mean": 0.2921,
+        "std": 0.1624,
+        "p90": 0.4692
+      },
+      {
+        "name": "offeringCup",
+        "pixels": 1033,
+        "mean": 0.1663,
+        "std": 0.1005,
+        "p90": 0.3692
+      },
+      {
+        "name": "incenseBundle",
+        "pixels": 848,
+        "mean": 0.0344,
+        "std": 0.0167,
+        "p90": 0.0541
+      },
+      {
+        "name": "stoneTablet",
+        "pixels": 1835,
+        "mean": 0.1815,
+        "std": 0.0308,
+        "p90": 0.2157
+      },
+      {
+        "name": "pineBackL",
+        "pixels": 16071,
+        "mean": 0.1129,
+        "std": 0.0222,
+        "p90": 0.1384
+      },
+      {
+        "name": "pineBackR",
+        "pixels": 64,
+        "mean": 0.1577,
+        "std": 0.0278,
+        "p90": 0.1927
+      },
+      {
+        "name": "boulder02",
+        "pixels": 15329,
+        "mean": 0.1429,
+        "std": 0.0212,
+        "p90": 0.172
+      },
+      {
+        "name": "boulder03",
+        "pixels": 7356,
+        "mean": 0.0886,
+        "std": 0.0092,
+        "p90": 0.0976
+      },
+      {
+        "name": "boulder08",
+        "pixels": 78,
+        "mean": 0.1463,
+        "std": 0.027,
+        "p90": 0.176
+      },
+      {
+        "name": "boulder11",
+        "pixels": 43584,
+        "mean": 0.1397,
+        "std": 0.0145,
+        "p90": 0.1558
+      },
+      {
+        "name": "boulder12",
+        "pixels": 7538,
+        "mean": 0.1859,
+        "std": 0.0546,
+        "p90": 0.2344
+      },
+      {
+        "name": "boulder13",
+        "pixels": 251,
+        "mean": 0.1566,
+        "std": 0.0323,
+        "p90": 0.2075
+      },
+      {
+        "name": "terrain",
+        "pixels": 254781,
+        "mean": 0.1628,
+        "std": 0.0628,
+        "p90": 0.2444
+      },
+      {
+        "name": "dressing",
+        "pixels": 836,
+        "mean": 0.2135,
+        "std": 0.0552,
+        "p90": 0.2787
+      },
+      {
+        "name": "idol",
+        "pixels": 7531,
+        "mean": 0.4712,
+        "std": 0.1285,
+        "p90": 0.6506
+      }
+    ]
+  },
+  "flatBlocks": {
+    "current": {
+      "hero": {
+        "weber": 0.3278,
+        "absStd": 0.254,
+        "byObject": {
+          "terrain": 994,
+          "other": 1,
+          "boulder13": 4,
+          "boulder03": 6,
+          "pineBackL": 1,
+          "shrine": 15,
+          "boulder12": 25,
+          "pineBackR": 2,
+          "boulder11": 55,
+          "boulder07": 5,
+          "boulder02": 12
+        }
+      },
+      "top45": {
+        "weber": 0.2644,
+        "absStd": 0.2011,
+        "byObject": {
+          "terrain": 912,
+          "boulder03": 2,
+          "boulder12": 3,
+          "boulder11": 16,
+          "boulder04": 6,
+          "other": 1,
+          "boulder02": 4,
+          "boulder01": 2,
+          "dressing": 2,
+          "boulder00": 4
+        }
+      },
+      "closeup": {
+        "weber": 0.2133,
+        "absStd": 0.1797,
+        "byObject": {
+          "boulder03": 10,
+          "terrain": 490,
+          "shrine": 23,
+          "boulder12": 6,
+          "boulder11": 92,
+          "boulder02": 25,
+          "stairway": 120,
+          "censerPlinth": 1,
+          "lanternTerraceR": 1
+        }
+      }
+    },
+    "r3Baseline": {
+      "hero": {
+        "weber": 0.4571,
+        "absStd": 0.4316
+      },
+      "closeup": {
+        "weber": 0.4253,
+        "absStd": 0.3742
+      }
+    }
+  },
+  "gate6": {
+    "bloom": {
+      "stoneMeanDelta": -0.04699170578203458,
+      "stoneBrightenedFrac": 0.0006129826726590615,
+      "stonePx": 732484,
+      "glowMaxDelta": 0.5911545098039216
+    },
+    "layers": {
+      "bands": [
+        {
+          "name": "foreground <12 m",
+          "px": 233395,
+          "luma": 0.1958,
+          "contrast": 0.3902,
+          "rgb": [
+            0.1708,
+            0.198,
+            0.2478
+          ],
+          "skyDist": 0.1132
+        },
+        {
+          "name": "midground 12-45 m",
+          "px": 628240,
+          "luma": 0.2019,
+          "contrast": 0.3372,
+          "rgb": [
+            0.1626,
+            0.2063,
+            0.2738
+          ],
+          "skyDist": 0.0859
+        },
+        {
+          "name": "background >45 m",
+          "px": 23915,
+          "luma": 0.2747,
+          "contrast": 0.1344,
+          "rgb": [
+            0.2014,
+            0.2846,
+            0.3923
+          ],
+          "skyDist": 0.0737
+        }
+      ],
+      "sky": [
+        0.1543,
+        0.2526,
+        0.3456
+      ]
+    }
+  },
+  "extraFiles": {
+    "hero-postoff": "src/scenes/004-wukong-shrine-7r/r7/renders/hero-postoff.png",
+    "depthmask-hero": "src/scenes/004-wukong-shrine-7r/r7/renders/depthmask-hero.png"
+  },
+  "gate7": {
+    "fidelity": {
+      "hero": {
+        "meanAbs": 0.000009,
+        "changedFrac": 0.00001,
+        "max": 0.0719
+      },
+      "top45": {
+        "meanAbs": 0.000009,
+        "changedFrac": 0.000015,
+        "max": 0.0993
+      },
+      "closeup": {
+        "meanAbs": 0.000006,
+        "changedFrac": 0.000009,
+        "max": 0.068
+      }
+    },
+    "dawn": {
+      "diffVsTwilight": 0.1556
+    }
+  },
+  "meta": {
+    "backend": "webgl2",
+    "round": "r7",
+    "view": "hero",
+    "mode": "beauty",
+    "post": true,
+    "drawCalls": 232,
+    "triangles": 2261931,
+    "stats": {
+      "trianglesByGroup": {
+        "terrain": 69064,
+        "ridges": 15360,
+        "stairway": 83412,
+        "shrine": 84830,
+        "censerPlinth": 492,
+        "censer": 6574,
+        "lantern": 39168,
+        "offeringCup": 740,
+        "incenseBundle": 1224,
+        "stoneTablet": 5100,
+        "pine": 429520,
+        "bambooGrove": 184116,
+        "cliffBoulders": 101080,
+        "dressing/leaves": 3760,
+        "dressing/needles": 565,
+        "dressing/pebbles": 34560,
+        "dressing/ferns": 24192
+      },
+      "sceneTriangles": 1083757,
+      "meshes": 129,
+      "merge": {
+        "meshesBefore": 125,
+        "meshesAfter": 71,
+        "groups": 71
+      },
+      "dressing": {
+        "leaves": 188,
+        "needles": 113,
+        "pebbles": 192,
+        "ferns": 128,
+        "rejected": 133
+      }
+    }
+  },
+  "luma": {
+    "hero": {
+      "mean": 0.2036,
+      "std": 0.0767,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.041,
+      "coolFrac": 0.8874
+    },
+    "top45": {
+      "mean": 0.199,
+      "std": 0.0679,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.0029,
+      "coolFrac": 0.9746
+    },
+    "closeup": {
+      "mean": 0.216,
+      "std": 0.1079,
+      "nearBlackFrac": 0.0001,
+      "clippedFrac": 0,
+      "warmFrac": 0.1626,
+      "coolFrac": 0.4808
+    },
+    "hero-dawn": {
+      "mean": 0.3442,
+      "std": 0.1593,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.5911,
+      "coolFrac": 0.0401
+    }
+  },
+  "pairwiseViewDiff": {
+    "hero~top45": 0.0451,
+    "hero~closeup": 0.0757,
+    "top45~closeup": 0.0675
+  },
+  "gates": {
+    "round": "r7",
+    "inventory": {
+      "coverage": 1,
+      "missing": [],
+      "counts": {
+        "terrain": [
+          1,
+          1
+        ],
+        "ridges": [
+          1,
+          1
+        ],
+        "cliffBoulders": [
+          14,
+          14
+        ],
+        "stairway": [
+          1,
+          1
+        ],
+        "shrine": [
+          1,
+          1
+        ],
+        "censerPlinth": [
+          1,
+          1
+        ],
+        "censer": [
+          1,
+          1
+        ],
+        "lantern": [
+          4,
+          4
+        ],
+        "offeringCup": [
+          1,
+          1
+        ],
+        "incenseBundle": [
+          1,
+          1
+        ],
+        "stoneTablet": [
+          1,
+          1
+        ],
+        "pine": [
+          6,
+          6
+        ],
+        "bambooGrove": [
+          2,
+          2
+        ]
+      }
+    },
+    "contact": [
+      {
+        "name": "stairway",
+        "mode": "rooted",
+        "worstGap": -0.1195,
+        "gaps": [
+          0.0105,
+          -0.1195,
+          -0.1183
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "shrine",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "censerPlinth",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "censer",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "lanternFootL",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "lanternFootR",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "lanternTerraceL",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "lanternTerraceR",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "offeringCup",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "incenseBundle",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0.0077,
+        "ok": true
+      },
+      {
+        "name": "stoneTablet",
+        "mode": "flush",
+        "worstGap": 0,
+        "gaps": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineFlankL",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineFlankR",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineBackL",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineBackR",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineCliffL",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "pineCliffR",
+        "mode": "rooted",
+        "worstGap": -0.12,
+        "gaps": [
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12,
+          -0.12
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "bambooL",
+        "mode": "rooted",
+        "worstGap": -0.08,
+        "gaps": [
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "bambooR",
+        "mode": "rooted",
+        "worstGap": -0.08,
+        "gaps": [
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08,
+          -0.08
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder00",
+        "mode": "rooted",
+        "worstGap": -5.1368,
+        "gaps": [
+          -0.4746,
+          -0.15,
+          -1.7273,
+          -5.1368,
+          -4.8491,
+          -4.9777,
+          -3.9133,
+          -1.0313
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder01",
+        "mode": "rooted",
+        "worstGap": -6.3844,
+        "gaps": [
+          -2.6614,
+          -6.3844,
+          -5.6701,
+          -3.4754,
+          -0.2978,
+          -0.1727,
+          -1.6256,
+          -2.5328
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder02",
+        "mode": "rooted",
+        "worstGap": -7.044,
+        "gaps": [
+          -0.5792,
+          -0.6357,
+          -3.4783,
+          -5.3904,
+          -7.044,
+          -6.4382,
+          -3.3979,
+          -0.5621
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder03",
+        "mode": "rooted",
+        "worstGap": -7.1108,
+        "gaps": [
+          -1.3374,
+          -3.2977,
+          -3.5158,
+          -7.1108,
+          -7.0875,
+          -3.765,
+          -2.5923,
+          -0.15
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder04",
+        "mode": "rooted",
+        "worstGap": -6.9677,
+        "gaps": [
+          -3.2695,
+          -2.2265,
+          -0.3095,
+          -0.15,
+          -2.5925,
+          -6.6769,
+          -6.7178,
+          -6.9677
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder05",
+        "mode": "rooted",
+        "worstGap": -8.3403,
+        "gaps": [
+          -4.2185,
+          -6.2244,
+          -8.3403,
+          -7.0807,
+          -5.2782,
+          -1.6254,
+          -0.15,
+          -1.681
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder06",
+        "mode": "rooted",
+        "worstGap": -3.6542,
+        "gaps": [
+          -2.3739,
+          -0.3699,
+          -0.15,
+          -0.8293,
+          -1.5472,
+          -2.3433,
+          -3.6542,
+          -2.8154
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder07",
+        "mode": "rooted",
+        "worstGap": -6.743,
+        "gaps": [
+          -0.35,
+          -0.7865,
+          -3.6292,
+          -6.402,
+          -6.743,
+          -5.575,
+          -4.3266,
+          -0.5925
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder08",
+        "mode": "rooted",
+        "worstGap": -5.9449,
+        "gaps": [
+          -4.3656,
+          -2.5229,
+          -0.9021,
+          -0.15,
+          -0.5742,
+          -5.1052,
+          -5.9449,
+          -5.6713
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder09",
+        "mode": "rooted",
+        "worstGap": -6.6893,
+        "gaps": [
+          -6.6893,
+          -6.6714,
+          -4.9831,
+          -2.6549,
+          -0.9763,
+          -0.15,
+          -2.7122,
+          -4.9032
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder10",
+        "mode": "rooted",
+        "worstGap": -6.2687,
+        "gaps": [
+          -3.627,
+          -3.4128,
+          -0.15,
+          -1.0372,
+          -2.6823,
+          -4.7129,
+          -6.2687,
+          -6.0342
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder11",
+        "mode": "rooted",
+        "worstGap": -2.123,
+        "gaps": [
+          -2.066,
+          -2.123,
+          -1.8053,
+          -1.7156,
+          -1.6353,
+          -0.2043,
+          -0.15,
+          -1.0735
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder12",
+        "mode": "rooted",
+        "worstGap": -4.2552,
+        "gaps": [
+          -4.1591,
+          -2.4437,
+          -2.8937,
+          -1.3084,
+          -0.8911,
+          -0.15,
+          -3.355,
+          -4.2552
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      },
+      {
+        "name": "boulder13",
+        "mode": "rooted",
+        "worstGap": -7.3041,
+        "gaps": [
+          -5.336,
+          -6.7341,
+          -7.3041,
+          -6.8521,
+          -4.3497,
+          -3.7376,
+          -0.15,
+          -2.1335
+        ],
+        "floating": false,
+        "buried": false,
+        "hangsBelow": 0,
+        "ok": true
+      }
+    ],
+    "clipping": {
+      "pairs": []
+    },
+    "views": {
+      "hero": {
+        "nearOccludedFrac": 0,
+        "nearOccluders": [],
+        "voidFrac": 0,
+        "focalHitFrac": 0.13194444444444445,
+        "hitNames": {
+          "terrain": 77,
+          "stairway": 20,
+          "dressing": 1,
+          "boulder02": 1,
+          "censerPlinth": 2,
+          "shrine": 14,
+          "boulder07": 1,
+          "pineBackL": 8,
+          "lanternTerraceL": 1,
+          "censer": 1,
+          "boulder11": 3,
+          "lanternTerraceR": 1,
+          "boulder12": 1,
+          "pineBackR": 4,
+          "boulder03": 1,
+          "ridge": 2
+        }
+      },
+      "top45": {
+        "nearOccludedFrac": 0,
+        "nearOccluders": [],
+        "voidFrac": 0,
+        "focalHitFrac": 0.013888888888888888,
+        "hitNames": {
+          "terrain": 100,
+          "bambooR": 9,
+          "stairway": 14,
+          "bambooL": 5,
+          "boulder00": 1,
+          "boulder06": 1,
+          "boulder01": 1,
+          "lanternTerraceR": 1,
+          "boulder09": 1,
+          "shrine": 1,
+          "pineFlankL": 4,
+          "boulder11": 1,
+          "boulder08": 1,
+          "pineBackL": 1,
+          "pineFlankR": 3
+        }
+      },
+      "closeup": {
+        "nearOccludedFrac": 0,
+        "nearOccluders": [],
+        "voidFrac": 0,
+        "focalHitFrac": 0.3055555555555556,
+        "hitNames": {
+          "stairway": 42,
+          "censerPlinth": 5,
+          "lanternTerraceR": 5,
+          "censer": 5,
+          "boulder02": 2,
+          "stoneTablet": 1,
+          "lanternTerraceL": 3,
+          "shrine": 26,
+          "terrain": 41,
+          "pineBackL": 3,
+          "boulder11": 8,
+          "dressing": 1,
+          "boulder12": 1,
+          "boulder03": 1
+        }
+      }
+    },
+    "focal": {
+      "areaFrac": 0.407,
+      "cropped": false,
+      "ndcRect": [
+        -0.564,
+        -0.635,
+        0.552,
+        0.823
+      ]
+    },
+    "idolVisibleFrac": 0.918,
+    "alcoveDepth": 1.296,
+    "dims": [
+      {
+        "name": "shrine",
+        "measured": [
+          2.601,
+          4.108,
+          2.176
+        ],
+        "expected": [
+          2.6,
+          4.1,
+          2.2
+        ],
+        "maxRelErr": 0.011,
+        "ok": true
+      },
+      {
+        "name": "censerPlinth",
+        "measured": [
+          1.006,
+          0.45,
+          0.871
+        ],
+        "expected": [
+          1,
+          0.45,
+          0.866
+        ],
+        "maxRelErr": 0.006,
+        "ok": true
+      },
+      {
+        "name": "censer",
+        "measured": [
+          0.693,
+          0.849,
+          0.611
+        ],
+        "expected": [
+          0.72,
+          0.85,
+          0.62
+        ],
+        "maxRelErr": 0.038,
+        "ok": true
+      },
+      {
+        "name": "lanternFootL",
+        "measured": [
+          0.711,
+          1.72,
+          0.621
+        ],
+        "expected": [
+          0.71,
+          1.72,
+          0.62
+        ],
+        "maxRelErr": 0.002,
+        "ok": true
+      },
+      {
+        "name": "lanternFootR",
+        "measured": [
+          0.711,
+          1.72,
+          0.621
+        ],
+        "expected": [
+          0.71,
+          1.72,
+          0.62
+        ],
+        "maxRelErr": 0.002,
+        "ok": true
+      },
+      {
+        "name": "lanternTerraceL",
+        "measured": [
+          0.711,
+          1.72,
+          0.621
+        ],
+        "expected": [
+          0.71,
+          1.72,
+          0.62
+        ],
+        "maxRelErr": 0.002,
+        "ok": true
+      },
+      {
+        "name": "lanternTerraceR",
+        "measured": [
+          0.711,
+          1.72,
+          0.621
+        ],
+        "expected": [
+          0.71,
+          1.72,
+          0.62
+        ],
+        "maxRelErr": 0.002,
+        "ok": true
+      },
+      {
+        "name": "offeringCup",
+        "measured": [
+          0.12,
+          0.107,
+          0.12
+        ],
+        "expected": [
+          0.12,
+          0.107,
+          0.12
+        ],
+        "maxRelErr": 0.002,
+        "ok": true
+      },
+      {
+        "name": "incenseBundle",
+        "measured": [
+          0.337,
+          0.049,
+          0.047
+        ],
+        "expected": [
+          0.337,
+          0.049,
+          0.047
+        ],
+        "maxRelErr": 0.007,
+        "ok": true
+      },
+      {
+        "name": "stoneTablet",
+        "measured": [
+          0.557,
+          0.13,
+          0.38
+        ],
+        "expected": [
+          0.557,
+          0.13,
+          0.38
+        ],
+        "maxRelErr": 0,
+        "ok": true
+      },
+      {
+        "name": "pineFlankL",
+        "measured": [
+          8.2,
+          8.43,
+          6.11
+        ],
+        "expected": [
+          null,
+          8.5,
+          null
+        ],
+        "maxRelErr": 0.009,
+        "ok": true
+      },
+      {
+        "name": "pineFlankR",
+        "measured": [
+          7.76,
+          9.2,
+          7.44
+        ],
+        "expected": [
+          null,
+          9.5,
+          null
+        ],
+        "maxRelErr": 0.031,
+        "ok": true
+      },
+      {
+        "name": "pineBackL",
+        "measured": [
+          7.68,
+          10.21,
+          7.95
+        ],
+        "expected": [
+          null,
+          10.5,
+          null
+        ],
+        "maxRelErr": 0.027,
+        "ok": true
+      },
+      {
+        "name": "pineBackR",
+        "measured": [
+          6.38,
+          8.76,
+          6.43
+        ],
+        "expected": [
+          null,
+          9,
+          null
+        ],
+        "maxRelErr": 0.027,
+        "ok": true
+      },
+      {
+        "name": "pineCliffL",
+        "measured": [
+          9.19,
+          11.57,
+          9.95
+        ],
+        "expected": [
+          null,
+          12,
+          null
+        ],
+        "maxRelErr": 0.036,
+        "ok": true
+      },
+      {
+        "name": "pineCliffR",
+        "measured": [
+          8.34,
+          10.44,
+          6.45
+        ],
+        "expected": [
+          null,
+          11,
+          null
+        ],
+        "maxRelErr": 0.051,
+        "ok": true
+      }
+    ],
+    "checks": [
+      {
+        "id": "inventory",
+        "pass": true,
+        "value": 1,
+        "expect": "== 1"
+      },
+      {
+        "id": "contact",
+        "pass": true,
+        "value": {
+          "audited": 33,
+          "failures": []
+        },
+        "expect": "all within 0.02 m (flush) / rooted [-embedMax, +0.02]"
+      },
+      {
+        "id": "clipping",
+        "pass": true,
+        "value": [],
+        "expect": "no solid AABB/clip-proxy overlap deeper than tolerance"
+      },
+      {
+        "id": "void-rays/hero",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "void-rays/top45",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "void-rays/closeup",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "hero-occlusion",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.1 of 16x9 rays hit < 3 m"
+      },
+      {
+        "id": "hero-focal-area",
+        "pass": true,
+        "value": {
+          "areaFrac": 0.407,
+          "cropped": false
+        },
+        "expect": "0.35–0.55, uncropped"
+      },
+      {
+        "id": "alcove-depth",
+        "pass": true,
+        "value": 1.296,
+        "expect": ">= 0.6 m behind shrine front"
+      },
+      {
+        "id": "idol-visible",
+        "pass": true,
+        "value": 0.918,
+        "expect": ">= 0.6 of idol samples unblocked from hero"
+      },
+      {
+        "id": "asset-dims",
+        "pass": true,
+        "value": [],
+        "expect": "props within ±5% of brief, pines ±15% height"
+      },
+      {
+        "id": "anti/additive-cone-god-rays",
+        "pass": true,
+        "value": {
+          "additive": 2,
+          "wide": []
+        },
+        "expect": "additive only on declared thin effects (fxWidth <= 0.2 m)"
+      },
+      {
+        "id": "r6/dressing",
+        "pass": true,
+        "value": {
+          "leaves": 188,
+          "needles": 113,
+          "pebbles": 192,
+          "ferns": 128
+        },
+        "expect": "instanced leaves, needles, pebbles, ferns each > 20, every instance raycast-seated on masonry or terrain"
+      },
+      {
+        "id": "r6/atmosphere",
+        "pass": true,
+        "value": {
+          "fog": true,
+          "fx": [
+            "mist",
+            "wisp",
+            "embers",
+            "smoke"
+          ]
+        },
+        "expect": "fogNode + mist + wisp + embers + smoke present"
+      },
+      {
+        "id": "anti/bamboo-blocking-lens",
+        "pass": true,
+        "value": {
+          "minAbsX": 5.83
+        },
+        "expect": "all culms |x| > 5.2 and never a near occluder"
+      },
+      {
+        "id": "anti/pine-placement",
+        "pass": true,
+        "value": true,
+        "expect": "|x| > 6.0 or z < -7.5"
+      },
+      {
+        "id": "anti/floating-lanterns",
+        "pass": true,
+        "value": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "expect": "|gap| <= 0.02"
+      },
+      {
+        "id": "anti/unshaded-void-floor-edge",
+        "pass": true,
+        "value": [
+          0,
+          0,
+          0
+        ],
+        "expect": "0 downward rays miss geometry"
+      },
+      {
+        "id": "material-coverage",
+        "pass": true,
+        "value": {
+          "meshes": 123,
+          "withoutRecipe": []
+        },
+        "expect": "every non-emissive mesh uses a wukong7r recipe"
+      },
+      {
+        "id": "no-uv-textures",
+        "pass": true,
+        "value": 0,
+        "expect": "0 UV-mapped textures (all detail is world-space 3D noise, so nothing can tile)"
+      },
+      {
+        "id": "material-attributes",
+        "pass": true,
+        "value": 0,
+        "expect": "aOcc + aGrain baked on every dressed mesh"
+      }
+    ],
+    "timingMs": 801
+  },
+  "evolution": {
+    "file": "src/scenes/004-wukong-shrine-7r/r7/renders/evolution-r1-r7.png",
+    "bytes": 5015558
+  },
+  "files": {
+    "hero": {
+      "file": "src/scenes/004-wukong-shrine-7r/r7/renders/hero.png",
+      "bytes": 996954
+    },
+    "top45": {
+      "file": "src/scenes/004-wukong-shrine-7r/r7/renders/top45.png",
+      "bytes": 1215890
+    },
+    "closeup": {
+      "file": "src/scenes/004-wukong-shrine-7r/r7/renders/closeup.png",
+      "bytes": 1039448
+    },
+    "hero-dawn": {
+      "file": "src/scenes/004-wukong-shrine-7r/r7/renders/hero-dawn.png",
+      "bytes": 1167970
+    },
+    "overview": {
+      "file": "src/scenes/004-wukong-shrine-7r/r7/renders/overview.png",
+      "bytes": 4075267
+    }
+  },
+  "console": {
+    "errors": [],
+    "warnings": [],
+    "shaderWarnings": [],
+    "pageErrors": []
+  },
+  "gate": {
+    "pass": true,
+    "failed": [],
+    "checks": [
+      {
+        "id": "inventory",
+        "pass": true,
+        "value": 1,
+        "expect": "== 1"
+      },
+      {
+        "id": "contact",
+        "pass": true,
+        "value": {
+          "audited": 33,
+          "failures": []
+        },
+        "expect": "all within 0.02 m (flush) / rooted [-embedMax, +0.02]"
+      },
+      {
+        "id": "clipping",
+        "pass": true,
+        "value": [],
+        "expect": "no solid AABB/clip-proxy overlap deeper than tolerance"
+      },
+      {
+        "id": "void-rays/hero",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "void-rays/top45",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "void-rays/closeup",
+        "pass": true,
+        "value": 0,
+        "expect": "<= 0"
+      },
+      {
+        "id": "hero-occlusion",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.1 of 16x9 rays hit < 3 m"
+      },
+      {
+        "id": "hero-focal-area",
+        "pass": true,
+        "value": {
+          "areaFrac": 0.407,
+          "cropped": false
+        },
+        "expect": "0.35–0.55, uncropped"
+      },
+      {
+        "id": "alcove-depth",
+        "pass": true,
+        "value": 1.296,
+        "expect": ">= 0.6 m behind shrine front"
+      },
+      {
+        "id": "idol-visible",
+        "pass": true,
+        "value": 0.918,
+        "expect": ">= 0.6 of idol samples unblocked from hero"
+      },
+      {
+        "id": "asset-dims",
+        "pass": true,
+        "value": [],
+        "expect": "props within ±5% of brief, pines ±15% height"
+      },
+      {
+        "id": "anti/additive-cone-god-rays",
+        "pass": true,
+        "value": {
+          "additive": 2,
+          "wide": []
+        },
+        "expect": "additive only on declared thin effects (fxWidth <= 0.2 m)"
+      },
+      {
+        "id": "r6/dressing",
+        "pass": true,
+        "value": {
+          "leaves": 188,
+          "needles": 113,
+          "pebbles": 192,
+          "ferns": 128
+        },
+        "expect": "instanced leaves, needles, pebbles, ferns each > 20, every instance raycast-seated on masonry or terrain"
+      },
+      {
+        "id": "r6/atmosphere",
+        "pass": true,
+        "value": {
+          "fog": true,
+          "fx": [
+            "mist",
+            "wisp",
+            "embers",
+            "smoke"
+          ]
+        },
+        "expect": "fogNode + mist + wisp + embers + smoke present"
+      },
+      {
+        "id": "anti/bamboo-blocking-lens",
+        "pass": true,
+        "value": {
+          "minAbsX": 5.83
+        },
+        "expect": "all culms |x| > 5.2 and never a near occluder"
+      },
+      {
+        "id": "anti/pine-placement",
+        "pass": true,
+        "value": true,
+        "expect": "|x| > 6.0 or z < -7.5"
+      },
+      {
+        "id": "anti/floating-lanterns",
+        "pass": true,
+        "value": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "expect": "|gap| <= 0.02"
+      },
+      {
+        "id": "anti/unshaded-void-floor-edge",
+        "pass": true,
+        "value": [
+          0,
+          0,
+          0
+        ],
+        "expect": "0 downward rays miss geometry"
+      },
+      {
+        "id": "material-coverage",
+        "pass": true,
+        "value": {
+          "meshes": 123,
+          "withoutRecipe": []
+        },
+        "expect": "every non-emissive mesh uses a wukong7r recipe"
+      },
+      {
+        "id": "no-uv-textures",
+        "pass": true,
+        "value": 0,
+        "expect": "0 UV-mapped textures (all detail is world-space 3D noise, so nothing can tile)"
+      },
+      {
+        "id": "material-attributes",
+        "pass": true,
+        "value": 0,
+        "expect": "aOcc + aGrain baked on every dressed mesh"
+      },
+      {
+        "id": "webgl2-backend",
+        "pass": true,
+        "value": "webgl2",
+        "expect": "webgl2"
+      },
+      {
+        "id": "views-distinct",
+        "pass": true,
+        "value": {
+          "hero~top45": 0.0451,
+          "hero~closeup": 0.0757,
+          "top45~closeup": 0.0675
+        },
+        "expect": "pairwise mean |Δluma| >= 0.04"
+      },
+      {
+        "id": "luma-mean/hero",
+        "pass": true,
+        "value": 0.2036,
+        "expect": "0.18–0.38"
+      },
+      {
+        "id": "near-black/hero",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.1"
+      },
+      {
+        "id": "clipped/hero",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.015"
+      },
+      {
+        "id": "luma-mean/top45",
+        "pass": true,
+        "value": 0.199,
+        "expect": "0.18–0.38"
+      },
+      {
+        "id": "near-black/top45",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.1"
+      },
+      {
+        "id": "clipped/top45",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.015"
+      },
+      {
+        "id": "luma-mean/closeup",
+        "pass": true,
+        "value": 0.216,
+        "expect": "0.18–0.38"
+      },
+      {
+        "id": "near-black/closeup",
+        "pass": true,
+        "value": 0.0001,
+        "expect": "< 0.1"
+      },
+      {
+        "id": "clipped/closeup",
+        "pass": true,
+        "value": 0,
+        "expect": "< 0.015"
+      },
+      {
+        "id": "warm-vs-cool/hero",
+        "pass": true,
+        "value": {
+          "warm": 0.041,
+          "cool": 0.8874
+        },
+        "expect": "warm >= 0.02, cool >= 0.25"
+      },
+      {
+        "id": "g5/censer-reads",
+        "pass": true,
+        "value": {
+          "mean": 0.2446,
+          "p90": 0.4923,
+          "px": 24312
+        },
+        "expect": "closeup censer mean >= 0.1, p90 >= 0.22 (not a dark silhouette)"
+      },
+      {
+        "id": "g5/idol-reads",
+        "pass": true,
+        "value": {
+          "mean": 0.4712,
+          "std": 0.1285,
+          "px": 7531
+        },
+        "expect": "closeup idol mean >= 0.25, σ >= 0.04 (carved detail resolves)"
+      },
+      {
+        "id": "g5/flat-blocks/hero",
+        "pass": true,
+        "value": {
+          "frac": 0.0644,
+          "absStdFrac": 0.0811,
+          "blocks": 3417,
+          "ridgeBlocksExcluded": 33,
+          "foggedFrac": 0.3278,
+          "judgedOn": "atmosphere-off frame"
+        },
+        "expect": "<= 0.1 of non-sky, non-distant-ridge 16×16 blocks with Weber contrast σ/(μ+0.02) < 0.035"
+      },
+      {
+        "id": "g5/flat-blocks/closeup",
+        "pass": true,
+        "value": {
+          "frac": 0.0897,
+          "absStdFrac": 0.0942,
+          "blocks": 3600,
+          "ridgeBlocksExcluded": 0,
+          "foggedFrac": 0.2133,
+          "judgedOn": "atmosphere-off frame"
+        },
+        "expect": "<= 0.1 of non-sky, non-distant-ridge 16×16 blocks with Weber contrast σ/(μ+0.02) < 0.035"
+      },
+      {
+        "id": "g5/lookdev-gate-4",
+        "pass": true,
+        "value": true,
+        "expect": "every material passed R4 LookDev"
+      },
+      {
+        "id": "g6/bloom-no-washout",
+        "pass": true,
+        "value": {
+          "stoneMeanDelta": -0.047,
+          "stoneBrightenedFrac": 0.0006,
+          "stonePx": 732484,
+          "clipped": 0
+        },
+        "expect": "post-on vs post-off over stone/terrain/stucco: |mean Δ| <= 0.05, pixels brightened > 0.15: <= 0.02"
+      },
+      {
+        "id": "g6/bloom-present",
+        "pass": true,
+        "value": {
+          "glowMaxDelta": 0.5912
+        },
+        "expect": "bloom halo around flames/embers: max Δ >= 0.08"
+      },
+      {
+        "id": "g6/atmospheric-depth",
+        "pass": true,
+        "value": {
+          "bands": [
+            {
+              "name": "foreground <12 m",
+              "px": 233395,
+              "luma": 0.1958,
+              "contrast": 0.3902,
+              "rgb": [
+                0.1708,
+                0.198,
+                0.2478
+              ],
+              "skyDist": 0.1132
+            },
+            {
+              "name": "midground 12-45 m",
+              "px": 628240,
+              "luma": 0.2019,
+              "contrast": 0.3372,
+              "rgb": [
+                0.1626,
+                0.2063,
+                0.2738
+              ],
+              "skyDist": 0.0859
+            },
+            {
+              "name": "background >45 m",
+              "px": 23915,
+              "luma": 0.2747,
+              "contrast": 0.1344,
+              "rgb": [
+                0.2014,
+                0.2846,
+                0.3923
+              ],
+              "skyDist": 0.0737
+            }
+          ],
+          "sky": [
+            0.1543,
+            0.2526,
+            0.3456
+          ]
+        },
+        "expect": "aerial perspective: BG has the lowest Weber contrast and is closest to the sky colour; MG is closer to the sky than FG (FG vs MG contrast not ordered: the lit shrine sits in MG)"
+      },
+      {
+        "id": "g7/draw-calls",
+        "pass": true,
+        "value": 232,
+        "expect": "< 250 per frame (all passes: shadows, reflection, post)"
+      },
+      {
+        "id": "g7/triangles",
+        "pass": true,
+        "value": 2261931,
+        "expect": "< 2500000 per frame (all passes)"
+      },
+      {
+        "id": "g7/standalone-html",
+        "pass": true,
+        "value": {
+          "failed": [],
+          "fps": {
+            "default": 60,
+            "webgl": 26
+          },
+          "loadMs": {
+            "default": 2670,
+            "webgl": 3095
+          },
+          "backend": {
+            "default": "WebGPU",
+            "webgl": "WebGL2"
+          }
+        },
+        "expect": "dist-showcase/wukong-shrine-7r.html verified (0 external requests, 0 errors, presets/toggles/orbit)"
+      },
+      {
+        "id": "g7/fidelity-vs-r6",
+        "pass": true,
+        "value": {
+          "hero": {
+            "meanAbs": 0.000009,
+            "changedFrac": 0.00001,
+            "max": 0.0719
+          },
+          "top45": {
+            "meanAbs": 0.000009,
+            "changedFrac": 0.000015,
+            "max": 0.0993
+          },
+          "closeup": {
+            "meanAbs": 0.000006,
+            "changedFrac": 0.000009,
+            "max": 0.068
+          }
+        },
+        "expect": "per view vs r6/renders: mean |Δrgb| <= 0.002, pixels with |Δ| > 8/255 <= 0.001"
+      },
+      {
+        "id": "g7/dawn-mood",
+        "pass": true,
+        "value": {
+          "mean": 0.3442,
+          "clipped": 0,
+          "nearBlack": 0,
+          "diffVsTwilight": 0.1556,
+          "warm": 0.5911,
+          "twilightWarm": 0.041
+        },
+        "expect": "luma 0.18–0.38, clipped < 0.015, near-black < 0.1, |Δluma| vs twilight >= 0.04, warmer than twilight"
+      },
+      {
+        "id": "console-clean",
+        "pass": true,
+        "value": {
+          "errors": 0,
+          "pageErrors": 0,
+          "shaderWarnings": 0
+        },
+        "expect": "0 console.error, 0 pageerror, 0 shader warnings"
+      }
+    ]
+  }
+}

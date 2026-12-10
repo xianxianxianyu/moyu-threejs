@@ -1,0 +1,223 @@
+{
+  "file": "/Users/moyu/orca/workspaces/moyu-threejs/omp-vice-7r/dist-showcase/vice-ocean-drive-7r.html",
+  "bytes": 1136821,
+  "generatedAt": "2026-12-10T04:34:44.024Z",
+  "runs": [
+    {
+      "label": "default (auto: WebGPU, WebGL2 fallback)",
+      "query": "",
+      "backend": "WebGPU",
+      "loadMs": 3219,
+      "wallLoadMs": 3338,
+      "fps": 60,
+      "drawCallsPerFrame": 240,
+      "trianglesPerFrame": 2218597,
+      "orbitDiff": 0.1789,
+      "postDiff": 0.0356,
+      "pass": true,
+      "checks": [
+        {
+          "id": "hideHud",
+          "pass": true,
+          "value": true
+        },
+        {
+          "id": "presetsNonBlank",
+          "pass": true,
+          "value": {
+            "hero": {
+              "meanLuma": 0.3306,
+              "lumaStd": 0.1572
+            },
+            "closeup": {
+              "meanLuma": 0.3679,
+              "lumaStd": 0.1617
+            },
+            "cafe": {
+              "meanLuma": 0.3055,
+              "lumaStd": 0.1554
+            },
+            "aerial": {
+              "meanLuma": 0.201,
+              "lumaStd": 0.0871
+            },
+            "beach": {
+              "meanLuma": 0.279,
+              "lumaStd": 0.105
+            }
+          }
+        },
+        {
+          "id": "presetsDistinct",
+          "pass": true,
+          "value": {
+            "minPairDiff": 0.0999,
+            "pairs": {
+              "hero-closeup": 0.129,
+              "hero-cafe": 0.1494,
+              "hero-aerial": 0.1694,
+              "hero-beach": 0.156,
+              "closeup-cafe": 0.138,
+              "closeup-aerial": 0.1868,
+              "closeup-beach": 0.1517,
+              "cafe-aerial": 0.1441,
+              "cafe-beach": 0.1168,
+              "aerial-beach": 0.0999
+            }
+          }
+        },
+        {
+          "id": "orbitDrag",
+          "pass": true,
+          "value": 0.1789
+        },
+        {
+          "id": "groundClamp",
+          "pass": true,
+          "value": {
+            "minEyeClearanceM": 1.1
+          }
+        },
+        {
+          "id": "postToggle",
+          "pass": true,
+          "value": {
+            "frameDiff": 0.0356,
+            "label": "Cinematic Post: Off"
+          }
+        },
+        {
+          "id": "externalRequests",
+          "pass": true,
+          "value": {
+            "external": 0,
+            "schemes": [
+              "file"
+            ]
+          }
+        },
+        {
+          "id": "consoleErrors",
+          "pass": true,
+          "value": 0
+        },
+        {
+          "id": "consoleWarnings",
+          "pass": true,
+          "value": 0
+        }
+      ],
+      "errors": [],
+      "warnings": [],
+      "external": []
+    },
+    {
+      "label": "?backend=webgl",
+      "query": "?backend=webgl",
+      "backend": "WebGL2",
+      "loadMs": 5247,
+      "wallLoadMs": 5370,
+      "fps": 52,
+      "drawCallsPerFrame": 240,
+      "trianglesPerFrame": 2218597,
+      "orbitDiff": 0.1828,
+      "postDiff": 0.0355,
+      "pass": true,
+      "checks": [
+        {
+          "id": "hideHud",
+          "pass": true,
+          "value": true
+        },
+        {
+          "id": "presetsNonBlank",
+          "pass": true,
+          "value": {
+            "hero": {
+              "meanLuma": 0.3304,
+              "lumaStd": 0.1571
+            },
+            "closeup": {
+              "meanLuma": 0.3678,
+              "lumaStd": 0.1615
+            },
+            "cafe": {
+              "meanLuma": 0.3057,
+              "lumaStd": 0.1554
+            },
+            "aerial": {
+              "meanLuma": 0.2011,
+              "lumaStd": 0.0872
+            },
+            "beach": {
+              "meanLuma": 0.279,
+              "lumaStd": 0.1049
+            }
+          }
+        },
+        {
+          "id": "presetsDistinct",
+          "pass": true,
+          "value": {
+            "minPairDiff": 0.1,
+            "pairs": {
+              "hero-closeup": 0.1288,
+              "hero-cafe": 0.1493,
+              "hero-aerial": 0.1693,
+              "hero-beach": 0.156,
+              "closeup-cafe": 0.138,
+              "closeup-aerial": 0.1868,
+              "closeup-beach": 0.1515,
+              "cafe-aerial": 0.1444,
+              "cafe-beach": 0.1168,
+              "aerial-beach": 0.1
+            }
+          }
+        },
+        {
+          "id": "orbitDrag",
+          "pass": true,
+          "value": 0.1828
+        },
+        {
+          "id": "groundClamp",
+          "pass": true,
+          "value": {
+            "minEyeClearanceM": 1.1
+          }
+        },
+        {
+          "id": "postToggle",
+          "pass": true,
+          "value": {
+            "frameDiff": 0.0355,
+            "label": "Cinematic Post: Off"
+          }
+        },
+        {
+          "id": "externalRequests",
+          "pass": true,
+          "value": {
+            "external": 0,
+            "schemes": [
+              "file"
+            ]
+          }
+        },
+        {
+          "id": "consoleErrors",
+          "pass": true,
+          "value": 0
+        },
+        {
+          "id": "consoleWarnings",
+          "pass": true,
+          "value": 0
+        }
+      ],
+      "errors": [],
+      "warnings": [],
+      "external": []
+    }
+  ]
+}

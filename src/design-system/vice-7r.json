@@ -1,0 +1,1557 @@
+{
+  "id": "vice-7r",
+  "name": "GTA 6 · Ocean Drive Post-Rain Blue Hour (7-round gated)",
+  "units": "1 unit = 1 m; +X = east (Lummus Park / ocean), -Z = north (up Ocean Drive), +Y = up",
+  "palette": {
+    "ratio": {
+      "dominantCool": 0.6,
+      "secondaryPastel": 0.3,
+      "accentLight": 0.1
+    },
+    "dominantCool": {
+      "zenithCobalt": "#16245c",
+      "twilightBlue": "#3b5ba8",
+      "shadowTeal": "#1f3c4f",
+      "wetAsphalt": "#2c2f35",
+      "lawnDeep": "#4a6e34",
+      "concrete": "#b8b2a6"
+    },
+    "secondaryPastel": {
+      "coralPink": "#f29a8a",
+      "mintSeafoam": "#a6e0c8",
+      "lavender": "#c3b2e3",
+      "butterYellow": "#f4dd94",
+      "skyAqua": "#9ad6e6",
+      "trimWhite": "#f3efe6"
+    },
+    "accentLight": {
+      "neonPink": "#ff2d9b",
+      "neonCyan": "#22e8ff",
+      "neonMint": "#5dffb8",
+      "warm2700K": "#ffa757",
+      "afterglowCoral": "#ff8a5c",
+      "tailRed": "#ff1f1f"
+    }
+  },
+  "materials": {
+    "stucco_coral": {
+      "class": "dielectric",
+      "albedo": "#f29a8a",
+      "roughness": 0.88,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "stucco_mint": {
+      "class": "dielectric",
+      "albedo": "#a6e0c8",
+      "roughness": 0.88,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "stucco_lavender": {
+      "class": "dielectric",
+      "albedo": "#c3b2e3",
+      "roughness": 0.88,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "stucco_butter": {
+      "class": "dielectric",
+      "albedo": "#f4dd94",
+      "roughness": 0.88,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "stucco_aqua": {
+      "class": "dielectric",
+      "albedo": "#9ad6e6",
+      "roughness": 0.88,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "stucco_sand": {
+      "class": "dielectric",
+      "albedo": "#e3d3bd",
+      "roughness": 0.9,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 0
+      }
+    },
+    "trim_white": {
+      "class": "dielectric",
+      "albedo": "#ebe6db",
+      "roughness": 0.82,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 1
+      }
+    },
+    "accent_coral": {
+      "class": "dielectric",
+      "albedo": "#d9675e",
+      "roughness": 0.8,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 2
+      }
+    },
+    "accent_mint": {
+      "class": "dielectric",
+      "albedo": "#4fb39a",
+      "roughness": 0.8,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 2
+      }
+    },
+    "accent_lavender": {
+      "class": "dielectric",
+      "albedo": "#8f77c4",
+      "roughness": 0.8,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 2
+      }
+    },
+    "accent_butter": {
+      "class": "dielectric",
+      "albedo": "#d9a84a",
+      "roughness": 0.8,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 2
+      }
+    },
+    "accent_aqua": {
+      "class": "dielectric",
+      "albedo": "#3d9fbf",
+      "roughness": 0.8,
+      "recipe": "vice7r/stucco-pastel",
+      "params": {
+        "kind": 2
+      }
+    },
+    "roof": {
+      "class": "dielectric",
+      "albedo": "#8d8a84",
+      "roughness": 0.95,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.85,
+          0.98
+        ],
+        "scale": 14,
+        "bump": 0.004,
+        "exterior": 1
+      }
+    },
+    "terrazzo": {
+      "class": "dielectric",
+      "albedo": "#d8cfc2",
+      "roughness": 0.55,
+      "recipe": "vice7r/terrazzo-sidewalk",
+      "params": {
+        "interior": 1
+      }
+    },
+    "interior_wall": {
+      "class": "dielectric",
+      "albedo": "#e8d6bd",
+      "roughness": 0.9,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.7,
+          0.9
+        ],
+        "scale": 3,
+        "bump": 0.0006
+      }
+    },
+    "interior_dark": {
+      "class": "emissive",
+      "albedo": "#3a2a20",
+      "emissive": "#ffb070",
+      "intensity": 1.0,
+      "recipe": "vice7r/interior-room",
+      "params": {
+        "mode": 0
+      }
+    },
+    "wood_bar": {
+      "class": "dielectric",
+      "albedo": "#6b4a32",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.35,
+          0.6
+        ],
+        "grain": 1,
+        "scale": 2
+      }
+    },
+    "glass": {
+      "class": "glass",
+      "albedo": "#1a2a33",
+      "roughness": 0.05,
+      "opacity": 0.35,
+      "recipe": "vice7r/storefront-glass"
+    },
+    "glass_block": {
+      "class": "glass",
+      "albedo": "#cfe6ea",
+      "roughness": 0.25,
+      "opacity": 0.75,
+      "recipe": "vice7r/storefront-glass",
+      "params": {
+        "frosted": 1
+      }
+    },
+    "window_frame": {
+      "class": "metal",
+      "albedo": "#c9ccd0",
+      "roughness": 0.35,
+      "metalness": 1,
+      "recipe": "vice7r/brushed-aluminum"
+    },
+    "emit_interior": {
+      "class": "emissive",
+      "albedo": "#ffb56b",
+      "emissive": "#ffb56b",
+      "intensity": 2.2,
+      "recipe": "vice7r/interior-room",
+      "params": {
+        "mode": 2
+      }
+    },
+    "emit_window": {
+      "class": "emissive",
+      "albedo": "#ffbf78",
+      "emissive": "#ffbf78",
+      "intensity": 1.1,
+      "recipe": "vice7r/interior-room",
+      "params": {
+        "mode": 1
+      }
+    },
+    "neon_pink": {
+      "class": "emissive",
+      "albedo": "#ff2d9b",
+      "emissive": "#ff2d9b",
+      "intensity": 6,
+      "recipe": "vice7r/neon-tube"
+    },
+    "neon_cyan": {
+      "class": "emissive",
+      "albedo": "#22e8ff",
+      "emissive": "#22e8ff",
+      "intensity": 5,
+      "recipe": "vice7r/neon-tube"
+    },
+    "neon_mint": {
+      "class": "emissive",
+      "albedo": "#5dffb8",
+      "emissive": "#5dffb8",
+      "intensity": 5,
+      "recipe": "vice7r/neon-tube"
+    },
+    "neon_amber": {
+      "class": "emissive",
+      "albedo": "#ffb347",
+      "emissive": "#ffb347",
+      "intensity": 5,
+      "recipe": "vice7r/neon-tube"
+    },
+    "sign_panel": {
+      "class": "dielectric",
+      "albedo": "#ece8e0",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.3,
+          0.55
+        ],
+        "scale": 6,
+        "bump": 0.0004,
+        "exterior": 1
+      }
+    },
+    "car_paint_pearl": {
+      "class": "dielectric",
+      "albedo": "#e9dcc2",
+      "roughness": 0.3,
+      "recipe": "vice7r/car-paint",
+      "params": {
+        "pearl": 1
+      }
+    },
+    "car_paint_red": {
+      "class": "dielectric",
+      "albedo": "#a3121a",
+      "roughness": 0.3,
+      "recipe": "vice7r/car-paint"
+    },
+    "chrome": {
+      "class": "metal",
+      "albedo": "#e8e8e8",
+      "roughness": 0.12,
+      "metalness": 1,
+      "recipe": "vice7r/chrome"
+    },
+    "rubber": {
+      "class": "dielectric",
+      "albedo": "#282828",
+      "roughness": 0.9,
+      "recipe": "vice7r/tire-rubber"
+    },
+    "car_interior": {
+      "class": "dielectric",
+      "albedo": "#c9a27a",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.45,
+          0.7
+        ],
+        "scale": 22,
+        "bump": 0.0005
+      }
+    },
+    "car_trim": {
+      "class": "dielectric",
+      "albedo": "#2a2a2c",
+      "roughness": 0.5,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.4,
+          0.65
+        ],
+        "scale": 10,
+        "bump": 0.0003
+      }
+    },
+    "car_glass": {
+      "class": "glass",
+      "albedo": "#20303a",
+      "roughness": 0.05,
+      "opacity": 0.4,
+      "recipe": "vice7r/storefront-glass",
+      "params": {
+        "car": 1
+      }
+    },
+    "headlight": {
+      "class": "emissive",
+      "albedo": "#fff1d6",
+      "emissive": "#fff1d6",
+      "intensity": 4,
+      "recipe": "vice7r/lamp-emitter"
+    },
+    "taillight": {
+      "class": "emissive",
+      "albedo": "#ff1f1f",
+      "emissive": "#ff1f1f",
+      "intensity": 3,
+      "recipe": "vice7r/lamp-emitter"
+    },
+    "taillight_off": {
+      "class": "dielectric",
+      "albedo": "#6a1210",
+      "roughness": 0.3,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.2,
+          0.35
+        ],
+        "scale": 30,
+        "bump": 0.0002
+      }
+    },
+    "aluminum": {
+      "class": "metal",
+      "albedo": "#c4c7cc",
+      "roughness": 0.4,
+      "metalness": 1,
+      "recipe": "vice7r/brushed-aluminum"
+    },
+    "table_top": {
+      "class": "dielectric",
+      "albedo": "#ece6da",
+      "roughness": 0.5,
+      "recipe": "vice7r/terrazzo-sidewalk",
+      "params": {
+        "interior": 1
+      }
+    },
+    "umbrella_cream": {
+      "class": "dielectric",
+      "albedo": "#ece5d5",
+      "roughness": 0.9,
+      "recipe": "vice7r/canvas-umbrella"
+    },
+    "umbrella_coral": {
+      "class": "dielectric",
+      "albedo": "#e46f6a",
+      "roughness": 0.9,
+      "recipe": "vice7r/canvas-umbrella"
+    },
+    "table_lamp": {
+      "class": "emissive",
+      "albedo": "#ffb46b",
+      "emissive": "#ffb46b",
+      "intensity": 3,
+      "recipe": "vice7r/lamp-emitter"
+    },
+    "planter": {
+      "class": "dielectric",
+      "albedo": "#e7dfd2",
+      "roughness": 0.85,
+      "recipe": "vice7r/concrete-curb"
+    },
+    "foliage": {
+      "class": "foliage",
+      "albedo": "#2f5a2b",
+      "roughness": 0.8,
+      "recipe": "vice7r/palm-frond",
+      "params": {
+        "shrub": 1
+      }
+    },
+    "menu_board": {
+      "class": "dielectric",
+      "albedo": "#2a2d30",
+      "roughness": 0.7,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.75,
+          0.95
+        ],
+        "scale": 8,
+        "bump": 0.0003
+      }
+    },
+    "asphalt": {
+      "class": "dielectric",
+      "albedo": "#2c2f35",
+      "roughness": 0.9,
+      "recipe": "vice7r/asphalt-wet"
+    },
+    "concrete": {
+      "class": "dielectric",
+      "albedo": "#b8b2a6",
+      "roughness": 0.85,
+      "recipe": "vice7r/terrazzo-sidewalk",
+      "params": {
+        "wearX": [
+          -6.0,
+          -4.3
+        ]
+      }
+    },
+    "curb": {
+      "class": "dielectric",
+      "albedo": "#c9c3b6",
+      "roughness": 0.8,
+      "recipe": "vice7r/concrete-curb"
+    },
+    "gutter": {
+      "class": "dielectric",
+      "albedo": "#9d978c",
+      "roughness": 0.8,
+      "recipe": "vice7r/concrete-curb",
+      "params": {
+        "gutter": 1
+      }
+    },
+    "paint_white": {
+      "class": "dielectric",
+      "albedo": "#e9e7df",
+      "roughness": 0.6,
+      "recipe": "vice7r/road-paint"
+    },
+    "paint_yellow": {
+      "class": "dielectric",
+      "albedo": "#e8c14a",
+      "roughness": 0.6,
+      "recipe": "vice7r/road-paint"
+    },
+    "puddle": {
+      "class": "dielectric",
+      "albedo": "#2a2e34",
+      "roughness": 0.05,
+      "recipe": "vice7r/asphalt-wet",
+      "params": {
+        "puddle": 1
+      }
+    },
+    "iron": {
+      "class": "dielectric",
+      "albedo": "#3a3936",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-cast-iron",
+      "params": {
+        "bare": 1
+      }
+    },
+    "palm_trunk": {
+      "class": "dielectric",
+      "albedo": "#8a7a66",
+      "roughness": 0.9,
+      "recipe": "vice7r/palm-bark",
+      "params": {
+        "kind": 0
+      }
+    },
+    "palm_trunk_royal": {
+      "class": "dielectric",
+      "albedo": "#b3aea4",
+      "roughness": 0.85,
+      "recipe": "vice7r/palm-bark",
+      "params": {
+        "kind": 1
+      }
+    },
+    "palm_crownshaft": {
+      "class": "dielectric",
+      "albedo": "#6f8f3a",
+      "roughness": 0.7,
+      "recipe": "vice7r/palm-bark",
+      "params": {
+        "kind": 2
+      }
+    },
+    "palm_frond": {
+      "class": "foliage",
+      "albedo": "#3f6b2f",
+      "roughness": 0.7,
+      "recipe": "vice7r/palm-frond"
+    },
+    "palm_frond_dry": {
+      "class": "foliage",
+      "albedo": "#8a6f45",
+      "roughness": 0.85,
+      "recipe": "vice7r/palm-frond"
+    },
+    "coconut": {
+      "class": "dielectric",
+      "albedo": "#6b5a2a",
+      "roughness": 0.7,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.4,
+          0.7
+        ],
+        "scale": 12,
+        "bump": 0.001
+      }
+    },
+    "pole_paint": {
+      "class": "dielectric",
+      "albedo": "#8e959c",
+      "roughness": 0.45,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "lamp_emit": {
+      "class": "emissive",
+      "albedo": "#ffad60",
+      "emissive": "#ffad60",
+      "intensity": 6,
+      "recipe": "vice7r/lamp-emitter"
+    },
+    "meter_grey": {
+      "class": "dielectric",
+      "albedo": "#6f7479",
+      "roughness": 0.5,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "hydrant_yellow": {
+      "class": "dielectric",
+      "albedo": "#e0b43a",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "bin_green": {
+      "class": "dielectric",
+      "albedo": "#2f4a3a",
+      "roughness": 0.7,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "newsbox_blue": {
+      "class": "dielectric",
+      "albedo": "#2a5fa8",
+      "roughness": 0.5,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "newsbox_red": {
+      "class": "dielectric",
+      "albedo": "#b8322c",
+      "roughness": 0.5,
+      "recipe": "vice7r/painted-cast-iron"
+    },
+    "bollard": {
+      "class": "dielectric",
+      "albedo": "#cfcac0",
+      "roughness": 0.8,
+      "recipe": "vice7r/concrete-curb"
+    },
+    "coral_stone": {
+      "class": "dielectric",
+      "albedo": "#cdbb9a",
+      "roughness": 0.95,
+      "recipe": "vice7r/coral-keystone"
+    },
+    "coral_cap": {
+      "class": "dielectric",
+      "albedo": "#d8c8a8",
+      "roughness": 0.9,
+      "recipe": "vice7r/coral-keystone"
+    },
+    "lawn": {
+      "class": "dielectric",
+      "albedo": "#4a6e34",
+      "roughness": 0.95,
+      "recipe": "vice7r/park-lawn"
+    },
+    "path": {
+      "class": "dielectric",
+      "albedo": "#c7bda9",
+      "roughness": 0.9,
+      "recipe": "vice7r/concrete-curb"
+    },
+    "sand": {
+      "class": "dielectric",
+      "albedo": "#d9c8a6",
+      "roughness": 0.95,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.85,
+          0.98
+        ],
+        "scale": 30,
+        "bump": 0.001,
+        "exterior": 1
+      }
+    },
+    "ocean": {
+      "class": "dielectric",
+      "albedo": "#3a6274",
+      "roughness": 0.15,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.06,
+          0.2
+        ],
+        "scale": 0.3,
+        "bump": 0.02
+      }
+    },
+    "ground_far": {
+      "class": "dielectric",
+      "albedo": "#55585a",
+      "roughness": 0.95,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.85,
+          0.98
+        ],
+        "scale": 1
+      }
+    },
+    "skyline": {
+      "class": "dielectric",
+      "albedo": "#6d7a8c",
+      "roughness": 0.8,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.5,
+          0.85
+        ],
+        "scale": 0.5
+      }
+    },
+    "skyline_emit": {
+      "class": "emissive",
+      "albedo": "#ffcf8a",
+      "emissive": "#ffcf8a",
+      "intensity": 1.5,
+      "recipe": "vice7r/interior-room",
+      "params": {
+        "mode": 3
+      }
+    },
+    "aviation_red": {
+      "class": "emissive",
+      "albedo": "#ff2020",
+      "emissive": "#ff2020",
+      "intensity": 4,
+      "recipe": "vice7r/lamp-emitter"
+    },
+    "poster_coral": {
+      "class": "dielectric",
+      "albedo": "#f2715e",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.45,
+          0.75
+        ],
+        "scale": 30,
+        "bump": 0.0002,
+        "exterior": 1
+      }
+    },
+    "poster_teal": {
+      "class": "dielectric",
+      "albedo": "#2aa9a6",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.45,
+          0.75
+        ],
+        "scale": 30,
+        "bump": 0.0002,
+        "exterior": 1
+      }
+    },
+    "poster_yellow": {
+      "class": "dielectric",
+      "albedo": "#efc54e",
+      "roughness": 0.6,
+      "recipe": "vice7r/painted-dielectric",
+      "params": {
+        "rough": [
+          0.45,
+          0.75
+        ],
+        "scale": 30,
+        "bump": 0.0002,
+        "exterior": 1
+      }
+    },
+    "car_paint_teal": {
+      "class": "dielectric",
+      "albedo": "#00566a",
+      "roughness": 0.22,
+      "recipe": "vice7r/car-paint",
+      "params": {
+        "metallic": 1,
+        "envBoost": 1.0
+      }
+    }
+  },
+  "pbrClassBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [
+        0.02,
+        0.85
+      ],
+      "roughness": [
+        0.02,
+        1.0
+      ],
+      "metalness": [
+        0,
+        0
+      ],
+      "note": "standing water / wet films may reach 0.02-0.08"
+    },
+    "metal": {
+      "albedoLinearLuma": [
+        0.04,
+        0.95
+      ],
+      "roughness": [
+        0.03,
+        0.7
+      ],
+      "metalness": [
+        0.6,
+        1
+      ],
+      "note": "polished chrome / mirror trim measures 0.03-0.1 (R1 bound of 0.08 was too tight)"
+    },
+    "glass": {
+      "roughness": [
+        0.0,
+        0.3
+      ],
+      "opacity": [
+        0.2,
+        0.8
+      ]
+    },
+    "foliage": {
+      "albedoLinearLuma": [
+        0.02,
+        0.25
+      ],
+      "roughness": [
+        0.5,
+        0.95
+      ],
+      "doubleSided": true
+    },
+    "emissive": {
+      "intensity": [
+        1,
+        8
+      ]
+    }
+  },
+  "modes": {
+    "whitebox": {
+      "albedo": "#888888",
+      "roughness": 0.9,
+      "grid": {
+        "pitchM": 1.0,
+        "line": "#666666",
+        "widthM": 0.025
+      }
+    },
+    "blockout": {
+      "roughness": 0.9,
+      "metalness": 0,
+      "glassOpacity": 0.45,
+      "emissiveIntensity": 1.0
+    },
+    "clay": {
+      "albedo": "#9a9a9a",
+      "roughness": 0.78,
+      "metalness": 0,
+      "glassOpacity": 0.18,
+      "keepEmissive": true
+    },
+    "silhouette": {
+      "foreground": "#000000",
+      "background": "#ffffff"
+    },
+    "pbr": {
+      "wetness": 0.85,
+      "reflector": {
+        "planeY": 0.035,
+        "resolutionScale": 0.5,
+        "streakTaps": 7,
+        "streakSpread": 0.0045,
+        "strength": 1.0
+      }
+    }
+  },
+  "lighting": {
+    "neutral": {
+      "toneMapping": "Neutral",
+      "exposure": 1.0,
+      "background": "#c9d0d8",
+      "hemi": {
+        "sky": "#e3e9f0",
+        "ground": "#8a8580",
+        "intensity": 1.4
+      },
+      "key": {
+        "color": "#ffffff",
+        "intensity": 2.2,
+        "azimuthDeg": 120,
+        "elevationDeg": 48
+      }
+    },
+    "blueHour": {
+      "toneMapping": "AgX",
+      "exposure": 1.0,
+      "sky": {
+        "sunAzimuthDeg": 292,
+        "sunElevationDeg": 0.6,
+        "turbidity": 7,
+        "rayleigh": 2.6,
+        "mieCoefficient": 0.006,
+        "mieDirectionalG": 0.86,
+        "cloudCoverage": 0.42,
+        "cloudDensity": 0.55,
+        "cloudElevation": 0.55
+      },
+      "sun": {
+        "color": "#ff9a6a",
+        "intensity": 0.9,
+        "azimuthDeg": 288,
+        "elevationDeg": 7,
+        "shadowMapSize": 4096
+      },
+      "hemi": {
+        "sky": "#6d8fd6",
+        "ground": "#3a332c",
+        "intensity": 0.55
+      },
+      "environmentIntensity": 1.0,
+      "local": {
+        "streetLight2700K": {
+          "color": "#ffa757",
+          "intensity": 900,
+          "angleDeg": 62,
+          "penumbra": 0.65
+        },
+        "interior": {
+          "color": "#ffb56b",
+          "intensity": 55,
+          "distance": 9
+        },
+        "terrace": {
+          "color": "#ffb46b",
+          "intensity": 30,
+          "distance": 8
+        },
+        "neonPink": {
+          "color": "#ff2d9b",
+          "intensity": 70,
+          "distance": 14
+        },
+        "neonCyan": {
+          "color": "#22e8ff",
+          "intensity": 45,
+          "distance": 11
+        },
+        "neonMint": {
+          "color": "#5dffb8",
+          "intensity": 40,
+          "distance": 10
+        },
+        "headlight": {
+          "color": "#fff1d6",
+          "intensity": 120,
+          "angleDeg": 32,
+          "penumbra": 0.5
+        },
+        "taillight": {
+          "color": "#ff1f1f",
+          "intensity": 6,
+          "distance": 4
+        }
+      }
+    },
+    "lumaContract": {
+      "meanLuma": [
+        0.18,
+        0.38
+      ],
+      "nearBlackMax": 0.1,
+      "nearBlackThreshold": 0.04,
+      "clippedMax": 0.015,
+      "clippedThreshold": 0.996,
+      "warmFracMin": 0.03,
+      "coolFracMin": 0.15,
+      "hueDelta": 0.06
+    },
+    "blueHourV2": {
+      "note": "R5+: analytic twilight dome (coral/peach afterglow band toward the WNW sun, cobalt zenith, Belt-of-Venus pink opposite, post-rain clouds) replaces Preetham SkyMesh, which cannot produce the post-sunset coral band; practicals retuned from the R3 audit.",
+      "toneMapping": "AgX",
+      "exposure": 0.94,
+      "sky": {
+        "sunAzimuthDeg": 292,
+        "sunElevationDeg": -3,
+        "zenith": "#0a1852",
+        "mid": "#1f3d8c",
+        "horizon": "#6f86c2",
+        "peach": "#ffc59a",
+        "coral": "#ff7a58",
+        "magenta": "#a8557e",
+        "venus": "#c58aa6",
+        "below": "#1a2234",
+        "slate": "#2b3150",
+        "cloudLit": "#ff9a7c",
+        "intensity": 1.0,
+        "glow": 1.7,
+        "cloudCoverage": 0.52
+      },
+      "sun": {
+        "color": "#ff9a6a",
+        "intensity": 0.7,
+        "azimuthDeg": 288,
+        "elevationDeg": 7,
+        "shadowMapSize": 4096
+      },
+      "hemi": {
+        "sky": "#5f7fcf",
+        "ground": "#3a332c",
+        "intensity": 0.45
+      },
+      "environmentIntensity": 1.0,
+      "local": {
+        "streetLight2700K": {
+          "color": "#ffa757",
+          "intensity": 900,
+          "angleDeg": 100,
+          "penumbra": 0.92
+        },
+        "interior": {
+          "color": "#ffb56b",
+          "intensity": 55,
+          "distance": 9
+        },
+        "terrace": {
+          "color": "#ffb46b",
+          "intensity": 30,
+          "distance": 8
+        },
+        "neonPink": {
+          "color": "#ff2d9b",
+          "intensity": 32,
+          "distance": 9
+        },
+        "neonCyan": {
+          "color": "#22e8ff",
+          "intensity": 26,
+          "distance": 8
+        },
+        "neonMint": {
+          "color": "#5dffb8",
+          "intensity": 24,
+          "distance": 8
+        },
+        "headlight": {
+          "color": "#fff1d6",
+          "intensity": 120,
+          "angleDeg": 34,
+          "penumbra": 0.7
+        },
+        "taillight": {
+          "color": "#ff1f1f",
+          "intensity": 2.5,
+          "distance": 2.2
+        }
+      }
+    },
+    "blueHourV3": {
+      "note": "R6+: V2 + atmosphere (view-dependent aerial perspective + height fog matched to the dome horizon), lifted bounce, hero kick lights on the convertible clearcoat, post pipeline.",
+      "toneMapping": "AgX",
+      "exposure": 0.64,
+      "sky": {
+        "sunAzimuthDeg": 292,
+        "sunElevationDeg": -3,
+        "zenith": "#0a1852",
+        "mid": "#1f3d8c",
+        "horizon": "#6f86c2",
+        "peach": "#ffc59a",
+        "coral": "#ff7a58",
+        "magenta": "#a8557e",
+        "venus": "#c58aa6",
+        "below": "#1a2234",
+        "slate": "#2b3150",
+        "cloudLit": "#ff9a7c",
+        "intensity": 1.0,
+        "glow": 1.7,
+        "cloudCoverage": 0.52
+      },
+      "sun": {
+        "color": "#ff9a6a",
+        "intensity": 0.7,
+        "azimuthDeg": 288,
+        "elevationDeg": 7,
+        "shadowMapSize": 4096
+      },
+      "hemi": {
+        "sky": "#5f7fcf",
+        "ground": "#3a332c",
+        "intensity": 0.62
+      },
+      "environmentIntensity": 1.15,
+      "local": {
+        "streetLight2700K": {
+          "color": "#ffa757",
+          "intensity": 900,
+          "angleDeg": 100,
+          "penumbra": 0.92
+        },
+        "interior": {
+          "color": "#ffb56b",
+          "intensity": 55,
+          "distance": 9
+        },
+        "terrace": {
+          "color": "#ffb46b",
+          "intensity": 30,
+          "distance": 8
+        },
+        "neonPink": {
+          "color": "#ff2d9b",
+          "intensity": 32,
+          "distance": 9
+        },
+        "neonCyan": {
+          "color": "#22e8ff",
+          "intensity": 26,
+          "distance": 8
+        },
+        "neonMint": {
+          "color": "#5dffb8",
+          "intensity": 24,
+          "distance": 8
+        },
+        "headlight": {
+          "color": "#fff1d6",
+          "intensity": 120,
+          "angleDeg": 34,
+          "penumbra": 0.7
+        },
+        "taillight": {
+          "color": "#ff1f1f",
+          "intensity": 2.5,
+          "distance": 2.2
+        }
+      },
+      "heroKick": [
+        {
+          "id": "cafe-kick",
+          "color": "#ffb36b",
+          "intensity": 160,
+          "pos": [
+            -1.6,
+            3.2,
+            19.5
+          ],
+          "target": [
+            1.25,
+            0.8,
+            17.5
+          ],
+          "angleDeg": 40,
+          "penumbra": 0.8
+        },
+        {
+          "id": "street-rim",
+          "color": "#9fb6ff",
+          "intensity": 90,
+          "pos": [
+            6.5,
+            3.4,
+            13.5
+          ],
+          "target": [
+            1.25,
+            0.7,
+            17.5
+          ],
+          "angleDeg": 34,
+          "penumbra": 0.8
+        }
+      ],
+      "atmosphere": {
+        "density": 0.0016,
+        "heightFalloff": 0.02,
+        "maxFog": 0.93,
+        "horizonLift": 0.02,
+        "tint": 0.32
+      }
+    },
+    "blueHourV4": {
+      "note": "R7: blueHourV3 with a steeper height falloff and lighter haze tint, so elevated views (top45 / aerial) keep roof and lawn contrast while street-level depth haze stays within the R6 fogDepth contract.",
+      "atmosphere": {
+        "density": 0.0014,
+        "heightFalloff": 0.035,
+        "maxFog": 0.93,
+        "horizonLift": 0.02,
+        "tint": 0.3
+      },
+      "heroKickGain": 1.8
+    }
+  },
+  "gates": {
+    "contactToleranceM": 0.02,
+    "clipEpsilonM": 0.01,
+    "occlusion": {
+      "grid": [
+        16,
+        9
+      ],
+      "nearM": 3.0,
+      "nearFracMax": 0.1,
+      "nearFracTarget": 0.0,
+      "voidRaysMax": 0
+    },
+    "focalCoverage": [
+      0.35,
+      0.55
+    ],
+    "pylonTopMarginNdc": 0.06,
+    "storefrontDepthMinM": 1.0,
+    "palmCornerRegion": {
+      "fracX": 0.25,
+      "fracY": 0.3,
+      "grid": [
+        32,
+        18
+      ],
+      "maxHits": 0
+    },
+    "scaleTolerance": 0.05,
+    "pairwiseViewDiffMin": 0.06,
+    "consoleErrorsMax": 0,
+    "consoleWarningsMax": 0,
+    "rounds": {
+      "r1": {
+        "name": "Whitebox layout, scale & framing",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "pairwiseDiff",
+          "console"
+        ],
+        "luma": {
+          "meanLuma": [
+            0.15,
+            0.85
+          ],
+          "clippedMax": 0.05
+        }
+      },
+      "r2": {
+        "name": "Silhouette, architectural form & color blockout",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "assetMeta",
+          "roundedForms",
+          "lawnNotWater",
+          "silhouette",
+          "pairwiseDiff",
+          "console"
+        ],
+        "luma": {
+          "meanLuma": [
+            0.15,
+            0.85
+          ],
+          "clippedMax": 0.05
+        },
+        "silhouetteForegroundFrac": [
+          0.06,
+          0.5
+        ]
+      },
+      "r3": {
+        "name": "Neutral-material lighting, value hierarchy & shadow",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "assetMeta",
+          "clayOverride",
+          "lumaContract",
+          "warmCool",
+          "pairwiseDiff",
+          "console"
+        ]
+      },
+      "r4": {
+        "name": "LookDev lab (every vice7r PBR recipe on sphere / rounded cube / bevel plate)",
+        "checks": [
+          "materialLint",
+          "normalComposition",
+          "lookdevCoverage",
+          "proceduralOnly",
+          "roughnessVariance",
+          "lookdevLuma",
+          "console"
+        ],
+        "roughnessStdMin": 0.006,
+        "lookdevLuma": [
+          0.06,
+          0.7
+        ]
+      },
+      "r5": {
+        "name": "Material integration, hero fidelity & seam grounding",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "assetMeta",
+          "pbrCoverage",
+          "materialLint",
+          "normalComposition",
+          "reflector",
+          "assetManifest",
+          "flatBlocks",
+          "lumaContract",
+          "warmCool",
+          "tiling",
+          "reflectorContent",
+          "pairwiseDiff",
+          "console"
+        ],
+        "flatBlocks": {
+          "blockPx": 16,
+          "stdMax": 0.006,
+          "maxFrac": 0.12
+        },
+        "tiling": {
+          "maxCorr": 0.5,
+          "minShiftPx": 16
+        },
+        "reflectorContentMinLuma": 0.02
+      },
+      "r6": {
+        "name": "Atmosphere, set dressing & cinematic post",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "assetMeta",
+          "pbrCoverage",
+          "materialLint",
+          "normalComposition",
+          "reflector",
+          "assetManifest",
+          "flatBlocks",
+          "lumaContract",
+          "warmCool",
+          "tiling",
+          "reflectorContent",
+          "pairwiseDiff",
+          "console",
+          "dressing",
+          "post",
+          "bloomHalo",
+          "fogDepth",
+          "farEdge"
+        ],
+        "flatBlocks": {
+          "blockPx": 16,
+          "stdMax": 0.006,
+          "maxFrac": 0.12
+        },
+        "tiling": {
+          "maxCorr": 0.5,
+          "minShiftPx": 16
+        },
+        "reflectorContentMinLuma": 0.02,
+        "bloomHaloGainMin": 1.08,
+        "postLumaRatioMax": 1.3,
+        "farEdgeRowJumpMax": 0.035,
+        "fog": {
+          "nearM": 20,
+          "nearMax": 0.06,
+          "farM": 700,
+          "farMin": 0.55
+        }
+      },
+      "r7": {
+        "name": "Final polish, promotion, R1-R7 strip & standalone HTML",
+        "checks": [
+          "inventory",
+          "contact",
+          "clipping",
+          "cameraClear",
+          "occlusion",
+          "voidRays",
+          "focalCoverage",
+          "pylonUncropped",
+          "palmCorners",
+          "storefrontDepth",
+          "scale",
+          "assetMeta",
+          "pbrCoverage",
+          "materialLint",
+          "normalComposition",
+          "reflector",
+          "assetManifest",
+          "flatBlocks",
+          "lumaContract",
+          "warmCool",
+          "tiling",
+          "reflectorContent",
+          "pairwiseDiff",
+          "console",
+          "dressing",
+          "post",
+          "bloomHalo",
+          "fogDepth",
+          "farEdge",
+          "budget",
+          "promotion",
+          "proxyFidelity"
+        ],
+        "flatBlocks": {
+          "blockPx": 16,
+          "stdMax": 0.006,
+          "maxFrac": 0.12
+        },
+        "tiling": {
+          "maxCorr": 0.5,
+          "minShiftPx": 16
+        },
+        "reflectorContentMinLuma": 0.02,
+        "bloomHaloGainMin": 1.08,
+        "postLumaRatioMax": 1.3,
+        "farEdgeRowJumpMax": 0.035,
+        "fog": {
+          "nearM": 20,
+          "nearMax": 0.06,
+          "farM": 700,
+          "farMin": 0.55
+        },
+        "budget": {
+          "heroDrawCallsMax": 350,
+          "heroTrianglesMax": 2500000
+        }
+      }
+    }
+  },
+  "antiPatterns": [
+    {
+      "id": "cropped-pylon-top",
+      "rule": "The CORAL ALMAS pylon (incl. crown finial) must sit fully inside hero.png with >= 3% frame-height sky margin above the 'C'.",
+      "gate": "pylonUncropped"
+    },
+    {
+      "id": "palm-in-hero-corner",
+      "rule": "No palm frond or trunk may appear in the top-left/top-right 25% x 30% corner regions of hero.png.",
+      "gate": "palmCorners"
+    },
+    {
+      "id": "closed-roller-shutters",
+      "rule": "Ground floors are open recessed cafes/lobbies with >= 1.5 m interior shell and >= 1.0 m measured depth behind the storefront glass plane; flat shutters are banned.",
+      "gate": "storefrontDepth"
+    },
+    {
+      "id": "boxy-hotels",
+      "rule": "Every hotel must carry rounded forms (bevelled edges, rounded canopy/eyebrows) and the strip must include >= 1 rounded Streamline Moderne corner tower.",
+      "gate": "roundedForms"
+    },
+    {
+      "id": "floating-props",
+      "rule": "Every grounded object (hotels, cars, furniture, props, palms, poles, seawall) rests within +/-0.02 m of the surface under its contact anchor.",
+      "gate": "contact"
+    },
+    {
+      "id": "dark-water-lawn",
+      "rule": "Lummus Park lawn is grass: green-dominant albedo with linear luma >= 0.05; never a black/blue water-like plane.",
+      "gate": "lawnNotWater"
+    },
+    {
+      "id": "void-floor-edges",
+      "rule": "No camera may see past the edge of the world: 0 downward rays may miss geometry.",
+      "gate": "voidRays"
+    },
+    {
+      "id": "near-occluder",
+      "rule": "Hero camera must have < 10% (target 0%) of rays hitting geometry closer than 3 m.",
+      "gate": "occlusion"
+    }
+  ],
+  "post": {
+    "bloom": {
+      "source": "emissive MRT",
+      "strength": 0.85,
+      "radius": 0.55,
+      "threshold": 0.55
+    },
+    "gtao": {
+      "radius": 0.45,
+      "thickness": 1.0,
+      "scale": 1.15,
+      "resolutionScale": 0.5,
+      "samples": 12
+    },
+    "grade": {
+      "shadowTint": "#1f4b5e",
+      "highlightTint": "#ffb08a",
+      "amount": 0.08,
+      "saturation": 1.06,
+      "contrast": 1.04
+    },
+    "vignette": {
+      "strength": 0.28,
+      "radius": 0.78
+    },
+    "aa": "SMAA"
+  },
+  "optimize": {
+    "r7": {
+      "note": "Render-side optimisation: the tagged world stays the gate source of truth; the renderer draws a proxy with static meshes merged per material (spot-shadow casters also per 30 m street chunk so the streetlight frusta still cull), repeated props kept instanced, shadow maps rendered once (static lights + geometry) and casters limited per light by layer.",
+      "chunkM": 30,
+      "sunShadowCasters": [
+        "hotel",
+        "backdropBuilding",
+        "rearBlock",
+        "skylineTower",
+        "neonSign"
+      ],
+      "spotShadowCasters": [
+        "car",
+        "terrace"
+      ],
+      "spotShadowSkipSlots": [],
+      "mirrorSkip": [
+        "clutter",
+        "seawall",
+        "palm"
+      ]
+    }
+  }
+}

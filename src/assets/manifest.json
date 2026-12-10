@@ -1,10 +1,731 @@
 {
-  "wukong/keepersShrine": { "status": "promoted" },
-  "wukong/stoneCourtyard": { "status": "promoted" },
-  "wukong/stoneLantern": { "status": "promoted" },
-  "wukong/bronzeCauldron": { "status": "promoted" },
-  "wukong/templeGate": { "status": "promoted" },
-  "wukong/bambooGrove": { "status": "promoted" },
-  "wukong/gnarledPine": { "status": "promoted" },
-  "wukong/mossyBoulders": { "status": "promoted" }
+  "wukong/keepersShrine": {
+    "status": "promoted"
+  },
+  "wukong/stoneCourtyard": {
+    "status": "promoted"
+  },
+  "wukong/stoneLantern": {
+    "status": "promoted"
+  },
+  "wukong/bronzeCauldron": {
+    "status": "promoted"
+  },
+  "wukong/templeGate": {
+    "status": "promoted"
+  },
+  "wukong/bambooGrove": {
+    "status": "promoted"
+  },
+  "wukong/gnarledPine": {
+    "status": "promoted"
+  },
+  "wukong/mossyBoulders": {
+    "status": "promoted"
+  },
+  "wukong7r/keepersShrine": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/keepersShrine.ts",
+    "factory": "createKeepersShrine",
+    "realDims": [
+      2.6,
+      4.1,
+      2.2
+    ],
+    "measuredDims": [
+      2.601,
+      4.108,
+      2.176
+    ],
+    "materials": [
+      "wukong7r/mossy-granite",
+      "wukong7r/aged-cedar",
+      "wukong7r/weathered-lacquer",
+      "wukong7r/roof-tile-slate",
+      "wukong7r/idol-stone",
+      "wukong7r/tattered-silk",
+      "wukong7r/antique-bronze"
+    ]
+  },
+  "wukong7r/censerPlinth": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/bronzeCenser.ts",
+    "factory": "createCenserPlinth",
+    "realDims": [
+      1,
+      0.45,
+      0.866
+    ],
+    "measuredDims": [
+      1.006,
+      0.45,
+      0.871
+    ],
+    "materials": [
+      "wukong7r/mossy-granite"
+    ]
+  },
+  "wukong7r/bronzeCenser": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/bronzeCenser.ts",
+    "factory": "createBronzeCenser",
+    "realDims": [
+      0.72,
+      0.85,
+      0.62
+    ],
+    "measuredDims": [
+      0.693,
+      0.849,
+      0.611
+    ],
+    "materials": [
+      "wukong7r/antique-bronze",
+      "wukong7r/ash-ember",
+      "wukong7r/aged-cedar"
+    ]
+  },
+  "wukong7r/stoneLantern": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/stoneLantern.ts",
+    "factory": "createStoneLantern",
+    "realDims": [
+      0.71,
+      1.72,
+      0.62
+    ],
+    "measuredDims": [
+      0.711,
+      1.72,
+      0.621
+    ],
+    "materials": [
+      "wukong7r/mossy-granite",
+      "wukong7r/roof-tile-slate"
+    ]
+  },
+  "wukong7r/stoneStairway": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/stoneStairway.ts",
+    "factory": "createStoneStairway",
+    "realDims": [
+      10,
+      2.38,
+      13.3
+    ],
+    "note": "14 steps, rise 2.38 m over run 5.32 m; terrace 10 × 6.28 m; dims from brief layout",
+    "materials": [
+      "wukong7r/mossy-granite",
+      "wukong7r/wet-stone-puddle"
+    ]
+  },
+  "wukong7r/gnarledPine": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/gnarledPine.ts",
+    "factory": "createGnarledPine",
+    "realDims": "parametric: height 8.5–12 m (brief), crown 7–9 m",
+    "materials": [
+      "wukong7r/pine-bark",
+      "wukong7r/foliage-dark"
+    ]
+  },
+  "wukong7r/bambooGrove": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/bambooGrove.ts",
+    "factory": "createBambooGrove",
+    "realDims": "parametric: 15–16 culms, 6–9 m, every culm |x| > 5.2 m",
+    "materials": [
+      "wukong7r/bamboo-culm",
+      "wukong7r/foliage-dark:bamboo"
+    ]
+  },
+  "wukong7r/mountainTerrain": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/mountainTerrain.ts",
+    "factory": "createMountainTerrain",
+    "realDims": [
+      120,
+      null,
+      120
+    ],
+    "materials": [
+      "wukong7r/mountain-cliff"
+    ]
+  },
+  "wukong7r/distantRidges": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/mountainTerrain.ts",
+    "factory": "createDistantRidges",
+    "realDims": [
+      440,
+      88,
+      440
+    ],
+    "materials": [
+      "wukong7r/mountain-cliff:far"
+    ]
+  },
+  "wukong7r/cliffBoulder": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 2,
+    "file": "src/assets/wukong7r/mountainTerrain.ts",
+    "factory": "createCliffBoulder",
+    "realDims": "parametric: brief base [3.5, 2.6, 3.0] × scale 0.9–1.3",
+    "materials": [
+      "wukong7r/mountain-cliff:boulder"
+    ]
+  },
+  "wukong7r/offeringCup": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/offerings.ts",
+    "factory": "createOfferingCup",
+    "realDims": [
+      0.12,
+      0.107,
+      0.12
+    ],
+    "materials": [
+      "wukong7r/roof-tile-slate",
+      "wukong7r/ash-ember",
+      "wukong7r/aged-cedar:incense"
+    ]
+  },
+  "wukong7r/incenseBundle": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/offerings.ts",
+    "factory": "createIncenseBundle",
+    "realDims": [
+      0.337,
+      0.049,
+      0.047
+    ],
+    "materials": [
+      "wukong7r/aged-cedar:incense",
+      "wukong7r/aged-cedar",
+      "wukong7r/tattered-silk"
+    ]
+  },
+  "wukong7r/stoneTablet": {
+    "status": "promoted",
+    "promotedIn": "r7",
+    "version": 1,
+    "file": "src/assets/wukong7r/offerings.ts",
+    "factory": "createStoneTablet",
+    "realDims": [
+      0.557,
+      0.13,
+      0.38
+    ],
+    "materials": [
+      "wukong7r/mossy-granite:carved",
+      "wukong7r/mossy-granite:dark"
+    ]
+  },
+  "vice7r/streetSection": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/streetSection.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 1,
+    "realDims": {
+      "x": 8000,
+      "y": 0.606,
+      "z": 8000
+    },
+    "params": [
+      "westLot",
+      "westSidewalk",
+      "carriageway.profile",
+      "carriageway.markings",
+      "eastSidewalk",
+      "lawn",
+      "beach",
+      "ocean",
+      "crossStreet",
+      "streetZ",
+      "seed"
+    ],
+    "materials": [
+      "asphalt",
+      "concrete",
+      "curb",
+      "ground_far",
+      "gutter",
+      "interior_dark",
+      "iron",
+      "lawn",
+      "ocean",
+      "paint_white",
+      "paint_yellow",
+      "path",
+      "puddle",
+      "sand"
+    ],
+    "recipes": [
+      "vice7r/asphalt-wet",
+      "vice7r/concrete-curb",
+      "vice7r/interior-room",
+      "vice7r/painted-cast-iron",
+      "vice7r/painted-dielectric",
+      "vice7r/park-lawn",
+      "vice7r/road-paint",
+      "vice7r/terrazzo-sidewalk"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/artDecoHotel": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/artDecoHotel.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 11,
+    "realDims": {
+      "x": 23.2,
+      "y": 13.52,
+      "z": 13.1
+    },
+    "params": [
+      "width",
+      "depth",
+      "body",
+      "accent",
+      "storeys",
+      "lod",
+      "roundedCorner",
+      "cornerRadius",
+      "tower",
+      "pylon",
+      "canopy",
+      "blade",
+      "parapetText",
+      "portholes",
+      "glassBlock",
+      "glassBlockSegments",
+      "parapetSteps",
+      "penthouse",
+      "seed"
+    ],
+    "materials": [
+      "accent_aqua",
+      "accent_butter",
+      "accent_coral",
+      "accent_lavender",
+      "accent_mint",
+      "aviation_red",
+      "car_trim",
+      "chrome",
+      "emit_interior",
+      "emit_window",
+      "foliage",
+      "glass",
+      "glass_block",
+      "interior_dark",
+      "interior_wall",
+      "iron",
+      "meter_grey",
+      "neon_cyan",
+      "neon_mint",
+      "neon_pink",
+      "planter",
+      "pole_paint",
+      "roof",
+      "sign_panel",
+      "stucco_aqua",
+      "stucco_butter",
+      "stucco_coral",
+      "stucco_lavender",
+      "stucco_mint",
+      "stucco_sand",
+      "table_lamp",
+      "terrazzo",
+      "trim_white",
+      "window_frame",
+      "wood_bar"
+    ],
+    "recipes": [
+      "vice7r/brushed-aluminum",
+      "vice7r/chrome",
+      "vice7r/concrete-curb",
+      "vice7r/interior-room",
+      "vice7r/lamp-emitter",
+      "vice7r/neon-tube",
+      "vice7r/painted-cast-iron",
+      "vice7r/painted-dielectric",
+      "vice7r/palm-frond",
+      "vice7r/storefront-glass",
+      "vice7r/stucco-pastel",
+      "vice7r/terrazzo-sidewalk"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/neonSign": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/neonSign.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 6,
+    "realDims": {
+      "x": 1.18,
+      "y": 4.865,
+      "z": 0.612
+    },
+    "params": [
+      "text",
+      "neon",
+      "flute",
+      "y0",
+      "topY",
+      "width",
+      "project",
+      "letterH"
+    ],
+    "materials": [
+      "accent_coral",
+      "accent_mint",
+      "car_trim",
+      "chrome",
+      "emit_interior",
+      "iron",
+      "neon_cyan",
+      "neon_mint",
+      "neon_pink",
+      "pole_paint",
+      "sign_panel",
+      "trim_white"
+    ],
+    "recipes": [
+      "vice7r/chrome",
+      "vice7r/interior-room",
+      "vice7r/neon-tube",
+      "vice7r/painted-cast-iron",
+      "vice7r/painted-dielectric",
+      "vice7r/stucco-pastel"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/classicConvertible": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/classicConvertible.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 2,
+    "realDims": {
+      "x": 4.767,
+      "y": 1.3,
+      "z": 1.9
+    },
+    "params": [
+      "variant",
+      "paint",
+      "lightsOn"
+    ],
+    "materials": [
+      "car_glass",
+      "car_interior",
+      "car_paint_red",
+      "car_paint_teal",
+      "car_trim",
+      "chrome",
+      "headlight",
+      "interior_dark",
+      "neon_amber",
+      "rubber",
+      "taillight",
+      "trim_white",
+      "wood_bar"
+    ],
+    "recipes": [
+      "vice7r/car-paint",
+      "vice7r/chrome",
+      "vice7r/interior-room",
+      "vice7r/lamp-emitter",
+      "vice7r/neon-tube",
+      "vice7r/painted-dielectric",
+      "vice7r/storefront-glass",
+      "vice7r/stucco-pastel",
+      "vice7r/tire-rubber"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/cafeTerrace": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/cafeTerrace.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 2,
+    "realDims": {
+      "x": 3.689,
+      "y": 2.641,
+      "z": 18.55
+    },
+    "params": [
+      "rowsX",
+      "tablesZ",
+      "umbrellaRowX",
+      "planters",
+      "menuBoard",
+      "chairOffsetZ",
+      "planterDims",
+      "seed"
+    ],
+    "materials": [
+      "aluminum",
+      "foliage",
+      "menu_board",
+      "planter",
+      "table_lamp",
+      "table_top",
+      "trim_white",
+      "umbrella_coral",
+      "umbrella_cream",
+      "wood_bar"
+    ],
+    "recipes": [
+      "vice7r/brushed-aluminum",
+      "vice7r/canvas-umbrella",
+      "vice7r/concrete-curb",
+      "vice7r/lamp-emitter",
+      "vice7r/painted-dielectric",
+      "vice7r/palm-frond",
+      "vice7r/stucco-pastel",
+      "vice7r/terrazzo-sidewalk"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/palmTree": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/palmTree.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 18,
+    "realDims": {
+      "x": 8.178,
+      "y": 11.509,
+      "z": 9.171
+    },
+    "params": [
+      "species",
+      "height",
+      "leanAz",
+      "lean",
+      "seed",
+      "leafSegments"
+    ],
+    "materials": [
+      "coconut",
+      "palm_crownshaft",
+      "palm_frond",
+      "palm_frond_dry",
+      "palm_trunk",
+      "palm_trunk_royal"
+    ],
+    "recipes": [
+      "vice7r/painted-dielectric",
+      "vice7r/palm-bark",
+      "vice7r/palm-frond"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/streetLight": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/streetLight.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 6,
+    "realDims": {
+      "x": 2.799,
+      "y": 8.5,
+      "z": 0.52
+    },
+    "params": [
+      "height",
+      "arm"
+    ],
+    "materials": [
+      "iron",
+      "lamp_emit",
+      "pole_paint",
+      "trim_white",
+      "umbrella_coral"
+    ],
+    "recipes": [
+      "vice7r/canvas-umbrella",
+      "vice7r/lamp-emitter",
+      "vice7r/painted-cast-iron",
+      "vice7r/stucco-pastel"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/streetProps": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/streetProps.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 20,
+    "realDims": {
+      "x": 0.2,
+      "y": 1.32,
+      "z": 0.24
+    },
+    "params": [
+      "kind",
+      "variant"
+    ],
+    "materials": [
+      "accent_coral",
+      "bin_green",
+      "bollard",
+      "car_trim",
+      "chrome",
+      "glass",
+      "hydrant_yellow",
+      "iron",
+      "meter_grey",
+      "newsbox_blue",
+      "newsbox_red",
+      "palm_frond",
+      "palm_frond_dry",
+      "poster_coral",
+      "poster_teal",
+      "poster_yellow",
+      "trim_white"
+    ],
+    "recipes": [
+      "vice7r/chrome",
+      "vice7r/concrete-curb",
+      "vice7r/painted-cast-iron",
+      "vice7r/painted-dielectric",
+      "vice7r/palm-frond",
+      "vice7r/storefront-glass",
+      "vice7r/stucco-pastel"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/coralSeawall": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/coralSeawall.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 1,
+    "realDims": {
+      "x": 0.68,
+      "y": 0.6,
+      "z": 259.994
+    },
+    "params": [
+      "z0",
+      "z1",
+      "height",
+      "thickness",
+      "openings",
+      "seed",
+      "bevelSegments"
+    ],
+    "materials": [
+      "coral_cap",
+      "coral_stone"
+    ],
+    "recipes": [
+      "vice7r/coral-keystone"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/skylineBackdrop": {
+    "status": "promoted",
+    "version": "2.0.0",
+    "source": "src/assets/vice7r/skylineBackdrop.ts",
+    "scene": "005-vice-ocean-drive-7r",
+    "instancesInScene": 24,
+    "realDims": {
+      "x": 34.05,
+      "y": 103.26,
+      "z": 26.1
+    },
+    "params": [
+      "w",
+      "d",
+      "h",
+      "tiers",
+      "body",
+      "seed"
+    ],
+    "materials": [
+      "aviation_red",
+      "pole_paint",
+      "skyline",
+      "skyline_emit",
+      "stucco_sand"
+    ],
+    "recipes": [
+      "vice7r/interior-room",
+      "vice7r/lamp-emitter",
+      "vice7r/painted-cast-iron",
+      "vice7r/painted-dielectric",
+      "vice7r/stucco-pastel"
+    ],
+    "promotion": {
+      "round": "r7",
+      "gatesPassed": 31,
+      "evidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "round": "r7",
+  "scale": "0-10 (10 = shipped AAA key art); scored by the worker from the rendered PNGs and the standalone captures, not by a model judge",
+  "dimensions": {
+    "composition_framing": { "score": 8.0, "evidence": "hero/top45/closeup unchanged from R6 (focal area 40.7 %, 0 % near occluders); 5 showcase presets pairwise thumbnail Δ 0.040-0.080, all non-blank", "weakness": "right third of hero is still a large smooth cliff bank; the Pine & Bamboo preset spends its right half on plain cliff" },
+    "lighting_value": { "score": 7.5, "evidence": "twilight hero mean 0.204, 0 % black / 0 % clipped, warm 4.1 % vs cool 88.7 %; new Dawn Mist mood mean 0.344, 0 % clipped, warm 59.1 %, Δ 0.156 from twilight", "weakness": "top45 still nearly monochrome blue (warm 0.3 %); Dawn Mist reads as warm low sun with a light haze rather than a thick morning mist" },
+    "materials_detail": { "score": 8.0, "evidence": "13 R4 recipes unchanged and now carry their R4 LookDev numbers in the manifest; Gate 5 integrity holds (flat blocks 6.4 % hero, 9.0 % closeup; censer mean 0.245, idol σ 0.129)", "weakness": "needle pads read faceted when the orbit camera is dragged into a pine canopy; silk brocade barely visible at scene scale" },
+    "atmosphere_depth": { "score": 7.0, "evidence": "R6 aerial perspective kept: Weber contrast FG 0.390 / MG 0.337 / BG 0.134; standalone animates embers, wisp, smoke, mist drift, wind sway and flame flicker live", "weakness": "mist banks still subtle; the wisp is a thin strand rather than a broad guiding light" },
+    "technical": { "score": 9.0, "evidence": "232 draw calls / 2.26 M triangles per frame incl. shadows, reflector and post (R6 328 / 2.27 M) with R7 frames matching R6 to mean |Δrgb| 1e-5; Gate 7 47/47; standalone single file 1.10 MB passes 9/9 checks on WebGPU (60 fps, vsync-capped) and WebGL2 (26 fps) with 0 external requests, 0 errors, 0 GL/shader warnings", "weakness": "WebGL2 runs at 26 fps at 1280×720 on this machine; SMAA only (no TRAA)" }
+  },
+  "overall": 7.9
+}

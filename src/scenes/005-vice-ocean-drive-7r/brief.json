@@ -1,0 +1,182 @@
+{
+  "id": "005-vice-ocean-drive-7r",
+  "title": "GTA 6 · Ocean Drive — Art Deco hotel strip, blue hour just after rain",
+  "reference": "Miami Beach / Vice City (Leonida) Ocean Drive Art Deco District: 3-storey Streamline Moderne hotels, eyebrow sun ledges, vertical fluted neon pylons, porthole windows, glass block, stepped parapets; Lummus Park lawn + coconut/royal palms across the street behind a low coral-stone wall.",
+  "mood": "15 min after sunset, a shower just passed: coral after-glow behind the rooflines grading to cobalt zenith, facades in open shade lit by sky, neon and warm 2700 K interiors; wet asphalt mirrors the signs.",
+  "units": "1 unit = 1 m",
+  "axes": "+X = east (Lummus Park / ocean), -Z = north (up Ocean Drive), +Y = up. x = 0 is the west curb face; hotel facades stand on x = -6.",
+  "seed": 1986,
+  "sections": {
+    "westFacadeX": -6.0,
+    "westLot": { "x": [-400, -6.0], "topY": 0.15 },
+    "westSidewalk": { "x": [-6.0, 0.0], "topY": 0.15, "widthM": 6.0, "zones": { "walkway": [-6.0, -4.3], "terrace": [-4.3, -1.0], "furniture": [-1.0, -0.15] } },
+    "carriageway": {
+      "x": [0.0, 9.2], "widthM": 9.2,
+      "profile": [[0.0, 0.0], [0.45, 0.012], [2.4, 0.032], [5.8, 0.095], [8.75, 0.012], [9.2, 0.0]],
+      "lanes": [
+        { "id": "parking-west", "x": [0.0, 2.4] },
+        { "id": "northbound", "x": [2.4, 5.8] },
+        { "id": "southbound", "x": [5.8, 9.2] }
+      ],
+      "markings": { "parkingLineX": 2.4, "centerDoubleYellowX": 5.8 },
+      "curbHeightM": 0.15, "curbChamferM": 0.03, "gutterWidthM": 0.45
+    },
+    "eastSidewalk": { "x": [9.2, 13.3], "topY": 0.15, "walkableX": [9.2, 12.7], "widthM": 3.5 },
+    "seawall": { "x": [12.7, 13.3], "heightM": 0.6, "thicknessM": 0.6, "z": [-130, 130], "openings": [{ "z": -21, "widthM": 2.4 }, { "z": 52, "widthM": 2.4 }, { "z": -74, "widthM": 2.4 }] },
+    "lawn": { "x": [13.3, 78], "topY": 0.3, "path": { "x": [19.0, 21.2] } },
+    "beach": { "x": [78, 170], "topY": 0.2 },
+    "ocean": { "x": [170, 2000], "topY": 0.0 },
+    "crossStreet": { "id": "13th-street", "z": [-46, -38], "topY": 0.0 },
+    "streetZ": [-200, 200],
+    "farGroundY": -0.05
+  },
+  "floors": { "ground": 4.2, "upper": 3.3, "storeys": 3, "roofY": 10.8, "parapetY": 11.5, "eyebrowOverhangM": 0.55, "windowRevealM": 0.3, "storefrontGlassSetbackM": 0.35, "interiorBackWallSetbackM": 3.4 },
+  "hotels": [
+    { "id": "h1_marlin", "name": "MARLIN", "z": [24, 37], "depth": 22, "body": "stucco_lavender", "accent": "accent_lavender", "features": { "blade": { "text": "MARLIN", "neon": "neon_cyan" }, "portholes": true, "glassBlock": true, "parapetSteps": 1, "penthouse": true } },
+    { "id": "h2_coral_almas", "name": "CORAL ALMAS", "z": [4, 24], "depth": 24, "body": "stucco_coral", "accent": "accent_coral", "features": { "pylon": { "text": "CORAL ALMAS", "zLocal": 0, "topY": 15.5, "neon": "neon_pink", "flute": "neon_cyan" }, "canopy": { "text": "HOTEL", "neon": "neon_cyan", "widthM": 6.4, "projectM": 2.6 }, "glassBlock": true, "parapetSteps": 2, "penthouse": true } },
+    { "id": "h3_strand", "name": "STRAND", "z": [-11, 4], "depth": 22, "body": "stucco_mint", "accent": "accent_mint", "features": { "canopy": { "text": "STRAND", "neon": "neon_mint", "widthM": 7.0, "projectM": 2.2 }, "portholes": true, "parapetSteps": 1, "penthouse": false } },
+    { "id": "h4_tides", "name": "TIDES", "z": [-23, -11], "depth": 20, "body": "stucco_aqua", "accent": "accent_aqua", "features": { "blade": { "text": "TIDES", "neon": "neon_pink" }, "glassBlock": true, "portholes": true, "parapetSteps": 2, "penthouse": true } },
+    { "id": "h5_belmont", "name": "BELMONT", "z": [-38, -23], "depth": 24, "body": "stucco_butter", "accent": "accent_butter", "features": { "roundedCorner": "north", "cornerRadiusM": 3.6, "tower": { "topY": 16.2, "spireY": 19.0 }, "parapetText": { "text": "BELMONT", "neon": "neon_cyan" }, "parapetSteps": 0, "penthouse": false } }
+  ],
+  "backdropBuildings": [
+    { "id": "bk1", "z": [-62, -46], "depth": 22, "body": "stucco_aqua", "accent": "accent_aqua", "roundedCorner": "south", "storeys": 3 },
+    { "id": "bk2", "z": [-80, -62], "depth": 22, "body": "stucco_coral", "accent": "accent_coral", "storeys": 4 },
+    { "id": "bk3", "z": [-97, -80], "depth": 22, "body": "stucco_sand", "accent": "accent_butter", "storeys": 3 },
+    { "id": "bk4", "z": [-122, -97], "depth": 24, "body": "stucco_mint", "accent": "accent_mint", "storeys": 5 },
+    { "id": "bk5", "z": [37, 55], "depth": 22, "body": "stucco_butter", "accent": "accent_butter", "storeys": 3 },
+    { "id": "bk6", "z": [55, 76], "depth": 22, "body": "stucco_lavender", "accent": "accent_lavender", "storeys": 4 }
+  ],
+  "cars": [
+    { "id": "car_convertible", "variant": "convertible", "paint": "car_paint_pearl", "paintR7": "car_paint_teal", "x": 1.25, "z": 17.5, "heading": "north", "lightsOn": false, "parkingLights": true, "dims": { "length": 4.62, "width": 1.84, "height": 1.27 } },
+    { "id": "car_coupe", "variant": "coupe", "paint": "car_paint_red", "x": 1.25, "z": -1.5, "heading": "north", "lightsOn": true, "dims": { "length": 4.62, "width": 1.84, "height": 1.3 } }
+  ],
+  "terraces": [
+    { "id": "terrace_coral_almas", "hotel": "h2_coral_almas", "rowsX": [-3.9, -2.0], "tablesZ": [6.5, 9.0, 11.5, 16.5, 19.0, 21.5], "umbrellaRowX": -2.0, "planters": [{ "x": -3.0, "z": 5.0 }, { "x": -3.0, "z": 23.0 }], "menuBoard": { "x": -1.35, "z": 12.9 } },
+    { "id": "terrace_strand", "hotel": "h3_strand", "rowsX": [-3.9, -2.0], "tablesZ": [-9.3, -6.8, 0.0, 2.5], "umbrellaRowX": -2.0, "planters": [{ "x": -3.0, "z": -10.5 }, { "x": -3.0, "z": 3.5 }], "menuBoard": { "x": -1.35, "z": -2.2 } }
+  ],
+  "dressing": {
+    "leafletBands": [
+      { "x": [0.08, 0.4], "z": [-36, 36], "n": 55, "yawJitter": 0.9 },
+      { "x": [8.8, 9.12], "z": [-36, 36], "n": 30, "yawJitter": 0.9 },
+      { "x": [10.0, 12.5], "z": [-30, 22], "n": 25, "yawJitter": 6.3 }
+    ],
+    "posterHotels": ["h1_marlin", "h3_strand", "h4_tides", "h5_belmont"]
+  },
+  "furniture": { "table": { "topRadius": 0.3, "height": 0.74 }, "chair": { "w": 0.44, "h": 0.84, "d": 0.5, "offsetZ": 0.58 }, "umbrella": { "radius": 1.35, "height": 2.55 }, "lamp": { "h": 0.16 }, "planter": { "x": 2.4, "y": 0.62, "z": 0.5 }, "menuBoard": { "x": 0.55, "y": 1.0, "z": 0.62 } },
+  "palms": [
+    { "id": "palm_01", "species": "coconut", "x": 15.2, "z": 46, "height": 11.5, "leanAz": 80, "lean": 1.6 },
+    { "id": "palm_02", "species": "coconut", "x": 15.2, "z": 37, "height": 10.0, "leanAz": 100, "lean": 1.9 },
+    { "id": "palm_03", "species": "royal", "x": 15.4, "z": 28, "height": 14.0, "leanAz": 90, "lean": 0.3 },
+    { "id": "palm_04", "species": "coconut", "x": 15.2, "z": 19, "height": 12.5, "leanAz": 70, "lean": 2.2 },
+    { "id": "palm_05", "species": "coconut", "x": 15.2, "z": 10, "height": 9.5, "leanAz": 110, "lean": 1.4 },
+    { "id": "palm_06", "species": "royal", "x": 15.4, "z": 1, "height": 14.5, "leanAz": 90, "lean": 0.25 },
+    { "id": "palm_07", "species": "coconut", "x": 15.2, "z": -8, "height": 11.0, "leanAz": 95, "lean": 2.0 },
+    { "id": "palm_08", "species": "coconut", "x": 15.2, "z": -17, "height": 13.0, "leanAz": 75, "lean": 1.7 },
+    { "id": "palm_09", "species": "royal", "x": 15.4, "z": -26, "height": 15.0, "leanAz": 90, "lean": 0.3 },
+    { "id": "palm_10", "species": "coconut", "x": 15.2, "z": -35, "height": 10.5, "leanAz": 105, "lean": 1.8 },
+    { "id": "palm_11", "species": "coconut", "x": 15.2, "z": -44, "height": 12.0, "leanAz": 85, "lean": 1.5 },
+    { "id": "palm_12", "species": "royal", "x": 15.4, "z": -53, "height": 14.0, "leanAz": 90, "lean": 0.3 },
+    { "id": "palm_13", "species": "coconut", "x": 23.0, "z": 41, "height": 11.0, "leanAz": 60, "lean": 2.0 },
+    { "id": "palm_14", "species": "royal", "x": 26.0, "z": 24, "height": 13.5, "leanAz": 90, "lean": 0.3 },
+    { "id": "palm_15", "species": "coconut", "x": 22.5, "z": 6, "height": 12.0, "leanAz": 130, "lean": 1.6 },
+    { "id": "palm_16", "species": "coconut", "x": 27.0, "z": -12, "height": 9.5, "leanAz": 50, "lean": 1.8 },
+    { "id": "palm_17", "species": "royal", "x": 23.5, "z": -30, "height": 14.5, "leanAz": 90, "lean": 0.3 },
+    { "id": "palm_18", "species": "coconut", "x": 26.0, "z": -48, "height": 11.5, "leanAz": 120, "lean": 2.1 }
+  ],
+  "streetLights": [
+    { "id": "sl_01", "x": 9.75, "z": 33, "height": 8.5, "armM": 1.9 },
+    { "id": "sl_02", "x": 9.75, "z": 8, "height": 8.5, "armM": 1.9 },
+    { "id": "sl_03", "x": 9.75, "z": -17, "height": 8.5, "armM": 1.9 },
+    { "id": "sl_04", "x": 9.75, "z": -42, "height": 8.5, "armM": 1.9 },
+    { "id": "sl_05", "x": 9.75, "z": -67, "height": 8.5, "armM": 1.9 },
+    { "id": "sl_06", "x": 9.75, "z": -92, "height": 8.5, "armM": 1.9 }
+  ],
+  "props": [
+    { "id": "meter_01", "kind": "parkingMeter", "x": -0.5, "z": 26.5 },
+    { "id": "meter_02", "kind": "parkingMeter", "x": -0.5, "z": 20.4 },
+    { "id": "meter_03", "kind": "parkingMeter", "x": -0.5, "z": 14.3 },
+    { "id": "meter_04", "kind": "parkingMeter", "x": -0.5, "z": 8.2 },
+    { "id": "meter_05", "kind": "parkingMeter", "x": -0.5, "z": 2.1 },
+    { "id": "meter_06", "kind": "parkingMeter", "x": -0.5, "z": -4.0 },
+    { "id": "meter_07", "kind": "parkingMeter", "x": -0.5, "z": -10.1 },
+    { "id": "meter_08", "kind": "parkingMeter", "x": -0.5, "z": -16.2 },
+    { "id": "meter_09", "kind": "parkingMeter", "x": -0.5, "z": -22.3 },
+    { "id": "meter_10", "kind": "parkingMeter", "x": -0.5, "z": -28.4 },
+    { "id": "hydrant_01", "kind": "hydrant", "x": -0.55, "z": -13.2 },
+    { "id": "bin_01", "kind": "trashBin", "x": -0.6, "z": 4.3 },
+    { "id": "bin_02", "kind": "trashBin", "x": -0.6, "z": -19.5 },
+    { "id": "bin_03", "kind": "trashBin", "x": 12.25, "z": -6.0 },
+    { "id": "news_01", "kind": "newsBox", "x": -0.62, "z": -7.4, "variant": "blue" },
+    { "id": "news_02", "kind": "newsBox", "x": -0.62, "z": -8.15, "variant": "red" },
+    { "id": "bollard_01", "kind": "bollard", "x": -0.45, "z": -35.6 },
+    { "id": "bollard_02", "kind": "bollard", "x": -0.45, "z": -36.9 },
+    { "id": "bollard_03", "kind": "bollard", "x": -1.7, "z": -37.5 }
+  ],
+  "propDims": {
+    "parkingMeter": { "x": 0.2, "y": 1.32, "z": 0.24 },
+    "hydrant": { "x": 0.46, "y": 0.78, "z": 0.46 },
+    "trashBin": { "x": 0.62, "y": 0.95, "z": 0.62 },
+    "newsBox": { "x": 0.5, "y": 1.12, "z": 0.45 },
+    "bollard": { "x": 0.26, "y": 0.92, "z": 0.26 }
+  },
+  "skyline": [
+    { "id": "sky_01", "x": -140, "z": -420, "w": 34, "d": 26, "h": 92, "tiers": 2 },
+    { "id": "sky_02", "x": -70, "z": -520, "w": 42, "d": 30, "h": 128, "tiers": 3 },
+    { "id": "sky_03", "x": 10, "z": -460, "w": 30, "d": 30, "h": 76, "tiers": 1 },
+    { "id": "sky_04", "x": 85, "z": -600, "w": 38, "d": 28, "h": 140, "tiers": 2 },
+    { "id": "sky_05", "x": -20, "z": -700, "w": 46, "d": 34, "h": 165, "tiers": 3 },
+    { "id": "sky_06", "x": 140, "z": -760, "w": 36, "d": 30, "h": 118, "tiers": 2 },
+    { "id": "sky_07", "x": -210, "z": -640, "w": 40, "d": 30, "h": 104, "tiers": 2 },
+    { "id": "sky_08", "x": 40, "z": -880, "w": 50, "d": 36, "h": 190, "tiers": 3 },
+    { "id": "sky_09", "x": -120, "z": -900, "w": 44, "d": 30, "h": 150, "tiers": 2 },
+    { "id": "sky_10", "x": 150, "z": -940, "w": 40, "d": 32, "h": 132, "tiers": 2 },
+    { "id": "sky_11", "x": -820, "z": -260, "w": 48, "d": 40, "h": 210, "tiers": 3 },
+    { "id": "sky_12", "x": -900, "z": -120, "w": 42, "d": 36, "h": 240, "tiers": 3 },
+    { "id": "sky_13", "x": -960, "z": 40, "w": 50, "d": 40, "h": 185, "tiers": 2 },
+    { "id": "sky_14", "x": -860, "z": 180, "w": 40, "d": 34, "h": 160, "tiers": 2 },
+    { "id": "sky_15", "x": -1050, "z": -420, "w": 56, "d": 44, "h": 255, "tiers": 3 },
+    { "id": "sky_16", "x": -700, "z": -520, "w": 38, "d": 30, "h": 130, "tiers": 2 }
+  ],
+  "rearBlocks": [
+    { "id": "rb1", "x": -41, "z": 28, "w": 18, "d": 20, "h": 14, "tiers": 1, "body": "stucco_sand" },
+    { "id": "rb2", "x": -43, "z": 6, "w": 22, "d": 22, "h": 22, "tiers": 2, "body": "stucco_sand" },
+    { "id": "rb3", "x": -40, "z": -14, "w": 16, "d": 16, "h": 12, "tiers": 1, "body": "stucco_sand" },
+    { "id": "rb4", "x": -44, "z": -30, "w": 24, "d": 12, "h": 28, "tiers": 2, "body": "stucco_sand" },
+    { "id": "rb5", "x": -42, "z": -60, "w": 20, "d": 24, "h": 18, "tiers": 1, "body": "stucco_sand" },
+    { "id": "rb6", "x": -44, "z": -86, "w": 22, "d": 22, "h": 34, "tiers": 2, "body": "stucco_sand" },
+    { "id": "rb7", "x": -42, "z": 52, "w": 18, "d": 22, "h": 16, "tiers": 1, "body": "stucco_sand" },
+    { "id": "rb8", "x": -72, "z": -10, "w": 18, "d": 40, "h": 40, "tiers": 2, "body": "stucco_sand" }
+  ],
+  "cameras": {
+    "hero": { "type": "perspective", "pos": [11.2, 1.65, 24.5], "target": [-6.0, 8.2, 10.5], "fov": 52 },
+    "top45": { "type": "perspective", "pos": [62.0, 96.0, 66.0], "target": [-4.0, 0.0, -2.0], "fov": 42 },
+    "closeup": { "type": "perspective", "pos": [6.4, 1.4, 25.6], "target": [-1.6, 4.0, 14.6], "fov": 50 },
+    "plan": { "type": "ortho", "center": [5.0, 0.0, -15.0], "halfWidthM": 80, "halfHeightM": 45, "height": 300 }
+  },
+  "focal": { "hero": ["h2_coral_almas", "pylon_coral_almas", "car_convertible", "terrace_coral_almas"], "pylon": "pylon_coral_almas" },
+  "inventory": {
+    "hotel": 5,
+    "backdropBuilding": 6,
+    "neonSign": 6,
+    "car": 2,
+    "terrace": 2,
+    "bistroTable": 20,
+    "bistroChair": 40,
+    "marketUmbrella": 10,
+    "tableLamp": 20,
+    "planter": 4,
+    "menuBoard": 2,
+    "palm": 18,
+    "streetLight": 6,
+    "parkingMeter": 10,
+    "hydrant": 1,
+    "trashBin": 3,
+    "newsBox": 2,
+    "bollard": 3,
+    "seawall": 1,
+    "streetSection": 1,
+    "skylineTower": 16,
+    "rearBlock": 8
+  },
+  "inventoryDressing": { "fallenLeaflet": 110, "streetFlyer": 10, "tabletopSet": 20, "steamWisp": 20 }
+}

@@ -1,8 +1,212 @@
-# Moyu Three.js MVP
+# `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-## Commands
-- `npm run dev`: Interactive preview
-- `npm run render -- --lookdev soft-clay`: Render material lookdev
-- `npm run render -- --scene 001-ramen-onsen --round v1`: Render scene rounds
-- `npm run typecheck`: TypeScript checks
-- `npm run promote`: Promote materials
+A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FPS Runtime Acceleration Core**, **48 procedural materials** (including **33 LookDev-verified R7 TSL recipes**), **31 promoted modular 3D assets**, and two complete **7-Round Gated Pipeline (R7)** standalone zero-network interactive HTML showcases.
+
+---
+
+## Quick Start
+
+```bash
+npm ci
+npm run typecheck                  # Strict TypeScript check (0 errors)
+npm run build:showcases            # Build both standalone offline R7 HTML showcases
+npm run build:showcase:wukong-7r   # Build dist-showcase/wukong-shrine-7r-60fps.html
+npm run build:showcase:vice-7r     # Build dist-showcase/vice-ocean-drive-7r.html
+npm run dev                        # Interactive Vite dev server
+```
+
+Open either standalone showcase directly via `file://` (WebGPU by default; append `?backend=webgl` to force WebGL2, `?quality=native|balanced|perf` to select DPR tier):
+
+- **Black Myth: Wukong — Black Wind Mountain Keeper's Shrine (`004-wukong-shrine-7r`)**: `dist-showcase/wukong-shrine-7r-60fps.html`
+- **GTA 6 — Vice Ocean Drive Post-Rain Blue Hour (`005-vice-ocean-drive-7r`)**: `dist-showcase/vice-ocean-drive-7r.html`
+- **Legacy v3 Showcase (`002-wukong-blackwind-shrine`)**: `dist-showcase/showcase.html`
+
+---
+
+## 7-Round Gated Pipeline Summary
+
+Both R7 scenes were built through a strict seven-round visual & programmatic gate pipeline:
+
+| Round | Stage | Gate Focus |
+|---|---|---|
+| **R1** | Whitebox Layout | Spatial inventory, real-world scale bounds, contact grounding, void-ray & camera-clear checks |
+| **R2** | Silhouette Blockout | Architectural forms, skyline/canopy framing, occlusion & focal-coverage gates |
+| **R3** | Clay Lighting | Preetham / twilight sky + PMREM IBL, directional & practical lights, AgX luma contract |
+| **R4** | Material LookDev | Isolated LookDev studio on spheres/rounded cubes/bevel plates; AOV albedo/roughness/metalness lint (`lookdev: verified`) |
+| **R5** | Material Integration | World-space TSL integration, single-height Mikkelsen bump composition, planar wet reflections, anti-tiling & flat-block checks |
+| **R6** | Atmosphere & Post | Height/aerial fog, volumetric VFX (smoke, embers, wisp, steam), single-MRT GTAO + selective emissive bloom + split-tone + SMAA |
+| **R7** | Optimization, Promotion & Deliverable | Lossless render proxy & 60 FPS runtime acceleration, pixel parity verification, manifest promotion (`promoted`), standalone single-file offline HTML |
+
+---
+
+## Unified 60 FPS Runtime Acceleration Core (`src/runtime/`)
+
+All pure-algorithmic, zero-detail-loss rendering optimizations are distilled into `src/runtime/` (re-exported via `src/runtime/index.ts`), compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`:
+
+| Module | Source | Purpose |
+|---|---|---|
+| **`VolumeNoiseLUT`** (`src/runtime/VolumeNoiseLUT.ts`) | `004` + `005` | Startup-baked seamless `64×64×64` RGBA8 `Data3DTexture` volumes (2 MB VRAM, ~40–60 ms CPU bake) providing `lutNoise`, `lutFbm`, `lutWarpVec3`, `lutCellEdge`, and `lutCellDist`. Replaces heavy per-pixel 3D Perlin/Worley ALU loops with hardware trilinear `texture3D()` lookups while preserving true world-space solid noise. |
+| **`StaticShadowBaker`** (`src/runtime/StaticShadowBaker.ts`) | `004` + `005` | Freezes static shadow-casting lights (`autoUpdate = false`, `needsUpdate = true`) for 0 shadow passes/frame in steady state on both WebGPU and WebGL2, with optional per-light shadow-caster layer masks (`layerForLight`) and on-demand `rebakeAll()` / `rebakeKey()`. |
+| **`StaticMergeProxy`** (`src/runtime/StaticMergeProxy.ts`) | `005` | Non-destructive static mesh merge/batch proxy builder (`buildStaticMergeProxy`). Leaves the source scene graph intact for gates/inventory/anchors while baking & merging static meshes by `(material, castShadow, receiveShadow, layerMask, renderOrder, spatialChunk)` and preserving instanced meshes, sprites, and `assetLocal` vertex attributes. |
+| **`AdaptivePostStack`** (`src/runtime/AdaptivePostStack.ts`) | `004` + `005` | Single-MRT (`output`, `normalView`, `emissive`) cinematic post pipeline: half-res GTAO (`0.5×`, 8 samples), scaled selective emissive bloom (`0.35×`), split-tone grade, AgX `renderOutput`, radial/widescreen vignette, and full-res SMAA/FXAA, paired with transparent Quality/DPR preset helpers (`Native 2.0×`, `Balanced 1.5×`, `Performance 1.0×`). |
+| **`DirtyPlanarReflector`** (`src/runtime/DirtyPlanarReflector.ts`) | `004` + `005` | Camera-dirty planar reflection caching for both direct TSL `ReflectorNode` (`attachDirtyPlanarReflector`) and WebGL2-safe multi-receiver planar mirrors (`DirtyPlanarReflector`). Renders live every frame during orbit/tween/resize or `invalidate()`, and skips redundant reflection passes while stationary. |
+
+### Minimal Usage Example
+
+```ts
+import {
+  getVolumeNoiseLUT, lutFbm, lutCellDist,
+  buildStaticMergeProxy, createStaticShadowBaker,
+  createAdaptivePostStack, DirtyPlanarReflector,
+  effectiveDprForQuality,
+} from '@/runtime';
+
+// 1. Pre-warm 64^3 3D Perlin FBM + Worley volume LUTs (~42 ms)
+const { bakeMs } = getVolumeNoiseLUT();
+
+// 2. Non-destructive static mesh proxy + single-bake shadows with per-light layers
+const proxy = buildStaticMergeProxy(worldRoot, { getLayerMask });
+scene.add(proxy.root);
+const shadows = createStaticShadowBaker(scene, { layerForLight });
+
+// 3. Camera-dirty planar reflector + single-MRT cinematic post stack
+const reflector = new DirtyPlanarReflector(camera, { planeY: 0, resolutionScale: 0.35, dirtyCache: true });
+const post = createAdaptivePostStack(renderer, scene, camera, {
+  ao: { resolutionScale: 0.5, samples: 8 },
+  bloom: { resolutionScale: 0.35, strength: 0.5, radius: 0.4, threshold: 0.8 },
+  aa: 'smaa',
+});
+
+// Re-bake directional sun/moon shadow map + invalidate reflection cache on lighting preset switch
+shadows.rebakeKey();
+reflector.invalidate();
+```
+
+---
+
+## Verified Standalone Deliverable Benchmarks (`file://`)
+
+Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGLE, **0 external network requests**, **0 console errors**, **0 page errors**, **0 GL/shader warnings**, Cinematic Post + SMAA ON, Native Retina `2.0×` default):
+
+| Standalone Showcase | Size | `1280×720 @ DPR 1` (WebGPU / WebGL2) | `1440×900 @ DPR 2` Native `2880×1800` (WebGPU / WebGL2) | Draws / Tris (Steady) | Pixel Parity (`mean \|ΔRGB\|`) |
+|---|---:|---:|---:|---:|---:|
+| **`wukong-shrine-7r-60fps.html`** | 1.11 MB | **295 / 229 FPS** | **75 / 66 FPS** | 93 / 0.84 M | **0.0019** vs R7 60fps |
+| **`vice-ocean-drive-7r.html`** | 1.13 MB | **163 / 81 FPS** | **41 / 29 FPS** *(1-click Balanced 1.5× / Perf 1.0× HUD toggle)* | 140 / 1.11 M | **0.0129** vs R7 ref |
+
+---
+
+## Material Catalog (`src/materials/manifest.json` — 48 Total, 33 LookDev-Verified R7 Recipes)
+
+### Black Myth: Wukong R7 (`src/materials/wukong7r/` — 13 LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
+
+| Recipe ID | Classes | Key Layers | LookDev Status |
+|---|---|---|---|
+| `wukong7r/mossy-granite` | stone, moss | Macro FBM + chisel Worley + grain bump, mineral flecks, crevices, normal-Y velvet moss, contact grime (`dark`, `carved` variants) | Verified (R4) |
+| `wukong7r/wet-stone-puddle` | stone, water | Mossy granite base, analytic puddle basins, porosity darkening, damp sheen halo, mirror water planar reflection | Verified (R4) |
+| `wukong7r/antique-bronze` | bronze, patina | Hammered Worley dimples, polished high points, concave/underside verdigris patina | Verified (R4) |
+| `wukong7r/weathered-lacquer` | lacquer, timber | Grain-aligned (`aGrain`) wood normal, sun-faded dust, chipped convex edge wear revealing dark timber | Verified (R4) |
+| `wukong7r/aged-cedar` | timber | Directional grain streaks, micro-cracks, concave crevice grime (`incense` variant) | Verified (R4) |
+| `wukong7r/roof-tile-slate` | tile, moss | World-Y tile courses, glaze wear, damp sheen, concave valley moss | Verified (R4) |
+| `wukong7r/idol-stone` | stone | Fine sandstone grain, vertical rain/soot streaks, crease occlusion dirt | Verified (R4) |
+| `wukong7r/tattered-silk` | fabric | LOD-faded weave micro-normal, gold 回纹 lattice brocade, physical sheen lobe, frayed edges | Verified (R4) |
+| `wukong7r/mountain-cliff` | wetStone, moss | Strata bands, 3D domain-warped multi-scale Worley fractures, rain streaks, mossy soil skirts (`boulder`, `far` variants) | Verified (R4) |
+| `wukong7r/pine-bark` | timber | Grain-aligned deep fissured Worley plates, lichen patches, root grime | Verified (R4) |
+| `wukong7r/foliage-dark` | foliage | World-space hue/value variation, lighter tips, physical SSS translucency (`bamboo`, `litter`, `fern` variants) | Verified (R4) |
+| `wukong7r/bamboo-culm` | foliage | High-frequency `aGrain` fibre streaks, waxy sheen, ground-contact yellowing | Verified (R4) |
+| `wukong7r/ash-ember` | stone | Powdery ash, charred crust patches, glowing emissive Worley ember cells | Verified (R4) |
+
+### GTA 6 Vice Ocean Drive R7 (`src/materials/vice7r/` — 20 LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
+
+| Recipe ID | Class | Key Layers | LookDev Status |
+|---|---|---|---|
+| `vice7r/stucco-pastel` | dielectric | Trowel Worley bump, macro tint drift, floor-ledge drip streaks, bevel edge wear, base grime, wet darkening (7 pastel/trim variants) | Verified (R4/R7) |
+| `vice7r/asphalt-wet` | dielectric | Coarse Worley aggregate bump, Lagarde porosity rain darkening, crown/gutter puddles, streaked planar reflection | Verified (R4/R7) |
+| `vice7r/terrazzo-sidewalk` | dielectric | Stone aggregate flecks, 1.5 m expansion joints, patchy rain dampening, cafe frontage wear | Verified (R4/R7) |
+| `vice7r/road-paint` | dielectric | Thermoplastic paint wear to asphalt, paint thickness bump, wet gloss & planar reflection | Verified (R4/R7) |
+| `vice7r/concrete-curb` | dielectric | Precast pitting, chamfered arris edge wear, gutter grime band, wet darkening | Verified (R4/R7) |
+| `vice7r/coral-keystone` | dielectric | Oolitic Florida coral Worley fossil pits, shell flecks, vertical weather streaks | Verified (R4/R7) |
+| `vice7r/storefront-glass` | glass | Rain spots, lower-edge grime, Fresnel-driven opacity revealing recessed lit interiors | Verified (R4/R7) |
+| `vice7r/interior-room` | emissive | Draped curtains, vertical lamp gradient, per-window randomized brightness & TV glow | Verified (R4/R7) |
+| `vice7r/neon-tube` | emissive | Hot white-tinted view core, saturated silhouette halo, live per-sign hum/flicker | Verified (R4/R7) |
+| `vice7r/lamp-emitter` | emissive | Hotspot core, prismatic lens ridges, live candle/lamp flicker | Verified (R4/R7) |
+| `vice7r/car-paint` | dielectric | Metallic flake & sparkle, clearcoat 1.0 lacquer with rain beads, R7 metallic base-coat flop & glints | Verified (R4/R7) |
+| `vice7r/chrome` | metal | Polished chrome with smudges and Worley water spots | Verified (R4/R7) |
+| `vice7r/brushed-aluminum` | metal | Directional brushed micro-grain and subtle oxidation | Verified (R4/R7) |
+| `vice7r/tire-rubber` | dielectric | Asset-local radial tread grooves, micro-grain, brownish sidewall bloom | Verified (R4/R7) |
+| `vice7r/painted-cast-iron` | dielectric | Cast pitting, chipped enamel to dark rusty iron, edge wear, wet top sheen | Verified (R4/R7) |
+| `vice7r/canvas-umbrella` | dielectric | Woven acrylic canvas micro-normal, physical sheen, rain-damp lower border | Verified (R4/R7) |
+| `vice7r/palm-bark` | dielectric | Ring scars, vertical fibre streaks, lichen patches (`coconut`, `royal`, `crownshaft`) | Verified (R4/R7) |
+| `vice7r/palm-frond` | foliage | Leaf variation, tip burn, sun backlight translucency, sky bounce, live vertex breeze | Verified (R4/R7) |
+| `vice7r/park-lawn` | dielectric | St. Augustine grass blade/clump bump, macro health patches, dry sandy patches, wet sheen | Verified (R4/R7) |
+| `vice7r/painted-dielectric` | dielectric | Configurable secondary dielectric finish with macro variation, micro-bump, and optional wood grain | Verified (R4/R7) |
+
+*(Plus 15 original base materials from `001-ramen-onsen` and `002-wukong-blackwind-shrine` preserved intact.)*
+
+---
+
+## Promoted Asset Catalog (`src/assets/manifest.json` — 31 Total Promoted Assets)
+
+### Black Myth: Wukong R7 (`src/assets/wukong7r/` — 13 Promoted Assets)
+- `wukong7r/keepersShrine` (`keepersShrine.ts`) — Carved wood/stone shrine pavilion with 76 roof 瓦当, alcove, Keeper idol, tattered silk
+- `wukong7r/censerPlinth` (`bronzeCenser.ts`) — Hexagonal carved stone censer pedestal
+- `wukong7r/bronzeCenser` (`bronzeCenser.ts`) — Hammered tripod bronze incense cauldron with ash bed & incense sticks
+- `wukong7r/stoneLantern` (`stoneLantern.ts`) — Traditional pagoda stone lantern with glowing core
+- `wukong7r/stoneStairway` (`stoneStairway.ts`) — 14-step mossy granite stairway + wet puddle terrace plaza
+- `wukong7r/gnarledPine` (`gnarledPine.ts`) — Parametric gnarled mountain pine (8.5–12 m) with layered needle pads
+- `wukong7r/bambooGrove` (`bambooGrove.ts`) — Parametric 15–16 culm bamboo grove (6–9 m) with segmented nodes & leaf clusters
+- `wukong7r/mountainTerrain` (`mountainTerrain.ts`) — 120×120 m sculpted mountain gorge terrain
+- `wukong7r/distantRidges` (`mountainTerrain.ts`) — 440 m multi-layer atmospheric background ridges
+- `wukong7r/cliffBoulder` (`mountainTerrain.ts`) — Parametric displaced cliff boulders
+- `wukong7r/offeringCup` (`offerings.ts`) — Glazed ceramic offering cup with ash & incense
+- `wukong7r/incenseBundle` (`offerings.ts`) — Bound incense stick bundle wrapped in silk ribbon
+- `wukong7r/stoneTablet` (`offerings.ts`) — Carved weathered stone memorial tablet
+
+### GTA 6 Vice Ocean Drive R7 (`src/assets/vice7r/` — 10 Promoted Assets)
+- `vice7r/streetSection` (`streetSection.ts`) — Ocean Drive carriageway, wet puddles, lane markings, curbs, terrazzo sidewalks, Lummus Park lawn, beach & ocean
+- `vice7r/artDecoHotel` (`artDecoHotel.ts`) — Parametric Streamline Moderne / Art Deco Miami Beach hotel with recessed lit storefronts, eyebrows, portholes, glass block & corner towers
+- `vice7r/neonSign` (`neonSign.ts`) — Vertical pylon, blade & marquee neon signs with fluted housings and bent glass tubes
+- `vice7r/classicConvertible` (`classicConvertible.ts`) — 1960s classic convertible & coupe with metallic clearcoat paint, chrome trim, interior, headlights & taillights
+- `vice7r/cafeTerrace` (`cafeTerrace.ts`) — Sidewalk dining terrace with instanced bistro tables, chairs, candle lamps, umbrellas, planters & menu board
+- `vice7r/palmTree` (`palmTree.ts`) — Parametric coconut & royal palms with curved ring-scarred trunks and breezy frond crowns
+- `vice7r/streetLight` (`streetLight.ts`) — Ocean Drive Art Deco streetlight pole with luminaire & banner
+- `vice7r/streetProps` (`streetProps.ts`) — Parking meters, yellow fire hydrant, news boxes, bollards, trash bins & sidewalk posters
+- `vice7r/coralSeawall` (`coralSeawall.ts`) — 260 m chamfered Florida coral keystone seawall with beach openings
+- `vice7r/skylineBackdrop` (`skylineBackdrop.ts`) — Tiered Miami Beach high-rise towers with lit window grids & aviation beacons
+
+*(Plus 8 original `wukong/*` promoted assets from `002-wukong-blackwind-shrine` preserved intact.)*
+
+---
+
+## Repository Layout
+
+```text
+src/
+├── runtime/                        # Unified 60 FPS WebGPU/WebGL2 acceleration core
+│   ├── VolumeNoiseLUT.ts
+│   ├── StaticShadowBaker.ts
+│   ├── StaticMergeProxy.ts
+│   ├── AdaptivePostStack.ts
+│   ├── DirtyPlanarReflector.ts
+│   └── index.ts
+├── materials/
+│   ├── manifest.json               # 48 materials (33 LookDev-verified R7)
+│   ├── wukong7r/                   # 13 Wukong R7 TSL recipes (VolumeNoiseLUT)
+│   └── vice7r/                     # 20 Vice R7 TSL recipes (VolumeNoiseLUT)
+├── assets/
+│   ├── manifest.json               # 31 promoted assets (23 new R7)
+│   ├── wukong7r/                   # 13 promoted Wukong R7 modular assets
+│   └── vice7r/                     # 10 promoted Vice R7 modular assets
+├── design-system/
+│   ├── wukong-7r.json              # Wukong R7 palette, lighting & post tokens
+│   ├── vice-7r.json                # Vice R7 palette, lighting, post & proxy tokens
+│   └── lint-vice7r.ts
+└── scenes/
+    ├── 001-ramen-onsen/            # Preserved from main
+    ├── 002-wukong-blackwind-shrine/# Preserved from main
+    ├── 004-wukong-shrine-7r/       # Wukong R7 scene, 60fps showcase, reports & key renders
+    └── 005-vice-ocean-drive-7r/    # Vice R7 scene, showcase, reports & key renders
+dist-showcase/
+├── showcase.html                   # Preserved v3 showcase
+├── wukong-shrine-7r-60fps.html     # Standalone offline Wukong R7 60fps HTML
+└── vice-ocean-drive-7r.html        # Standalone offline Vice R7 HTML
+```

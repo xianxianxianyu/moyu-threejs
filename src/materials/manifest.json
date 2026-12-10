@@ -186,5 +186,1080 @@
       "transparent": true,
       "opacity": 0.9
     }
+  },
+  "wukong7r/mossy-granite": {
+    "type": "wukong7r",
+    "builder": "mossyGranite",
+    "classes": [
+      "stone",
+      "moss"
+    ],
+    "base": {
+      "color": "#727370",
+      "roughness": [
+        0.72,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "fleck": "#2c2d2e",
+      "crevice": "#3a3631",
+      "mossDeep": "#3c4a24",
+      "mossLight": "#5f6e34",
+      "grime": "#2e2a24",
+      "mossAmount": 0.5,
+      "bump": 1
+    },
+    "variants": {
+      "dark": {
+        "color": "#5b5d5d",
+        "mossAmount": 0.6
+      },
+      "carved": {
+        "color": "#7d7c77",
+        "mossAmount": 0.25
+      }
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.768,
+        0.947
+      ],
+      "roughnessStd": 0.062,
+      "albedo": 0.11,
+      "metalness": 0
+    },
+    "layers": [
+      "height: macro fbm + chisel worley + micro grain (one bump)",
+      "flecks",
+      "crevice darkening (height + concave curvature + aOcc)",
+      "normal.y velvet moss",
+      "contact grime (aOcc)"
+    ]
+  },
+  "wukong7r/wet-stone-puddle": {
+    "type": "wukong7r",
+    "builder": "wetStonePuddle",
+    "classes": [
+      "stone",
+      "water"
+    ],
+    "base": {
+      "color": "#6c6d6b",
+      "roughness": [
+        0.04,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "water": "#1d2226",
+      "wetDarken": 0.5,
+      "waterRoughness": [
+        0.04,
+        0.08
+      ],
+      "dampRoughness": 0.3
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.107,
+        0.888
+      ],
+      "roughnessStd": 0.197,
+      "albedo": 0.102,
+      "metalness": 0
+    },
+    "layers": [
+      "mossy-granite stone base",
+      "wetness field (analytic basins in scene, noise basins in lookdev)",
+      "wet darkening + damp sheen halo",
+      "mirror water: flat normal, roughness 0.04-0.08"
+    ]
+  },
+  "wukong7r/antique-bronze": {
+    "type": "wukong7r",
+    "builder": "antiqueBronze",
+    "classes": [
+      "bronze",
+      "patina"
+    ],
+    "base": {
+      "color": "#9a7444",
+      "roughness": [
+        0.28,
+        0.52
+      ],
+      "metalness": 0.88
+    },
+    "params": {
+      "verdigris": "#3b6354",
+      "dark": "#4a3820",
+      "hammer": 26
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.283,
+        0.847
+      ],
+      "roughnessStd": 0.114,
+      "albedo": 0.156,
+      "metalness": 0.836
+    },
+    "layers": [
+      "hammered worley dimples (height + roughness)",
+      "polished high points",
+      "verdigris only in concave creases / undersides / aOcc (low-frequency mask, no speckle)"
+    ]
+  },
+  "wukong7r/weathered-lacquer": {
+    "type": "wukong7r",
+    "builder": "weatheredLacquer",
+    "classes": [
+      "lacquer",
+      "timber"
+    ],
+    "base": {
+      "color": "#5c1d18",
+      "roughness": [
+        0.45,
+        0.72
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "timber": "#3a281c",
+      "dust": "#8a7d6c"
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.503,
+        0.723
+      ],
+      "roughnessStd": 0.048,
+      "albedo": 0.035,
+      "metalness": 0
+    },
+    "layers": [
+      "grain-aligned wood normal (aGrain)",
+      "sun-faded dust on up-facing",
+      "chipped convex edge wear revealing dark timber"
+    ]
+  },
+  "wukong7r/aged-cedar": {
+    "type": "wukong7r",
+    "builder": "agedCedar",
+    "classes": [
+      "timber"
+    ],
+    "base": {
+      "color": "#4c3627",
+      "roughness": [
+        0.62,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "late": "#2d1f16",
+      "grime": "#2e241c"
+    },
+    "variants": {
+      "incense": {
+        "color": "#6a2e1c"
+      }
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.665,
+        0.847
+      ],
+      "roughnessStd": 0.043,
+      "albedo": 0.033,
+      "metalness": 0
+    },
+    "layers": [
+      "directional grain streaks along aGrain",
+      "micro-cracks along grain",
+      "crevice grime (concave + aOcc + undersides)"
+    ]
+  },
+  "wukong7r/roof-tile-slate": {
+    "type": "wukong7r",
+    "builder": "roofTileSlate",
+    "classes": [
+      "tile",
+      "moss"
+    ],
+    "base": {
+      "color": "#3b424b",
+      "roughness": [
+        0.32,
+        0.8
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "glaze": "#46505c",
+      "moss": "#3d4a27",
+      "course": 0.075
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.319,
+        0.768
+      ],
+      "roughnessStd": 0.105,
+      "albedo": 0.062,
+      "metalness": 0
+    },
+    "layers": [
+      "tile courses (world y bands)",
+      "glaze wear + damp sheen",
+      "sparse moss in flat/concave valleys only"
+    ]
+  },
+  "wukong7r/idol-stone": {
+    "type": "wukong7r",
+    "builder": "idolStone",
+    "classes": [
+      "stone"
+    ],
+    "base": {
+      "color": "#b3a387",
+      "roughness": [
+        0.7,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "streak": "#7f725e",
+      "soot": "#4a4136"
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.738,
+        0.888
+      ],
+      "roughnessStd": 0.037,
+      "albedo": 0.321,
+      "metalness": 0
+    },
+    "layers": [
+      "fine sandstone grain",
+      "rain/soot streaks",
+      "soft dirt in creases + aOcc"
+    ]
+  },
+  "wukong7r/tattered-silk": {
+    "type": "wukong7r",
+    "builder": "tatteredSilk",
+    "classes": [
+      "fabric"
+    ],
+    "base": {
+      "color": "#6e1c26",
+      "roughness": [
+        0.5,
+        0.82
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "gold": "#9a7834",
+      "sheen": "#d4826a",
+      "sheenRoughness": 0.38
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.521,
+        0.753
+      ],
+      "roughnessStd": 0.056,
+      "albedo": 0.05,
+      "metalness": 0
+    },
+    "layers": [
+      "woven thread micro-normal (lod faded)",
+      "faded gold 回纹 lattice brocade (structured, not noise)",
+      "physical sheen lobe",
+      "frayed dark edges"
+    ]
+  },
+  "wukong7r/mountain-cliff": {
+    "type": "wukong7r",
+    "builder": "mountainCliff",
+    "classes": [
+      "wetStone",
+      "moss"
+    ],
+    "base": {
+      "color": "#676c70",
+      "roughness": [
+        0.45,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "basalt": "#3d4246",
+      "moss": "#4a5730",
+      "soil": "#4a3d31",
+      "lichen": "#7d8276",
+      "detail": 1
+    },
+    "variants": {
+      "boulder": {
+        "color": "#6e7173"
+      },
+      "far": {
+        "color": "#55606b",
+        "detail": 0
+      }
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.474,
+        0.947
+      ],
+      "roughnessStd": 0.096,
+      "albedo": 0.084,
+      "metalness": 0
+    },
+    "layers": [
+      "strata bands + 3-scale fractures (worley) + micro fbm, solid 3D noise = zero tiling",
+      "wet rain streaks",
+      "patchy moss/soil on up-facing",
+      "aOcc soil/moss skirts"
+    ]
+  },
+  "wukong7r/pine-bark": {
+    "type": "wukong7r",
+    "builder": "pineBark",
+    "classes": [
+      "timber"
+    ],
+    "base": {
+      "color": "#54402f",
+      "roughness": [
+        0.78,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "fissure": "#2e2118",
+      "lichen": "#6c705c"
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.799,
+        0.922
+      ],
+      "roughnessStd": 0.044,
+      "albedo": 0.039,
+      "metalness": 0
+    },
+    "layers": [
+      "deep grain-aligned fissured plates (aGrain)",
+      "lichen patches",
+      "aOcc root grime"
+    ]
+  },
+  "wukong7r/foliage-dark": {
+    "type": "wukong7r",
+    "builder": "foliageDark",
+    "classes": [
+      "foliage"
+    ],
+    "base": {
+      "color": "#23361f",
+      "roughness": [
+        0.72,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "tip": "#3d5530",
+      "back": "#5f7a2e",
+      "translucency": 0.35
+    },
+    "variants": {
+      "bamboo": {
+        "color": "#3a5130",
+        "tip": "#5b6e3a"
+      },
+      "litter": {
+        "color": "#5b4429",
+        "tip": "#7a5a2e"
+      },
+      "fern": {
+        "color": "#33472a",
+        "tip": "#56693a"
+      }
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.761,
+        0.855
+      ],
+      "roughnessStd": 0.024,
+      "albedo": 0.04,
+      "metalness": 0
+    },
+    "layers": [
+      "world-space hue/value variation",
+      "lighter needle tips",
+      "back-lit translucency (SSS thickness term)"
+    ]
+  },
+  "wukong7r/bamboo-culm": {
+    "type": "wukong7r",
+    "builder": "bambooCulm",
+    "classes": [
+      "foliage"
+    ],
+    "base": {
+      "color": "#5d6b42",
+      "roughness": [
+        0.4,
+        0.7
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "aged": "#8a7f52",
+      "node": "#3c442a"
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.456,
+        0.638
+      ],
+      "roughnessStd": 0.043,
+      "albedo": 0.132,
+      "metalness": 0
+    },
+    "layers": [
+      "fibre streaks along aGrain",
+      "waxy sheen",
+      "aged yellowing near the ground"
+    ]
+  },
+  "wukong7r/ash-ember": {
+    "type": "wukong7r",
+    "builder": "ashEmber",
+    "classes": [
+      "stone"
+    ],
+    "base": {
+      "color": "#86817b",
+      "roughness": [
+        0.82,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "params": {
+      "char": "#2b2724",
+      "ember": "#ff6a1c",
+      "emberIntensity": 6
+    },
+    "lookdev": {
+      "status": "verified",
+      "gate": "r4",
+      "roughness": [
+        0.839,
+        0.922
+      ],
+      "roughnessStd": 0.023,
+      "albedo": 0.167,
+      "metalness": 0
+    },
+    "layers": [
+      "powdery ash",
+      "broad charred crust patches",
+      "glowing ember cells (emissive)"
+    ]
+  },
+  "vice7r/stucco-pastel": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.72,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "variants": {
+      "coral": "#f29a8a",
+      "mint": "#a6e0c8",
+      "lemon": "#f4dd94",
+      "lilac": "#c3b2e3",
+      "aqua": "#9ad6e6",
+      "sand": "#e3d3bd",
+      "trim": "#f3efe6"
+    },
+    "layers": [
+      "trowelBump",
+      "macroVariation",
+      "dripStreaks",
+      "edgeWear",
+      "baseGrime",
+      "wetDarkening"
+    ],
+    "description": "Painted lime-cement stucco: fine trowel bump, macro tint drift, rain drip streaks under every 3.3 m floor ledge, chipped bevel edges, damp contact grime at the base.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/asphalt-wet": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.03,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "puddleRoughness": [
+      0.03,
+      0.08
+    ],
+    "layers": [
+      "aggregateBump",
+      "porosityWetness",
+      "crownPuddles",
+      "planarReflection"
+    ],
+    "description": "Coarse-aggregate asphalt, Lagarde porosity rain darkening, continuous damp sheen, crown/gutter puddles at roughness 0.03-0.08 that take the WebGL2 planar reflector with vertical streak blur.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/terrazzo-sidewalk": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.35,
+        0.9
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "aggregateFlecks",
+      "expansionJoints",
+      "dampPatches",
+      "frontageWear"
+    ],
+    "description": "Damp concrete/terrazzo sidewalk slabs: 1.5 m expansion joints, coral/white/grey stone flecks, patchy rain darkening, polished wear along cafe frontages.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/road-paint": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.25,
+        0.7
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "paintWear",
+      "paintThickness",
+      "wetDarkening",
+      "planarReflection"
+    ],
+    "description": "Thermoplastic lane paint worn through to asphalt; less porous, so it darkens less and glosses more when wet.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/concrete-curb": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.45,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "pitting",
+      "edgeWear",
+      "gutterGrime",
+      "wetDarkening"
+    ],
+    "description": "Chamfered precast curb / gutter / planters: pitted surface, worn arrises, dark wet grime band toward the gutter.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/coral-keystone": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.8,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "fossilPits",
+      "shellFlecks",
+      "weatherStreaks",
+      "wetDarkening"
+    ],
+    "description": "Florida oolitic coral rock: Worley fossil pits, shell flecks, vertical weathering streaks.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/storefront-glass": {
+    "type": "vice7r",
+    "class": "glass",
+    "base": {
+      "roughness": [
+        0.02,
+        0.3
+      ],
+      "metalness": 0,
+      "opacity": [
+        0.2,
+        0.8
+      ]
+    },
+    "layers": [
+      "rainSpots",
+      "edgeGrime",
+      "fresnelOpacity"
+    ],
+    "description": "Clear float glass with rain spots and bottom-edge grime; fresnel-driven opacity keeps the lit interiors readable head-on.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/interior-room": {
+    "type": "vice7r",
+    "class": "emissive",
+    "base": {
+      "roughness": [
+        0.5,
+        0.9
+      ],
+      "metalness": 0,
+      "intensity": [
+        1,
+        3.5
+      ]
+    },
+    "layers": [
+      "drapeFolds",
+      "roomGradient",
+      "perWindowVariation"
+    ],
+    "description": "Lit/dim hotel rooms and cafe ceilings behind glass: warm drapes with folds at the window sides, vertical lamp gradient, per-window random brightness/tint.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/neon-tube": {
+    "type": "vice7r",
+    "class": "emissive",
+    "base": {
+      "roughness": [
+        0.15,
+        0.4
+      ],
+      "metalness": 0,
+      "intensity": [
+        3,
+        8
+      ]
+    },
+    "layers": [
+      "hotCore",
+      "envelopeVariation",
+      "liveHum"
+    ],
+    "description": "Bent glass neon tube: hot white-tinted core facing the viewer, saturated halo toward the silhouette, tuned for AgX.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/lamp-emitter": {
+    "type": "vice7r",
+    "class": "emissive",
+    "base": {
+      "roughness": [
+        0.08,
+        0.3
+      ],
+      "metalness": 0,
+      "intensity": [
+        1,
+        6
+      ]
+    },
+    "layers": [
+      "hotCore",
+      "lensRidges",
+      "candleFlicker"
+    ],
+    "description": "Headlamp / taillight / luminaire / candle lens: hotspot core with prismatic ridge variation.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/car-paint": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "physical": true,
+    "base": {
+      "roughness": [
+        0.18,
+        0.45
+      ],
+      "metalness": 0,
+      "clearcoat": 1,
+      "clearcoatRoughness": [
+        0.03,
+        0.06
+      ]
+    },
+    "layers": [
+      "metallicFlake",
+      "flakeSparkle",
+      "rainBeads",
+      "lacquerGleam",
+      "metallicBaseCoat"
+    ],
+    "description": "Deep glossy metallic-flake base under a clearcoat 1.0 / roughness 0.04 lacquer with post-rain beads (pearl-cream convertible, cherry-red coupe). R7 adds a metallic base coat (stage >= 7, slots with params.metallic): hue-tinted F0 from aluminium flakes, pigment flop toward grazing angles, flake glints (metalness stays 0 inside the dielectric L0 bounds); deep metallic teal convertible.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/chrome": {
+    "type": "vice7r",
+    "class": "metal",
+    "base": {
+      "roughness": [
+        0.04,
+        0.14
+      ],
+      "metalness": 1
+    },
+    "layers": [
+      "smudges",
+      "waterSpots"
+    ],
+    "description": "Polished chrome bumpers, rims and trim with faint smudges and water spots.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/brushed-aluminum": {
+    "type": "vice7r",
+    "class": "metal",
+    "base": {
+      "roughness": [
+        0.26,
+        0.45
+      ],
+      "metalness": 1
+    },
+    "layers": [
+      "directionalBrush",
+      "oxidation"
+    ],
+    "description": "Directional brushed aluminium for mullions, frames and bistro furniture.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/tire-rubber": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.75,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "treadGrooves",
+      "sidewallBloom"
+    ],
+    "description": "Matte treaded tyre rubber with brownish sidewall bloom.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/painted-cast-iron": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.38,
+        0.85
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "castPitting",
+      "paintChips",
+      "edgeWear",
+      "wetSheen"
+    ],
+    "description": "Enamel-painted cast iron / sheet metal (poles, hydrant, meters, bins, news boxes) with chips to dark rusty iron.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/canvas-umbrella": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "physical": true,
+    "base": {
+      "roughness": [
+        0.7,
+        0.95
+      ],
+      "metalness": 0,
+      "sheen": 1
+    },
+    "layers": [
+      "weave",
+      "sheen",
+      "dampBorder"
+    ],
+    "description": "Woven acrylic canvas with sheen and a rain-damp lower border.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/palm-bark": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.55,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "variants": {
+      "coconut": "#8a7a66",
+      "royal": "#b3aea4",
+      "crownshaft": "#6f8f3a"
+    },
+    "layers": [
+      "ringScars",
+      "fibreStreaks",
+      "lichen"
+    ],
+    "description": "Ring-scarred coconut trunk, smooth grey royal column, glossy green crownshaft.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/palm-frond": {
+    "type": "vice7r",
+    "class": "foliage",
+    "base": {
+      "roughness": [
+        0.5,
+        0.85
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "leafVariation",
+      "tipBurn",
+      "translucency",
+      "skyBounce",
+      "breeze"
+    ],
+    "description": "Waxy translucent fronds (double-sided) with yellowed/burnt tips and sky backlight translucency; also planter shrubs.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/park-lawn": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.55,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "bladeBump",
+      "macroPatches",
+      "dryPatches",
+      "wetSheen"
+    ],
+    "description": "Dense dark coastal St. Augustine grass: blade-scale bump, macro mowing/health patches, dry sandy patches, wet sheen - never a flat dark plane.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
+  },
+  "vice7r/painted-dielectric": {
+    "type": "vice7r",
+    "class": "dielectric",
+    "base": {
+      "roughness": [
+        0.2,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "macroVariation",
+      "microBump",
+      "grain"
+    ],
+    "description": "Generic finish for secondary surfaces (plaster, wood bar, leather, enamel signs, chalkboard, roof gravel, sand, ocean, distant towers).",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/005-vice-ocean-drive-7r/r4/renders/metrics.json",
+      "sheet": "src/scenes/005-vice-ocean-drive-7r/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
+    }
   }
 }

@@ -1,0 +1,290 @@
+{
+  "generatedAt": "2026-12-10T04:04:36.159Z",
+  "file": "/Users/moyu/orca/workspaces/moyu-threejs/omp-wukong-7r/dist-showcase/wukong-shrine-7r.html",
+  "bytes": 1098799,
+  "sha256": "6def3f9cf9cc18aa19f0e46819008c68af0049795ba5b39fa4f32c1f827bf6ba",
+  "pass": true,
+  "failed": [],
+  "backend": {
+    "default": "WebGPU",
+    "webgl": "WebGL2"
+  },
+  "fps": {
+    "default": 60,
+    "webgl": 26
+  },
+  "loadMs": {
+    "default": 2670,
+    "webgl": 3095
+  },
+  "checks": [
+    {
+      "id": "copy-identical",
+      "pass": true,
+      "value": {
+        "dist": "6def3f9cf9cc",
+        "copy": "6def3f9cf9cc"
+      },
+      "expect": "r7/wukong-shrine-7r.html is a byte copy of dist-showcase/wukong-shrine-7r.html"
+    },
+    {
+      "id": "webgl-fallback",
+      "pass": true,
+      "value": [
+        "default: WebGPU",
+        "webgl: WebGL2"
+      ],
+      "expect": "?backend=webgl runs on WebGL2"
+    }
+  ],
+  "runs": [
+    {
+      "name": "default",
+      "backend": "WebGPU",
+      "loadMs": 2670,
+      "wallLoadMs": 2701,
+      "fps": 60,
+      "drawCalls": 233,
+      "triangles": 2263851,
+      "checks": [
+        {
+          "id": "hud",
+          "pass": true,
+          "value": {
+            "collapsed": true,
+            "expanded": true,
+            "hidden": true,
+            "shown": true,
+            "badge": "WebGPU"
+          },
+          "expect": "collapse/expand toggles the panel body, Hide HUD/Show HUD toggle the panel, badge names the live backend"
+        },
+        {
+          "id": "presets-non-blank",
+          "pass": true,
+          "value": {
+            "hero": {
+              "mean": 0.2044,
+              "std": 0.0788
+            },
+            "censer": {
+              "mean": 0.2165,
+              "std": 0.1077
+            },
+            "steps": {
+              "mean": 0.1973,
+              "std": 0.0721
+            },
+            "aerial": {
+              "mean": 0.1991,
+              "std": 0.0687
+            },
+            "pine": {
+              "mean": 0.2268,
+              "std": 0.0785
+            }
+          },
+          "expect": "every preset luma mean > 0.03 and σ > 0.02"
+        },
+        {
+          "id": "presets-distinct",
+          "pass": true,
+          "value": {
+            "hero~censer": 0.0751,
+            "hero~steps": 0.0514,
+            "hero~aerial": 0.0463,
+            "hero~pine": 0.0587,
+            "censer~steps": 0.0681,
+            "censer~aerial": 0.0673,
+            "censer~pine": 0.08,
+            "steps~aerial": 0.0396,
+            "steps~pine": 0.0577,
+            "aerial~pine": 0.0522
+          },
+          "expect": "pairwise mean |Δluma| of 64×36 thumbnails >= 0.02 (10× the 0.002 same-view noise floor)"
+        },
+        {
+          "id": "orbit-drag",
+          "pass": true,
+          "value": {
+            "diff": 0.0941
+          },
+          "expect": "mouse-drag orbit mean |Δluma| > 0.05"
+        },
+        {
+          "id": "mood-toggle",
+          "pass": true,
+          "value": {
+            "dawnDiff": 0.1567,
+            "backToTwilightDiff": 0.002,
+            "label": "Mood: 晨雾金光 Dawn Mist"
+          },
+          "expect": "Dawn Mist changes the frame by > 0.02; toggling back returns to Twilight (< 0.02)"
+        },
+        {
+          "id": "post-toggle",
+          "pass": true,
+          "value": {
+            "diff": 0.0497
+          },
+          "expect": "Cinematic Post Off changes the frame by > 0.01; On restores it"
+        },
+        {
+          "id": "live-animation",
+          "pass": true,
+          "value": {
+            "diff": 0.0014
+          },
+          "expect": "consecutive frames differ"
+        },
+        {
+          "id": "offline",
+          "pass": true,
+          "value": [],
+          "expect": "0 requests outside file:, data:, blob:"
+        },
+        {
+          "id": "console-clean",
+          "pass": true,
+          "value": {
+            "errors": 0,
+            "pageErrors": 0,
+            "glShaderWarnings": 0,
+            "warnings": 0
+          },
+          "expect": "0 console.error, 0 pageerror, 0 GL/shader warnings"
+        }
+      ],
+      "console": {
+        "errors": [],
+        "warnings": [],
+        "pageErrors": [],
+        "external": []
+      }
+    },
+    {
+      "name": "webgl",
+      "backend": "WebGL2",
+      "loadMs": 3095,
+      "wallLoadMs": 3116,
+      "fps": 26,
+      "drawCalls": 233,
+      "triangles": 2263851,
+      "checks": [
+        {
+          "id": "hud",
+          "pass": true,
+          "value": {
+            "collapsed": true,
+            "expanded": true,
+            "hidden": true,
+            "shown": true,
+            "badge": "WebGL2"
+          },
+          "expect": "collapse/expand toggles the panel body, Hide HUD/Show HUD toggle the panel, badge names the live backend"
+        },
+        {
+          "id": "presets-non-blank",
+          "pass": true,
+          "value": {
+            "hero": {
+              "mean": 0.2049,
+              "std": 0.0794
+            },
+            "censer": {
+              "mean": 0.2176,
+              "std": 0.1081
+            },
+            "steps": {
+              "mean": 0.1968,
+              "std": 0.0719
+            },
+            "aerial": {
+              "mean": 0.1993,
+              "std": 0.069
+            },
+            "pine": {
+              "mean": 0.2266,
+              "std": 0.0786
+            }
+          },
+          "expect": "every preset luma mean > 0.03 and σ > 0.02"
+        },
+        {
+          "id": "presets-distinct",
+          "pass": true,
+          "value": {
+            "hero~censer": 0.0753,
+            "hero~steps": 0.0511,
+            "hero~aerial": 0.0463,
+            "hero~pine": 0.0588,
+            "censer~steps": 0.0688,
+            "censer~aerial": 0.0676,
+            "censer~pine": 0.0798,
+            "steps~aerial": 0.0399,
+            "steps~pine": 0.0577,
+            "aerial~pine": 0.052
+          },
+          "expect": "pairwise mean |Δluma| of 64×36 thumbnails >= 0.02 (10× the 0.002 same-view noise floor)"
+        },
+        {
+          "id": "orbit-drag",
+          "pass": true,
+          "value": {
+            "diff": 0.0945
+          },
+          "expect": "mouse-drag orbit mean |Δluma| > 0.05"
+        },
+        {
+          "id": "mood-toggle",
+          "pass": true,
+          "value": {
+            "dawnDiff": 0.1567,
+            "backToTwilightDiff": 0.0024,
+            "label": "Mood: 晨雾金光 Dawn Mist"
+          },
+          "expect": "Dawn Mist changes the frame by > 0.02; toggling back returns to Twilight (< 0.02)"
+        },
+        {
+          "id": "post-toggle",
+          "pass": true,
+          "value": {
+            "diff": 0.0496
+          },
+          "expect": "Cinematic Post Off changes the frame by > 0.01; On restores it"
+        },
+        {
+          "id": "live-animation",
+          "pass": true,
+          "value": {
+            "diff": 0.0012
+          },
+          "expect": "consecutive frames differ"
+        },
+        {
+          "id": "offline",
+          "pass": true,
+          "value": [],
+          "expect": "0 requests outside file:, data:, blob:"
+        },
+        {
+          "id": "console-clean",
+          "pass": true,
+          "value": {
+            "errors": 0,
+            "pageErrors": 0,
+            "glShaderWarnings": 0,
+            "warnings": 0
+          },
+          "expect": "0 console.error, 0 pageerror, 0 GL/shader warnings"
+        }
+      ],
+      "console": {
+        "errors": [],
+        "warnings": [],
+        "pageErrors": [],
+        "external": []
+      }
+    }
+  ]
+}

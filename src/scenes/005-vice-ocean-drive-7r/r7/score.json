@@ -1,0 +1,22 @@
+{
+  "scene": "005-vice-ocean-drive-7r",
+  "round": "r7",
+  "scale": "0-10, self-assessed against the brief and the R6 baseline; not a machine metric",
+  "dimensions": {
+    "composition": { "score": 8.5, "r6": 8.5, "note": "Unchanged hero framing (pylon 78 px sky margin, 0% near occlusion, focal coverage 0.378). Five interactive presets add café, aerial and beach framings." },
+    "lightingValue": { "score": 8.0, "r6": 8.0, "note": "Hero luma 0.330, closeup 0.369, 0 clipped, 0 near-black; warm/cool 33.5%/45.4%. Kick lights x1.8 on the convertible clearcoat. top45 now darker (0.200) but with more contrast." },
+    "materials": { "score": 8.0, "r6": 7.5, "note": "Convertible on a deep metallic teal base coat (tinted F0 flakes, flop, glints) under the lacquer: reads as painted metal, not cream plastic. Still leans blue-teal rather than a jewel-deep candy finish in the closeup." },
+    "atmosphere": { "score": 8.0, "r6": 7.5, "note": "blueHourV4: less mauve wash from above (top45 lawn saturation 0.093 -> 0.157, roofs 0.294 -> 0.387, luma std 0.079 -> 0.087); street-level depth haze unchanged in character (3% at 20 m, 61% at 700 m). Live steam, breeze and neon flicker in the showcase." },
+    "postProduction": { "score": 8.0, "r6": 8.0, "note": "R6 pipeline unchanged (GTAO, emissive-only bloom, split-tone, AgX, vignette, SMAA), toggleable in the showcase." },
+    "performance": { "score": 8.5, "r6": 3.0, "note": "Hero first frame 1848 -> 324 draws, 7.84 M -> 2.34 M triangles; steady frame 249 draws / 1.71 M. Standalone: WebGPU 60 fps, WebGL2 52 fps headless at 1280x720, lossless proxy (proxyFidelity)." },
+    "delivery": { "score": 9.0, "r6": 0, "note": "10 assets promoted, 20 materials LookDev-verified, R1->R7 strip, 1.14 MB single-file HTML verified over file:// on both backends with 0 external requests and 0 errors/warnings." }
+  },
+  "overall": 8.3,
+  "r6Overall": 7.9,
+  "biggestRemainingIssues": [
+    "Shadow maps are baked once: frond breeze does not move shadows",
+    "top45 keeps some violet haze over the far west lots; lawn reads dark olive from above",
+    "Convertible teal is metallic but not yet a jewel-deep candy finish in the closeup",
+    "Steam remains subtle in stills; no DOF or TRAA"
+  ]
+}

@@ -1,0 +1,363 @@
+{
+  "scene": "005-vice-ocean-drive-7r",
+  "round": "r4",
+  "roundName": "LookDev lab (every vice7r PBR recipe on sphere / rounded cube / bevel plate)",
+  "generatedAt": "2026-12-09T12:19:18.322Z",
+  "pass": true,
+  "backend": "webgl2",
+  "viewport": [
+    2560,
+    1440
+  ],
+  "rig": {
+    "kind": "lookdev",
+    "lights": {},
+    "anchors": 0
+  },
+  "renderInfo": {
+    "lookdev": {
+      "drawCalls": 85,
+      "triangles": 183457,
+      "geometries": 6,
+      "textures": 6
+    },
+    "lookdev-neon": {
+      "drawCalls": 85,
+      "triangles": 183457,
+      "geometries": 6,
+      "textures": 6
+    },
+    "lookdev-rough": {
+      "drawCalls": 85,
+      "triangles": 183457,
+      "geometries": 4,
+      "textures": 2
+    }
+  },
+  "timingsMs": {
+    "lookdev": {
+      "rig": 46,
+      "compile": 231,
+      "render": 92,
+      "wall": 942
+    },
+    "lookdev-neon": {
+      "rig": 31,
+      "compile": 331,
+      "render": 128,
+      "wall": 739
+    },
+    "lookdev-rough": {
+      "rig": 11,
+      "compile": 84,
+      "render": 24,
+      "wall": 461
+    }
+  },
+  "gateRunMs": 0,
+  "gates": [
+    {
+      "id": "materialLint",
+      "pass": true,
+      "value": {
+        "recipes": 20,
+        "slots": 77,
+        "errors": 0
+      },
+      "threshold": "all recipes + slots inside L0 pbrClassBounds (src/design-system/vice-7r.json)",
+      "detail": []
+    },
+    {
+      "id": "normalComposition",
+      "pass": true,
+      "value": {
+        "materials": 28,
+        "violations": 0,
+        "minLayers": 2
+      },
+      "threshold": "every material: normal written exactly once from the summed layer heights, >= 2 layers",
+      "detail": []
+    },
+    {
+      "id": "lookdevCoverage",
+      "pass": true,
+      "value": {
+        "recipesShown": 20,
+        "recipesInManifest": 20,
+        "cells": 28,
+        "meshes": 84
+      },
+      "threshold": "every vice7r recipe shown on sphere + rounded cube + bevel plate",
+      "detail": []
+    },
+    {
+      "id": "proceduralOnly",
+      "pass": true,
+      "value": {
+        "materials": 28,
+        "uvTextured": 0
+      },
+      "threshold": "0 UV-tiled bitmap textures (world-space procedural only, so no visible tiling)"
+    },
+    {
+      "id": "roughnessVariance",
+      "pass": true,
+      "value": {
+        "materials": 28,
+        "nonUniform": 28,
+        "minStd": 0.0175
+      },
+      "threshold": "every material: std of roughness (sRGB-encoded debug render) > 0.006",
+      "detail": [
+        {
+          "label": "stucco-pastel · coral",
+          "recipe": "vice7r/stucco-pastel",
+          "roughStd": 0.0472,
+          "roughMeanEncoded": 0.897,
+          "px": 35416
+        },
+        {
+          "label": "stucco-pastel · mint",
+          "recipe": "vice7r/stucco-pastel",
+          "roughStd": 0.0403,
+          "roughMeanEncoded": 0.899,
+          "px": 35331
+        },
+        {
+          "label": "stucco-pastel · lemon",
+          "recipe": "vice7r/stucco-pastel",
+          "roughStd": 0.0474,
+          "roughMeanEncoded": 0.898,
+          "px": 35437
+        },
+        {
+          "label": "stucco-pastel · lilac",
+          "recipe": "vice7r/stucco-pastel",
+          "roughStd": 0.0509,
+          "roughMeanEncoded": 0.897,
+          "px": 35476
+        },
+        {
+          "label": "asphalt-wet",
+          "recipe": "vice7r/asphalt-wet",
+          "roughStd": 0.1855,
+          "roughMeanEncoded": 0.463,
+          "px": 35331
+        },
+        {
+          "label": "asphalt-wet · puddle",
+          "recipe": "vice7r/asphalt-wet",
+          "roughStd": 0.0175,
+          "roughMeanEncoded": 0.257,
+          "px": 35322
+        },
+        {
+          "label": "terrazzo-sidewalk",
+          "recipe": "vice7r/terrazzo-sidewalk",
+          "roughStd": 0.0728,
+          "roughMeanEncoded": 0.794,
+          "px": 35439
+        },
+        {
+          "label": "road-paint · yellow",
+          "recipe": "vice7r/road-paint",
+          "roughStd": 0.053,
+          "roughMeanEncoded": 0.607,
+          "px": 35416
+        },
+        {
+          "label": "concrete-curb",
+          "recipe": "vice7r/concrete-curb",
+          "roughStd": 0.0393,
+          "roughMeanEncoded": 0.864,
+          "px": 35331
+        },
+        {
+          "label": "coral-keystone",
+          "recipe": "vice7r/coral-keystone",
+          "roughStd": 0.0652,
+          "roughMeanEncoded": 0.891,
+          "px": 35437
+        },
+        {
+          "label": "storefront-glass",
+          "recipe": "vice7r/storefront-glass",
+          "roughStd": 0.0179,
+          "roughMeanEncoded": 0.231,
+          "px": 35476
+        },
+        {
+          "label": "storefront-glass · glass block",
+          "recipe": "vice7r/storefront-glass",
+          "roughStd": 0.0259,
+          "roughMeanEncoded": 0.544,
+          "px": 35331
+        },
+        {
+          "label": "interior-room · lit",
+          "recipe": "vice7r/interior-room",
+          "roughStd": 0.0515,
+          "roughMeanEncoded": 0.873,
+          "px": 35322
+        },
+        {
+          "label": "interior-room · dim",
+          "recipe": "vice7r/interior-room",
+          "roughStd": 0.0594,
+          "roughMeanEncoded": 0.87,
+          "px": 35439
+        },
+        {
+          "label": "neon-tube · pink",
+          "recipe": "vice7r/neon-tube",
+          "roughStd": 0.0421,
+          "roughMeanEncoded": 0.556,
+          "px": 35416
+        },
+        {
+          "label": "neon-tube · cyan",
+          "recipe": "vice7r/neon-tube",
+          "roughStd": 0.0395,
+          "roughMeanEncoded": 0.556,
+          "px": 35331
+        },
+        {
+          "label": "lamp-emitter · headlamp",
+          "recipe": "vice7r/lamp-emitter",
+          "roughStd": 0.0419,
+          "roughMeanEncoded": 0.467,
+          "px": 35437
+        },
+        {
+          "label": "car-paint · pearl cream",
+          "recipe": "vice7r/car-paint",
+          "roughStd": 0.0396,
+          "roughMeanEncoded": 0.633,
+          "px": 35476
+        },
+        {
+          "label": "car-paint · cherry",
+          "recipe": "vice7r/car-paint",
+          "roughStd": 0.0326,
+          "roughMeanEncoded": 0.634,
+          "px": 35331
+        },
+        {
+          "label": "chrome",
+          "recipe": "vice7r/chrome",
+          "roughStd": 0.0212,
+          "roughMeanEncoded": 0.281,
+          "px": 35322
+        },
+        {
+          "label": "brushed-aluminum",
+          "recipe": "vice7r/brushed-aluminum",
+          "roughStd": 0.039,
+          "roughMeanEncoded": 0.61,
+          "px": 35440
+        },
+        {
+          "label": "tire-rubber",
+          "recipe": "vice7r/tire-rubber",
+          "roughStd": 0.0499,
+          "roughMeanEncoded": 0.932,
+          "px": 35416
+        },
+        {
+          "label": "painted-cast-iron",
+          "recipe": "vice7r/painted-cast-iron",
+          "roughStd": 0.0459,
+          "roughMeanEncoded": 0.697,
+          "px": 35331
+        },
+        {
+          "label": "canvas-umbrella (damp border)",
+          "recipe": "vice7r/canvas-umbrella",
+          "roughStd": 0.1104,
+          "roughMeanEncoded": 0.832,
+          "px": 35437
+        },
+        {
+          "label": "palm-bark · coconut",
+          "recipe": "vice7r/palm-bark",
+          "roughStd": 0.0506,
+          "roughMeanEncoded": 0.903,
+          "px": 35476
+        },
+        {
+          "label": "palm-frond",
+          "recipe": "vice7r/palm-frond",
+          "roughStd": 0.0396,
+          "roughMeanEncoded": 0.798,
+          "px": 35331
+        },
+        {
+          "label": "park-lawn",
+          "recipe": "vice7r/park-lawn",
+          "roughStd": 0.0389,
+          "roughMeanEncoded": 0.763,
+          "px": 35322
+        },
+        {
+          "label": "painted-dielectric · wood",
+          "recipe": "vice7r/painted-dielectric",
+          "roughStd": 0.0464,
+          "roughMeanEncoded": 0.711,
+          "px": 35439
+        }
+      ]
+    },
+    {
+      "id": "lookdevLuma",
+      "pass": true,
+      "value": {
+        "sheet": 0.2841,
+        "neon": 0.1744,
+        "clippedSheet": 0
+      },
+      "threshold": "sheet + neon mean luma 0.06..0.7, clipped < 1.5%"
+    },
+    {
+      "id": "console",
+      "pass": true,
+      "value": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "threshold": "0 console errors, 0 page errors, 0 warnings (incl. GL/shader)",
+      "detail": []
+    }
+  ],
+  "pixelStats": {
+    "lookdev": {
+      "meanLuma": 0.2841,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.1226,
+      "coolFrac": 0.0142,
+      "warmMeanLuma": 0.6432,
+      "coolMeanLuma": 0.6784,
+      "darkFrac": 0.7904
+    },
+    "lookdev-neon": {
+      "meanLuma": 0.1744,
+      "nearBlackFrac": 0.0119,
+      "clippedFrac": 0,
+      "warmFrac": 0.169,
+      "coolFrac": 0.7748,
+      "warmMeanLuma": 0.5157,
+      "coolMeanLuma": 0.077,
+      "darkFrac": 0.8583
+    },
+    "lookdev-rough": {
+      "meanLuma": 0.1911,
+      "nearBlackFrac": 0.719,
+      "clippedFrac": 0,
+      "warmFrac": 0,
+      "coolFrac": 0,
+      "warmMeanLuma": 0,
+      "coolMeanLuma": 0,
+      "darkFrac": 0.7681
+    }
+  }
+}

@@ -1,0 +1,1396 @@
+{
+  "scene": "005-vice-ocean-drive-7r",
+  "round": "r7",
+  "roundName": "Final polish, promotion, R1-R7 strip & standalone HTML",
+  "generatedAt": "2026-12-10T04:29:48.969Z",
+  "pass": true,
+  "backend": "webgl2",
+  "viewport": [
+    1280,
+    720
+  ],
+  "rig": {
+    "kind": "blueHourV4",
+    "lights": {
+      "directional": 1,
+      "hemisphere": 1,
+      "heroKick": 2,
+      "interior": 7,
+      "neonCyan": 3,
+      "neonPink": 3,
+      "neonMint": 1,
+      "headlight": 2,
+      "taillight": 1,
+      "terrace": 3,
+      "streetLight": 6
+    },
+    "anchors": 37
+  },
+  "reflector": {
+    "receivers": 5,
+    "receiverDrawsInPass": 0,
+    "receiverDrawsMain": 25,
+    "passes": 4
+  },
+  "renderInfo": {
+    "hero": {
+      "drawCalls": 324,
+      "triangles": 2339780,
+      "geometries": 126,
+      "textures": 46
+    },
+    "top45": {
+      "drawCalls": 324,
+      "triangles": 2339780,
+      "geometries": 126,
+      "textures": 46
+    },
+    "closeup": {
+      "drawCalls": 322,
+      "triangles": 2327696,
+      "geometries": 126,
+      "textures": 46
+    },
+    "plan": {
+      "drawCalls": 206,
+      "triangles": 1760729,
+      "geometries": 126,
+      "textures": 22
+    },
+    "reflection": {
+      "drawCalls": 186,
+      "triangles": 1229238,
+      "geometries": 126,
+      "textures": 22
+    },
+    "hero-nopost": {
+      "drawCalls": 307,
+      "triangles": 2339763,
+      "geometries": 126,
+      "textures": 22
+    }
+  },
+  "renderInfoSteady": {
+    "hero": {
+      "drawCalls": 249,
+      "triangles": 1707342
+    },
+    "top45": {
+      "drawCalls": 249,
+      "triangles": 1707342
+    },
+    "closeup": {
+      "drawCalls": 247,
+      "triangles": 1695258
+    },
+    "plan": {
+      "drawCalls": 131,
+      "triangles": 1128291
+    },
+    "reflection": {
+      "drawCalls": 111,
+      "triangles": 596800
+    },
+    "hero-nopost": {
+      "drawCalls": 232,
+      "triangles": 1707325
+    }
+  },
+  "proxy": {
+    "sourceDrawables": 513,
+    "sourceTriangles": 1106558,
+    "proxyDrawables": 121,
+    "proxyTriangles": 1106558,
+    "merged": {
+      "meshes": 490,
+      "into": 98
+    },
+    "kept": {
+      "instanced": 22,
+      "sprites": 1
+    },
+    "categories": {
+      "streetSection": 18,
+      "hotel": 93,
+      "neonSign": 28,
+      "backdropBuilding": 66,
+      "car": 20,
+      "terrace": 36,
+      "palm": 84,
+      "streetLight": 30,
+      "parkingMeter": 30,
+      "hydrant": 1,
+      "trashBin": 6,
+      "newsBox": 8,
+      "bollard": 6,
+      "seawall": 2,
+      "skylineTower": 64,
+      "rearBlock": 11,
+      "fallenLeaflet": 9,
+      "steamWisp": 1
+    },
+    "bounds": {
+      "source": [
+        -4000,
+        -0.3,
+        -4000,
+        4000,
+        279.25,
+        4000
+      ],
+      "proxy": [
+        -4000,
+        -0.3,
+        -4000,
+        4000,
+        279.25,
+        4000
+      ]
+    }
+  },
+  "timingsMs": {
+    "hero": {
+      "build": 398,
+      "rig": 24,
+      "compile": 1337,
+      "render": 3290,
+      "wall": 8363
+    },
+    "top45": {
+      "build": 395,
+      "rig": 22,
+      "compile": 1331,
+      "render": 3272,
+      "wall": 5475
+    },
+    "closeup": {
+      "build": 396,
+      "rig": 22,
+      "compile": 1365,
+      "render": 3261,
+      "wall": 5526
+    },
+    "plan": {
+      "build": 393,
+      "rig": 21,
+      "compile": 1335,
+      "render": 161,
+      "wall": 2141
+    },
+    "reflection": {
+      "build": 395,
+      "rig": 20,
+      "compile": 1334,
+      "render": 712,
+      "wall": 2836
+    },
+    "hero-nopost": {
+      "build": 394,
+      "rig": 20,
+      "compile": 1331,
+      "render": 728,
+      "wall": 2925
+    }
+  },
+  "gateRunMs": 3002,
+  "gates": [
+    {
+      "id": "inventory",
+      "pass": true,
+      "value": {
+        "pct": 100,
+        "idsFound": 90,
+        "idsExpected": 90
+      },
+      "threshold": "100% categories + ids",
+      "detail": {
+        "diff": [],
+        "missing": [],
+        "counts": {
+          "streetSection": 1,
+          "hotel": 5,
+          "neonSign": 6,
+          "backdropBuilding": 6,
+          "car": 2,
+          "terrace": 2,
+          "bistroTable": 20,
+          "bistroChair": 40,
+          "marketUmbrella": 10,
+          "tableLamp": 20,
+          "planter": 4,
+          "menuBoard": 2,
+          "palm": 18,
+          "streetLight": 6,
+          "parkingMeter": 10,
+          "hydrant": 1,
+          "trashBin": 3,
+          "newsBox": 2,
+          "bollard": 3,
+          "seawall": 1,
+          "skylineTower": 16,
+          "rearBlock": 8,
+          "fallenLeaflet": 110,
+          "streetFlyer": 10,
+          "tabletopSet": 20,
+          "steamWisp": 20
+        }
+      }
+    },
+    {
+      "id": "contact",
+      "pass": true,
+      "value": {
+        "checked": 267,
+        "floating": 0,
+        "maxAbsDyM": 0.0159
+      },
+      "threshold": "|dy| <= 0.02 m",
+      "detail": []
+    },
+    {
+      "id": "clipping",
+      "pass": true,
+      "value": {
+        "solids": 102,
+        "illegalPairs": 0
+      },
+      "threshold": "0 pairs overlapping > 0.01 m on all axes",
+      "detail": []
+    },
+    {
+      "id": "cameraClear",
+      "pass": true,
+      "value": 0,
+      "threshold": "no camera within 0.3 m of a solid",
+      "detail": []
+    },
+    {
+      "id": "occlusion",
+      "pass": true,
+      "value": {
+        "heroNearFrac": 0,
+        "target": 0
+      },
+      "threshold": "hero rays hitting < 3 m: < 10%",
+      "detail": {
+        "hero": {
+          "nearFrac": 0,
+          "voidRays": 0,
+          "skyFrac": 0.319,
+          "minDist": 10.63,
+          "topHits": [
+            [
+              "h2_coral_almas",
+              49
+            ],
+            [
+              "street_section",
+              12
+            ],
+            [
+              "h1_marlin",
+              9
+            ],
+            [
+              "h3_strand",
+              7
+            ],
+            [
+              "h4_tides",
+              4
+            ],
+            [
+              "car_convertible",
+              4
+            ],
+            [
+              "h5_belmont",
+              3
+            ],
+            [
+              "bk2",
+              2
+            ]
+          ]
+        },
+        "top45": {
+          "nearFrac": 0,
+          "voidRays": 0,
+          "skyFrac": 0,
+          "minDist": 100.95,
+          "topHits": [
+            [
+              "street_section",
+              85
+            ],
+            [
+              "bk6",
+              8
+            ],
+            [
+              "bk5",
+              6
+            ],
+            [
+              "rb8",
+              5
+            ],
+            [
+              "rb1",
+              4
+            ],
+            [
+              "h2_coral_almas",
+              4
+            ],
+            [
+              "rb4",
+              3
+            ],
+            [
+              "rb5",
+              3
+            ]
+          ]
+        },
+        "closeup": {
+          "nearFrac": 0,
+          "voidRays": 0,
+          "skyFrac": 0.222,
+          "minDist": 6.72,
+          "topHits": [
+            [
+              "h2_coral_almas",
+              45
+            ],
+            [
+              "street_section",
+              27
+            ],
+            [
+              "terrace_coral_almas",
+              10
+            ],
+            [
+              "h3_strand",
+              6
+            ],
+            [
+              "car_convertible",
+              6
+            ],
+            [
+              "pylon_coral_almas",
+              4
+            ],
+            [
+              "canopy_coral_almas",
+              2
+            ],
+            [
+              "sky_05",
+              2
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "voidRays",
+      "pass": true,
+      "value": {
+        "hero": 0,
+        "top45": 0,
+        "closeup": 0
+      },
+      "threshold": "0 downward rays miss geometry (all cameras)"
+    },
+    {
+      "id": "focalCoverage",
+      "pass": true,
+      "value": 0.378,
+      "threshold": "0.35..0.55 of hero frame (first-hit rays on h2_coral_almas, pylon_coral_almas, car_convertible, terrace_coral_almas)"
+    },
+    {
+      "id": "palmCorners",
+      "pass": true,
+      "value": {
+        "cornerPalmHits": 0,
+        "cornerRays": 96,
+        "palmRaysAnywhere": 0
+      },
+      "threshold": "0 palm hits in top 30% x outer 25% corners"
+    },
+    {
+      "id": "pylonUncropped",
+      "pass": true,
+      "value": {
+        "topNdc": 0.784,
+        "skyMarginPx": 78,
+        "ndcX": [
+          -0.181,
+          -0.066
+        ],
+        "bottomNdc": -0.352,
+        "pylonTopAboveSidewalkM": 15.5,
+        "visibleSamples": "8/9"
+      },
+      "threshold": "all 8 corners inside frame, top margin >= 0.06 NDC (3% height), >= 75% face samples visible"
+    },
+    {
+      "id": "storefrontDepth",
+      "pass": true,
+      "value": {
+        "storefronts": 15,
+        "minDepthM": 1.65,
+        "meanDepthM": 2.919
+      },
+      "threshold": ">= 1 m behind storefront glass plane",
+      "detail": [
+        {
+          "id": "h1_marlin/bay0",
+          "depthM": 3.01,
+          "hit": "h1_marlin:interior_wall"
+        },
+        {
+          "id": "h1_marlin/bay1",
+          "depthM": 3.01,
+          "hit": "h1_marlin:interior_wall"
+        },
+        {
+          "id": "h1_marlin/bay2",
+          "depthM": 3.01,
+          "hit": "h1_marlin:interior_wall"
+        },
+        {
+          "id": "h2_coral_almas/bay0",
+          "depthM": 3.01,
+          "hit": "h2_coral_almas:interior_wall"
+        },
+        {
+          "id": "h2_coral_almas/bay1",
+          "depthM": 3.01,
+          "hit": "h2_coral_almas:interior_wall"
+        },
+        {
+          "id": "h2_coral_almas/bay2",
+          "depthM": 3.01,
+          "hit": "h2_coral_almas:interior_wall"
+        },
+        {
+          "id": "h2_coral_almas/bay3",
+          "depthM": 3.01,
+          "hit": "h2_coral_almas:interior_wall"
+        },
+        {
+          "id": "h3_strand/bay0",
+          "depthM": 3.01,
+          "hit": "h3_strand:interior_wall"
+        },
+        {
+          "id": "h3_strand/bay1",
+          "depthM": 3.01,
+          "hit": "h3_strand:interior_wall"
+        },
+        {
+          "id": "h3_strand/bay2",
+          "depthM": 3.01,
+          "hit": "h3_strand:interior_wall"
+        },
+        {
+          "id": "h4_tides/bay0",
+          "depthM": 3.01,
+          "hit": "h4_tides:interior_wall"
+        },
+        {
+          "id": "h4_tides/bay1",
+          "depthM": 3.01,
+          "hit": "h4_tides:interior_wall"
+        },
+        {
+          "id": "h5_belmont/bay0",
+          "depthM": 3.01,
+          "hit": "h5_belmont:interior_wall"
+        },
+        {
+          "id": "h5_belmont/bay1",
+          "depthM": 3.01,
+          "hit": "h5_belmont:interior_wall"
+        },
+        {
+          "id": "h5_belmont/corner",
+          "depthM": 1.65,
+          "hit": "h5_belmont:interior_wall"
+        }
+      ]
+    },
+    {
+      "id": "scale",
+      "pass": true,
+      "value": {
+        "checked": 56,
+        "outOfTolerance": 0,
+        "maxErr": 0.04
+      },
+      "threshold": "measured realDims within 5% of brief",
+      "detail": [
+        {
+          "id": "h5_belmont",
+          "axis": "z",
+          "expected": 15,
+          "got": 15.6,
+          "err": 0.04
+        },
+        {
+          "id": "car_convertible",
+          "axis": "x",
+          "expected": 4.62,
+          "got": 4.767,
+          "err": 0.0318
+        },
+        {
+          "id": "car_convertible",
+          "axis": "z",
+          "expected": 1.84,
+          "got": 1.9,
+          "err": 0.0326
+        },
+        {
+          "id": "car_convertible",
+          "axis": "y",
+          "expected": 1.27,
+          "got": 1.3,
+          "err": 0.0236
+        },
+        {
+          "id": "car_coupe",
+          "axis": "x",
+          "expected": 4.62,
+          "got": 4.767,
+          "err": 0.0318
+        },
+        {
+          "id": "car_coupe",
+          "axis": "z",
+          "expected": 1.84,
+          "got": 1.91,
+          "err": 0.038
+        }
+      ]
+    },
+    {
+      "id": "assetMeta",
+      "pass": true,
+      "value": {
+        "entries": 92,
+        "lacking": 0,
+        "assetIds": [
+          "artDecoHotel",
+          "artDecoHotel.backdrop",
+          "cafeTerrace",
+          "classicConvertible",
+          "coralSeawall",
+          "fx.steam",
+          "neonSign",
+          "palmTree",
+          "skylineBackdrop",
+          "streetLight",
+          "streetProps",
+          "streetSection"
+        ]
+      },
+      "threshold": "every entry stamped {id,version,realDims}; all 10 vice7r assets used",
+      "detail": {
+        "lacking": [],
+        "missing": []
+      }
+    },
+    {
+      "id": "dressing",
+      "pass": true,
+      "value": {
+        "fallenLeaflet": 110,
+        "streetFlyer": 10,
+        "tabletopSet": 20,
+        "steamWisp": 20
+      },
+      "threshold": "fallen leaflets / flyers / tabletop sets / steam wisps == {\"fallenLeaflet\":110,\"streetFlyer\":10,\"tabletopSet\":20,\"steamWisp\":20}"
+    },
+    {
+      "id": "post",
+      "pass": true,
+      "value": {
+        "enabled": true,
+        "stages": [
+          "mrt(output,emissive,normal)",
+          "gtao",
+          "bloom(emissive)",
+          "grade",
+          "agx+vignette",
+          "smaa"
+        ]
+      },
+      "threshold": "RenderPipeline active with gtao -> bloom(emissive) -> grade -> agx+vignette -> smaa"
+    },
+    {
+      "id": "fogDepth",
+      "pass": true,
+      "value": {
+        "profile": "blueHourV4",
+        "at20m": 0.026,
+        "at700m": 0.608,
+        "towerTop600m80m": 0.237
+      },
+      "threshold": "aerial perspective: <= 0.06 at 20 m (street stays crisp), >= 0.55 at 700 m, tower tops hazed > 0.2"
+    },
+    {
+      "id": "materialLint",
+      "pass": true,
+      "value": {
+        "recipes": 20,
+        "slots": 81,
+        "errors": 0
+      },
+      "threshold": "all recipes + slots inside L0 pbrClassBounds (src/design-system/vice-7r.json)",
+      "detail": []
+    },
+    {
+      "id": "normalComposition",
+      "pass": true,
+      "value": {
+        "materials": 79,
+        "violations": 0,
+        "minLayers": 2
+      },
+      "threshold": "every material: normal written exactly once from the summed layer heights, >= 2 layers",
+      "detail": []
+    },
+    {
+      "id": "pbrCoverage",
+      "pass": true,
+      "value": {
+        "pbrMeshes": 512,
+        "otherMeshes": 0,
+        "recipesInScene": 20,
+        "recipesInManifest": 20
+      },
+      "threshold": "100% of surface meshes on vice7r recipes; every recipe used in the scene",
+      "detail": {
+        "bad": [],
+        "unused": []
+      }
+    },
+    {
+      "id": "reflector",
+      "pass": true,
+      "value": {
+        "receivers": 5,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 25,
+        "passes": 4
+      },
+      "threshold": "receivers > 0, 0 receiver draws inside mirror passes, > 0 receiver draws in main passes (callback is live)"
+    },
+    {
+      "id": "assetManifest",
+      "pass": true,
+      "value": {
+        "entries": 10,
+        "expected": 10
+      },
+      "threshold": "10 vice7r/* entries, status candidate or promoted, params + materials listed, realDims within 1 cm of live assets",
+      "detail": []
+    },
+    {
+      "id": "proxyFidelity",
+      "pass": true,
+      "value": {
+        "sourceDrawables": 513,
+        "proxyDrawables": 121,
+        "merged": {
+          "meshes": 490,
+          "into": 98
+        },
+        "kept": {
+          "instanced": 22,
+          "sprites": 1
+        },
+        "sourceTriangles": 1106558,
+        "proxyTriangles": 1106558,
+        "sameBounds": true
+      },
+      "threshold": "render proxy is a lossless bake of the gated world: every source drawable merged or kept exactly once, equal triangle count, equal world AABB",
+      "detail": {
+        "streetSection": 18,
+        "hotel": 93,
+        "neonSign": 28,
+        "backdropBuilding": 66,
+        "car": 20,
+        "terrace": 36,
+        "palm": 84,
+        "streetLight": 30,
+        "parkingMeter": 30,
+        "hydrant": 1,
+        "trashBin": 6,
+        "newsBox": 8,
+        "bollard": 6,
+        "seawall": 2,
+        "skylineTower": 64,
+        "rearBlock": 11,
+        "fallenLeaflet": 9,
+        "steamWisp": 1
+      }
+    },
+    {
+      "id": "lumaContract",
+      "pass": true,
+      "value": {
+        "hero": {
+          "meanLuma": 0.3304,
+          "nearBlack": 0,
+          "clipped": 0
+        },
+        "top45": {
+          "meanLuma": 0.2001,
+          "nearBlack": 0,
+          "clipped": 0
+        },
+        "closeup": {
+          "meanLuma": 0.3687,
+          "nearBlack": 0,
+          "clipped": 0
+        }
+      },
+      "threshold": "mean luma 0.18..0.38, clipped < 1.5%, near-black < 10% (hero/top45/closeup)"
+    },
+    {
+      "id": "warmCool",
+      "pass": true,
+      "value": {
+        "hero": {
+          "warmFrac": 0.3352,
+          "coolFrac": 0.4541,
+          "warmMeanLuma": 0.445,
+          "coolMeanLuma": 0.266
+        },
+        "top45": {
+          "warmFrac": 0.0713,
+          "coolFrac": 0.3667,
+          "warmMeanLuma": 0.349,
+          "coolMeanLuma": 0.227
+        },
+        "closeup": {
+          "warmFrac": 0.4487,
+          "coolFrac": 0.2702,
+          "warmMeanLuma": 0.45,
+          "coolMeanLuma": 0.311
+        }
+      },
+      "threshold": "hero+closeup: warm px >= 3% and cool px >= 15% (|r-b| > 0.06)"
+    },
+    {
+      "id": "flatBlocks",
+      "pass": true,
+      "value": {
+        "hero": {
+          "flatFrac": 0.0687,
+          "nonSkyBlocks": 2431,
+          "r3ClayBaselineFlatFrac": 0.0979
+        },
+        "closeup": {
+          "flatFrac": 0.0769,
+          "nonSkyBlocks": 2847,
+          "r3ClayBaselineFlatFrac": 0.1826
+        }
+      },
+      "threshold": "non-sky 16px blocks with luma std < 0.006: <= 12% (hero, closeup)"
+    },
+    {
+      "id": "tiling",
+      "pass": true,
+      "value": [
+        {
+          "strip": "lawn x36..48",
+          "maxCorr": 0.016,
+          "atShiftPx": 268
+        },
+        {
+          "strip": "travel lane x3..5.4",
+          "maxCorr": 0.197,
+          "atShiftPx": 218
+        }
+      ],
+      "threshold": "high-passed horizontal autocorrelation < 0.5 for shifts >= 16px (no repeating texture period)"
+    },
+    {
+      "id": "reflectorContent",
+      "pass": true,
+      "value": {
+        "meanLuma": 0.1769,
+        "warmFrac": 0.1843
+      },
+      "threshold": "mirror RT (reflection.png) mean luma >= 0.02 with warm/neon content"
+    },
+    {
+      "id": "bloomHalo",
+      "pass": true,
+      "value": {
+        "ringGain": 1.186,
+        "frameLumaRatio": 1.026,
+        "cores": 4609,
+        "clippedPost": 0
+      },
+      "threshold": "luma in 3-14 px rings around emissive cores (post / no-post) >= 1.08; whole-frame ratio <= 1.3 (stucco not washed out); clipped < 1.5%"
+    },
+    {
+      "id": "farEdge",
+      "pass": true,
+      "value": {
+        "maxRowJump": 0.0032,
+        "atRow": 218
+      },
+      "threshold": "top45 top 320 rows: max |Δ row-mean luma| <= 0.035 (no hard far-ground / horizon edge)"
+    },
+    {
+      "id": "pairwiseDiff",
+      "pass": true,
+      "value": {
+        "hero-top45": 0.1658,
+        "hero-closeup": 0.1131,
+        "top45-closeup": 0.1837
+      },
+      "threshold": "mean |Δluma| (64x36) >= 0.06"
+    },
+    {
+      "id": "budget",
+      "pass": true,
+      "value": {
+        "heroFirstFrame": {
+          "drawCalls": 324,
+          "triangles": 2339780
+        },
+        "heroSteadyFrame": {
+          "drawCalls": 249,
+          "triangles": 1707342
+        },
+        "r6HeroFirstFrame": {
+          "drawCalls": 1848,
+          "triangles": 7840846,
+          "geometries": 470,
+          "textures": 46
+        }
+      },
+      "threshold": "hero first frame (shadow maps, mirror, MRT scene pass and post included): < 350 draw calls and < 2.5 M triangles"
+    },
+    {
+      "id": "console",
+      "pass": true,
+      "value": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "threshold": "0 console errors, 0 page errors, 0 warnings (incl. GL/shader)",
+      "detail": []
+    },
+    {
+      "id": "promotion",
+      "pass": true,
+      "value": {
+        "promotedAssets": 10,
+        "verifiedMaterials": "20/20"
+      },
+      "threshold": "all other R7 gates pass; 10 vice7r/* assets status promoted (realDims within 1 cm of live), 20 vice7r/* materials LookDev-verified"
+    }
+  ],
+  "pixelStats": {
+    "hero": {
+      "meanLuma": 0.3304,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.3352,
+      "coolFrac": 0.4541,
+      "warmMeanLuma": 0.4446,
+      "coolMeanLuma": 0.2658,
+      "darkFrac": 0.8505
+    },
+    "top45": {
+      "meanLuma": 0.2001,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.0713,
+      "coolFrac": 0.3667,
+      "warmMeanLuma": 0.3488,
+      "coolMeanLuma": 0.2271,
+      "darkFrac": 0.9876
+    },
+    "closeup": {
+      "meanLuma": 0.3687,
+      "nearBlackFrac": 0,
+      "clippedFrac": 0,
+      "warmFrac": 0.4487,
+      "coolFrac": 0.2702,
+      "warmMeanLuma": 0.4502,
+      "coolMeanLuma": 0.3106,
+      "darkFrac": 0.7965
+    },
+    "plan": {
+      "meanLuma": 0.1621,
+      "nearBlackFrac": 0.0244,
+      "clippedFrac": 0,
+      "warmFrac": 0.0616,
+      "coolFrac": 0.6834,
+      "warmMeanLuma": 0.3998,
+      "coolMeanLuma": 0.1584,
+      "darkFrac": 0.9786
+    },
+    "reflection": {
+      "meanLuma": 0.1769,
+      "nearBlackFrac": 0.0003,
+      "clippedFrac": 0,
+      "warmFrac": 0.1843,
+      "coolFrac": 0.7375,
+      "warmMeanLuma": 0.5101,
+      "coolMeanLuma": 0.0848,
+      "darkFrac": 0.8986
+    },
+    "hero-nopost": {
+      "meanLuma": 0.3221,
+      "nearBlackFrac": 0.0003,
+      "clippedFrac": 0,
+      "warmFrac": 0.3558,
+      "coolFrac": 0.4573,
+      "warmMeanLuma": 0.4187,
+      "coolMeanLuma": 0.2611,
+      "darkFrac": 0.8727
+    }
+  },
+  "assets": [
+    {
+      "id": "streetSection",
+      "version": "2.0.0",
+      "instances": 1,
+      "realDims": {
+        "x": 8000,
+        "y": 0.606,
+        "z": 8000
+      },
+      "slots": [
+        "asphalt",
+        "concrete",
+        "curb",
+        "ground_far",
+        "gutter",
+        "interior_dark",
+        "iron",
+        "lawn",
+        "ocean",
+        "paint_white",
+        "paint_yellow",
+        "path",
+        "puddle",
+        "sand"
+      ],
+      "recipes": [
+        "vice7r/asphalt-wet",
+        "vice7r/concrete-curb",
+        "vice7r/interior-room",
+        "vice7r/painted-cast-iron",
+        "vice7r/painted-dielectric",
+        "vice7r/park-lawn",
+        "vice7r/road-paint",
+        "vice7r/terrazzo-sidewalk"
+      ],
+      "params": [
+        "westLot",
+        "westSidewalk",
+        "carriageway.profile",
+        "carriageway.markings",
+        "eastSidewalk",
+        "lawn",
+        "beach",
+        "ocean",
+        "crossStreet",
+        "streetZ",
+        "seed"
+      ]
+    },
+    {
+      "id": "artDecoHotel",
+      "version": "2.0.0",
+      "instances": 11,
+      "realDims": {
+        "x": 23.2,
+        "y": 13.52,
+        "z": 13.1
+      },
+      "slots": [
+        "accent_aqua",
+        "accent_butter",
+        "accent_coral",
+        "accent_lavender",
+        "accent_mint",
+        "aviation_red",
+        "car_trim",
+        "chrome",
+        "emit_interior",
+        "emit_window",
+        "foliage",
+        "glass",
+        "glass_block",
+        "interior_dark",
+        "interior_wall",
+        "iron",
+        "meter_grey",
+        "neon_cyan",
+        "neon_mint",
+        "neon_pink",
+        "planter",
+        "pole_paint",
+        "roof",
+        "sign_panel",
+        "stucco_aqua",
+        "stucco_butter",
+        "stucco_coral",
+        "stucco_lavender",
+        "stucco_mint",
+        "stucco_sand",
+        "table_lamp",
+        "terrazzo",
+        "trim_white",
+        "window_frame",
+        "wood_bar"
+      ],
+      "recipes": [
+        "vice7r/brushed-aluminum",
+        "vice7r/chrome",
+        "vice7r/concrete-curb",
+        "vice7r/interior-room",
+        "vice7r/lamp-emitter",
+        "vice7r/neon-tube",
+        "vice7r/painted-cast-iron",
+        "vice7r/painted-dielectric",
+        "vice7r/palm-frond",
+        "vice7r/storefront-glass",
+        "vice7r/stucco-pastel",
+        "vice7r/terrazzo-sidewalk"
+      ],
+      "params": [
+        "width",
+        "depth",
+        "body",
+        "accent",
+        "storeys",
+        "lod",
+        "roundedCorner",
+        "cornerRadius",
+        "tower",
+        "pylon",
+        "canopy",
+        "blade",
+        "parapetText",
+        "portholes",
+        "glassBlock",
+        "glassBlockSegments",
+        "parapetSteps",
+        "penthouse",
+        "seed"
+      ]
+    },
+    {
+      "id": "neonSign",
+      "version": "2.0.0",
+      "instances": 6,
+      "realDims": {
+        "x": 1.18,
+        "y": 4.865,
+        "z": 0.612
+      },
+      "slots": [
+        "accent_coral",
+        "accent_mint",
+        "car_trim",
+        "chrome",
+        "emit_interior",
+        "iron",
+        "neon_cyan",
+        "neon_mint",
+        "neon_pink",
+        "pole_paint",
+        "sign_panel",
+        "trim_white"
+      ],
+      "recipes": [
+        "vice7r/chrome",
+        "vice7r/interior-room",
+        "vice7r/neon-tube",
+        "vice7r/painted-cast-iron",
+        "vice7r/painted-dielectric",
+        "vice7r/stucco-pastel"
+      ],
+      "params": [
+        "text",
+        "neon",
+        "flute",
+        "y0",
+        "topY",
+        "width",
+        "project",
+        "letterH"
+      ]
+    },
+    {
+      "id": "classicConvertible",
+      "version": "2.0.0",
+      "instances": 2,
+      "realDims": {
+        "x": 4.767,
+        "y": 1.3,
+        "z": 1.9
+      },
+      "slots": [
+        "car_glass",
+        "car_interior",
+        "car_paint_red",
+        "car_paint_teal",
+        "car_trim",
+        "chrome",
+        "headlight",
+        "interior_dark",
+        "neon_amber",
+        "rubber",
+        "taillight",
+        "trim_white",
+        "wood_bar"
+      ],
+      "recipes": [
+        "vice7r/car-paint",
+        "vice7r/chrome",
+        "vice7r/interior-room",
+        "vice7r/lamp-emitter",
+        "vice7r/neon-tube",
+        "vice7r/painted-dielectric",
+        "vice7r/storefront-glass",
+        "vice7r/stucco-pastel",
+        "vice7r/tire-rubber"
+      ],
+      "params": [
+        "variant",
+        "paint",
+        "lightsOn"
+      ]
+    },
+    {
+      "id": "cafeTerrace",
+      "version": "2.0.0",
+      "instances": 2,
+      "realDims": {
+        "x": 3.689,
+        "y": 2.641,
+        "z": 18.55
+      },
+      "slots": [
+        "aluminum",
+        "foliage",
+        "menu_board",
+        "planter",
+        "table_lamp",
+        "table_top",
+        "trim_white",
+        "umbrella_coral",
+        "umbrella_cream",
+        "wood_bar"
+      ],
+      "recipes": [
+        "vice7r/brushed-aluminum",
+        "vice7r/canvas-umbrella",
+        "vice7r/concrete-curb",
+        "vice7r/lamp-emitter",
+        "vice7r/painted-dielectric",
+        "vice7r/palm-frond",
+        "vice7r/stucco-pastel",
+        "vice7r/terrazzo-sidewalk"
+      ],
+      "params": [
+        "rowsX",
+        "tablesZ",
+        "umbrellaRowX",
+        "planters",
+        "menuBoard",
+        "chairOffsetZ",
+        "planterDims",
+        "seed"
+      ]
+    },
+    {
+      "id": "palmTree",
+      "version": "2.0.0",
+      "instances": 18,
+      "realDims": {
+        "x": 8.178,
+        "y": 11.509,
+        "z": 9.171
+      },
+      "slots": [
+        "coconut",
+        "palm_crownshaft",
+        "palm_frond",
+        "palm_frond_dry",
+        "palm_trunk",
+        "palm_trunk_royal"
+      ],
+      "recipes": [
+        "vice7r/painted-dielectric",
+        "vice7r/palm-bark",
+        "vice7r/palm-frond"
+      ],
+      "params": [
+        "species",
+        "height",
+        "leanAz",
+        "lean",
+        "seed",
+        "leafSegments"
+      ]
+    },
+    {
+      "id": "streetLight",
+      "version": "2.0.0",
+      "instances": 6,
+      "realDims": {
+        "x": 2.799,
+        "y": 8.5,
+        "z": 0.52
+      },
+      "slots": [
+        "iron",
+        "lamp_emit",
+        "pole_paint",
+        "trim_white",
+        "umbrella_coral"
+      ],
+      "recipes": [
+        "vice7r/canvas-umbrella",
+        "vice7r/lamp-emitter",
+        "vice7r/painted-cast-iron",
+        "vice7r/stucco-pastel"
+      ],
+      "params": [
+        "height",
+        "arm"
+      ]
+    },
+    {
+      "id": "streetProps",
+      "version": "2.0.0",
+      "instances": 20,
+      "realDims": {
+        "x": 0.2,
+        "y": 1.32,
+        "z": 0.24
+      },
+      "slots": [
+        "accent_coral",
+        "bin_green",
+        "bollard",
+        "car_trim",
+        "chrome",
+        "glass",
+        "hydrant_yellow",
+        "iron",
+        "meter_grey",
+        "newsbox_blue",
+        "newsbox_red",
+        "palm_frond",
+        "palm_frond_dry",
+        "poster_coral",
+        "poster_teal",
+        "poster_yellow",
+        "trim_white"
+      ],
+      "recipes": [
+        "vice7r/chrome",
+        "vice7r/concrete-curb",
+        "vice7r/painted-cast-iron",
+        "vice7r/painted-dielectric",
+        "vice7r/palm-frond",
+        "vice7r/storefront-glass",
+        "vice7r/stucco-pastel"
+      ],
+      "params": [
+        "kind",
+        "variant"
+      ]
+    },
+    {
+      "id": "coralSeawall",
+      "version": "2.0.0",
+      "instances": 1,
+      "realDims": {
+        "x": 0.68,
+        "y": 0.6,
+        "z": 259.994
+      },
+      "slots": [
+        "coral_cap",
+        "coral_stone"
+      ],
+      "recipes": [
+        "vice7r/coral-keystone"
+      ],
+      "params": [
+        "z0",
+        "z1",
+        "height",
+        "thickness",
+        "openings",
+        "seed",
+        "bevelSegments"
+      ]
+    },
+    {
+      "id": "skylineBackdrop",
+      "version": "2.0.0",
+      "instances": 24,
+      "realDims": {
+        "x": 34.05,
+        "y": 103.26,
+        "z": 26.1
+      },
+      "slots": [
+        "aviation_red",
+        "pole_paint",
+        "skyline",
+        "skyline_emit",
+        "stucco_sand"
+      ],
+      "recipes": [
+        "vice7r/interior-room",
+        "vice7r/lamp-emitter",
+        "vice7r/painted-cast-iron",
+        "vice7r/painted-dielectric",
+        "vice7r/stucco-pastel"
+      ],
+      "params": [
+        "w",
+        "d",
+        "h",
+        "tiers",
+        "body",
+        "seed"
+      ]
+    },
+    {
+      "id": "fx",
+      "version": "1.0.0",
+      "instances": 1,
+      "realDims": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "slots": [],
+      "recipes": [],
+      "params": []
+    }
+  ]
+}
