@@ -6,9 +6,9 @@
       "view": "hero",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 46,
-      "drawCalls": 5,
-      "triangles": 110675,
+      "lutBakeMs": 51,
+      "drawCalls": 30,
+      "triangles": 131767,
       "gates": {
         "round": "r2",
         "passed": 5,
@@ -23,7 +23,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -44,8 +44,8 @@
       }
     },
     "luma": {
-      "mean": 0.2078,
-      "nearBlackFrac": 0.3216,
+      "mean": 0.2067,
+      "nearBlackFrac": 0.321,
       "clipFrac": 0
     },
     "errors": [],
@@ -58,9 +58,9 @@
       "view": "closeup",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
-      "drawCalls": 5,
-      "triangles": 102257,
+      "lutBakeMs": 51,
+      "drawCalls": 25,
+      "triangles": 113845,
       "gates": {
         "round": "r2",
         "passed": 5,
@@ -75,7 +75,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -96,8 +96,8 @@
       }
     },
     "luma": {
-      "mean": 0.2885,
-      "nearBlackFrac": 0.0372,
+      "mean": 0.2894,
+      "nearBlackFrac": 0.0366,
       "clipFrac": 0
     },
     "errors": [],
@@ -110,9 +110,9 @@
       "view": "top45",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 44,
-      "drawCalls": 5,
-      "triangles": 110675,
+      "lutBakeMs": 53,
+      "drawCalls": 30,
+      "triangles": 131767,
       "gates": {
         "round": "r2",
         "passed": 4,
@@ -127,7 +127,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -148,8 +148,8 @@
       }
     },
     "luma": {
-      "mean": 0.243,
-      "nearBlackFrac": 0.2232,
+      "mean": 0.2422,
+      "nearBlackFrac": 0.2233,
       "clipFrac": 0
     },
     "errors": [],

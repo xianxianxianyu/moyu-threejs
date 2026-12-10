@@ -61,11 +61,11 @@ export function buildTigerScene(): BuiltTigerScene {
   const figurines = createWaterlineFigurines();
   register(figurines);
 
-  const tigerLeft = createGuardianTigerStatue('guardianTigerLeft', 0.62, 11);
+  const tigerLeft = createGuardianTigerStatue('guardianTigerLeft', 1.05, 11);
   tigerLeft.position.set(-8.2, 0.0, -5.2);
   register(tigerLeft);
 
-  const tigerRight = createGuardianTigerStatue('guardianTigerRight', -0.78, 29);
+  const tigerRight = createGuardianTigerStatue('guardianTigerRight', -1.12, 29);
   tigerRight.position.set(10.4, 0.0, -6.2);
   register(tigerRight);
 

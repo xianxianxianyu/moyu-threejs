@@ -6,8 +6,8 @@
       "view": "hero",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
-      "drawCalls": 132,
+      "lutBakeMs": 52,
+      "drawCalls": 1,
       "triangles": 1,
       "gates": {
         "round": "r6",
@@ -23,7 +23,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -69,7 +69,7 @@
       }
     },
     "luma": {
-      "mean": 0.2671,
+      "mean": 0.2584,
       "nearBlackFrac": 0,
       "clipFrac": 0.0181
     },
@@ -83,8 +83,8 @@
       "view": "closeup",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 39,
-      "drawCalls": 132,
+      "lutBakeMs": 58,
+      "drawCalls": 1,
       "triangles": 1,
       "gates": {
         "round": "r6",
@@ -100,7 +100,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -146,8 +146,8 @@
       }
     },
     "luma": {
-      "mean": 0.1937,
-      "nearBlackFrac": 0.039,
+      "mean": 0.1855,
+      "nearBlackFrac": 0.0615,
       "clipFrac": 0
     },
     "errors": [],
@@ -160,8 +160,8 @@
       "view": "top45",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 42,
-      "drawCalls": 132,
+      "lutBakeMs": 57,
+      "drawCalls": 1,
       "triangles": 1,
       "gates": {
         "round": "r6",
@@ -177,7 +177,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -223,9 +223,9 @@
       }
     },
     "luma": {
-      "mean": 0.2792,
+      "mean": 0.2776,
       "nearBlackFrac": 0,
-      "clipFrac": 0.0001
+      "clipFrac": 0
     },
     "errors": [],
     "warnings": []
@@ -237,8 +237,8 @@
       "view": "hero",
       "mood": "dusk",
       "backend": "WebGPU",
-      "lutBakeMs": 41,
-      "drawCalls": 132,
+      "lutBakeMs": 51,
+      "drawCalls": 1,
       "triangles": 1,
       "gates": {
         "round": "r6",
@@ -254,7 +254,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -300,8 +300,8 @@
       }
     },
     "luma": {
-      "mean": 0.0855,
-      "nearBlackFrac": 0.4382,
+      "mean": 0.0788,
+      "nearBlackFrac": 0.4877,
       "clipFrac": 0
     },
     "errors": [],

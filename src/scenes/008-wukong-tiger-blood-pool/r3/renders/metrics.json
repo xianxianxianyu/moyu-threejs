@@ -6,9 +6,9 @@
       "view": "hero",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
-      "drawCalls": 113,
-      "triangles": 110687,
+      "lutBakeMs": 48,
+      "drawCalls": 31,
+      "triangles": 131779,
       "gates": {
         "round": "r3",
         "passed": 5,
@@ -23,7 +23,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -44,8 +44,8 @@
       }
     },
     "luma": {
-      "mean": 0.4884,
-      "nearBlackFrac": 0.0013,
+      "mean": 0.4815,
+      "nearBlackFrac": 0.0035,
       "clipFrac": 0.0186
     },
     "errors": [],
@@ -58,9 +58,9 @@
       "view": "closeup",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 46,
-      "drawCalls": 113,
-      "triangles": 102269,
+      "lutBakeMs": 51,
+      "drawCalls": 26,
+      "triangles": 113857,
       "gates": {
         "round": "r3",
         "passed": 5,
@@ -75,7 +75,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -96,9 +96,9 @@
       }
     },
     "luma": {
-      "mean": 0.427,
-      "nearBlackFrac": 0.0022,
-      "clipFrac": 0
+      "mean": 0.4061,
+      "nearBlackFrac": 0.0046,
+      "clipFrac": 0.0001
     },
     "errors": [],
     "warnings": []
@@ -110,9 +110,9 @@
       "view": "top45",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 43,
-      "drawCalls": 113,
-      "triangles": 110687,
+      "lutBakeMs": 54,
+      "drawCalls": 31,
+      "triangles": 131779,
       "gates": {
         "round": "r3",
         "passed": 4,
@@ -127,7 +127,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -148,8 +148,8 @@
       }
     },
     "luma": {
-      "mean": 0.4742,
-      "nearBlackFrac": 0.0003,
+      "mean": 0.4696,
+      "nearBlackFrac": 0.0007,
       "clipFrac": 0
     },
     "errors": [],

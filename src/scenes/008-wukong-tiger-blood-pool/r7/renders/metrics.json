@@ -6,7 +6,7 @@
       "view": "hero",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 43,
+      "lutBakeMs": 40,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -23,7 +23,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -68,13 +68,13 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.2662,
+      "mean": 0.2584,
       "nearBlackFrac": 0,
       "clipFrac": 0.0181
     },
@@ -88,7 +88,7 @@
       "view": "closeup",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 45,
+      "lutBakeMs": 41,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -105,7 +105,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -150,14 +150,14 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.185,
-      "nearBlackFrac": 0.0687,
+      "mean": 0.1844,
+      "nearBlackFrac": 0.0619,
       "clipFrac": 0
     },
     "errors": [],
@@ -170,7 +170,7 @@
       "view": "top45",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
+      "lutBakeMs": 41,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -187,7 +187,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -232,13 +232,13 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.2798,
+      "mean": 0.2775,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },
@@ -252,7 +252,7 @@
       "view": "reflection",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
+      "lutBakeMs": 43,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -269,7 +269,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -314,13 +314,13 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.2278,
+      "mean": 0.2215,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },
@@ -334,7 +334,7 @@
       "view": "bodhisattva",
       "mood": "noon",
       "backend": "WebGPU",
-      "lutBakeMs": 47,
+      "lutBakeMs": 39,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -351,7 +351,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -396,15 +396,15 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.2228,
-      "nearBlackFrac": 0.0047,
-      "clipFrac": 0.0069
+      "mean": 0.2229,
+      "nearBlackFrac": 0.0028,
+      "clipFrac": 0.0059
     },
     "errors": [],
     "warnings": []
@@ -416,7 +416,7 @@
       "view": "hero",
       "mood": "dusk",
       "backend": "WebGPU",
-      "lutBakeMs": 48,
+      "lutBakeMs": 39,
       "drawCalls": 1,
       "triangles": 1,
       "gates": {
@@ -433,7 +433,7 @@
           {
             "id": "contactFlush",
             "pass": true,
-            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+            "detail": "max flush |dy| = 0.027 m (tol <= 0.08 m incl. weathered bevel)"
           },
           {
             "id": "cameraClear",
@@ -478,14 +478,14 @@
           {
             "id": "losslessProxy",
             "pass": true,
-            "detail": "source=110674 tris === proxy=110674 tris (29 -> 20 drawables)"
+            "detail": "source=131826 tris === proxy=131826 tris (29 -> 20 drawables)"
           }
         ]
       }
     },
     "luma": {
-      "mean": 0.0824,
-      "nearBlackFrac": 0.4976,
+      "mean": 0.0788,
+      "nearBlackFrac": 0.4873,
       "clipFrac": 0
     },
     "errors": [],

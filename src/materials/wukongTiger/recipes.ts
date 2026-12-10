@@ -171,7 +171,8 @@ function buildSurface(id: TigerRecipeId, refl?: TigerReflectionContext): Surface
     }
 
     case 'wukongTiger/carved-buddha-stone': {
-      // Monumental weathered temple sandstone Buddha (authentic dark ochre-grey carved stone, steam_1.jpg!)
+      // Monumental weathered temple sandstone Buddha: crisp chiseled stone pitting, fractured joints,
+      // deep desert-dust crevice occlusion & dry sun-bleached chisel edges (anti-clay!)
       const sd = seed();
       const Ps = P.add(vec3(sd.mul(13.1), sd.mul(4.7), sd.mul(9.3)));
       const s = windErodedSandstone({
@@ -180,87 +181,99 @@ function buildSurface(id: TigerRecipeId, refl?: TigerReflectionContext): Surface
         occ: occ(),
         curvature: curvature(),
         baseColor: hex('#6c5e4f'),
-        strataDarkColor: hex('#453a30'),
-        bleachedColor: hex('#948470'),
-        sandColor: hex('#997a52'),
-        creviceColor: hex('#1c140e'),
-        roughnessRange: [0.7, 0.96],
-        strataFreq: 0.85,
-        strataWarp: 0.7,
-        windFluteStrength: 0.38,
-        sandAccumulation: 0.65,
-        bleachStrength: 0.42,
-        heightScale: 0.82,
+        strataDarkColor: hex('#3e3329'),
+        bleachedColor: hex('#9e8e78'),
+        sandColor: hex('#96774e'),
+        creviceColor: hex('#160f0a'),
+        roughnessRange: [0.68, 0.96],
+        strataFreq: 1.15,
+        strataWarp: 0.78,
+        windFluteStrength: 0.56,
+        sandAccumulation: 0.62,
+        bleachStrength: 0.54,
+        heightScale: 1.45,
         detail: true,
       });
-      const chisel = lutCellEdge(P.mul(2.1));
-      const seam = float(1).sub(smoothstep(0.0, 0.045, chisel)).mul(lod(2.1));
-      const albedo = mix(s.albedo, hex('#1f1711'), seam.mul(0.36));
+      const chisel = lutCellEdge(P.mul(2.8));
+      const seam = float(1).sub(smoothstep(0.0, 0.055, chisel)).mul(lod(2.8));
+      const albedo = mix(s.albedo, hex('#18110c'), seam.mul(0.52));
       const [wickedAlbedo, wickedRough] = applyBloodWaterlineWicking(albedo, s.roughness);
       return {
         albedo: wickedAlbedo,
         roughness: wickedRough,
         metalness: float(0),
-        height: s.height.sub(seam.mul(0.0038)),
+        height: s.height.sub(seam.mul(0.0085)),
       };
     }
 
     case 'wukongTiger/temple-ashlar-stone': {
-      // Chipped weathered ashlar stairs, parapet walls, plinths (`blood_pool_4k.jpg`!)
+      // Chipped fractured ashlar stairs, parapet walls, altar shrine & plinths (`blood_pool_4k.jpg`!)
       const o = occ();
       const k = curvature();
       const sd = seed();
       const Ps = P.add(vec3(sd.mul(21.7), sd.mul(7.3), sd.mul(17.9)));
-      const macro = lutFbm(Ps.mul(1.2), 3);
+      const macro = lutFbm(Ps.mul(1.4), 3);
       const { grainN, fleck, quartz } = microMineralGrit(P);
       const { sand } = granularSandFuzz(P);
       const pit = weatheringPits(P);
-      const chisel = lutCellEdge(P.mul(2.8));
+      const chisel = lutCellEdge(P.mul(3.4));
       const { crev } = creviceCavityMask(o, k, chisel, pit, macro);
 
       const courseY = abs(fract(P.y.mul(2.85)).sub(0.5)).mul(2.0);
-      const mortar = float(1).sub(smoothstep(0.0, 0.07, float(1).sub(courseY))).mul(lod(2.85));
+      const mortar = float(1).sub(smoothstep(0.0, 0.075, float(1).sub(courseY))).mul(lod(2.85));
+      const crackLine = float(1).sub(smoothstep(0.0, 0.045, chisel)).mul(lod(3.4));
 
-      const tone = float(0.84).add(sd.mul(0.26)).mul(float(0.92).add(macro.mul(0.16)).add(grainN.mul(0.12)));
-      let col = hex('#635547').mul(tone);
-      col = mix(col, hex('#2b2119'), fleck.mul(0.35)).mul(float(1).add(quartz.mul(0.22)));
-      col = mix(col, hex('#1a120d'), sat(crev.mul(0.72).add(mortar.mul(0.5))));
+      const tone = float(0.82).add(sd.mul(0.28)).mul(float(0.9).add(macro.mul(0.2)).add(grainN.mul(0.2)));
+      let col = hex('#635445').mul(tone);
+      col = mix(col, hex('#211811'), fleck.mul(0.45)).mul(float(1).add(quartz.mul(0.28)));
+      col = mix(col, hex('#140d09'), sat(crev.mul(0.82).add(mortar.mul(0.62)).add(crackLine.mul(0.52))));
       // Warm desert ochre sand settling in stair corners & horizontal ledges
-      const dustPocket = smoothstep(0.55, 0.92, N.y).mul(sat(float(1).sub(o).mul(0.9).add(n01(macro).mul(0.5))));
-      col = mix(col, hex('#9f7e52').mul(float(0.94).add(sand.mul(0.12))), dustPocket.mul(0.62));
-      const edgeWear = smoothstep(1.2, 7.5, k);
-      col = mix(col, hex('#988670'), edgeWear.mul(0.32));
+      const dustPocket = smoothstep(0.55, 0.92, N.y).mul(sat(float(1).sub(o).mul(0.95).add(n01(macro).mul(0.5))));
+      col = mix(col, hex('#9e7d50').mul(float(0.92).add(sand.mul(0.18))), dustPocket.mul(0.64));
+      // Crisp chipped sun-bleached stair-nosing & corner bevel highlights
+      const edgeWear = smoothstep(0.65, 4.8, k);
+      col = mix(col, hex('#a59279'), edgeWear.mul(0.48));
 
-      const dryRough = range([0.68, 0.95], n01(macro).mul(0.55).add(crev.mul(0.28)).add(dustPocket.mul(0.22)).sub(edgeWear.mul(0.14)));
+      const dryRough = range([0.64, 0.96], n01(macro).mul(0.5).add(crev.mul(0.32)).add(dustPocket.mul(0.24)).sub(edgeWear.mul(0.18)));
       const [albedo, roughness] = applyBloodWaterlineWicking(col, dryRough);
-      const height = macro.mul(0.0048)
-        .add(smoothstep(0, 0.12, chisel).mul(0.0024))
-        .add(grainN.mul(0.0007))
-        .add(sand.mul(0.0008))
-        .sub(pit.mul(0.0014))
-        .sub(mortar.mul(0.0042));
+      const height = macro.mul(0.0085)
+        .add(smoothstep(0, 0.12, chisel).mul(0.0055))
+        .add(grainN.mul(0.0022))
+        .add(sand.mul(0.0018))
+        .sub(pit.mul(0.0042))
+        .sub(mortar.mul(0.008))
+        .sub(crackLine.mul(0.0065));
 
       return { albedo, roughness, metalness: float(0), height };
     }
 
     case 'wukongTiger/votive-statue-stone': {
-      // Waterline miniature Buddha figurines, Guardian Tiger plinth statues, Standing Cliff Bodhisattva
+      // Waterline figurines, Guardian Tigers, Standing Cliff Bodhisattva — crisp chiseled pitted canyon stone!
       const o = occ();
       const k = curvature();
       const sd = seed();
-      const macro = lutFbm(P.mul(1.8).add(vec3(sd.mul(9), 0, sd.mul(13))), 3);
+      const macro = lutFbm(P.mul(2.1).add(vec3(sd.mul(9), 0, sd.mul(13))), 3);
       const { grainN, fleck, quartz } = microMineralGrit(P);
       const pit = weatheringPits(P);
-      const { crev } = creviceCavityMask(o, k, float(0.25), pit, macro);
+      const chisel = lutCellEdge(P.mul(4.2));
+      const { crev } = creviceCavityMask(o, k, chisel, pit, macro);
+      const crackLine = float(1).sub(smoothstep(0.0, 0.045, chisel)).mul(lod(4.2));
 
-      let col = hex('#5e5042').mul(float(0.86).add(sd.mul(0.24)).add(macro.mul(0.16)).add(grainN.mul(0.1)));
-      col = mix(col, hex('#241b15'), fleck.mul(0.3)).mul(float(1).add(quartz.mul(0.18)));
-      col = mix(col, hex('#17100c'), crev.mul(0.75));
-      const shoulderDust = smoothstep(0.45, 0.88, N.y).mul(float(0.42).add(n01(macro).mul(0.38)));
-      col = mix(col, hex('#9c7e56'), shoulderDust.mul(0.48));
-      const rough = range([0.66, 0.94], n01(macro).mul(0.5).add(crev.mul(0.3)).add(shoulderDust.mul(0.2)));
+      let col = hex('#5c4d3e').mul(float(0.84).add(sd.mul(0.26)).add(macro.mul(0.2)).add(grainN.mul(0.18)));
+      col = mix(col, hex('#1d150f'), fleck.mul(0.42)).mul(float(1).add(quartz.mul(0.26)));
+      col = mix(col, hex('#130c08'), sat(crev.mul(0.85).add(crackLine.mul(0.45))));
+      // Crisp eroded rim wear + dry desert dust on upward shoulders
+      const edgeWear = smoothstep(0.75, 5.2, k);
+      col = mix(col, hex('#9b8870'), edgeWear.mul(0.4));
+      const shoulderDust = smoothstep(0.48, 0.9, N.y).mul(float(0.4).add(n01(macro).mul(0.38)));
+      col = mix(col, hex('#9a7b52'), shoulderDust.mul(0.48));
+      const rough = range([0.64, 0.96], n01(macro).mul(0.48).add(crev.mul(0.34)).add(shoulderDust.mul(0.2)).sub(edgeWear.mul(0.16)));
       const [albedo, finalRough] = applyBloodWaterlineWicking(col, rough);
-      const height = macro.mul(0.004).add(grainN.mul(0.0006)).sub(pit.mul(0.0012));
+      const height = macro.mul(0.0075)
+        .add(smoothstep(0, 0.12, chisel).mul(0.0045))
+        .add(grainN.mul(0.002))
+        .sub(pit.mul(0.0038))
+        .sub(crackLine.mul(0.005));
       return { albedo, roughness: finalRough, metalness: float(0), height };
     }
 
@@ -309,19 +322,20 @@ function buildSurface(id: TigerRecipeId, refl?: TigerReflectionContext): Surface
         vec2(0.998, 0.998),
       );
       const rawMirror = texture(refl.texture, reflUv).rgb;
-      // Soft HDR compression on reflected sky/sun so bright sky gap reflects as warm amber-gold over dark crimson blood (zero clipped white slab!)
-      const mirrorSample = rawMirror.div(rawMirror.add(vec3(1.15))).mul(1.45);
+      // Tighter HDR roll-off & richer oxidized crimson tint so even the sunlit canyon-gap reflection on the
+      // lower-right pool corner stays rich dark-crimson blood with warm golden ripple sheen (zero white washout!)
+      const mirrorSample = rawMirror.div(rawMirror.add(vec3(0.62))).mul(0.92);
 
       const reflStrength = float(refl.strength ?? 0.9);
-      const bloodMirrorTint = mix(vec3(0.55, 0.16, 0.11), vec3(0.82, 0.44, 0.30), smoothstep(0.15, 0.78, fres));
-      const reflWeight = clamp(fres.mul(0.68).add(0.22), 0.22, 0.84).mul(reflStrength);
+      const bloodMirrorTint = mix(vec3(0.56, 0.14, 0.09), vec3(0.78, 0.34, 0.21), smoothstep(0.15, 0.82, fres));
+      const reflWeight = clamp(fres.mul(0.62).add(0.24), 0.24, 0.80).mul(reflStrength);
 
-      // Subtle warm golden desert sun glints catching organic wave slopes (matches bottom-left ripples in steam_1.jpg!)
-      const rippleSlope = vec3(dx.mul(26.0), float(1.0), dz.mul(26.0)).normalize();
+      // Subtle warm golden desert sun glints catching organic wave slopes (matches bottom ripples in steam_1.jpg!)
+      const rippleSlope = vec3(dx.mul(28.0), float(1.0), dz.mul(28.0)).normalize();
       const sunDir = vec3(0.62, 0.44, 0.28).normalize();
       const halfVec = sunDir.add(V).normalize();
-      const sunSparkle = pow(sat(dot(rippleSlope, halfVec)), float(96.0)).mul(0.85);
-      const glintColor = hex('#ffd280').mul(sunSparkle);
+      const sunSparkle = pow(sat(dot(rippleSlope, halfVec)), float(88.0)).mul(0.95);
+      const glintColor = hex('#ffcf78').mul(sunSparkle);
 
       const reflectedGlow = mirrorSample.mul(bloodMirrorTint).mul(reflWeight).add(glintColor);
 
@@ -331,7 +345,7 @@ function buildSurface(id: TigerRecipeId, refl?: TigerReflectionContext): Surface
         metalness: float(0),
         height: rippleH,
         emissive: reflectedGlow,
-        specularIntensity: float(0.06),
+        specularIntensity: float(0.04),
         reflective: true,
       };
     }

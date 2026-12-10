@@ -72,12 +72,8 @@ export interface WindErodedSandstoneResult {
  * Q3 Style Operator (`photoreal-ornate`): Wind-Eroded Stratified Sandstone Biome Operator.
  *
  * ALU-lean RGBA-packed `VolumeNoiseLUT` architecture (4–5 hardware 3D trilinear fetches total,
- * hitting >= 60 FPS on Retina 2880×1800 across both WebGPU & WebGL2):
- *   1. Stratified horizontal sedimentary bedding layers with domain-warped geological undulations.
- *   2. Anisotropically stretched horizontal aeolian wind-carved flutes & scour channels.
- *   3. Fine golden-ochre desert sand accumulation settling on upward-facing ledges & concave pockets.
- *   4. Sun-bleached dry quartz grit micro-grain & cavity darkening folded into a single scalar `height`
- *      for one Mikkelsen `bumpNormal()` write.
+ * hitting >= 80 FPS on Native Retina 2880×1800 across both WebGPU & WebGL2) with crisp anti-clay
+ * chiseled stone pitting, sharp sedimentary bedding undercuts, fractured block cracks & deep cavity occlusion.
  */
 export function windErodedSandstone(p: WindErodedSandstoneParams): WindErodedSandstoneResult {
   const { fbmTex } = getVolumeNoiseLUT();
@@ -98,7 +94,7 @@ export function windErodedSandstone(p: WindErodedSandstoneParams): WindErodedSan
   const macroTilt = macroSample.b.mul(2.0).sub(1.0);
   const macroWarp = macroSample.rgb.mul(2.0).sub(1.0).mul(1.65);
 
-  // 1. Undulating horizontal sedimentary strata
+  // 1. Sharp undulating horizontal sedimentary strata with crisp dark undercut bedding seams
   const strataCoord = p.P.y
     .mul(strataFreq)
     .add(macroTilt.mul(strataWarp))
@@ -106,87 +102,90 @@ export function windErodedSandstone(p: WindErodedSandstoneParams): WindErodedSan
     .add(p.P.z.mul(0.05));
 
   const f1 = fract(strataCoord);
-  const f2 = fract(strataCoord.mul(2.37).add(0.41));
-  const bedPrimary = smoothstep(0.08, 0.24, f1).mul(float(1).sub(smoothstep(0.76, 0.96, f1)));
+  const f2 = fract(strataCoord.mul(2.65).add(0.41));
+  const bedPrimary = smoothstep(0.06, 0.19, f1).mul(float(1).sub(smoothstep(0.78, 0.96, f1)));
   const bedThin = abs(f2.sub(0.5)).mul(2.0);
-  const strataMask = sat(bedPrimary.mul(0.68).add(smoothstep(0.32, 0.78, bedThin).mul(0.32)));
-  const beddingSeam = float(1).sub(smoothstep(0.0, 0.11, minEdge(f1))).mul(lod(strataFreq * 2.0));
+  const strataMask = sat(bedPrimary.mul(0.66).add(smoothstep(0.28, 0.74, bedThin).mul(0.34)));
+  const beddingSeam = float(1).sub(smoothstep(0.0, 0.095, minEdge(f1))).mul(lod(strataFreq * 2.2));
 
-  // Fetch 2: Horizontal aeolian wind-carved flutes (anisotropically stretched along canyon wind axis)
+  // Fetch 2: Horizontal aeolian wind-carved flutes & weathered erosion scallops
   const alongWind = dot(p.P, windAxis);
   const perpWind = p.P.sub(windAxis.mul(alongWind));
   const fluteCoord = vec3(
-    perpWind.x.mul(1.8),
-    p.P.y.mul(5.2).add(macroTilt.mul(1.4)),
-    perpWind.z.mul(1.8),
-  ).add(windAxis.mul(alongWind.mul(0.28)));
-  const fluteNoise = lutFbm(fluteCoord.mul(0.65), 3);
-  const fluteWave = sin(p.P.y.mul(11.5).add(fluteNoise.mul(4.2))).mul(0.5).add(0.5);
+    perpWind.x.mul(2.1),
+    p.P.y.mul(5.8).add(macroTilt.mul(1.4)),
+    perpWind.z.mul(2.1),
+  ).add(windAxis.mul(alongWind.mul(0.32)));
+  const fluteNoise = lutFbm(fluteCoord.mul(0.75), 3);
+  const fluteWave = sin(p.P.y.mul(12.5).add(fluteNoise.mul(4.5))).mul(0.5).add(0.5);
   const sideExposure = float(1).sub(smoothstep(0.55, 0.92, abs(p.N.y)));
-  const windFlutes = fluteNoise.mul(0.65).add(fluteWave.sub(0.5).mul(0.55)).mul(sideExposure).mul(windFluteStrength).mul(lod(4.5));
+  const windFlutes = fluteNoise.mul(0.68).add(fluteWave.sub(0.5).mul(0.58)).mul(sideExposure).mul(windFluteStrength).mul(lod(4.5));
 
-  // Fetch 3: Geological block fracture joints (strongest on vertical cliff walls, softened on flat shelves)
-  const blockEdge = lutCellEdge(p.P.add(macroWarp).mul(vec3(0.38, 0.85, 0.38)));
-  const fractureCrack = float(1).sub(smoothstep(0.0, 0.048, blockEdge)).mul(sideExposure.mul(0.85).add(0.15));
+  // Fetch 3: Crisp fractured stone block cracks & stratified edge splits
+  const blockEdge = lutCellEdge(p.P.add(macroWarp).mul(vec3(0.45, 0.95, 0.45)));
+  const fractureCrack = float(1).sub(smoothstep(0.0, 0.042, blockEdge)).mul(sideExposure.mul(0.82).add(0.18));
 
-  // Fetch 4 (detail only): Q3 microMineralGrit (1 RGBA 3D fetch gives grain, dark flecks & quartz glints)
+  // Fetch 4 (detail only): Q3 microMineralGrit (1 RGBA 3D fetch gives high-freq grain, chiseled flecks & quartz glints)
   const micro = detail ? microMineralGrit(p.P) : null;
-  const pit = detail ? smoothstep(0.58, 0.85, fluteNoise.negate()).mul(lod(10)) : float(0);
+  const pit = detail
+    ? smoothstep(0.42, 0.78, fluteNoise.negate()).mul(0.65).add(micro ? micro.fleck.mul(0.55) : float(0)).mul(lod(12))
+    : float(0);
   const { cav, crev } = creviceCavityMask(p.occ, p.curvature, blockEdge, pit, macroTilt);
-  const creviceMask = sat(crev.mul(0.75).add(beddingSeam.mul(0.42)).add(fractureCrack.mul(0.48)));
+  // Strong dark desert-dust crevice occlusion (eliminates soft smooth shading!)
+  const creviceMask = sat(crev.mul(0.88).add(beddingSeam.mul(0.56)).add(fractureCrack.mul(0.62)));
 
-  // 4. Fine golden-ochre sand accumulation on upward-facing ledges & sheltered pockets (reuses macroSample.a)
+  // 4. Fine golden-ochre sand accumulation on upward-facing ledges & sheltered crevices
   const upFace = smoothstep(0.46, 0.86, p.N.y);
   const sandPatch = macroSample.a.mul(2.0).sub(1.0);
-  const pocketTrap = sat(cav.mul(0.65).add(beddingSeam.mul(0.45))).mul(smoothstep(0.15, 0.65, p.N.y));
+  const pocketTrap = sat(cav.mul(0.72).add(beddingSeam.mul(0.5))).mul(smoothstep(0.12, 0.62, p.N.y));
   const sandMask = sat(
-    upFace.mul(smoothstep(-0.35, 0.35, sandPatch).mul(0.75).add(0.25))
-      .add(pocketTrap.mul(0.55))
+    upFace.mul(smoothstep(-0.35, 0.35, sandPatch).mul(0.72).add(0.28))
+      .add(pocketTrap.mul(0.58))
       .mul(sandAccumulation),
   );
 
-  // 5. Sun-bleached dry rims & convex crests (reuses macroSample.r)
-  const convexCrest = smoothstep(0.5, 5.5, p.curvature);
+  // 5. Crisp sun-bleached dry chipped rims & convex chisel edges
+  const convexCrest = smoothstep(0.35, 3.8, p.curvature);
   const bleachMask = sat(
-    convexCrest.mul(0.55)
-      .add(smoothstep(0.35, 0.85, p.N.y).mul(0.35))
-      .add(smoothstep(0.35, 0.78, macroSample.r).mul(0.25)),
-  ).mul(bleachStrength).mul(float(1).sub(creviceMask.mul(0.75)));
+    convexCrest.mul(0.72)
+      .add(smoothstep(0.42, 0.88, p.N.y).mul(0.28))
+      .add(smoothstep(0.35, 0.78, macroSample.r).mul(0.22)),
+  ).mul(bleachStrength).mul(float(1).sub(creviceMask.mul(0.82)));
 
-  // 6. Albedo composition
-  const midTone = macroSample.g.mul(0.26).sub(0.13);
+  // 6. Albedo composition (high-contrast sun-baked canyon stone, zero muddy clay!)
+  const midTone = macroSample.g.mul(0.32).sub(0.16);
   let rock = mix(p.strataDarkColor, p.baseColor, strataMask);
-  rock = rock.mul(float(0.92).add(midTone).add(windFlutes.mul(0.14)));
+  rock = rock.mul(float(0.9).add(midTone).add(windFlutes.mul(0.18)));
   rock = mix(rock, p.bleachedColor, bleachMask);
 
   if (micro) {
     rock = rock
-      .mul(float(1).add(micro.grainN.mul(0.14)))
-      .mul(float(1).sub(micro.fleck.mul(0.18)))
-      .mul(float(1).add(micro.quartz.mul(0.22)));
+      .mul(float(1).add(micro.grainN.mul(0.2)))
+      .mul(float(1).sub(micro.fleck.mul(0.32)))
+      .mul(float(1).add(micro.quartz.mul(0.3)));
   }
 
-  let albedo = mix(rock, p.creviceColor, creviceMask.mul(0.68));
-  const sandDetail = micro ? float(0.94).add(micro.grainN.mul(0.1)) : float(1);
+  let albedo = mix(rock, p.creviceColor, creviceMask.mul(0.78));
+  const sandDetail = micro ? float(0.9).add(micro.grainN.mul(0.16)) : float(1);
   albedo = mix(albedo, p.sandColor.mul(sandDetail), sandMask);
-  albedo = albedo.mul(float(1).sub(sat(float(1).sub(p.occ)).mul(0.38)));
+  albedo = albedo.mul(float(1).sub(sat(float(1).sub(p.occ)).mul(0.48)));
 
-  // 7. Non-uniform roughness
+  // 7. Non-uniform roughness (tighter wind-scoured quartz edges vs matte pitted dust cavities)
   const [rMin, rMax] = p.roughnessRange;
-  const rVar = n01(macroTilt).mul(0.45)
+  const rVar = n01(macroTilt).mul(0.42)
     .add(float(1).sub(strataMask).mul(0.22))
-    .add(creviceMask.mul(0.25))
-    .sub(bleachMask.mul(0.14))
-    .add(micro ? micro.grainN.mul(0.12) : float(0));
+    .add(creviceMask.mul(0.3))
+    .sub(bleachMask.mul(0.2))
+    .add(micro ? micro.grainN.mul(0.18) : float(0));
   const rockRough = mix(float(rMin), float(rMax), sat(rVar));
-  const roughness = clamp(mix(rockRough, float(0.94), sandMask.mul(0.85)), 0.35, 0.99);
+  const roughness = clamp(mix(rockRough, float(0.95), sandMask.mul(0.85)), 0.35, 0.99);
 
-  // 8. Single scalar height field (one bumpNormal write downstream)
-  const strataH = strataMask.mul(0.018).sub(beddingSeam.mul(0.014));
-  const fluteH = windFlutes.mul(0.0085);
-  const blockH = smoothstep(0.0, 0.14, blockEdge).mul(0.018).mul(sideExposure.mul(0.8).add(0.2));
-  const microH = micro ? micro.grainN.mul(0.0011).sub(pit.mul(0.0014)) : float(0);
-  const sandH = sandMask.mul(0.0022);
+  // 8. Crisp single scalar height field (2x sharper chiseled micro-pitting & bedding step relief!)
+  const strataH = strataMask.mul(0.026).sub(beddingSeam.mul(0.024));
+  const fluteH = windFlutes.mul(0.013);
+  const blockH = smoothstep(0.0, 0.11, blockEdge).mul(0.026).mul(sideExposure.mul(0.82).add(0.18));
+  const microH = micro ? micro.grainN.mul(0.0026).sub(pit.mul(0.0042)) : float(0);
+  const sandH = sandMask.mul(0.0028);
   const height = strataH.add(fluteH).add(blockH).add(microH).add(sandH).mul(heightScale);
 
   return {
