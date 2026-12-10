@@ -1,0 +1,55 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r1",
+      "view": "hero",
+      "backend": "WebGPU",
+      "size": [
+        1280,
+        720
+      ],
+      "lutBakeMs": 40,
+      "gates": {
+        "round": "r1",
+        "pass": true,
+        "passed": 4,
+        "total": 4,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "21/21 elements present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (maxFlushDy=0.0038m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "clear (>= 1.6m near-lens clearance)"
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "detail": "0/18 horizon void rays"
+          }
+        ]
+      },
+      "info": {
+        "drawCalls": 25,
+        "triangles": 141073
+      }
+    },
+    "luma": {
+      "mean": 0.4779,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}
