@@ -1,0 +1,227 @@
+{
+  "round": "r5",
+  "timestamp": "2026-12-10T09:20:39.275Z",
+  "views": {
+    "hero": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.5984,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "chromaMean": 0.3251
+      },
+      "info": {
+        "drawCalls": 449,
+        "triangles": 953813,
+        "geometries": 159,
+        "textures": 12
+      },
+      "infoSteady": {
+        "drawCalls": 306,
+        "triangles": 666981
+      },
+      "timingsMs": {
+        "build": 180,
+        "rig": 13,
+        "compile": 394,
+        "render": 62
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      },
+      "gates": {
+        "round": "r5",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "value": {
+              "pct": 100,
+              "idsFound": 37,
+              "idsExpected": 37
+            },
+            "threshold": "100% categories + ids",
+            "detail": {
+              "diff": [],
+              "missing": [],
+              "counts": {
+                "ocean": 1,
+                "boardwalk": 1,
+                "headland": 1,
+                "buildings": 7,
+                "railings": 6,
+                "poles": 6,
+                "acProps": 5,
+                "foliage": 10
+              }
+            }
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "value": {
+              "checked": 24,
+              "floating": 0,
+              "maxAbsDyM": 0
+            },
+            "threshold": "|dy| <= 0.02 m",
+            "detail": []
+          },
+          {
+            "id": "clipping",
+            "pass": true,
+            "value": {
+              "solids": 34,
+              "illegalPairs": 0
+            },
+            "threshold": "0 pairs overlapping > 0.02 m on all axes",
+            "detail": []
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "value": 0,
+            "threshold": "no camera within 0.3 m of a solid",
+            "detail": []
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "value": {
+              "totalVoids": 0,
+              "perCam": {
+                "hero": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.354,
+                  "minDist": 3.5
+                },
+                "top45": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0,
+                  "minDist": 34.52
+                },
+                "closeup": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.056,
+                  "minDist": 5.6
+                }
+              }
+            },
+            "threshold": "0 downward camera rays hitting void"
+          },
+          {
+            "id": "staticShadows",
+            "pass": true,
+            "value": {
+              "staticShadowLights": 1
+            },
+            "threshold": ">= 1 directional sun light managed by StaticShadowBaker"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "value": {
+              "covered": 23,
+              "total": 23
+            },
+            "threshold": "100% visible materials using VolumeNoiseLUT-backed anime6r/* recipes"
+          },
+          {
+            "id": "normalWrites",
+            "pass": true,
+            "value": {
+              "violations": 0,
+              "checked": 23
+            },
+            "threshold": "0 normal-overwrite violations across scene materials"
+          },
+          {
+            "id": "reflectorClean",
+            "pass": true,
+            "value": {
+              "receivers": 1,
+              "receiverDrawsInPass": 0,
+              "receiverDrawsMain": 5,
+              "passes": 4
+            },
+            "threshold": "DirtyPlanarReflector active with 0 receiver draws in mirror pass"
+          }
+        ],
+        "ms": 366
+      }
+    },
+    "top45": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 471,
+        "triangles": 1005617,
+        "geometries": 159,
+        "textures": 12
+      },
+      "infoSteady": {
+        "drawCalls": 328,
+        "triangles": 718785
+      },
+      "timingsMs": {
+        "build": 184,
+        "rig": 13,
+        "compile": 115,
+        "render": 61
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      }
+    },
+    "closeup": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 393,
+        "triangles": 848957,
+        "geometries": 159,
+        "textures": 12
+      },
+      "infoSteady": {
+        "drawCalls": 250,
+        "triangles": 562125
+      },
+      "timingsMs": {
+        "build": 186,
+        "rig": 13,
+        "compile": 126,
+        "render": 59
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      }
+    }
+  },
+  "lumaEval": {
+    "pass": true,
+    "styleId": "anime-painterly",
+    "failures": []
+  },
+  "allPass": true
+}

@@ -18,7 +18,7 @@ Read the Master Playbook first before starting or modifying any scene:
 
 ## Non-Negotiable Rules
 
-1. **Lookup-Before-Create**: Check `src/materials/manifest.json` (48 materials, 33 LookDev-verified) and `src/assets/manifest.json` (31 promoted assets) before building anything new.
+1. **Lookup-Before-Create**: Check `src/materials/manifest.json` (60 materials, 45 LookDev-verified), `src/assets/manifest.json` (39 promoted assets), and `src/design-system/styles/` (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`) before building anything new.
 2. **Performance Built In from R3/R4**: Author all new TSL recipes on `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`) and wire `StaticShadowBaker` / `StaticMergeProxy` / `AdaptivePostStack` / `DirtyPlanarReflector` from `@/runtime`.
 3. **Zero-Detail-Loss Law**: Never cut foliage, pine needles, bamboo, props, shadows, reflections, or cinematic post to hit an FPS target. Route performance issues to L1/L4 only.
 4. **Honest Dual-Backend Verification**: Verify standalone deliverables directly over `file://` on both **WebGPU** and **WebGL2** with `0` external requests, `0` console/page errors, `0` shader warnings, and `Native Retina (2.0×)` DPR by default.

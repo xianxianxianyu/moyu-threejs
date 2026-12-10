@@ -1,0 +1,340 @@
+{
+  "round": "r6",
+  "timestamp": "2026-12-10T09:24:51.406Z",
+  "views": {
+    "hero": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.6131,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "chromaMean": 0.3088
+      },
+      "info": {
+        "drawCalls": 508,
+        "triangles": 1152696,
+        "geometries": 174,
+        "textures": 36
+      },
+      "infoSteady": {
+        "drawCalls": 365,
+        "triangles": 865864
+      },
+      "timingsMs": {
+        "build": 179,
+        "rig": 44,
+        "compile": 229,
+        "render": 276
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      },
+      "atmosphere": {
+        "clouds": 12,
+        "rainbowArcs": 2,
+        "birds": 9,
+        "aerialFog": true
+      },
+      "post": {
+        "enabled": true,
+        "stages": [
+          "mrt(output,emissive,normal)",
+          "gtao",
+          "bloom(emissive)",
+          "grade",
+          "agx+vignette",
+          "smaa"
+        ]
+      },
+      "gates": {
+        "round": "r6",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "value": {
+              "pct": 100,
+              "idsFound": 37,
+              "idsExpected": 37
+            },
+            "threshold": "100% categories + ids",
+            "detail": {
+              "diff": [],
+              "missing": [],
+              "counts": {
+                "ocean": 1,
+                "boardwalk": 1,
+                "headland": 1,
+                "buildings": 7,
+                "railings": 6,
+                "poles": 6,
+                "acProps": 5,
+                "foliage": 10
+              }
+            }
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "value": {
+              "checked": 24,
+              "floating": 0,
+              "maxAbsDyM": 0
+            },
+            "threshold": "|dy| <= 0.02 m",
+            "detail": []
+          },
+          {
+            "id": "clipping",
+            "pass": true,
+            "value": {
+              "solids": 34,
+              "illegalPairs": 0
+            },
+            "threshold": "0 pairs overlapping > 0.02 m on all axes",
+            "detail": []
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "value": 0,
+            "threshold": "no camera within 0.3 m of a solid",
+            "detail": []
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "value": {
+              "totalVoids": 0,
+              "perCam": {
+                "hero": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.354,
+                  "minDist": 3.5
+                },
+                "top45": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0,
+                  "minDist": 34.52
+                },
+                "closeup": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.056,
+                  "minDist": 5.6
+                }
+              }
+            },
+            "threshold": "0 downward camera rays hitting void"
+          },
+          {
+            "id": "staticShadows",
+            "pass": true,
+            "value": {
+              "staticShadowLights": 1
+            },
+            "threshold": ">= 1 directional sun light managed by StaticShadowBaker"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "value": {
+              "covered": 23,
+              "total": 23
+            },
+            "threshold": "100% visible materials using VolumeNoiseLUT-backed anime6r/* recipes"
+          },
+          {
+            "id": "normalWrites",
+            "pass": true,
+            "value": {
+              "violations": 0,
+              "checked": 23
+            },
+            "threshold": "0 normal-overwrite violations across scene materials"
+          },
+          {
+            "id": "reflectorClean",
+            "pass": true,
+            "value": {
+              "receivers": 1,
+              "receiverDrawsInPass": 0,
+              "receiverDrawsMain": 5,
+              "passes": 4
+            },
+            "threshold": "DirtyPlanarReflector active with 0 receiver draws in mirror pass"
+          },
+          {
+            "id": "atmosphere",
+            "pass": true,
+            "value": {
+              "clouds": 12,
+              "rainbowArcs": 2,
+              "birds": 9,
+              "aerialFog": true
+            },
+            "threshold": "cumulus clouds >= 6, double rainbow arcs >= 2, soaring birds >= 4, aerialFog active"
+          },
+          {
+            "id": "postStack",
+            "pass": true,
+            "value": {
+              "enabled": true,
+              "stages": [
+                "mrt(output,emissive,normal)",
+                "gtao",
+                "bloom(emissive)",
+                "grade",
+                "agx+vignette",
+                "smaa"
+              ]
+            },
+            "threshold": "AdaptivePostStack enabled with GTAO + Bloom + Grade + SMAA stages"
+          }
+        ],
+        "ms": 365
+      }
+    },
+    "top45": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 507,
+        "triangles": 1091090,
+        "geometries": 167,
+        "textures": 36
+      },
+      "infoSteady": {
+        "drawCalls": 364,
+        "triangles": 804258
+      },
+      "timingsMs": {
+        "build": 186,
+        "rig": 47,
+        "compile": 143,
+        "render": 200
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      },
+      "atmosphere": {
+        "clouds": 12,
+        "rainbowArcs": 2,
+        "birds": 9,
+        "aerialFog": true
+      },
+      "post": {
+        "enabled": true,
+        "stages": [
+          "mrt(output,emissive,normal)",
+          "gtao",
+          "bloom(emissive)",
+          "grade",
+          "agx+vignette",
+          "smaa"
+        ]
+      }
+    },
+    "closeup": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 426,
+        "triangles": 906350,
+        "geometries": 165,
+        "textures": 36
+      },
+      "infoSteady": {
+        "drawCalls": 283,
+        "triangles": 619518
+      },
+      "timingsMs": {
+        "build": 180,
+        "rig": 44,
+        "compile": 151,
+        "render": 199
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      },
+      "atmosphere": {
+        "clouds": 12,
+        "rainbowArcs": 2,
+        "birds": 9,
+        "aerialFog": true
+      },
+      "post": {
+        "enabled": true,
+        "stages": [
+          "mrt(output,emissive,normal)",
+          "gtao",
+          "bloom(emissive)",
+          "grade",
+          "agx+vignette",
+          "smaa"
+        ]
+      }
+    },
+    "hero-nopost": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 491,
+        "triangles": 1152679,
+        "geometries": 174,
+        "textures": 12
+      },
+      "infoSteady": {
+        "drawCalls": 348,
+        "triangles": 865847
+      },
+      "timingsMs": {
+        "build": 183,
+        "rig": 43,
+        "compile": 144,
+        "render": 70
+      },
+      "reflector": {
+        "receivers": 1,
+        "receiverDrawsInPass": 0,
+        "receiverDrawsMain": 5,
+        "passes": 4
+      },
+      "atmosphere": {
+        "clouds": 12,
+        "rainbowArcs": 2,
+        "birds": 9,
+        "aerialFog": true
+      }
+    }
+  },
+  "lumaEval": {
+    "pass": true,
+    "styleId": "anime-painterly",
+    "failures": []
+  },
+  "postDelta": 0.0363,
+  "allPass": true
+}

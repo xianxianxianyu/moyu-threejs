@@ -304,7 +304,10 @@
       "r1": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "occlusion"] },
       "r2": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "occlusion", "assetDims", "silhouette"] },
       "r3": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "staticShadows", "lumaClay"] },
-      "r4": { "checks": ["lookdevLint", "lookdevShaders", "lookdevRoughness", "lookdevNormalWrites", "lookdevStyleBounds"] }
+      "r4": { "checks": ["lookdevLint", "lookdevShaders", "lookdevRoughness", "lookdevNormalWrites", "lookdevStyleBounds"] },
+      "r5": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "staticShadows", "pbrCoverage", "normalWrites", "reflectorClean"] },
+      "r6": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "staticShadows", "pbrCoverage", "normalWrites", "reflectorClean", "atmosphere", "postStack"] },
+      "r7": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "staticShadows", "pbrCoverage", "normalWrites", "reflectorClean", "atmosphere", "postStack", "staticMergeProxy"] }
     }
   }
 }

@@ -13,6 +13,7 @@
 import * as THREE from 'three/webgpu';
 import {
   float,
+  vec2,
   vec3,
   mix,
   clamp,
@@ -24,6 +25,8 @@ import {
   positionViewDirection,
   faceDirection,
   uv,
+  screenUV,
+  texture,
   abs,
   sin,
   fract,
@@ -97,6 +100,9 @@ export type AnimeRecipeId = string;
 
 // Shared TSL primitives backed by L1 VolumeNoiseLUT
 export const ANIME_TIME = uniform(0);
+/** Dynamic mood uniforms for R7 After-Rain Rainbow (0) <-> Golden Hour Sunset (1). */
+export const ANIME_SUNSET_MIX = uniform(0);
+export const ANIME_SUN_DIR = uniform(new THREE.Vector3(-0.76, 0.57, -0.30).normalize());
 const P = positionWorld;
 const n01 = (x: F): F => x.mul(0.5).add(0.5);
 const aa = (freq: number): F => clamp(float(1).sub(length(fwidth(P)).mul(freq * 0.65)), 0, 1);
@@ -140,8 +146,17 @@ export interface AnimeSlotInput {
   params?: Record<string, number>;
 }
 
+export interface AnimeReflectionSource {
+  texture: THREE.Texture;
+  strength: number;
+}
+
 export interface AnimeRecipeEnv {
   sunDir: THREE.Vector3;
+  /** Live DirtyPlanarReflector target for R5+ feathered wet boardwalk & terrace puddles. */
+  reflection?: AnimeReflectionSource;
+  /** When true, follow dynamic ANIME_SUN_DIR uniform (R5–R7 live mood switching); false fixes sunDir (R4 LookDev). */
+  useDynamicSun?: boolean;
 }
 
 export interface BuiltAnimeMaterial {
@@ -151,6 +166,7 @@ export interface BuiltAnimeMaterial {
   layers: string[];
   normalWrites: number;
   lutBacked: boolean;
+  reflective: boolean;
 }
 
 const param = (p: Record<string, number> | undefined, k: string, d: number): number =>
@@ -160,12 +176,10 @@ const param = (p: Record<string, number> | undefined, k: string, d: number): num
  * Shared Makoto Shinkai Painterly Cel-Gradient Shading Terms:
  * - Soft brush-modulated cel terminator between warm sunlit faces and cool cobalt-violet shadows
  * - Luminous cobalt-violet shadow bounce lift (eliminates dull gray/black shadows)
- * - Warm peachy-apricot sunlit edge rim
+ * - Warm peachy-apricot sunlit edge rim (automatically warms to tangerine-gold in Golden Hour Sunset mood)
  */
-function animeCelTerms(sunDir: THREE.Vector3, brushNoise: F) {
-  const sDir = vec3(sunDir.x, sunDir.y, sunDir.z);
-  const ndl = dot(normalWorld, sDir);
-  // Subtle painterly edge breakup along the cel terminator
+function animeCelTerms(sunDirNode: V, brushNoise: F) {
+  const ndl = dot(normalWorld, sunDirNode);
   const warpedNdl = ndl.add(brushNoise.mul(0.08));
   const litBand = smoothstep(-0.14, 0.24, warpedNdl);
   const hotSun = smoothstep(0.42, 0.88, warpedNdl);
@@ -175,12 +189,19 @@ function animeCelTerms(sunDir: THREE.Vector3, brushNoise: F) {
   return { ndl, litBand, hotSun, shadowMask, rim, ndv };
 }
 
-const COBALT_SHADOW = c3('#4f63a8');
-const VIOLET_DEEP = c3('#465496');
-const WARM_APRICOT = c3('#fff0d8');
-const PEACH_BOUNCE = c3('#f7b89c');
-const SKY_CYAN = c3('#78cef5');
-const SKY_AZURE = c3('#2482de');
+const COBALT_SHADOW_DAY = c3('#4f63a8');
+const VIOLET_DEEP_DAY = c3('#465496');
+const WARM_APRICOT_DAY = c3('#fff0d8');
+const PEACH_BOUNCE_DAY = c3('#f7b89c');
+const SKY_CYAN_DAY = c3('#78cef5');
+const SKY_AZURE_DAY = c3('#2482de');
+
+const COBALT_SHADOW = mix(COBALT_SHADOW_DAY, c3('#5b3f82'), ANIME_SUNSET_MIX);
+const VIOLET_DEEP = mix(VIOLET_DEEP_DAY, c3('#432b6b'), ANIME_SUNSET_MIX);
+const WARM_APRICOT = mix(WARM_APRICOT_DAY, c3('#ffbe78'), ANIME_SUNSET_MIX);
+const PEACH_BOUNCE = mix(PEACH_BOUNCE_DAY, c3('#ff8b62'), ANIME_SUNSET_MIX);
+const SKY_CYAN = mix(SKY_CYAN_DAY, c3('#ffab7d'), ANIME_SUNSET_MIX);
+const SKY_AZURE = mix(SKY_AZURE_DAY, c3('#724c9e'), ANIME_SUNSET_MIX);
 
 /** Build one VolumeNoiseLUT-backed anime-painterly TSL material. */
 export function buildAnimeRecipe(
@@ -204,11 +225,13 @@ export function buildAnimeRecipe(
   const baseAlbedo = c3(slot.albedo);
   const brushMacro = lutFbm(P.mul(0.45), 3);
   const brushFine = lutNoise(P.mul(3.2));
-  const cel = animeCelTerms(env.sunDir, brushMacro);
+  const sunDirNode: V = env.useDynamicSun ? ANIME_SUN_DIR : vec3(env.sunDir.x, env.sunDir.y, env.sunDir.z);
+  const cel = animeCelTerms(sunDirNode, brushMacro);
 
   let col: V = baseAlbedo;
   let rough: F = rangeMix(r.roughness, n01(brushFine));
   let emissive: V = vec3(0);
+  let reflective = false;
 
   switch (recipeId) {
     case 'anime6r/painterly-plaster': {
@@ -305,26 +328,60 @@ export function buildAnimeRecipe(
       const rScale = param(prm, 'rippleScale', 3.5);
       const rip = lutNoise(vec3(P.x.mul(rScale), P.y.mul(0.5), P.z.mul(rScale).add(ANIME_TIME.mul(0.25))));
       const rip2 = lutFbm(vec3(P.x.mul(rScale * 0.45), 1.3, P.z.mul(rScale * 0.45)), 2);
-      s.height('puddleRipples', rip.mul(0.0005).add(rip2.mul(0.0004)));
+      s.height('puddleRipples', rip.mul(0.0004).add(rip2.mul(0.0003)));
 
-      const F = fresnel(0.06);
-      // Shinkai sky + soft rainbow sheen reflected inside rainwater puddles!
-      const skyGrad = mix(SKY_AZURE, SKY_CYAN, saturate(F.mul(1.4).add(n01(rip2).mul(0.3))));
-      // Subtle iridescent rainbow band shimmering across the puddle
-      const bandPhase = fract(P.x.mul(0.25).add(P.z.mul(0.14)).add(rip.mul(0.08)));
-      const rainbowTint = vec3(
-        smoothstep(0.15, 0.45, bandPhase).mul(float(1).sub(smoothstep(0.55, 0.85, bandPhase))),
-        smoothstep(0.30, 0.60, bandPhase).mul(float(1).sub(smoothstep(0.70, 0.95, bandPhase))),
-        smoothstep(0.48, 0.78, bandPhase),
-      );
-      col = mix(baseAlbedo, skyGrad, saturate(F.mul(0.85).add(0.25)));
-      s.note('skyAndRainbowPuddleReflection');
+      const F = fresnel(0.08);
+      const skyGrad = mix(SKY_AZURE, SKY_CYAN, saturate(F.mul(1.3).add(n01(rip2).mul(0.3))));
 
-      emissive = skyGrad
-        .mul(float(0.26).add(F.mul(0.42)))
-        .mul(sheen)
-        .add(rainbowTint.mul(0.14).mul(F.add(0.25)));
-      s.note('luminousPuddleSheen');
+      if (env.reflection) {
+        // R5+: Feathered organic puddle mask sampling live DirtyPlanarReflector (sky, double rainbow, clouds & balconies!)
+        reflective = true;
+        m.userData.reflective = true;
+        m.transparent = true;
+        m.depthWrite = false;
+        m.polygonOffset = true;
+        m.polygonOffsetFactor = -1;
+        m.polygonOffsetUnits = -1;
+
+        const radDist = length(uv().sub(vec2(0.5, 0.5))).mul(2.0);
+        const edgeWarp = lutFbm(vec3(P.x.mul(1.7), 0.2, P.z.mul(1.7)), 2);
+        const puddleMask = float(1).sub(smoothstep(0.34, 0.94, radDist.add(edgeWarp.mul(0.28))));
+        const mirrorCore = float(1).sub(smoothstep(0.22, 0.72, radDist.add(edgeWarp.mul(0.25))));
+
+        const reflUv = vec2(float(1).sub(screenUV.x), screenUV.y).add(
+          vec2(rip.mul(0.0045), rip2.mul(0.0035)),
+        );
+        const reflCol = texture(env.reflection.texture, reflUv).rgb;
+
+        // Subtle damp darkened deck rim surrounding the crisp sky/rainbow/balcony mirror interior
+        const dampTint = mix(c3('#3e5282'), c3('#634378'), ANIME_SUNSET_MIX).mul(0.58);
+        const boostedRefl = mix(reflCol, max(reflCol, skyGrad.mul(0.92)), F.mul(0.45));
+        col = mix(dampTint, mix(baseAlbedo.mul(0.38), boostedRefl, saturate(F.mul(0.75).add(0.45))), mirrorCore);
+        emissive = boostedRefl
+          .mul(env.reflection.strength)
+          .mul(saturate(F.mul(0.60).add(0.45)))
+          .mul(mirrorCore)
+          .mul(sheen);
+        m.opacityNode = saturate(puddleMask.mul(0.94));
+        (m as THREE.MeshPhysicalNodeMaterial).specularIntensityNode = float(1).sub(mirrorCore.mul(0.65));
+        s.note('dirtyPlanarPuddleReflection');
+        s.note('featheredOrganicPuddleMask');
+      } else {
+        // R4 LookDev specimen fallback (no reflector pass in isolated studio)
+        const bandPhase = fract(P.x.mul(0.25).add(P.z.mul(0.14)).add(rip.mul(0.08)));
+        const rainbowTint = vec3(
+          smoothstep(0.15, 0.45, bandPhase).mul(float(1).sub(smoothstep(0.55, 0.85, bandPhase))),
+          smoothstep(0.30, 0.60, bandPhase).mul(float(1).sub(smoothstep(0.70, 0.95, bandPhase))),
+          smoothstep(0.48, 0.78, bandPhase),
+        );
+        col = mix(baseAlbedo, skyGrad, saturate(F.mul(0.85).add(0.25)));
+        emissive = skyGrad
+          .mul(float(0.26).add(F.mul(0.42)))
+          .mul(sheen)
+          .add(rainbowTint.mul(0.14).mul(F.add(0.25)));
+        s.note('skyAndRainbowPuddleReflection');
+        s.note('luminousPuddleSheen');
+      }
 
       rough = rangeMix(r.roughness, n01(rip2).mul(0.7).add(float(1).sub(F).mul(0.3)));
       break;
@@ -494,9 +551,11 @@ export function buildAnimeRecipe(
       const waveBand = smoothstep(0.18, 0.62, n01(swell));
       seaCol = mix(seaCol.mul(0.86), mix(seaCol, c3('#7ce9fa'), float(0.42)), waveBand);
 
-      // Crisp stylized shore foam band hugging seawall (only active seaward of foamShoreX)
+      // Crisp stylized shore foam band hugging ONLY the boardwalk seawall span (z in [-56, 14])
+      const alongSeawall = smoothstep(-58.0, -53.5, P.z).mul(float(1).sub(smoothstep(13.0, 16.5, P.z)));
       const foam = inSea
-        .mul(float(1).sub(smoothstep(0.2, 2.5, shoreDist.add(swell.mul(1.1)))))
+        .mul(alongSeawall)
+        .mul(float(1).sub(smoothstep(0.15, 2.3, shoreDist.add(swell.mul(1.0)))))
         .mul(smoothstep(0.22, 0.56, n01(swell)));
       col = mix(seaCol, c3('#f4fbff'), foam.mul(0.85));
       s.note('turquoiseDepthAndShoreFoam');
@@ -556,5 +615,6 @@ export function buildAnimeRecipe(
     layers: s.layers,
     normalWrites: s.normalWrites,
     lutBacked: true,
+    reflective,
   };
 }

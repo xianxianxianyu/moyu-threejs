@@ -5,7 +5,7 @@ description: L2 Library & Design Tokens skill for moyu-threejs. Use before creat
 
 # `moyu-library-curator` — L2 Materials, Assets & Design Tokens
 
-Governs the reusable L2 library in `moyu-threejs`: **48 procedural materials** (33 LookDev-verified R7 TSL recipes), **31 promoted modular assets**, and **design-system token files**.
+Governs the reusable L2 library in `moyu-threejs`: **60 procedural materials** (45 LookDev-verified R7 TSL recipes), **39 promoted modular assets**, **4 orthogonal Style Profiles (`src/design-system/styles/`)**, and **design-system token files**.
 
 ---
 
@@ -91,15 +91,11 @@ Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifes
   ```
   *(Existing entries use `file` in `wukong7r/*` and `source` + `recipes` in `vice7r/*`. Both `file` and `source` MUST point to an actual `.ts` file on disk. Variant references inside `materials` use `<pack>/<recipe>:<variant>`, e.g., `wukong7r/mossy-granite:carved`, where `<variant>` must exist in that recipe's `variants` map.)*
 
-### 2.3 Design-System Tokens (`src/design-system/`)
-- Reference tokens: `src/design-system/wukong-7r.json` and `src/design-system/vice-7r.json`.
-- Every new scene gets a single source-of-truth token file `src/design-system/<pack>.json` defining:
-  - `palette` (60/30/10 dominant / secondary / accent rule),
-  - `physicalBounds` or `pbrClassBounds` (dielectric linear albedo `[0.03, 0.8]`, non-uniform roughness ranges per class, metalness bounds, emissive intensity bounds),
-  - `lighting` (AgX exposure, sky/PMREM params, directional/practical rigs, `lumaContract`),
-  - `atmosphere` & `post` (fog density/falloff, GTAO, bloom, split-tone grade, vignette),
-  - `gates` & `antiPatterns` (numeric thresholds + banned regressions).
-- Lint recipes & slots automatically against `pbrClassBounds` (follow `src/design-system/lint-vice7r.ts`).
+### 2.3 Design-System Tokens & Style Profiles (`src/design-system/`)
+- **Orthogonal Style Profiles (`src/design-system/styles/`)**: Select one declarative profile via `getStyleProfile(id)` (`src/design-system/styles/index.ts`) — `photoreal-ornate` (`004`), `photoreal-gritty`, `photoreal-cinematic` (`005`), or `anime-painterly` (`006`). Style profiles govern shading model (`pbr-metallic-roughness` vs `tsl-painterly-cel-gradient`), shadow tint & bounce lift, luminous AgX luma/chroma contracts, material class bounds, and bloom/atmosphere presets cleanly without branching L1 runtime code.
+- Reference tokens: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, and `src/design-system/anime-6r.json`.
+- Every new scene gets a single source-of-truth token file `src/design-system/<pack>.json` defining `styleProfile`, `palette` (60/30/10), `physicalBounds`/`pbrClassBounds`, `lighting`, `atmosphere`, `post`, `gates`, and `antiPatterns`.
+- Lint recipes & slots automatically against the active style profile or `pbrClassBounds` (follow `src/design-system/lint-vice7r.ts` and `src/design-system/lint-anime6r.ts`).
 
 ---
 

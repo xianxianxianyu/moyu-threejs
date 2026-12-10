@@ -33,24 +33,29 @@ const lin = (hex: string): Node<'vec3'> => {
  * luminous cyan-white horizon glow with subtle warm sun-side forward scatter.
  * (R6 layers monumental cumulus clouds, double rainbow & birds on top.)
  */
-export function coastalSkyRadiance(d: Node<'vec3'>): Node<'vec3'> {
+export function coastalSkyRadiance(d: Node<'vec3'>, sunset = false): Node<'vec3'> {
   const s = ds.lighting.coastalAfternoon.sky;
-  const sun = dirFrom(s.sunAzimuthDeg, s.sunElevationDeg);
+  const sun = sunset ? dirFrom(268, 13) : dirFrom(s.sunAzimuthDeg, s.sunElevationDeg);
   const hh = max(d.y, 0);
-  let sky: Node<'vec3'> = mix(lin(s.horizon), lin(s.mid), smoothstep(0.0, 0.26, hh));
-  sky = mix(sky, lin(s.zenith), smoothstep(0.20, 0.85, hh));
+  const zenithHex = sunset ? '#2d2d7c' : '#0d5ec4';
+  const midHex = sunset ? '#b85a8f' : '#3ca4f2';
+  const horizonHex = sunset ? '#ffbe7d' : '#d2f1ff';
+  const belowHex = sunset ? '#5c4b7d' : s.below;
+
+  let sky: Node<'vec3'> = mix(lin(horizonHex), lin(midHex), smoothstep(0.0, 0.25, hh));
+  sky = mix(sky, lin(zenithHex), smoothstep(0.20, 0.85, hh));
   const sunDot = max(dot(d, vec3(sun.x, sun.y, sun.z)), 0);
-  const sunGlow = pow(sunDot, 10.0).mul(0.28).add(pow(sunDot, 96.0).mul(0.65));
-  sky = sky.add(lin('#fff2d9').mul(sunGlow));
-  sky = mix(sky, lin(s.below), smoothstep(0.0, -0.06, d.y));
-  return sky.mul(s.intensity);
+  const sunGlow = pow(sunDot, 9.0).mul(sunset ? 0.55 : 0.28).add(pow(sunDot, 96.0).mul(sunset ? 1.15 : 0.65));
+  sky = sky.add(lin(sunset ? '#ffd490' : '#fff4de').mul(sunGlow));
+  sky = mix(sky, lin(belowHex), smoothstep(0.0, -0.06, d.y));
+  return sky.mul(sunset ? 1.05 : s.intensity);
 }
 
-export function coastalSkyDome(): THREE.Mesh {
+export function coastalSkyDome(sunset = false): THREE.Mesh {
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
-  mat.colorNode = coastalSkyRadiance(normalize(positionLocal));
+  mat.colorNode = coastalSkyRadiance(normalize(positionLocal), sunset);
   mat.fog = false;
-  mat.name = 'sky:coastalAfternoon';
+  mat.name = sunset ? 'sky:coastalSunset' : 'sky:coastalAfternoon';
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), mat);
   mesh.name = 'coastalSkyDome';
   tags(mesh).noRaycast = true;
@@ -96,27 +101,45 @@ export function neutralRig(scene: THREE.Scene): { rig: RigInfo; shadows?: Static
  * - Cool cobalt-violet hemisphere & sky bounce fill (no muddy black shadows!)
  * - StaticShadowBaker wired early from R3 (0 shadow passes/frame in steady state)
  */
+export interface CoastalRigHandle {
+  rig: RigInfo;
+  shadows: StaticShadowBakerHandle;
+  sun: THREE.DirectionalLight;
+  hemi: THREE.HemisphereLight;
+  bounce: THREE.DirectionalLight;
+  skyDome: THREE.Mesh;
+  applyMood(mood: 'rainbow' | 'sunset', renderer: THREE.WebGPURenderer): void;
+}
+
 export function coastalAfternoonRig(
   scene: THREE.Scene,
   renderer: THREE.WebGPURenderer,
-): { rig: RigInfo; shadows: StaticShadowBakerHandle } {
+  opts: { sunset?: boolean } = {},
+): CoastalRigHandle {
   const cfg = ds.lighting.coastalAfternoon;
-
-  const sky = coastalSkyDome();
-  sky.scale.setScalar(2600);
-  scene.add(sky);
-
-  const envScene = new THREE.Scene();
-  const envSky = coastalSkyDome();
-  envSky.scale.setScalar(800);
-  envScene.add(envSky);
+  const sunset = Boolean(opts.sunset);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(envScene, 0, 1, 1800).texture;
+
+  const buildEnv = (isSunset: boolean) => {
+    const envScene = new THREE.Scene();
+    const envSky = coastalSkyDome(isSunset);
+    envSky.scale.setScalar(800);
+    envScene.add(envSky);
+    return pmrem.fromScene(envScene, 0, 1, 1800).texture;
+  };
+
+  const skyDome = coastalSkyDome(sunset);
+  skyDome.scale.setScalar(2600);
+  scene.add(skyDome);
+
+  const dayEnv = buildEnv(false);
+  let sunsetEnv: THREE.Texture | null = sunset ? buildEnv(true) : null;
+  scene.environment = sunset ? sunsetEnv! : dayEnv;
   scene.environmentIntensity = cfg.sky.envIntensity;
 
-  const sunDir = dirFrom(cfg.sun.azimuthDeg, cfg.sun.elevationDeg);
   const focus = new THREE.Vector3(4, 5, -20);
-  const sun = new THREE.DirectionalLight(cfg.sun.color, cfg.sun.intensity);
+  const sunDir = sunset ? dirFrom(268, 13) : dirFrom(cfg.sun.azimuthDeg, cfg.sun.elevationDeg);
+  const sun = new THREE.DirectionalLight(sunset ? '#ffae66' : cfg.sun.color, sunset ? 3.8 : cfg.sun.intensity);
   sun.name = 'sun:coastalAfternoon';
   sun.position.copy(focus).addScaledVector(sunDir, 110);
   sun.target.position.copy(focus);
@@ -133,11 +156,15 @@ export function coastalAfternoonRig(
   sun.shadow.bias = cfg.sun.shadowBias;
   sun.shadow.normalBias = cfg.sun.shadowNormalBias;
 
-  const hemi = new THREE.HemisphereLight(cfg.hemi.sky, cfg.hemi.ground, cfg.hemi.intensity);
+  const hemi = new THREE.HemisphereLight(
+    sunset ? '#ff9b7d' : cfg.hemi.sky,
+    sunset ? '#4a3573' : cfg.hemi.ground,
+    sunset ? 0.78 : cfg.hemi.intensity,
+  );
   hemi.name = 'hemi:coastalSkyBounce';
 
   const bounceDir = dirFrom(cfg.bounce.azimuthDeg, cfg.bounce.elevationDeg);
-  const bounce = new THREE.DirectionalLight(cfg.bounce.color, cfg.bounce.intensity);
+  const bounce = new THREE.DirectionalLight(sunset ? '#7850a8' : cfg.bounce.color, sunset ? 0.36 : cfg.bounce.intensity);
   bounce.name = 'bounce:cobaltFill';
   bounce.position.copy(focus).addScaledVector(bounceDir, 70);
   bounce.target.position.copy(focus);
@@ -145,8 +172,38 @@ export function coastalAfternoonRig(
 
   scene.add(sun, sun.target, hemi, bounce, bounce.target);
 
-  // Wire L1 StaticShadowBaker directly from R3 so shadow maps bake once and cost 0 passes in steady state
   const shadows = createStaticShadowBaker(scene);
+
+  const daySkyMat = skyDome.material as THREE.MeshBasicNodeMaterial;
+  let sunsetSkyMat: THREE.MeshBasicNodeMaterial | null = null;
+
+  const applyMood = (mood: 'rainbow' | 'sunset') => {
+    const isSun = mood === 'sunset';
+    const dir = isSun ? dirFrom(268, 13) : dirFrom(cfg.sun.azimuthDeg, cfg.sun.elevationDeg);
+    sun.position.copy(focus).addScaledVector(dir, 110);
+    sun.color.set(isSun ? '#ffae66' : cfg.sun.color);
+    sun.intensity = isSun ? 3.8 : cfg.sun.intensity;
+    hemi.color.set(isSun ? '#ff9b7d' : cfg.hemi.sky);
+    hemi.groundColor.set(isSun ? '#4a3573' : cfg.hemi.ground);
+    hemi.intensity = isSun ? 0.78 : cfg.hemi.intensity;
+    bounce.color.set(isSun ? '#7850a8' : cfg.bounce.color);
+    bounce.intensity = isSun ? 0.36 : cfg.bounce.intensity;
+
+    if (isSun) {
+      if (!sunsetSkyMat) {
+        sunsetSkyMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+        sunsetSkyMat.colorNode = coastalSkyRadiance(normalize(positionLocal), true);
+        sunsetSkyMat.fog = false;
+      }
+      if (!sunsetEnv) sunsetEnv = buildEnv(true);
+      skyDome.material = sunsetSkyMat;
+      scene.environment = sunsetEnv;
+    } else {
+      skyDome.material = daySkyMat;
+      scene.environment = dayEnv;
+    }
+    shadows.rebakeKey();
+  };
 
   return {
     rig: {
@@ -156,5 +213,10 @@ export function coastalAfternoonRig(
       sunDir: [+sunDir.x.toFixed(4), +sunDir.y.toFixed(4), +sunDir.z.toFixed(4)],
     },
     shadows,
+    sun,
+    hemi,
+    bounce,
+    skyDome,
+    applyMood,
   };
 }

@@ -729,12 +729,16 @@
     }
   },
   "anime6r/coastalTerraceBuilding": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/coastalTerraceBuilding.ts",
     "factory": "createCoastalTerraceBuilding",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [7.6, 10.6, 12.0],
+    "realDims": [
+      7.6,
+      10.6,
+      12
+    ],
     "materials": [
       "anime6r/painterly-plaster",
       "anime6r/weathered-concrete",
@@ -743,97 +747,157 @@
       "anime6r/painted-steel-railing",
       "anime6r/utility-concrete-metal",
       "anime6r/ac-appliance-shell"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/seasideBoardwalk": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/seasideBoardwalk.ts",
     "factory": "createSeasideBoardwalk",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [97.4, 24.0, 110.0],
+    "realDims": [
+      97.4,
+      24,
+      110
+    ],
     "materials": [
       "anime6r/weathered-concrete",
       "anime6r/boardwalk-planks",
       "anime6r/wet-puddle-deck",
       "anime6r/coastal-headland",
       "anime6r/slate-awning-metal"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/metalRailing": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/metalRailing.ts",
     "factory": "createMetalRailing",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [0.1, 1.05, 28.0],
+    "realDims": [
+      0.1,
+      1.05,
+      28
+    ],
     "materials": [
       "anime6r/painted-steel-railing",
       "anime6r/utility-concrete-metal"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/utilityPole": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/utilityPole.ts",
     "factory": "createUtilityPole",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [2.46, 18.0, 0.44],
+    "realDims": [
+      2.46,
+      18,
+      0.44
+    ],
     "materials": [
       "anime6r/utility-concrete-metal",
       "anime6r/weathered-concrete",
       "anime6r/ac-appliance-shell"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/acUnitAndProps": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/acUnitAndProps.ts",
     "factory": "createAcUnitAndProps",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [1.84, 0.9, 0.46],
+    "realDims": [
+      1.84,
+      0.9,
+      0.46
+    ],
     "materials": [
       "anime6r/ac-appliance-shell",
       "anime6r/utility-concrete-metal",
       "anime6r/painted-steel-railing",
       "anime6r/recessed-anime-glass",
       "anime6r/weathered-concrete"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/painterlyFoliage": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/painterlyFoliage.ts",
     "factory": "createPainterlyFoliage",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [4.4, 3.3, 5.2],
+    "realDims": [
+      4.4,
+      3.3,
+      5.2
+    ],
     "materials": [
       "anime6r/painterly-foliage"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/distantCoastline": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/distantCoastline.ts",
     "factory": "createDistantCoastline",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [290.0, 26.0, 140.0],
+    "realDims": [
+      290,
+      26,
+      140
+    ],
     "materials": [
       "anime6r/coastal-headland",
       "anime6r/painterly-plaster",
       "anime6r/slate-awning-metal"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   },
   "anime6r/stylizedOcean": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "1.0.0",
     "file": "src/assets/anime6r/stylizedOcean.ts",
     "factory": "createStylizedOcean",
     "scene": "006-shinkai-coastal-anime",
-    "realDims": [7600.0, 0.02, 7600.0],
+    "realDims": [
+      7600,
+      0.02,
+      7600
+    ],
     "materials": [
       "anime6r/stylized-ocean",
       "anime6r/painted-steel-railing"
-    ]
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
+    }
   }
 }

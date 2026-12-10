@@ -1,0 +1,45 @@
+{
+  "scene": "006-shinkai-coastal-anime",
+  "round": "r7",
+  "styleProfile": "anime-painterly",
+  "deliverable": "dist-showcase/shinkai-coastal-anime-7r.html",
+  "benchmarks": {
+    "webgpu_720p": { "fps": 597, "drawCalls": 112, "triangles": 460000, "errors": 0, "warnings": 0 },
+    "webgpu_retina2x": { "fps": 158, "drawCalls": 112, "triangles": 460000, "errors": 0, "warnings": 0 },
+    "webgl2_720p": { "fps": 415, "drawCalls": 112, "triangles": 460000, "errors": 0, "warnings": 0 },
+    "webgl2_retina2x": { "fps": 111, "drawCalls": 112, "triangles": 460000, "errors": 0, "warnings": 0 },
+    "pixelParityMeanAbsRgb": 0.0015
+  },
+  "rubric": {
+    "composition_framing": {
+      "score": 9.2,
+      "evidence": "Hero matches Image #3 sweeping diagonal coastal boardwalk, stepped concrete terrace, AC units, railings, utility poles & catenary wires, curving distant bay village; 0 void rays, 0 floating, 0 clipping.",
+      "weakness": "Far-right retaining concrete plinth edge shows a sharp terrace step from high top45 aerial angles."
+    },
+    "lighting_value": {
+      "score": 9.3,
+      "evidence": "Luminous anime-painterly luma contract passes (mean 0.616, nearBlack 0.0, clip 0.0, chroma 0.3054); After-Rain Rainbow and Golden Hour Sunset moods cleanly rebake shadows & reflections (moodDelta 0.1572).",
+      "weakness": "Upper terrace puddles sit 1.25 m above the boardwalk mirror planeY=2.2 so their reflections blend planar texture with Fresnel sky sheen."
+    },
+    "materials_detail": {
+      "score": 9.2,
+      "evidence": "12/12 VolumeNoiseLUT-backed anime6r/* recipes LookDev-verified and promoted; 0 normal-overwrite errors; feathered brush-tuft foliage fringes (1,800 instanced tufts) break up canopy silhouettes naturally.",
+      "weakness": "Distant coastal hillside village houses use simplified box+gable roofs to keep horizon triangle counts light."
+    },
+    "atmosphere_depth": {
+      "score": 9.3,
+      "evidence": "12 sculpted cream-and-teal cumulus cloud banks, glowing spectral double rainbow with MRT emissive bloom (postDelta 0.0363), 9 gliding white seabirds, and cyan coastal aerial haze.",
+      "weakness": "Left-horizon cumulus clusters show gentle puff-overlap seams at extreme off-axis orbit angles."
+    },
+    "performance": {
+      "score": 9.8,
+      "evidence": "597/415 FPS at 720p@1x and 158/111 FPS at Native Retina 2880x1800 (WebGPU/WebGL2) with lossless StaticMergeProxy (357,320 tris preserved), StaticShadowBaker, DirtyPlanarReflector (0 idle passes), and single-MRT AdaptivePostStack.",
+      "weakness": "Cold WebGL2 first-load shader compile takes ~8.8 s before steady-state 415/111 FPS (warm load 864 ms)."
+    },
+    "delivery": {
+      "score": 9.8,
+      "evidence": "1.13 MB single-file offline HTML passes all 4 file:// runs (WebGPU + WebGL2 x 720p + Retina 2x) with 0 external requests, 0 errors/warnings, 0.0015 pixel parity, and all 7 interactive controls verified.",
+      "weakness": "None blocking; all L1-L4 gates green."
+    }
+  }
+}

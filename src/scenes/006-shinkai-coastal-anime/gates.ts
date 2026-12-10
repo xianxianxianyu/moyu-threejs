@@ -5,6 +5,8 @@ import type { StyleProfile } from '@/design-system/styles';
 import { tags } from '@/assets/anime6r/kit';
 import type { Brief, Round } from './layout';
 import type { RigInfo } from './lighting';
+import type { ReflectorPassStats } from './reflector';
+import type { StaticMergeProxyStats } from '@/runtime';
 
 export interface Gate {
   id: string;
@@ -24,6 +26,10 @@ export interface GateReport {
 
 export interface GateContext {
   rig?: RigInfo;
+  reflector?: ReflectorPassStats;
+  atmosphere?: { clouds: number; rainbowArcs: number; birds: number; aerialFog: boolean };
+  post?: { enabled: boolean; stages: string[] };
+  proxy?: StaticMergeProxyStats;
   lookdevSummary?: {
     recipes: number;
     lutBacked: number;
@@ -380,7 +386,7 @@ export function runGates(
     });
   }
 
-  // 6. R3 StaticShadowBaker wired early
+  // 6. R3+ StaticShadowBaker wired early
   if (want('staticShadows')) {
     const count = gctx.rig?.staticShadowLights ?? 0;
     gates.push({
@@ -388,6 +394,94 @@ export function runGates(
       pass: count >= 1,
       value: { staticShadowLights: count },
       threshold: '>= 1 directional sun light managed by StaticShadowBaker',
+    });
+  }
+
+  // 7. R5+ Full anime6r TSL material coverage & single-height normal-write check
+  if (want('pbrCoverage') || want('normalWrites')) {
+    const mats = new Set<THREE.Material>();
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible) return;
+      const mat = m.material as THREE.Material;
+      if (mat) mats.add(mat);
+    });
+    const list = [...mats];
+    const covered = list.filter((m) => typeof m.userData.recipe === 'string' && (m.userData.recipe as string).startsWith('anime6r/') && m.userData.lutBacked === true);
+    const normBad = list.filter((m) => m.userData.normalWrites !== 1);
+    if (want('pbrCoverage')) {
+      gates.push({
+        id: 'pbrCoverage',
+        pass: list.length > 0 && covered.length === list.length,
+        value: { covered: covered.length, total: list.length },
+        threshold: '100% visible materials using VolumeNoiseLUT-backed anime6r/* recipes',
+      });
+    }
+    if (want('normalWrites')) {
+      gates.push({
+        id: 'normalWrites',
+        pass: normBad.length === 0,
+        value: { violations: normBad.length, checked: list.length },
+        threshold: '0 normal-overwrite violations across scene materials',
+      });
+    }
+  }
+
+  // 8. R5+ DirtyPlanarReflector zero receiver draws in mirror pass
+  if (want('reflectorClean')) {
+    const rf = gctx.reflector;
+    gates.push({
+      id: 'reflectorClean',
+      pass: Boolean(rf && rf.passes >= 1 && rf.receiverDrawsInPass === 0),
+      value: rf ?? null,
+      threshold: 'DirtyPlanarReflector active with 0 receiver draws in mirror pass',
+    });
+  }
+
+  // 9. R6+ Shinkai Atmosphere (cumulus clouds, double rainbow, soaring birds, cyan aerial fog)
+  if (want('atmosphere')) {
+    const a = gctx.atmosphere;
+    gates.push({
+      id: 'atmosphere',
+      pass: Boolean(a && a.clouds >= 6 && a.rainbowArcs >= 2 && a.birds >= 4 && a.aerialFog),
+      value: a ?? null,
+      threshold: 'cumulus clouds >= 6, double rainbow arcs >= 2, soaring birds >= 4, aerialFog active',
+    });
+  }
+
+  // 10. R6+ Single-MRT AdaptivePostStack active
+  if (want('postStack')) {
+    const p = gctx.post;
+    gates.push({
+      id: 'postStack',
+      pass: Boolean(p && p.enabled && p.stages.length >= 4),
+      value: p ?? null,
+      threshold: 'AdaptivePostStack enabled with GTAO + Bloom + Grade + SMAA stages',
+    });
+  }
+
+  // 11. R7 Lossless StaticMergeProxy gate
+  if (want('staticMergeProxy')) {
+    const px = gctx.proxy;
+    const eqTris = Boolean(px && px.sourceTriangles > 0 && px.proxyTriangles === px.sourceTriangles);
+    const sameBounds = Boolean(
+      px &&
+        px.bounds.source.length === 6 &&
+        px.bounds.source.every((v, i) => Math.abs(v - px.bounds.proxy[i]) <= 0.05),
+    );
+    gates.push({
+      id: 'staticMergeProxy',
+      pass: eqTris && sameBounds,
+      value: px
+        ? {
+            sourceDrawables: px.sourceDrawables,
+            proxyDrawables: px.proxyDrawables,
+            sourceTriangles: px.sourceTriangles,
+            proxyTriangles: px.proxyTriangles,
+            mergedInto: px.merged.into,
+          }
+        : null,
+      threshold: 'lossless StaticMergeProxy: proxyTriangles === sourceTriangles & matching world AABB',
     });
   }
 

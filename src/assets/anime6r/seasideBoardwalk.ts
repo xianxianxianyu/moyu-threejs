@@ -97,37 +97,53 @@ export function createSeasideBoardwalk(
   hillGeo.translate(58, 0, -24);
   p.geo('headland_hill', hillGeo);
 
-  // 6. Organic irregular wet rainwater puddle patches on lower boardwalk & foreground upper terrace
+  // 6. Feathered organic wet rainwater puddle patches on lower boardwalk & foreground upper terrace
+  // Radial UVs (center=(0.5,0.5), outer rim radius=0.5) let wet-puddle-deck feather edges smoothly via lutFbm!
   const addPuddle = (cx: number, y: number, cz: number, rx: number, rz: number, seed: number) => {
-    const segs = 32;
-    const shape = new THREE.Shape();
+    const segs = 36;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+
+    // Center vertex
+    positions.push(cx, y + 0.008, cz);
+    normals.push(0, 1, 0);
+    uvs.push(0.5, 0.5);
+
     for (let i = 0; i <= segs; i++) {
       const a = (i / segs) * Math.PI * 2;
       const wobble =
         1.0 +
-        0.22 * Math.sin(a * 2 + seed) +
-        0.16 * Math.cos(a * 3 - seed * 1.7) +
-        0.10 * Math.sin(a * 5 + seed * 2.3);
-      const px = Math.cos(a) * rx * wobble;
-      const pz = Math.sin(a) * rz * wobble;
-      if (i === 0) shape.moveTo(px, pz);
-      else shape.lineTo(px, pz);
+        0.24 * Math.sin(a * 2 + seed) +
+        0.17 * Math.cos(a * 3 - seed * 1.7) +
+        0.11 * Math.sin(a * 5 + seed * 2.3);
+      const px = cx + Math.cos(a) * rx * wobble;
+      const pz = cz + Math.sin(a) * rz * wobble;
+      positions.push(px, y + 0.008, pz);
+      normals.push(0, 1, 0);
+      uvs.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
     }
-    const geo = new THREE.ShapeGeometry(shape, 1);
-    geo.rotateX(-Math.PI / 2);
-    geo.translate(cx, y + 0.008, cz);
+    for (let i = 1; i <= segs; i++) {
+      indices.push(0, i + 1, i);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
     p.geo('wet_puddle', geo);
   };
   // Lower boardwalk organic puddles receding along promenade
-  addPuddle(-0.55, ly, 4.4, 0.72, 1.85, 1.2);
-  addPuddle(-0.18, ly, -1.6, 0.65, 2.25, 2.8);
-  addPuddle(-0.62, ly, -9.2, 0.58, 2.05, 4.1);
-  addPuddle(-0.28, ly, -18.5, 0.68, 2.40, 5.5);
-  addPuddle(-0.48, ly, -30.0, 0.62, 2.75, 6.9);
+  addPuddle(-0.55, ly, 4.4, 0.92, 2.35, 1.2);
+  addPuddle(-0.18, ly, -1.6, 0.85, 2.75, 2.8);
+  addPuddle(-0.62, ly, -9.2, 0.78, 2.55, 4.1);
+  addPuddle(-0.28, ly, -18.5, 0.86, 2.90, 5.5);
+  addPuddle(-0.48, ly, -30.0, 0.82, 3.25, 6.9);
   // Foreground upper terrace rainwater puddles (right foreground of Image #3!)
-  addPuddle(2.85, uy, 4.9, 0.92, 1.45, 3.3);
-  addPuddle(3.65, uy, 1.5, 0.76, 1.20, 7.1);
-  addPuddle(2.75, uy, -2.5, 0.68, 1.35, 9.4);
+  addPuddle(2.85, uy, 4.9, 1.22, 1.95, 3.3);
+  addPuddle(3.65, uy, 1.5, 0.98, 1.55, 7.1);
+  addPuddle(2.75, uy, -2.5, 0.88, 1.75, 9.4);
 
   // 7. Seaside bollards & concrete piers along boardwalk inner edge
   for (const bz of opts.bollardZ) {

@@ -13,7 +13,8 @@
     "verify:showcases": "tsx scripts/verify-showcase.ts --all",
     "build:showcase:wukong-7r": "vite build --config vite.wukong-7r-60fps.config.ts",
     "build:showcase:vice-7r": "vite build --config vite.vice-7r-showcase.config.ts",
-    "build:showcases": "npm run build:showcase:wukong-7r && npm run build:showcase:vice-7r",
+    "build:showcase:anime-6r": "vite build --config vite.anime-6r-showcase.config.ts",
+    "build:showcases": "npm run build:showcase:wukong-7r && npm run build:showcase:vice-7r && npm run build:showcase:anime-6r",
     "render": "tsx scripts/render.ts",
     "promote": "tsx scripts/promote.ts"
   },

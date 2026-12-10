@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FPS Runtime Acceleration Core**, **48 procedural materials** (including **33 LookDev-verified R7 TSL recipes**), **31 promoted modular 3D assets**, and two complete **7-Round Gated Pipeline (R7)** standalone zero-network interactive HTML showcases.
+A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FPS Runtime Acceleration Core**, an orthogonal **L2 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **60 procedural materials** (including **45 LookDev-verified R7 TSL recipes**), **39 promoted modular 3D assets**, and three complete **7-Round Gated Pipeline (R7)** standalone zero-network interactive HTML showcases.
 
 ---
 
@@ -11,17 +11,19 @@ npm ci
 npm run typecheck                  # Strict TypeScript check (0 errors)
 npm run verify:skills              # Validate 4-Layer x 7R skills, repo links & L2 manifests
 npm run promote -- --check         # Audit L2 manifests (JSON, duplicate keys, files, cross-refs)
-npm run build:showcases            # Build both standalone offline R7 HTML showcases
+npm run build:showcases            # Build all standalone offline R7 HTML showcases
 npm run verify:showcases           # Verify R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina)
 npm run build:showcase:wukong-7r   # Build dist-showcase/wukong-shrine-7r-60fps.html
 npm run build:showcase:vice-7r     # Build dist-showcase/vice-ocean-drive-7r.html
+npm run build:showcase:anime-6r    # Build dist-showcase/shinkai-coastal-anime-7r.html
 npm run dev                        # Interactive Vite dev server
 ```
 
-Open either standalone showcase directly via `file://` (WebGPU by default; append `?backend=webgl` to force WebGL2, `?quality=native|balanced|perf` to select DPR tier):
+Open any standalone showcase directly via `file://` (WebGPU by default; append `?backend=webgl` to force WebGL2, `?quality=native|balanced|perf` to select DPR tier):
 
 - **Black Myth: Wukong — Black Wind Mountain Keeper's Shrine (`004-wukong-shrine-7r`)**: `dist-showcase/wukong-shrine-7r-60fps.html`
 - **GTA 6 — Vice Ocean Drive Post-Rain Blue Hour (`005-vice-ocean-drive-7r`)**: `dist-showcase/vice-ocean-drive-7r.html`
+- **Makoto Shinkai / Ghibli — Coastal Boardwalk & Rainbow Terraces (`006-shinkai-coastal-anime`)**: `dist-showcase/shinkai-coastal-anime-7r.html`
 - **Legacy v3 Showcase (`002-wukong-blackwind-shrine`)**: `dist-showcase/showcase.html`
 
 ---
@@ -109,10 +111,22 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 |---|---:|---:|---:|---:|---:|
 | **`wukong-shrine-7r-60fps.html`** | 1.11 MB | **295 / 229 FPS** | **75 / 66 FPS** | 93 / 0.84 M | **0.0019** vs R7 60fps |
 | **`vice-ocean-drive-7r.html`** | 1.13 MB | **163 / 81 FPS** | **41 / 29 FPS** *(1-click Balanced 1.5× / Perf 1.0× HUD toggle)* | 140 / 1.11 M | **0.0129** vs R7 ref |
+| **`shinkai-coastal-anime-7r.html`** | 1.13 MB | **597 / 415 FPS** | **158 / 111 FPS** | 112 / 0.46 M | **0.0015** vs R7 ref |
 
 ---
 
-## Material Catalog (`src/materials/manifest.json` — 48 Total, 33 LookDev-Verified R7 Recipes)
+## Orthogonal L2 Style Profile System (`src/design-system/styles/`)
+
+Style profiles (`src/design-system/styles/index.ts`) decouple art direction (shading model, luma/chroma contract, shadow tint, material class bounds, post bloom style, and sky atmosphere) from the shared L1 60 FPS runtime core:
+
+- **`photoreal-ornate.json`** — Black Myth: Wukong (`004`) dark mythic PBR realism (`mean 0.18–0.38`, near-black `< 10%`)
+- **`photoreal-gritty.json`** — Battlefield tactical desaturated grit (`mean 0.16–0.36`, heavy weathering variance)
+- **`photoreal-cinematic.json`** — GTA 6 (`005`) clean architectural clearcoat & neon blue-hour (`mean 0.18–0.40`)
+- **`anime-painterly.json`** — Makoto Shinkai / Ghibli (`006`) painterly cel-gradient shading with luminous cobalt-violet shadow lift (`#5063a2`), warm apricot rim (`#fff1dc`), luminous luma contract (`mean 0.35–0.62`, near-black `< 3%`), normal-transferred foliage + feathered brush tufts, and cumulus/rainbow sky
+
+---
+
+## Material Catalog (`src/materials/manifest.json` — 60 Total, 45 LookDev-Verified R7 Recipes)
 
 ### Black Myth: Wukong R7 (`src/materials/wukong7r/` — 13 LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
 
@@ -157,11 +171,28 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | `vice7r/park-lawn` | dielectric | St. Augustine grass blade/clump bump, macro health patches, dry sandy patches, wet sheen | Verified (R4/R7) |
 | `vice7r/painted-dielectric` | dielectric | Configurable secondary dielectric finish with macro variation, micro-bump, and optional wood grain | Verified (R4/R7) |
 
+### Makoto Shinkai Coastal Anime R7 (`src/materials/anime6r/` — 12 LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
+
+| Recipe ID | Class | Key Layers | LookDev Status |
+|---|---|---|---|
+| `anime6r/painterly-plaster` | dielectric | Painterly trowel LUT bump, cel-gradient warm cream/apricot plaster, watercolor wash, luminous cobalt-violet shadow lift | Verified (R4/R7) |
+| `anime6r/weathered-concrete` | dielectric | Block joint seams, coastal tide patina, LUT grain, luminous cobalt shadow bounce | Verified (R4/R7) |
+| `anime6r/boardwalk-planks` | dielectric | Longitudinal plank bevel grooves, stretched LUT wood grain, warm apricot bounce & cobalt shadows | Verified (R4/R7) |
+| `anime6r/wet-puddle-deck` | water | Feathered organic LUT puddle mask, live `DirtyPlanarReflector` sky/cloud/rainbow reflections, wind ripple micro-bump | Verified (R4/R7) |
+| `anime6r/painted-steel-railing` | metal | Enamel micro-coat, cel gradient, glowing Shinkai sunlit railing rim | Verified (R4/R7) |
+| `anime6r/slate-awning-metal` | metal | Corrugated awning rib normal modulation, blue-slate cel shading, sunlit rim lift | Verified (R4/R7) |
+| `anime6r/recessed-anime-glass` | glass | Deep cerulean-indigo glass depth, sky Fresnel gradient, signature diagonal sunlit highlight streak | Verified (R4/R7) |
+| `anime6r/utility-concrete-metal` | dielectric | Vertical sun-bleach gradient, LUT concrete/metal weathering, backlit edge rim | Verified (R4/R7) |
+| `anime6r/ac-appliance-shell` | dielectric | Crisp two-tone anime cel sheet-metal casing, louver relief, periwinkle shadow lift | Verified (R4/R7) |
+| `anime6r/painterly-foliage` | foliage | Normal-transferred three-stop lime-yellow → emerald → teal-cobalt ramp, LUT brush dabs, translucent rim | Verified (R4/R7) |
+| `anime6r/stylized-ocean` | water | Turquoise-to-cerulean depth gradient, stylized seawall shore foam, shimmering LUT sun glints | Verified (R4/R7) |
+| `anime6r/coastal-headland` | dielectric | Distant painterly hillside dabs softened into luminous cyan-azure aerial haze | Verified (R4/R7) |
+
 *(Plus 15 original base materials from `001-ramen-onsen` and `002-wukong-blackwind-shrine` preserved intact.)*
 
 ---
 
-## Promoted Asset Catalog (`src/assets/manifest.json` — 31 Total Promoted Assets)
+## Promoted Asset Catalog (`src/assets/manifest.json` — 39 Total Promoted Assets)
 
 ### Black Myth: Wukong R7 (`src/assets/wukong7r/` — 13 Promoted Assets)
 - `wukong7r/keepersShrine` (`keepersShrine.ts`) — Carved wood/stone shrine pavilion with 76 roof 瓦当, alcove, Keeper idol, tattered silk
@@ -189,6 +220,16 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 - `vice7r/streetProps` (`streetProps.ts`) — Parking meters, yellow fire hydrant, news boxes, bollards, trash bins & sidewalk posters
 - `vice7r/coralSeawall` (`coralSeawall.ts`) — 260 m chamfered Florida coral keystone seawall with beach openings
 - `vice7r/skylineBackdrop` (`skylineBackdrop.ts`) — Tiered Miami Beach high-rise towers with lit window grids & aviation beacons
+
+### Makoto Shinkai Coastal Anime R7 (`src/assets/anime6r/` — 8 Promoted Assets)
+- `anime6r/coastalTerraceBuilding` (`coastalTerraceBuilding.ts`) — Multi-story stepped seaside concrete/plaster apartment & shop terraces with recessed dark-blue windows, sloped blue-slate awnings & drainage pipes
+- `anime6r/seasideBoardwalk` (`seasideBoardwalk.ts`) — Elevated timber-plank waterfront promenade, weathered concrete seawall, stepped foreground terrace, feathered wet puddles & bollards
+- `anime6r/metalRailing` (`metalRailing.ts`) — Crisp tubular steel seaside & balcony guardrails with mounting plates, stanchions & vertical balusters
+- `anime6r/utilityPole` (`utilityPole.ts`) — Tapered coastal utility poles & soaring mast with crossarms, diagonal braces, porcelain insulators, transformers & catenary sagging wires
+- `anime6r/acUnitAndProps` (`acUnitAndProps.ts`) — Outdoor AC condenser units with fan shrouds & louvers, steel terrace stairs & electrical meter cabinets
+- `anime6r/painterlyFoliage` (`painterlyFoliage.ts`) — Normal-transferred volumetric leaf-puff canopies + instanced feathered painterly brush-tuft fringes
+- `anime6r/distantCoastline` (`distantCoastline.ts`) — Sculpted curving bay headland, coastal forest bands & 58 terraced pitched-roof seaside village houses
+- `anime6r/stylizedOcean` (`stylizedOcean.ts`) — Horizon-spanning turquoise-cerulean sea with shore-hugging wave foam ribbon
 
 *(Plus 8 original `wukong/*` promoted assets from `002-wukong-blackwind-shrine` preserved intact.)*
 

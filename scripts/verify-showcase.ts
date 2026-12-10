@@ -9,6 +9,7 @@ const ROOT = process.cwd();
 const DEFAULT_R7_SHOWCASES = [
   'dist-showcase/wukong-shrine-7r-60fps.html',
   'dist-showcase/vice-ocean-drive-7r.html',
+  'dist-showcase/shinkai-coastal-anime-7r.html',
 ] as const;
 
 const LEGACY_SHOWCASE = 'dist-showcase/showcase.html';

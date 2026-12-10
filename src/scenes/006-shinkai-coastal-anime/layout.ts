@@ -5,7 +5,11 @@ import { buildWhitebox } from './whitebox';
 
 export type Brief = typeof briefJson;
 export const brief: Brief = briefJson;
-export type Round = 'r1' | 'r2' | 'r3' | 'r4';
+export type Round = 'r1' | 'r2' | 'r3' | 'r4' | 'r5' | 'r6' | 'r7';
+
+export function roundStage(round: Round): number {
+  return Number(round.slice(1));
+}
 
 export type ModularWorldBuilder = (brief: Brief, lib: MaterialLibrary) => THREE.Group;
 
