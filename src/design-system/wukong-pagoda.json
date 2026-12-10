@@ -1,0 +1,110 @@
+{
+  "id": "wukong-pagoda",
+  "name": "浮屠界 · 深渊青铜巨塔 (Black Myth: Wukong — Pagoda Realm)",
+  "styleProfile": "photoreal-ornate",
+  "palette": {
+    "dominant60": {
+      "bronzePatinaDeep": "#141d1c",
+      "bronzePatinaMid": "#273734",
+      "bronzeJadeWeathered": "#3e534e",
+      "abyssalShadowRock": "#140c0b"
+    },
+    "secondary30": {
+      "canyonRedShadow": "#341611",
+      "canyonTerracotta": "#6e3223",
+      "canyonSunlitOchre": "#b46a52",
+      "winterSkyZenith": "#eef5fc",
+      "winterSkyGlare": "#ffffff"
+    },
+    "accent10": {
+      "bronzeCrestGilt": "#8c8260",
+      "bronzeColdRim": "#b8ccd4",
+      "lanternAmber": "#ff983c",
+      "curseCrimson": "#e01c2c",
+      "curseEmberHot": "#ff3848"
+    }
+  },
+  "pbrClassBounds": {
+    "dielectric": { "albedoLinearLuma": [0.03, 0.78], "roughness": [0.42, 0.98], "metalness": [0.0, 0.05] },
+    "metal": { "albedoLinearLuma": [0.06, 0.85], "roughness": [0.22, 0.78], "metalness": [0.75, 0.96] },
+    "emissive": { "roughness": [0.15, 0.85], "metalness": [0.0, 0.15], "intensity": [0.5, 6.5] }
+  },
+  "lighting": {
+    "skylight": {
+      "label": "寒渊天光 Cold Chasm Skylight",
+      "exposure": 1.28,
+      "keyColor": "#eef5ff",
+      "keyIntensity": 4.8,
+      "keyPos": [20, 56, 16],
+      "rimColor": "#d2e8ff",
+      "rimIntensity": 2.9,
+      "rimPos": [-14, 48, -22],
+      "hemiSky": "#b2cde6",
+      "hemiGround": "#241310",
+      "hemiIntensity": 0.82,
+      "cliffBounceColor": "#8f4530",
+      "cliffBounceIntensity": 0.62,
+      "lanternColor": "#ff9a3c",
+      "lanternIntensity": 2.2,
+      "skyZenith": "#f8fbff",
+      "skyMid": "#d4e3f0",
+      "skyHorizon": "#2e3c4a",
+      "skyAbyss": "#0a0e14",
+      "fogColor": "#222e3c",
+      "fogDensity": 0.0125
+    },
+    "crimson": {
+      "label": "红眼魔音 Crimson Curse Chant",
+      "exposure": 1.18,
+      "keyColor": "#ff7a70",
+      "keyIntensity": 2.4,
+      "keyPos": [18, 52, 16],
+      "rimColor": "#ff1e30",
+      "rimIntensity": 4.8,
+      "rimPos": [-14, 34, -18],
+      "hemiSky": "#56161e",
+      "hemiGround": "#1e0709",
+      "hemiIntensity": 0.72,
+      "cliffBounceColor": "#c41828",
+      "cliffBounceIntensity": 2.6,
+      "lanternColor": "#ff2032",
+      "lanternIntensity": 5.6,
+      "skyZenith": "#6e2028",
+      "skyMid": "#340e14",
+      "skyHorizon": "#160609",
+      "skyAbyss": "#080305",
+      "fogColor": "#26090e",
+      "fogDensity": 0.0155
+    }
+  },
+  "atmosphere": {
+    "post": {
+      "aoRadius": 1.35,
+      "aoStrength": 0.74,
+      "bloomThreshold": 0.28,
+      "bloomStrength": 0.54,
+      "bloomRadius": 0.50,
+      "gradeShadows": "#d2e2fa",
+      "gradeHighlights": "#fff5e8",
+      "vignette": 0.34
+    }
+  },
+  "gates": {
+    "lumaMeanMin": 0.16,
+    "lumaMeanMax": 0.44,
+    "nearBlackMaxFrac": 0.16,
+    "clipMaxFrac": 0.24,
+    "flatBlockMaxFrac": 0.10,
+    "roughnessStdMin": 0.008,
+    "contactToleranceM": 0.02,
+    "targetRetinaFps": 60
+  },
+  "antiPatterns": [
+    "uniform-plastic-bronze-cylinder",
+    "normal-overwrite-between-layers",
+    "toy-scale-pagoda-under-20m",
+    "flat-unstratified-red-cliffs",
+    "additive-cone-god-rays",
+    "floating-walkway-brackets"
+  ]
+}

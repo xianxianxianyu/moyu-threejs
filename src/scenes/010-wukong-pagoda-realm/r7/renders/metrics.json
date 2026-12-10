@@ -1,0 +1,10 @@
+{
+  "backend": "WebGPU",
+  "lutBakeMs": 42,
+  "scriptReliefBakeMs": 112.6,
+  "loadMs": 797,
+  "drawCalls": 53,
+  "triangles": 153850,
+  "gatesPassed": 6,
+  "gatesTotal": 6
+}
