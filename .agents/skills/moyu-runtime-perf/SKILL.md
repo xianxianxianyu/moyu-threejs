@@ -3,12 +3,13 @@ name: moyu-runtime-perf
 description: L1 Runtime Acceleration Core skill for moyu-threejs. Use when wiring src/runtime/ modules (VolumeNoiseLUT, StaticShadowBaker, StaticMergeProxy, AdaptivePostStack, DirtyPlanarReflector), running FPS ablations across WebGPU and WebGL2, or optimizing frame times at 1280x720 and Retina 1440x900 @ DPR 2 with zero detail loss.
 ---
 
-# `moyu-runtime-perf` — L1 Runtime Acceleration Core
+# `moyu-runtime-perf` — L1 / Q1 Universal Runtime Acceleration Core
 
-Pure algorithmic and rendering-layer optimization playbook for `moyu-threejs` (`src/runtime/`). Compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`.
+Pure style-agnostic algorithmic and rendering-layer optimization playbook for **Q1 · Universal Functions** (`src/runtime/`, see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)). Compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`.
 
-> **Core Invariant — Zero-Detail-Loss Law**
-> NEVER truncate vertex buffers, reduce pine needle tufts, drop bamboo culms/foliage/props, flatten bevels, or disable shadows, planar reflections, or cinematic post to inflate FPS numbers. Every optimization must keep 100% of scene geometry and visual features intact and prove parity via pixel-diff (`mean |ΔRGB|`).
+> **Core Invariants — Q1 Purity & Zero-Detail-Loss Law**
+> 1. **Q1 Purity**: `src/runtime/` holds **only** cross-style universal functions (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`). Style-specific craft primitives (such as `PainterlyCloudSky`) live in **Q3** (`src/styles/<style>/ops/`), never here.
+> 2. **Zero-Detail-Loss Law**: NEVER truncate vertex buffers, reduce pine needle tufts, drop bamboo culms/foliage/props, flatten bevels, or disable shadows, planar reflections, or cinematic post to inflate FPS numbers. Every optimization must keep 100% of scene geometry and visual features intact and prove parity via pixel-diff (`mean |ΔRGB|`).
 
 ---
 
@@ -73,12 +74,19 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
   - Options: `{ planeY = 0, resolutionScale = 0.5, dirtyCache = true, idleRefreshFrames = 0, motionStride = 1, skyDomeName? }` (use `resolutionScale: 0.35` for rough/streaked wet stone or asphalt, and set virtual camera layers to exclude tiny clutter/palms if A/B pixel diff is 0).
   - Always call `reflector.invalidate()` on mood/lighting switches and preset jumps.
 
-### 1.6 `PainterlyCloudSky` (`src/runtime/PainterlyCloudSky.ts`)
-- **Why**: Sphere-mesh clouds produce faceted silhouettes and extra geometry draw calls, whereas raymarched volumetric clouds tank Retina `2880×1800` FPS. `PainterlyCloudSky` renders a single-draw-call 360° TSL sky dome backed by `VolumeNoiseLUT` (`lutFbm`, `lutCellDist`, `lutWarpVec3`) with smooth-max sculpted cumulonimbus towers, sunlit cauliflower silver-lining, cirrus wisps, and live mood cross-fading (`day` ↔ `sunset`).
+### 1.6 `surfaceNormals` (`src/runtime/surfaceNormals.ts`)
+- **Why**: Duplicating Mikkelsen surface-gradient bump and screen-space LOD/curvature derivatives across every material pack invites subtle normal-sign or derivative bugs. `surfaceNormals.ts` locks the universal math once in Q1.
 - **Exact Exports**:
-  - `PainterlyCloudSky`, `createPainterlyCloudSky(opts?)`, `skyDirFromAzEl(azDeg, elDeg)`
-  - Presets: `SHINKAI_DAY_PALETTE`, `SHINKAI_SUNSET_PALETTE`, `DEFAULT_SHINKAI_TOWERS`
-  - Handle (`PainterlyCloudSkyHandle`): `{ mesh, material, timeUniform, moodMixUniform, sunDirUniform, towerCount, setMoodMix(mix01), setSunDir(dir), update(elapsedSec), dispose() }`
+  - `bumpNormal(h, strength = 1)` — single-height Mikkelsen (2010) view-space normal perturbation from a world-unit scalar height field
+  - `pixelSize()`, `lod(freq)`, `aaFactor(freq, cutoff = 0.7)` — screen-space world pixel footprint & distance anti-aliasing fades
+  - `surfaceCurvature()` (signed mean curvature), `unsignedCurvature()` (unsigned edge bevel curvature)
+
+### 1.7 `contactOcclusion` (`src/runtime/contactOcclusion.ts`)
+- **Why**: Baking contact grime and terrain skirts into vertex `aOcc` once on the CPU grounds props, stairs, boulders, and trunks with 0 per-frame GPU ray cost.
+- **Exact Exports**:
+  - `ensureContactOcclusion(geometry)`, `bakeOcc(mesh, fn)`, `contactOccNode()`
+
+*(Note: `PainterlyCloudSky` is a style-specific Q3 operator and lives at `src/styles/anime-painterly/ops/PainterlyCloudSky.ts`, powered by Q1 `VolumeNoiseLUT`.)*
 
 ---
 

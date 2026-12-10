@@ -14,7 +14,7 @@ import {
   uniform,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { getVolumeNoiseLUT, lutFbm, lutCellDist, lutWarpVec3 } from './VolumeNoiseLUT';
+import { getVolumeNoiseLUT, lutFbm, lutCellDist, lutWarpVec3 } from '@/runtime';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
@@ -230,7 +230,7 @@ function evalTowerLayerEnvelope(d: V3, towers: ReadonlyArray<PainterlyCloudTower
 }
 
 /**
- * Reusable L1 Runtime Module: Shader-Driven Painterly Cumulus Sky Dome (`PainterlyCloudSky`).
+ * Q3 Style Operator (`anime-painterly`): Shader-Driven Painterly Cumulus Sky Dome (`PainterlyCloudSky`).
  *
  * Renders authentic Makoto Shinkai sky gradients, crisp diagonal high-altitude cirrus brush wisps,
  * multi-scale Worley+FBM cauliflower cumulus castles, and a dramatic foreground shaded rain-clearing bank

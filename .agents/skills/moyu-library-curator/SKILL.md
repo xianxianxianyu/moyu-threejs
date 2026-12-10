@@ -3,9 +3,9 @@ name: moyu-library-curator
 description: L2 Library & Design Tokens skill for moyu-threejs. Use before creating any material or 3D asset (Lookup-Before-Create), when authoring R4 LookDev TSL recipes backed by VolumeNoiseLUT, editing src/materials/manifest.json, src/assets/manifest.json, or src/design-system/*.json, or executing R7 asset and material promotion.
 ---
 
-# `moyu-library-curator` — L2 Materials, Assets & Design Tokens
+# `moyu-library-curator` — L2 (Q2 + Q3 + Q4) Materials, Style Ops, Assets & Tokens
 
-Governs the reusable L2 library in `moyu-threejs`: **60 procedural materials** (45 LookDev-verified R7 TSL recipes), **39 promoted modular assets**, **4 orthogonal Style Profiles (`src/design-system/styles/`)**, and **design-system token files**.
+Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **60 procedural materials** (45 LookDev-verified R7 TSL recipes), **39 promoted modular assets**, **4 orthogonal Style Profiles**, and **Q3 operator libraries**.
 
 ---
 
@@ -28,10 +28,12 @@ for (const [k, v] of Object.entries(assets)) {
 "
 ```
 
-### Decision Tree
-1. **Exact match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
-2. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
-3. **Genuinely new archetype** → Create under a clean pack namespace (`src/materials/<pack>/`, `src/assets/<pack>/`), register in the manifest, and qualify it through R4 LookDev (materials) or R1/R2/R7 gates (assets).
+### Decision Tree (Lookup-Before-Create across Q1, Q3 & Q4)
+1. **Universal math (`bumpNormal`, `bakeOcc`, `lutFbm`, `lod`, `aaFactor`, `surfaceCurvature`)** → Import directly from **Q1** (`@/runtime`).
+2. **Style-defining shading or geometry op exists in Q3 (`src/styles/<style>/ops/`)** → Import in 1 line from `@/styles/<style>/ops` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly` incl. `PainterlyCloudSky`, `photoreal-gritty`).
+3. **Exact material/asset match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
+4. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
+5. **Genuinely new style craft needed (Step 06 Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and qualify through R4 LookDev / R7 gates.
 
 ---
 
@@ -108,7 +110,7 @@ Every material in L2 must pass R4 LookDev **before** entering R5 scene integrati
    - Do NOT write raw multi-octave per-pixel 3D Perlin/Worley loops or UV-tiled bitmaps.
    - Apply distance anti-aliasing (`lod(freq)`) to high-frequency micro-detail so distant surfaces never shimmer.
 2. **Single-Height Mikkelsen Bump Composition**:
-   - Accumulate all height contributions (`macro + chisel/aggregate + micro-grain`) into **one** scalar `height` field, and write `normalNode` **exactly once** via surface-gradient bump (`bumpNormal` in `src/materials/wukong7r/nodes.ts` or `src/materials/vice7r/recipes.ts`).
+   - Accumulate all height contributions (`macro + chisel/aggregate + micro-grain`) into **one** scalar `height` field, and write `normalNode` **exactly once** via Q1 surface-gradient bump (`bumpNormal` from `src/runtime/surfaceNormals.ts` / `@/runtime`).
    - Layers must NEVER overwrite an earlier layer's normal.
 3. **Mandatory Surface Variation (Anti-Plastic Rule)**:
    - Every recipe must drive `roughnessNode` spatially across a non-degenerate range (`roughness[1] > roughness[0]`, measured `roughnessStd > 0`).

@@ -11,6 +11,13 @@ const REQUIRED_SKILLS = [
   'moyu-showcase-ship',
 ] as const;
 
+const REQUIRED_STYLE_OPS = [
+  'photoreal-ornate',
+  'photoreal-cinematic',
+  'anime-painterly',
+  'photoreal-gritty',
+] as const;
+
 const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
@@ -56,6 +63,7 @@ const EXACT_ROOT_FILES = new Set([
   'package.json',
   'README.md',
   'AGENTS.md',
+  'ARCHITECTURE.md',
   'tsconfig.json',
 ]);
 
@@ -275,6 +283,27 @@ function main(): void {
     validateMarkdownDoc(agentsMd);
   }
 
+  const archMd = path.join(ROOT, 'ARCHITECTURE.md');
+  if (!fs.existsSync(archMd)) {
+    fail('Missing root ARCHITECTURE.md core constitution');
+  } else {
+    validateMarkdownDoc(archMd);
+  }
+
+  const stylesBarrel = path.join(ROOT, 'src', 'styles', 'index.ts');
+  if (!fs.existsSync(stylesBarrel)) {
+    fail('Missing Q3 style operators barrel: src/styles/index.ts');
+  }
+  let validatedStyleOps = 0;
+  for (const styleId of REQUIRED_STYLE_OPS) {
+    const opsEntry = path.join(ROOT, 'src', 'styles', styleId, 'ops', 'index.ts');
+    if (!fs.existsSync(opsEntry)) {
+      fail(`Missing Q3 style operator barrel: src/styles/${styleId}/ops/index.ts`);
+    } else {
+      validatedStyleOps++;
+    }
+  }
+
   const stats = validateManifests();
 
   if (errors.length > 0) {
@@ -284,7 +313,7 @@ function main(): void {
   }
 
   console.log(
-    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md validated ` +
+    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
       `${stats.assets} assets [${stats.promoted} promoted]).`,

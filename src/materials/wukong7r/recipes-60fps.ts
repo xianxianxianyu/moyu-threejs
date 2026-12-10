@@ -2,8 +2,30 @@ import * as THREE from 'three';
 import { MeshPhysicalNodeMaterial, MeshSSSNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { abs, cameraPosition, dot, float, fract, length, max, min, mix, positionLocal, sin, smoothstep, texture3D, vec3 } from 'three/tsl';
 import { RECIPES, type BuiltMaterial, type MaterialContext } from './recipes';
-import { N, P, bumpNormal, curvature, grain, hex, lod, occ, sat, seed, stretch, windOffset, type F, type V3 } from './nodes';
-import { getVolumeNoiseLUT, lutCellDist, lutCellEdge, lutFbm, lutNoise, lutWarpVec3 } from '../../runtime';
+import { N, P, grain, hex, sat, seed, windOffset, type F, type V3 } from './nodes';
+import {
+  bumpNormal,
+  contactOccNode as occ,
+  getVolumeNoiseLUT,
+  lod,
+  lutCellDist,
+  lutCellEdge,
+  lutFbm,
+  lutNoise,
+  lutWarpVec3,
+  surfaceCurvature as curvature,
+} from '@/runtime';
+import {
+  antiqueBronzePatina,
+  creviceCavityMask,
+  granularSandFuzz,
+  microMineralGrit,
+  organicGrainStretch,
+  stretchAlongGrain as stretch,
+  weatheringPits,
+  woodGrowthRings,
+  worldMossAccumulation,
+} from '@/styles/photoreal-ornate/ops';
 
 type ParamValue = string | number | number[];
 interface Resolved { color: string; r: [number, number]; metal: number; p: (k: string) => ParamValue; num: (k: string) => number; col: (k: string) => V3 }
@@ -53,40 +75,39 @@ function graniteSurface60(R: Resolved, mossAmount: number, floorOcc?: F): Surfac
 
   const macro = lutFbm(Ps.mul(1.7), 4);
   const chisel = lutCellEdge(P.mul(3.2));
-  // One 3D LUT sample at 38/m yields both fine grain (G=2-oct) and decorrelated mineral flecks (R/A=1-oct)
-  const hiSample = texture3D(fbmTex, P.mul(38 / 8));
-  const lod38 = lod(38);
-  const grainN = hiSample.g.mul(2.7).sub(1.35).mul(lod38);
-  const fleck = smoothstep(0.12, 0.26, hiSample.r.mul(2.0).sub(1.0)).mul(lod(55));
-  const quartz = smoothstep(0.16, 0.3, hiSample.a.mul(2.0).sub(1.0)).mul(lod(31));
+  // Q3 microMineralGrit: one 3D LUT sample at 38/m yields grain, dark mineral flecks & quartz glint
+  const { grainN, fleck, quartz } = microMineralGrit(P);
 
-  // Weathering pits (Worley F1 + low-freq gate)
-  const pit = float(1).sub(smoothstep(0.0, 0.18, lutCellDist(P.mul(14)))).mul(smoothstep(-0.1, 0.3, lutFbm(P.mul(3.3).add(vec3(8, 2, 5)), 2))).mul(lod(14));
-  const cav = max(float(1).sub(o), sat(k.negate().mul(0.12)));
-  const crev = sat(smoothstep(0.06, 0.0, chisel).mul(0.25).add(pit.mul(0.5)).add(cav.mul(0.7)).add(smoothstep(-0.1, -0.6, macro).mul(0.3)));
+  // Q3 weatheringPits + creviceCavityMask: Worley pores + contact/curvature cavity darkening
+  const pit = weatheringPits(P);
+  const { cav, crev } = creviceCavityMask(o, k, chisel, pit, macro);
 
-  const upF = smoothstep(0.35, 0.85, N.y);
-  const patchSample = texture3D(fbmTex, P.mul(0.9 / 8).add(vec3(7.1 / 8, 0, 3.3 / 8)));
-  const patch = patchSample.b.mul(3.0).sub(1.5);
-  const moss = sat(upF.mul(smoothstep(-0.12, 0.3, patch.add(mossAmount - 0.5))).add(cav.mul(0.55).mul(smoothstep(-0.3, 0.3, N.y))));
-
-  // Mid-frequency mottling + fine granular sand (22/m shared for sand + moss fuzz)
+  // Mid-frequency mottling + Q3 granularSandFuzz (18/m shared for sand + moss fuzz)
   const midSample = texture3D(fbmTex, P.mul(2.5 / 8).add(vec3(3 / 8, 1 / 8, 7 / 8)));
   const mottle = midSample.b.mul(3.0).sub(1.5).mul(0.16).add(lutFbm(P.mul(9), 2).mul(lod(9)).mul(0.12));
-  const sandSample = texture3D(fbmTex, P.mul(18 / 8).add(vec3(2 / 8, 6 / 8, 1 / 8)));
-  const sand = sandSample.g.mul(2.7).sub(1.35).mul(lod(18));
-  const fuzz = sandSample.a.mul(2.0).sub(1.0).mul(lod(26));
+  const { sand, fuzz } = granularSandFuzz(P);
+
+  // Q3 worldMossAccumulation: upward-facing slope + cavity velvet moss
+  const { moss, mossColor: mossCol, mossHeight } = worldMossAccumulation({
+    P,
+    N,
+    cavity: cav,
+    mossAmount,
+    mossDeep: R.col('mossDeep'),
+    mossLight: R.col('mossLight'),
+    fuzz,
+    midColorNoise: midSample.a.mul(2.0).sub(1.0),
+  });
 
   const tone = float(0.8).add(sd.mul(0.4)).mul(mix(vec3(1.0, 0.98, 0.95), vec3(0.95, 0.98, 1.03), sd));
   const stone = hex(R.color).mul(tone).mul(float(0.88).add(macro.mul(0.18)).add(mottle).add(sand.mul(0.3)).add(grainN.mul(0.14)));
   let albedo = mix(stone, R.col('fleck'), fleck.mul(0.55)).mul(float(1).add(quartz.mul(0.35)));
   albedo = mix(albedo, R.col('crevice'), crev.mul(0.6));
-  const mossCol = mix(R.col('mossDeep'), R.col('mossLight'), n01(midSample.a.mul(2.0).sub(1.0))).mul(float(0.8).add(fuzz.mul(0.3)).add(patchSample.g.mul(2.7).sub(1.35).mul(0.2)));
   albedo = mix(albedo, mossCol, moss);
   albedo = mix(albedo, R.col('grime'), sat(float(1).sub(o)).mul(0.65));
 
   const roughness = mix(range(R.r, n01(macro).add(grainN.mul(0.2)).sub(0.1)).add(crev.mul(0.04)), float(0.95), moss);
-  const height = macro.mul(0.004).add(smoothstep(0, 0.12, chisel).mul(0.0018)).add(grainN.mul(0.0006)).add(sand.mul(0.0006)).sub(pit.mul(0.0012)).add(moss.mul(0.0015).mul(fuzz.add(1)));
+  const height = macro.mul(0.004).add(smoothstep(0, 0.12, chisel).mul(0.0018)).add(grainN.mul(0.0006)).add(sand.mul(0.0006)).sub(pit.mul(0.0012)).add(mossHeight);
   return { albedo, roughness, metalness: float(0), height };
 }
 
@@ -142,30 +163,29 @@ const BUILDERS60: Record<string, (R: Resolved, ctx: MaterialContext) => Surface>
   },
 
   antiqueBronze: (R) => {
-    const o = occ(), k = curvature();
-    const hf = R.num('hammer');
-    const d = lutCellDist(P.mul(hf));
-    const ham = lod(hf);
-    const macro = lutFbm(P.mul(3.0), 3);
-    const cup = d.mul(d).mul(0.0009).mul(ham);
-    const sheltered = sat(smoothstep(1.5, 6.0, k.negate()).add(smoothstep(-0.15, -0.75, N.y).mul(0.55)).add(float(1).sub(o).mul(0.9)));
-    const gate = smoothstep(-0.25, 0.25, lutFbm(P.mul(2.2).add(vec3(11, 4, 2)), 3));
-    const verd = smoothstep(0.38, 0.7, sheltered.mul(gate.mul(0.6).add(0.4)));
-    const bronze = mix(R.col('dark'), hex(R.color), smoothstep(0.05, 0.5, d).mul(ham).mul(0.45).add(0.55).add(macro.mul(0.08)));
-    const albedo = mix(bronze, R.col('verdigris'), verd);
-    const roughness = mix(range(R.r, float(1).sub(smoothstep(0.12, 0.55, d)).mul(ham).add(macro.mul(0.25)).add(0.15)), float(0.85), verd);
-    const metalness = mix(float(R.metal), float(0.1), verd);
-    return { albedo, roughness, metalness, height: cup.negate().add(macro.mul(0.0004)).add(verd.mul(0.0003)) };
+    const res = antiqueBronzePatina({
+      P,
+      N,
+      occ: occ(),
+      curvature: curvature(),
+      hammerFreq: R.num('hammer'),
+      baseColor: hex(R.color),
+      darkColor: R.col('dark'),
+      verdigrisColor: R.col('verdigris'),
+      roughnessRange: R.r,
+      metalness: R.metal,
+    });
+    return { albedo: res.albedo, roughness: res.roughness, metalness: res.metalness, height: res.height };
   },
 
   weatheredLacquer: (R) => {
     const k = curvature(), g = grain();
-    const gr = lutFbm(stretch(P, g, 55, 1.2), 3).mul(lod(55));
+    const gr = organicGrainStretch(P, g, 55, 1.2, 3);
     const convex = smoothstep(5, 22, k);
     const chip = sat(convex.mul(smoothstep(-0.05, 0.25, lutFbm(P.mul(18), 2))).add(smoothstep(0.6, 0.68, lutFbm(P.mul(9).add(vec3(5, 1, 9)), 3)).mul(0.7)));
     const low = lutFbm(P.mul(0.8), 2);
     const dust = smoothstep(0.45, 0.9, N.y).mul(n01(low)).mul(0.6);
-    const rings = smoothstep(0.05, 0.3, abs(fract(lutFbm(stretch(P, g, 7, 0.35), 2).mul(5)).sub(0.5)));
+    const rings = woodGrowthRings(P, g, 7, 0.35, 5);
     const faded = hex(R.color).mul(float(0.72).add(low.mul(0.25)).add(gr.mul(0.1)).add(rings.mul(0.22)));
     let albedo = mix(faded, R.col('timber'), chip);
     albedo = mix(albedo, R.col('dust'), dust.mul(0.35));
@@ -175,12 +195,12 @@ const BUILDERS60: Record<string, (R: Resolved, ctx: MaterialContext) => Surface>
 
   agedCedar: (R) => {
     const o = occ(), k = curvature(), g = grain();
-    const streak = lutFbm(stretch(P, g, 40, 0.8), 3).mul(lod(40));
+    const streak = organicGrainStretch(P, g, 40, 0.8, 3);
     const crackN = abs(lutNoise(stretch(P, g, 24, 0.7)));
     const med = lutFbm(P.mul(2.0), 3);
     const crack = float(1).sub(smoothstep(0.0, 0.05, crackN)).mul(smoothstep(0.0, 0.35, med)).mul(lod(60));
     const grime = sat(float(1).sub(o).add(smoothstep(2, 10, k.negate()).mul(0.6)).add(smoothstep(-0.2, -0.8, N.y).mul(0.4)));
-    const rings = smoothstep(0.05, 0.3, abs(fract(lutFbm(stretch(P, g, 7, 0.35), 2).mul(5)).sub(0.5)));
+    const rings = woodGrowthRings(P, g, 7, 0.35, 5);
     let albedo = mix(R.col('late'), hex(R.color), sat(n01(streak).mul(1.4).sub(0.2)).mul(0.45).add(rings.mul(0.4)).add(0.15));
     albedo = mix(albedo, R.col('late').mul(0.6), crack.mul(0.8));
     albedo = mix(albedo, R.col('grime'), grime.mul(0.6));
@@ -281,7 +301,7 @@ const BUILDERS60: Record<string, (R: Resolved, ctx: MaterialContext) => Surface>
   pineBark: (R) => {
     const o = occ(), g = grain();
     const plates = lutCellEdge(stretch(P, g, 9, 2.2));
-    const fine = lutFbm(stretch(P, g, 30, 4), 2).mul(lod(30));
+    const fine = organicGrainStretch(P, g, 30, 4, 2);
     const fiss = float(1).sub(smoothstep(0.0, 0.16, plates));
     const lichen = smoothstep(0.5, 0.62, lutFbm(P.mul(1.3).add(vec3(3, 3, 3)), 3)).mul(float(1).sub(fiss));
     let albedo = hex(R.color).mul(float(0.85).add(fine.mul(0.2)).add(lutFbm(P.mul(0.8), 2).mul(0.15)));
@@ -300,7 +320,7 @@ const BUILDERS60: Record<string, (R: Resolved, ctx: MaterialContext) => Surface>
 
   bambooCulm: (R) => {
     const o = occ(), g = grain();
-    const fib = lutFbm(stretch(P, g, 120, 1.5), 2).mul(lod(120));
+    const fib = organicGrainStretch(P, g, 120, 1.5, 2);
     const mottle = smoothstep(0.2, 0.6, lutFbm(P.mul(2.5), 3));
     const aged = sat(float(1).sub(o).mul(1.2).add(mottle.mul(0.35)));
     const albedo = mix(hex(R.color), R.col('aged'), aged).mul(float(0.9).add(fib.mul(0.12)));

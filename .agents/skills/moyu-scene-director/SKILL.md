@@ -3,9 +3,9 @@ name: moyu-scene-director
 description: L3 Scene Assembly & Visual Critique skill for moyu-threejs. Use when authoring scene briefs (brief.json), running R1–R6 layout/silhouette/lighting/integration/atmosphere passes under src/scenes/, enforcing the AAA anti-clay realism bar, or writing Step 06 honest visual critiques and Fault-to-Layer routing decisions.
 ---
 
-# `moyu-scene-director` — L3 Scene Assembly & Visual Critique
+# `moyu-scene-director` — L3 (Q2 + Q4) Scene Assembly & Visual Critique
 
-Governs L3 (`src/scenes/<id>/`) across **R1–R6**: spatial truth, silhouette discipline, lighting value structure, material integration, atmospheric depth, and honest visual self-critique.
+Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Style-Specific Scene Assembly, see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)) across **R1–R6**: spatial truth, silhouette discipline, lighting value structure, material integration, atmospheric depth, and honest visual self-critique with **Lift-to-Function** routing.
 
 ---
 
@@ -56,7 +56,7 @@ Model every new scene on `src/scenes/004-wukong-shrine-7r/` and `src/scenes/005-
 - Map roles/slots cleanly to verified L2 recipes (follow `ROLE_RECIPE` in `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts` or `MaterialLibrary` in `src/scenes/005-vice-ocean-drive-7r/layout.ts`).
 - Bake world-space geometry attributes that ground materials into the environment:
   - `aGrain` (world-oriented wood/bamboo fibre direction),
-  - `aOcc` (baked contact occlusion skirts around stair risers, plinths, tree trunks, boulders, kerbs, and wall bases — `bakeOcc` in `src/materials/wukong7r/attributes.ts`),
+  - `aOcc` (baked contact occlusion skirts around stair risers, plinths, tree trunks, boulders, kerbs, and wall bases — Q1 `bakeOcc` in `src/runtime/contactOcclusion.ts`),
   - `aSway` (wind height factor above terrain).
 - Wire wet puddles / carriageway reflections via `DirtyPlanarReflector` (`src/runtime/DirtyPlanarReflector.ts`), asserting `0` receiver draws inside mirror passes.
 - **Required R5 Gates**: `100%` PBR recipe coverage, `0` normal-overwrite violations, `flatBlockMaxFrac <= 0.10` (no large plastic/flat regions), anti-tiling pass, hero & closeup contrast checks.
@@ -90,11 +90,11 @@ After rendering `hero.png`, `closeup.png`, `top45.png`, and `overview.png` (usin
 1. **Honest 0–10 Dimensional Rubric** (`10 = shipped AAA key art`; never inflate scores):
    - `composition_framing`, `lighting_value`, `materials_detail`, `atmosphere_depth`, `technical` (plus `performance` & `delivery` in R7).
    - Every dimension MUST cite **concrete measured evidence** AND at least one **honest weakness** (model on `src/scenes/004-wukong-shrine-7r/r7/score.json` and `src/scenes/005-vice-ocean-drive-7r/r7/score.json`).
-2. **Deterministic Fault-to-Layer Routing Block**:
-   For every visual or metric weakness blocking the target quality bar, emit an explicit routing line before taking action:
+2. **Deterministic Fault-to-Layer & Lift-to-Function Routing Block**:
+   For every visual or metric weakness blocking the target quality bar, emit an explicit routing line before taking action. When Step 06 catches toy-like, flat, or style-generic output (e.g., sphere clouds, faceted foliage, missing cel halation), **route to Q3 Lift-to-Function (`src/styles/<style>/ops/`)** via `moyu-library-curator` rather than adding inline scene hacks:
    ```text
    - [Symptom]: <what is visibly wrong in hero/closeup/top45>
-     -> Layer: <L1 | L2 | L3 | L4> | Skill: <moyu-runtime-perf | moyu-library-curator | moyu-scene-director | moyu-showcase-ship>
-     -> Loop-back Round: <R1..R7> | Action: <exact fix without violating layer boundaries>
+     -> Layer/Quadrant: <L1/Q1 | L2/Q3-Lift | L2/Q4 | L3/Q4 | L4> | Skill: <moyu-runtime-perf | moyu-library-curator | moyu-scene-director | moyu-showcase-ship>
+     -> Loop-back Round: <R1..R7> | Action: <exact fix without violating quadrant boundaries>
    ```
 3. **Advance Gate**: Proceed to Round `N+1` ONLY when all machine gates pass AND no P0 visual defects remain in the current round's responsibility scope.

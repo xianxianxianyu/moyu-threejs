@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { computeCanopyDomeNormal, getLeafClusterRosetteGeometry } from '@/styles/anime-painterly/ops';
 import { mulberry32, stampAsset, tags } from './kit';
 import type { MaterialLibrary, Slot } from './materials';
 
@@ -11,77 +11,6 @@ export interface PainterlyFoliageOptions {
   seed: number;
   puffCount?: number;
   tuftCount?: number;
-}
-
-/**
- * Build a 3-plane crossed & gently cupped painterly leaf-cluster rosette geometry (24 tris/instance).
- *
- * Key Shinkai/Ghibli foliage principles:
- * - Zero smooth sphere/blob hulls: each canopy is composed 100% of layered organic brush-leaf clusters.
- * - Three intersecting slightly cupped cards (front + two +/-54 deg tilted crosses) ensure zero edge-on
- *   card disappearance from any angle (hero, closeup, aerial).
- * - ALL 3 cards share a unified outward-arched dome normal so lighting wraps softly without X-card seams.
- * - Local card UVs in [0, 1] x [0, 1] drive procedural 5-lobe scalloped painterly alpha-cutout in TSL.
- */
-function createCuppedLeafCard(rotY: number, rotX: number, tiltZ: number, scaleX: number, scaleY: number): THREE.BufferGeometry {
-  // 2x2 subdivided card (8 tris) gently cupped outward (+Z) like a hand-painted brush puff
-  const g = new THREE.PlaneGeometry(scaleX, scaleY, 2, 2);
-  const nonIdx = g.toNonIndexed();
-  g.dispose();
-
-  const pos = nonIdx.attributes.position as THREE.BufferAttribute;
-  const nrm = nonIdx.attributes.normal as THREE.BufferAttribute;
-  const cupDepth = 0.14 * Math.min(scaleX, scaleY);
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const nx = x / Math.max(scaleX * 0.5, 1e-4);
-    const ny = y / Math.max(scaleY * 0.5, 1e-4);
-    const r2 = Math.min(1.5, nx * nx + ny * ny);
-    // Gentle forward dome cup so card silhouettes soften and intersect cleanly
-    const z = cupDepth * (1.0 - 0.72 * r2);
-    pos.setXYZ(i, x, y, z);
-  }
-
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, tiltZ, 'YXZ'));
-  m.makeRotationFromQuaternion(q);
-  nonIdx.applyMatrix4(m);
-
-  // Unified outward-arched dome normal (shared across all 3 crossed planes -> zero X-card shading seams!)
-  const tmpN = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    tmpN.set(x * 0.42, 0.28 + y * 0.42, 0.92).normalize();
-    nrm.setXYZ(i, tmpN.x, tmpN.y, tmpN.z);
-  }
-
-  return nonIdx;
-}
-
-function createLeafClusterRosetteGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [
-    // Primary outward-facing painterly brush card
-    createCuppedLeafCard(0.0, 0.0, 0.0, 1.0, 0.92),
-    // Crossed left-angled volumetric brush card
-    createCuppedLeafCard(0.94, 0.22, 0.42, 0.88, 0.84),
-    // Crossed right-angled volumetric brush card
-    createCuppedLeafCard(-0.92, -0.18, -0.38, 0.88, 0.84),
-  ];
-  const merged = mergeGeometries(parts, false);
-  for (const g of parts) g.dispose();
-  if (!merged) throw new Error('Failed to build leaf cluster rosette geometry');
-  merged.computeBoundingBox();
-  merged.computeBoundingSphere();
-  return merged;
-}
-
-let sharedRosetteGeo: THREE.BufferGeometry | null = null;
-function getLeafClusterRosetteGeometry(): THREE.BufferGeometry {
-  if (!sharedRosetteGeo) sharedRosetteGeo = createLeafClusterRosetteGeometry();
-  return sharedRosetteGeo;
 }
 
 interface SubBough {
@@ -226,10 +155,8 @@ export function createPainterlyFoliage(
     const nz = (tz - center.z) * invRz;
     const macroDist = Math.sqrt(nx * nx + ny * ny + nz * nz);
 
-    // Outward canopy-center dome normal (biased gently upward + sunward for plush Shinkai volume)
-    outDir.set(nx, ny + 0.34, nz);
-    if (outDir.lengthSq() < 1e-4) outDir.set(0, 1, 0);
-    else outDir.normalize();
+    // Outward canopy-center dome normal (Q3 transferDomeNormals — plush Shinkai volume)
+    computeCanopyDomeNormal(nx, ny, nz, outDir);
 
     // Slight organic jitter on card orientation (crossed geometry prevents edge-on artifacts!)
     cardDir

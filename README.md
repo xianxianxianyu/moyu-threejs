@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library containing a shared **60 FPS Runtime Acceleration Core**, an orthogonal **L2 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **60 procedural materials** (including **45 LookDev-verified R7 TSL recipes**), **39 promoted modular 3D assets**, and three complete **7-Round Gated Pipeline (R7)** standalone zero-network interactive HTML showcases.
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **60 procedural materials** (including **45 LookDev-verified R7 TSL recipes**), **39 promoted modular 3D assets**, and three complete **7-Round Gated Pipeline (R7)** standalone zero-network interactive HTML showcases.
 
 ---
 
@@ -44,32 +44,46 @@ Both R7 scenes were built through a strict seven-round visual & programmatic gat
 
 ---
 
-## Agent Skills — 4-Layer × 7-Round Playbook (`.agents/skills/`)
+## Agent Skills — 2 × 2 Orthogonal Architecture & 4-Layer × 7-Round Playbook
 
-See [`AGENTS.md`](AGENTS.md) for the agent entry index. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the **2 × 2 Orthogonal Decomposition Matrix (`Q1`–`Q4`)** and [`AGENTS.md`](AGENTS.md) for the agent entry index. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
 
-| Skill | Layer | Purpose |
+| Skill | Layer / Quadrants | Purpose |
 |---|---|---|
-| [`scene-evolution-7r`](.agents/skills/scene-evolution-7r/SKILL.md) | **Master Playbook** | 7-Round × 4-Layer permission matrix, Step 06 Fault-to-Layer routing table, R7 reverse promotion flywheel |
-| [`moyu-runtime-perf`](.agents/skills/moyu-runtime-perf/SKILL.md) | **L1 Runtime** | Exact APIs for `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`), mandatory ablation protocol, Zero-Detail-Loss Law |
-| [`moyu-library-curator`](.agents/skills/moyu-library-curator/SKILL.md) | **L2 Library** | Lookup-Before-Create protocol, manifest schemas (`src/materials/manifest.json`, `src/assets/manifest.json`), R4 LookDev qualification, R7 promotion |
-| [`moyu-scene-director`](.agents/skills/moyu-scene-director/SKILL.md) | **L3 Scenes** | R1–R6 spatial/silhouette/lighting/integration/post discipline, AAA anti-clay realism bar, Step 06 honest critique contract |
+| [`scene-evolution-7r`](.agents/skills/scene-evolution-7r/SKILL.md) | **Master Playbook** (`Q1`–`Q4`) | 7-Round × 4-Layer permission matrix, Step 06 Fault-to-Layer & Lift-to-Function routing table, R7 reverse promotion flywheel |
+| [`moyu-runtime-perf`](.agents/skills/moyu-runtime-perf/SKILL.md) | **L1 Runtime** (`Q1`) | Exact APIs for pure universal `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`), mandatory ablation protocol, Zero-Detail-Loss Law |
+| [`moyu-library-curator`](.agents/skills/moyu-library-curator/SKILL.md) | **L2 Library** (`Q2` + `Q3` + `Q4`) | Lookup-Before-Create protocol, Q3 style operator library (`src/styles/<style>/ops/`), manifest schemas (`src/materials/manifest.json`, `src/assets/manifest.json`), R4 LookDev qualification, R7 promotion |
+| [`moyu-scene-director`](.agents/skills/moyu-scene-director/SKILL.md) | **L3 Scenes** (`Q2` + `Q4`) | R1–R6 spatial/silhouette/lighting/integration/post discipline, AAA anti-clay realism bar, Step 06 honest critique & Lift-to-Function routing |
 | [`moyu-showcase-ship`](.agents/skills/moyu-showcase-ship/SKILL.md) | **L4 Deliverables** | Vite 8 single-file bundling (`vite-plugin-singlefile`), mandatory HUD/Quality/DPR checklist, Playwright `file://` dual-backend (WebGPU + WebGL2) gate |
 
 ---
 
-## Unified 60 FPS Runtime Acceleration Core (`src/runtime/`)
+## Q1 · Pure Universal 60 FPS Runtime Core (`src/runtime/`)
 
-All pure-algorithmic, zero-detail-loss rendering optimizations are distilled into `src/runtime/` (re-exported via `src/runtime/index.ts`), compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`:
+All pure-algorithmic, style-agnostic, zero-detail-loss rendering primitives are distilled into `src/runtime/` (re-exported via `src/runtime/index.ts`), compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`:
 
 | Module | Source | Purpose |
 |---|---|---|
-| **`VolumeNoiseLUT`** (`src/runtime/VolumeNoiseLUT.ts`) | `004` + `005` | Startup-baked seamless `64×64×64` RGBA8 `Data3DTexture` volumes (2 MB VRAM, ~40–60 ms CPU bake) providing `lutNoise`, `lutFbm`, `lutWarpVec3`, `lutCellEdge`, and `lutCellDist`. Replaces heavy per-pixel 3D Perlin/Worley ALU loops with hardware trilinear `texture3D()` lookups while preserving true world-space solid noise. |
-| **`StaticShadowBaker`** (`src/runtime/StaticShadowBaker.ts`) | `004` + `005` | Freezes static shadow-casting lights (`autoUpdate = false`, `needsUpdate = true`) for 0 shadow passes/frame in steady state on both WebGPU and WebGL2, with optional per-light shadow-caster layer masks (`layerForLight`) and on-demand `rebakeAll()` / `rebakeKey()`. |
-| **`StaticMergeProxy`** (`src/runtime/StaticMergeProxy.ts`) | `005` | Non-destructive static mesh merge/batch proxy builder (`buildStaticMergeProxy`). Leaves the source scene graph intact for gates/inventory/anchors while baking & merging static meshes by `(material, castShadow, receiveShadow, layerMask, renderOrder, spatialChunk)` and preserving instanced meshes, sprites, and `assetLocal` vertex attributes. |
-| **`AdaptivePostStack`** (`src/runtime/AdaptivePostStack.ts`) | `004` + `005` | Single-MRT (`output`, `normalView`, `emissive`) cinematic post pipeline: half-res GTAO (`0.5×`, 8 samples), scaled selective emissive bloom (`0.35×`), split-tone grade, AgX `renderOutput`, radial/widescreen vignette, and full-res SMAA/FXAA, paired with transparent Quality/DPR preset helpers (`Native 2.0×`, `Balanced 1.5×`, `Performance 1.0×`). |
+| **`VolumeNoiseLUT`** (`src/runtime/VolumeNoiseLUT.ts`) | `004` + `005` + `006` | Startup-baked seamless `64×64×64` RGBA8 `Data3DTexture` volumes (2 MB VRAM, ~40–60 ms CPU bake) providing `lutNoise`, `lutFbm`, `lutWarpVec3`, `lutCellEdge`, and `lutCellDist`. Replaces heavy per-pixel 3D Perlin/Worley ALU loops with hardware trilinear `texture3D()` lookups while preserving true world-space solid noise. |
+| **`StaticShadowBaker`** (`src/runtime/StaticShadowBaker.ts`) | `004` + `005` + `006` | Freezes static shadow-casting lights (`autoUpdate = false`, `needsUpdate = true`) for 0 shadow passes/frame in steady state on both WebGPU and WebGL2, with optional per-light shadow-caster layer masks (`layerForLight`) and on-demand `rebakeAll()` / `rebakeKey()`. |
+| **`StaticMergeProxy`** (`src/runtime/StaticMergeProxy.ts`) | `005` + `006` | Non-destructive static mesh merge/batch proxy builder (`buildStaticMergeProxy`). Leaves the source scene graph intact for gates/inventory/anchors while baking & merging static meshes by `(material, castShadow, receiveShadow, layerMask, renderOrder, spatialChunk)` and preserving instanced meshes, sprites, and `assetLocal` vertex attributes. |
+| **`AdaptivePostStack`** (`src/runtime/AdaptivePostStack.ts`) | `004` + `005` + `006` | Single-MRT (`output`, `normalView`, `emissive`) cinematic post pipeline: half-res GTAO (`0.5×`, 8 samples), scaled selective emissive bloom (`0.35×`), split-tone grade, AgX `renderOutput`, radial/widescreen vignette, and full-res SMAA/FXAA, paired with transparent Quality/DPR preset helpers (`Native 2.0×`, `Balanced 1.5×`, `Performance 1.0×`). |
 | **`DirtyPlanarReflector`** (`src/runtime/DirtyPlanarReflector.ts`) | `004` + `005` + `006` | Camera-dirty planar reflection caching for both direct TSL `ReflectorNode` (`attachDirtyPlanarReflector`) and WebGL2-safe multi-receiver planar mirrors (`DirtyPlanarReflector`). Renders live every frame during orbit/tween/resize or `invalidate()`, and skips redundant reflection passes while stationary. |
-| **`PainterlyCloudSky`** (`src/runtime/PainterlyCloudSky.ts`) | `006` | Single-draw-call 360° TSL sky dome backed by `VolumeNoiseLUT` (`lutFbm`, `lutCellDist`, `lutWarpVec3`) rendering smooth-max sculpted Makoto Shinkai cumulonimbus towers, warm sunlit cauliflower silver-lining, cerulean-teal shaded cloud banks, cirrus wisps, and live Day ↔ Golden Hour Sunset mood cross-fading. |
+| **`surfaceNormals`** (`src/runtime/surfaceNormals.ts`) | `004` + `005` + `006` | Universal Mikkelsen (2010) single-height surface-gradient bump (`bumpNormal`), screen-space LOD/AA fades (`pixelSize`, `lod`, `aaFactor`), and differential curvature (`surfaceCurvature`, `unsignedCurvature`). |
+| **`contactOcclusion`** (`src/runtime/contactOcclusion.ts`) | `004` | Universal CPU vertex contact-occlusion baker (`bakeOcc`, `ensureContactOcclusion`, `contactOccNode`) grounding stair risers, plinths, trunks, boulders, and curbs into `aOcc`. |
+
+---
+
+## Q3 · Style-Specific Operator Library (`src/styles/<style>/ops/`)
+
+Style-defining mathematical and procedural-geometry craft operators — extracted directly from proven R7 scenes and re-exported from `src/styles/index.ts` for 1-line reuse across future scenes:
+
+| Style Profile | Directory | Exported Q3 Operators |
+|---|---|---|
+| **`photoreal-ornate`** *(Black Myth: Wukong)* | `src/styles/photoreal-ornate/ops/` | `microMineralGrit` (`38~55/m` stone grain, flecks, quartz glint, weathering pits), `crevicePatinaPolish` (cavity darkening + hammered bronze verdigris), `worldMossAccumulation` (slope + cavity velvet moss), `organicGrainStretch` (`aGrain` anisotropic fiber & growth rings) |
+| **`photoreal-cinematic`** *(GTA 6 Ocean Drive)* | `src/styles/photoreal-cinematic/ops/` | `stuccoWaterStreak` (Art Deco trowel breakup, eyebrow drip streaks, parapet wear), `bentTubeNeonGlow` (filament hot-core + hum/flicker), `metallicClearcoatPaint` (900/m flake + R7 flop + rain beads), `wetAsphaltReflect` (Lagarde porosity wetness, puddles, jittered streaked mirror) |
+| **`anime-painterly`** *(Shinkai / Ghibli)* | `src/styles/anime-painterly/ops/` | `PainterlyCloudSky` (single-draw 360° LUT cumulus castles & day/sunset mood), `animeCelGradient` (brush-warped cel terminator + cobalt-violet shadow shift), `sunHalationRim` (warm apricot grazing rim-wrap), `transferDomeNormals` (3-plane cupped rosette + dome normals + 7-lobe leaf cutout), `diagonalWindowGlint` (per-bay diagonal sky reflection bands) |
+| **`photoreal-gritty`** *(Battlefield — ready for 007+)* | `src/styles/photoreal-gritty/ops/` | Strictly-typed contracts (`ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`) ready for Q3 craft passes |
 
 ### Minimal Usage Example
 
@@ -240,33 +254,50 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 ## Repository Layout
 
 ```text
+ARCHITECTURE.md                     # Core 2 × 2 Orthogonal Architecture Constitution (Q1–Q4)
+AGENTS.md                           # Agent entry index & non-negotiable rules
 src/
-├── runtime/                        # Unified 60 FPS WebGPU/WebGL2 acceleration core
+├── runtime/                        # Q1 · Pure universal 60 FPS WebGPU/WebGL2 functions
 │   ├── VolumeNoiseLUT.ts
 │   ├── StaticShadowBaker.ts
 │   ├── StaticMergeProxy.ts
 │   ├── AdaptivePostStack.ts
 │   ├── DirtyPlanarReflector.ts
+│   ├── surfaceNormals.ts           # Universal Mikkelsen bumpNormal, LOD/AA & curvature
+│   ├── contactOcclusion.ts         # Universal CPU vertex contact-occlusion baker (bakeOcc)
+│   └── index.ts
+├── styles/                         # Q3 · Style-specific pure TSL & geometry operators
+│   ├── photoreal-ornate/ops/       # Wukong: microMineralGrit, crevicePatinaPolish, worldMossAccumulation, organicGrainStretch
+│   ├── photoreal-cinematic/ops/    # GTA 6: stuccoWaterStreak, bentTubeNeonGlow, metallicClearcoatPaint, wetAsphaltReflect
+│   ├── anime-painterly/ops/        # Shinkai: PainterlyCloudSky, animeCelGradient, sunHalationRim, transferDomeNormals, diagonalWindowGlint
+│   ├── photoreal-gritty/ops/       # Battlefield: typed Q3 contracts ready for scene 007+
 │   └── index.ts
 ├── materials/
-│   ├── manifest.json               # 48 materials (33 LookDev-verified R7)
-│   ├── wukong7r/                   # 13 Wukong R7 TSL recipes (VolumeNoiseLUT)
-│   └── vice7r/                     # 20 Vice R7 TSL recipes (VolumeNoiseLUT)
+│   ├── manifest.json               # Q2 · 60 materials (45 LookDev-verified R7)
+│   ├── wukong7r/                   # Q4 · 13 Wukong R7 TSL recipes (Q1 + Q3 backed)
+│   ├── vice7r/                     # Q4 · 20 Vice R7 TSL recipes (Q1 + Q3 backed)
+│   └── anime6r/                    # Q4 · 12 Shinkai R7 TSL recipes (Q1 + Q3 backed)
 ├── assets/
-│   ├── manifest.json               # 31 promoted assets (23 new R7)
-│   ├── wukong7r/                   # 13 promoted Wukong R7 modular assets
-│   └── vice7r/                     # 10 promoted Vice R7 modular assets
+│   ├── manifest.json               # Q2 · 39 promoted assets (31 R7 + 8 legacy)
+│   ├── wukong7r/                   # Q4 · 13 promoted Wukong R7 modular assets
+│   ├── vice7r/                     # Q4 · 10 promoted Vice R7 modular assets
+│   └── anime6r/                    # Q4 · 8 promoted Shinkai R7 modular assets
 ├── design-system/
-│   ├── wukong-7r.json              # Wukong R7 palette, lighting & post tokens
-│   ├── vice-7r.json                # Vice R7 palette, lighting, post & proxy tokens
-│   └── lint-vice7r.ts
+│   ├── styles/                     # Q4 · 4 Style Profiles + cross-style-transforms.json
+│   ├── wukong-7r.json              # Wukong R7 tokens
+│   ├── vice-7r.json                # Vice R7 tokens
+│   ├── anime-6r.json               # Shinkai R7 tokens
+│   ├── lint-vice7r.ts
+│   └── lint-anime6r.ts
 └── scenes/
-    ├── 001-ramen-onsen/            # Preserved from main
-    ├── 002-wukong-blackwind-shrine/# Preserved from main
+    ├── 001-ramen-onsen/            # Legacy v1 MVP (preserved)
+    ├── 002-wukong-blackwind-shrine/# Legacy v1 MVP (preserved)
     ├── 004-wukong-shrine-7r/       # Wukong R7 scene, 60fps showcase, reports & key renders
-    └── 005-vice-ocean-drive-7r/    # Vice R7 scene, showcase, reports & key renders
+    ├── 005-vice-ocean-drive-7r/    # Vice R7 scene, showcase, reports & key renders
+    └── 006-shinkai-coastal-anime/  # Shinkai R7 scene, showcase, reports & key renders
 dist-showcase/
-├── showcase.html                   # Preserved v3 showcase
+├── showcase.html                   # Legacy v3 showcase
 ├── wukong-shrine-7r-60fps.html     # Standalone offline Wukong R7 60fps HTML
-└── vice-ocean-drive-7r.html        # Standalone offline Vice R7 HTML
+├── vice-ocean-drive-7r.html        # Standalone offline Vice R7 HTML
+└── shinkai-coastal-anime-7r.html   # Standalone offline Shinkai R7 HTML
 ```

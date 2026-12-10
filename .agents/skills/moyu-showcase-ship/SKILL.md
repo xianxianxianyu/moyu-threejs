@@ -5,7 +5,7 @@ description: L4 Standalone HTML Packaging & Dual-Backend Verification skill for 
 
 # `moyu-showcase-ship` — L4 Standalone HTML Packaging & Verification
 
-Governs L4 (`dist-showcase/`, `vite.*.config.ts`, showcase entrypoints, and `file://` E2E verification) in `moyu-threejs`. Every R7 scene ships as a **zero-network, single-file offline HTML showcase** verified directly over `file://` on both **WebGPU** and **WebGL2**.
+Governs L4 (`dist-showcase/`, `vite.*.config.ts`, showcase entrypoints, and `file://` E2E verification — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)) in `moyu-threejs`. Every R7 scene ships as a **zero-network, single-file offline HTML showcase** verified directly over `file://` on both **WebGPU** and **WebGL2**.
 
 ---
 
@@ -119,3 +119,4 @@ npm run verify:showcase -- --html dist-showcase/<scene>.html --no-hud --static \
 
 - Wukong R7 60 FPS: `dist-showcase/wukong-shrine-7r-60fps.html` (`vite.wukong-7r-60fps.config.ts`, `src/scenes/004-wukong-shrine-7r/r7/perf-60fps-report.md`) — 295 / 229 FPS at `1280×720 @ 1×`, 75 / 66 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0019` vs R7 60fps).
 - Vice R7: `dist-showcase/vice-ocean-drive-7r.html` (`vite.vice-7r-showcase.config.ts`, `src/scenes/005-vice-ocean-drive-7r/r7/gate-report.md`) — 163 / 81 FPS at `1280×720 @ 1×`, 41 / 29 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0129` vs R7 ref).
+- Shinkai Anime R7: `dist-showcase/shinkai-coastal-anime-7r.html` (`vite.anime-6r-showcase.config.ts`, `src/scenes/006-shinkai-coastal-anime/r7/gate-report.md`) — 359 / 279 FPS at `1280×720 @ 1×`, 115 / 86 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0010` vs R7 ref).

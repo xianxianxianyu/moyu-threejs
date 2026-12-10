@@ -17,15 +17,12 @@ import {
   vec2,
   vec3,
   mix,
-  clamp,
   smoothstep,
   positionWorld,
   normalWorld,
   normalView,
-  positionView,
   positionViewDirection,
   cameraPosition,
-  faceDirection,
   attribute,
   uv,
   screenUV,
@@ -39,12 +36,12 @@ import {
   dot,
   length,
   normalize,
-  fwidth,
   saturate,
   uniform,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { getVolumeNoiseLUT, lutNoise, lutFbm, lutCellDist, lutCellEdge } from '@/runtime';
+import { aaFactor, bumpNormal, getVolumeNoiseLUT, lutNoise, lutFbm, lutCellDist, lutCellEdge } from '@/runtime';
+import { animeCelTerms, diagonalWindowGlint, scallopedLeafClusterAlpha } from '@/styles/anime-painterly/ops';
 import manifest from '../manifest.json';
 
 type F = Node<'float'>;
@@ -109,24 +106,12 @@ export const ANIME_SUNSET_MIX = uniform(0);
 export const ANIME_SUN_DIR = uniform(new THREE.Vector3(-0.76, 0.57, -0.30).normalize());
 const P = positionWorld;
 const n01 = (x: F): F => x.mul(0.5).add(0.5);
-const aa = (freq: number): F => clamp(float(1).sub(length(fwidth(P)).mul(freq * 0.65)), 0, 1);
+const aa = (freq: number): F => aaFactor(freq, 0.65);
 const rangeMix = (r: [number, number], t: F): F => mix(float(r[0]), float(r[1]), saturate(t));
 const fresnel = (f0: number): F => {
   const ndv = saturate(dot(normalView, positionViewDirection));
   return float(f0).add(pow(float(1).sub(ndv), 4.0).mul(1 - f0));
 };
-
-/** Single-height Mikkelsen surface-gradient bump (world-unit height field). */
-function bumpNormal(h: F): V {
-  const dpdx = positionView.dFdx();
-  const dpdy = positionView.dFdy();
-  const nrm = normalView;
-  const r1 = dpdy.cross(nrm);
-  const r2 = nrm.cross(dpdx);
-  const det = dpdx.dot(r1).mul(faceDirection);
-  const grad = det.sign().mul(h.dFdx().mul(r1).add(h.dFdy().mul(r2)));
-  return det.abs().mul(nrm).sub(grad).normalize();
-}
 
 class Surface {
   readonly layers: string[] = [];
@@ -175,25 +160,6 @@ export interface BuiltAnimeMaterial {
 
 const param = (p: Record<string, number> | undefined, k: string, d: number): number =>
   p && typeof p[k] === 'number' ? p[k] : d;
-
-/**
- * Shared Makoto Shinkai Painterly Cel-Gradient & Sunlit Halation Shading Terms:
- * - Brush-modulated cel terminator between warm sunlit faces and luminous lavender-cobalt shadows
- * - Warm sunlit halation rim-wrap (`halationRim`) recreating afternoon atmospheric edge glow
- */
-function animeCelTerms(sunDirNode: V, brushNoise: F) {
-  const ndl = dot(normalWorld, sunDirNode);
-  const warpedNdl = ndl.add(brushNoise.mul(0.085));
-  const litBand = smoothstep(-0.14, 0.22, warpedNdl);
-  const hotSun = smoothstep(0.36, 0.86, warpedNdl);
-  const shadowMask = float(1).sub(litBand);
-  const ndv = saturate(dot(normalView, positionViewDirection));
-  const rim = pow(float(1).sub(ndv), 2.8).mul(smoothstep(-0.22, 0.48, ndl));
-  // Signature Shinkai sunlit halation rim-wrap on building corners, balconies & white railings
-  const upGrazing = smoothstep(-0.30, 0.75, normalWorld.y).mul(0.55).add(0.45);
-  const halationRim = pow(float(1).sub(ndv), 2.15).mul(smoothstep(-0.14, 0.52, ndl)).mul(upGrazing);
-  return { ndl, litBand, hotSun, shadowMask, rim, halationRim, ndv };
-}
 
 // Target Image #3 Chromatic Palette (Daytime After-Rain Rainbow <-> Golden Hour Sunset)
 const COBALT_SHADOW_DAY = c3('#5e6ea8');
@@ -570,12 +536,8 @@ export function buildAnimeRecipe(
       const cloudPatch = smoothstep(0.18, 0.68, n01(lutFbm(vec3(P.x.mul(0.32), P.y.mul(0.55), P.z.mul(0.28)), 2)));
       const skyRefl = mix(mix(c3('#1e529e'), SKY_CYAN, skyGradY), WARM_APRICOT, cloudPatch.mul(0.32));
 
-      // Layer 4: Varied, crisp diagonal anime sky-reflection bands (per-bay offset -> no robotic repetition!)
-      const bayOffset = lutNoise(vec3(P.x.mul(0.30), P.y.mul(0.25), P.z.mul(0.18))).mul(0.45);
-      const diagCoord = fract(P.x.mul(0.28).add(P.y.mul(0.52)).add(P.z.mul(0.24)).add(bayOffset));
-      const band1 = smoothstep(0.36, 0.39, diagCoord).mul(float(1).sub(smoothstep(0.43, 0.46, diagCoord)));
-      const band2 = smoothstep(0.50, 0.515, diagCoord).mul(float(1).sub(smoothstep(0.535, 0.55, diagCoord))).mul(0.65);
-      const glint = saturate(band1.add(band2)).mul(smoothstep(-0.2, 0.5, roomSeed).mul(0.55).add(0.45));
+      // Layer 4: Q3 diagonalWindowGlint — varied, crisp diagonal anime sky-reflection bands
+      const glint = diagonalWindowGlint(P, roomSeed);
 
       col = mix(interiorCol, skyRefl, saturate(F.mul(0.70).add(0.18)));
       s.note('deepCobaltInteriorAndCurtainHint');
@@ -670,21 +632,8 @@ export function buildAnimeRecipe(
         // Canopy-center outward normal transfer (immune to DoubleSide backface flipping & safe if attribute absent!)
         folNdl = dot(normalize(aDomeNormal.add(normalWorld.mul(0.001))), sunDirNode).add(leafDab.mul(0.14));
 
-        // Procedural 7-lobe scalloped painterly leaf-spray silhouette cutout in local card UV space!
-        const pUv = uv().sub(vec2(0.5, 0.5));
-        const d0 = length(pUv.sub(vec2(0.0, 0.16))).div(0.22);
-        const d1 = length(pUv.sub(vec2(-0.19, 0.10))).div(0.19);
-        const d2 = length(pUv.sub(vec2(0.19, 0.11))).div(0.19);
-        const d3 = length(pUv.sub(vec2(-0.24, -0.06))).div(0.18);
-        const d4 = length(pUv.sub(vec2(0.23, -0.05))).div(0.18);
-        const d5 = length(pUv.sub(vec2(-0.11, -0.18))).div(0.18);
-        const d6 = length(pUv.sub(vec2(0.12, -0.17))).div(0.18);
-        const lobeDist = min(min(d0, min(d1, d2)), min(min(d3, d4), min(d5, d6)));
-
-        // Break lobe perimeter with crisp multi-frequency VolumeNoiseLUT for hand-painted leaf-tip serration
-        const edgeWarp = lutFbm(P.mul(4.8), 2).mul(0.28).add(lutNoise(P.mul(12.5)).mul(0.15));
-        const dWarped = lobeDist.add(edgeWarp);
-        const leafAlpha = float(1).sub(smoothstep(0.72, 1.02, dWarped));
+        // Q3 scallopedLeafClusterAlpha: procedural 7-lobe scalloped painterly leaf-spray cutout
+        const { leafAlpha, lobeDist } = scallopedLeafClusterAlpha(P, uv());
 
         m.alphaTest = 0.46;
         m.opacityNode = leafAlpha;

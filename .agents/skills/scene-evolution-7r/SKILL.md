@@ -5,7 +5,7 @@ description: Master playbook for the 4-Layer × 7-Round Gated Pipeline (R1–R7)
 
 # Scene Evolution 7R — Master Playbook (`moyu-threejs`)
 
-Executable orchestration protocol for building AAA photorealistic procedural Three.js (`three/webgpu` + TSL) scenes in `moyu-threejs` through 7 gated rounds (`R1`–`R7`) across 4 strict architectural layers (`L1`–`L4`).
+Executable orchestration protocol for building AAA procedural Three.js (`three/webgpu` + TSL) scenes in `moyu-threejs` through 7 gated rounds (`R1`–`R7`) across the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](../../../ARCHITECTURE.md)) and 4 strict architectural layers (`L1`–`L4`).
 
 ## When to Use
 
@@ -16,16 +16,16 @@ Executable orchestration protocol for building AAA photorealistic procedural Thr
 
 ---
 
-## 1. The 4-Layer Architecture Map
+## 1. The 4-Layer × 2×2 Quadrant Architecture Map
 
-Every file in `moyu-threejs` belongs to one layer. Never bypass layer boundaries with cross-layer hacks.
+Every file in `moyu-threejs` belongs to one execution layer and one quadrant (`Q1`–`Q4`, defined in [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)). Never bypass layer or quadrant boundaries with cross-layer hacks.
 
-| Layer | Name | Exact Repo Paths | Owner Skill | Responsibility |
-|---|---|---|---|---|
-| **L1** | Runtime Acceleration Core | `src/runtime/index.ts`, `src/runtime/VolumeNoiseLUT.ts`, `src/runtime/StaticShadowBaker.ts`, `src/runtime/StaticMergeProxy.ts`, `src/runtime/AdaptivePostStack.ts`, `src/runtime/DirtyPlanarReflector.ts`, `src/runtime/PainterlyCloudSky.ts` | [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md) | Pure algorithmic WebGPU/WebGL2 rendering primitives: 64³ 3D noise LUTs, single-bake shadows, lossless static merge proxy, single-MRT cinematic post, camera-dirty planar reflections, and single-draw LUT-backed painterly cumulus sky dome. Zero scene logic. |
-| **L2** | Library & Design Tokens | `src/materials/manifest.json`, `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/assets/manifest.json`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`, `src/design-system/`, `src/design-system/styles/`, `src/design-system/styles/cross-style-transforms.json`, `scripts/promote.ts` | [`moyu-library-curator`](../moyu-library-curator/SKILL.md) | Reusable LookDev-verified TSL material recipes (60 total, 45 R7-verified), promoted parametric 3D assets (39 promoted), orthogonal Style Profiles + 4-dimension `cross-style-transforms.json` mutation matrix, palette/PBR/gate design-system JSON tokens + linters, and the `npm run promote` manifest promotion & integrity CLI. |
-| **L3** | Scene Assembly & Gates | `src/scenes/<id>/` (e.g. `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`) | [`moyu-scene-director`](../moyu-scene-director/SKILL.md) | Scene `brief.json`, spatial layout, lighting rig, atmosphere, dressing, LookDev harness, scene-specific `gates.ts`, and round render evidence (`r4/`, `r7/`). |
-| **L4** | Standalone Deliverables | `dist-showcase/`, `vite.wukong-7r-60fps.config.ts`, `vite.vice-7r-showcase.config.ts`, `vite.anime-6r-showcase.config.ts`, `package.json`, `scripts/verify-showcase.ts` | [`moyu-showcase-ship`](../moyu-showcase-ship/SKILL.md) | Zero-network single-file offline HTML bundles (`vite-plugin-singlefile`), interactive HUD & Quality/DPR controls, Playwright `file://` dual-backend verification & perf benchmarks. |
+| Layer | Quadrants | Name | Exact Repo Paths | Owner Skill | Responsibility |
+|---|---|---|---|---|---|
+| **L1** | **Q1** (Universal `Fn`) | Runtime Acceleration Core | `src/runtime/index.ts`, `src/runtime/VolumeNoiseLUT.ts`, `src/runtime/StaticShadowBaker.ts`, `src/runtime/StaticMergeProxy.ts`, `src/runtime/AdaptivePostStack.ts`, `src/runtime/DirtyPlanarReflector.ts`, `src/runtime/surfaceNormals.ts`, `src/runtime/contactOcclusion.ts` | [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md) | Pure style-agnostic WebGPU/WebGL2 primitives: 64³ 3D noise LUTs, single-bake shadows, lossless static merge proxy, single-MRT cinematic post, camera-dirty planar reflections, Mikkelsen `bumpNormal`, and `bakeOcc`. Zero style or scene logic. |
+| **L2** | **Q2** + **Q3** + **Q4** | Library, Style Ops & Design Tokens | `src/styles/index.ts`, `src/styles/photoreal-ornate/ops/`, `src/styles/photoreal-cinematic/ops/`, `src/styles/anime-painterly/ops/`, `src/styles/photoreal-gritty/ops/`, `src/materials/manifest.json`, `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/assets/manifest.json`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`, `src/design-system/`, `src/design-system/styles/`, `src/design-system/styles/cross-style-transforms.json`, `scripts/promote.ts` | [`moyu-library-curator`](../moyu-library-curator/SKILL.md) | **Q3** style-specific pure TSL & geometry operators (`src/styles/<style>/ops/`, incl. `PainterlyCloudSky`), **Q2** reusable manifests (60 materials / 45 verified, 39 promoted assets), **Q4** orthogonal Style Profiles + 4-dimension `cross-style-transforms.json` + material/asset packs, and `npm run promote`. |
+| **L3** | **Q2** + **Q4** | Scene Assembly & Gates | `src/scenes/<id>/` (e.g. `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`) | [`moyu-scene-director`](../moyu-scene-director/SKILL.md) | Scene `brief.json`, spatial layout, lighting rig, atmosphere, dressing, LookDev harness, scene-specific `gates.ts`, and round render evidence (`r4/`, `r7/`). |
+| **L4** | **Delivery** | Standalone Deliverables | `dist-showcase/`, `vite.wukong-7r-60fps.config.ts`, `vite.vice-7r-showcase.config.ts`, `vite.anime-6r-showcase.config.ts`, `package.json`, `scripts/verify-showcase.ts` | [`moyu-showcase-ship`](../moyu-showcase-ship/SKILL.md) | Zero-network single-file offline HTML bundles (`vite-plugin-singlefile`), interactive HUD & Quality/DPR controls, Playwright `file://` dual-backend verification & perf benchmarks. |
 
 ---
 
@@ -63,8 +63,8 @@ At the end of **every** round (`R1`–`R7`), visually inspect the rendered views
 
 | Step 06 Symptom | Responsible Layer | Target Skill | Mandatory Action & Loop-Back Round | Hard Prohibition |
 |---|---|---|---|---|
-| **FPS drop / Retina DPR 2 stutter / high draw calls** | **L1** (+ **L4** DPR toggle) | `moyu-runtime-perf`, `moyu-showcase-ship` | Run ablation (`noshadow`, `freeze`, `noreflect`, `nopost`, `flat`) at `1280×720 @ 1×` and `1440×900 @ 2×`; apply `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack` (`0.5×` AO / `0.35×` bloom), `DirtyPlanarReflector`. Loop within **R7** (or fix LUT in **R4**). | **HARD BAN** on deleting foliage, pine needles, bamboo culms, props, bevels, shadows, reflections, or post in L2/L3. |
-| **Plastic / flat / clay / tiled / stretched material** | **L2** | `moyu-library-curator` | Return to **R4 LookDev studio**. Fix height layering, micro-roughness variance, world-space scale, or `userData.assetLocal` inside `src/materials/<pack>/`, re-verify AOV bounds & LookDev sheet, then re-render **R5**. | **NO inline material overrides or ad-hoc uniform hacks in L3 scene code.** |
+| **FPS drop / Retina DPR 2 stutter / high draw calls** | **L1 / Q1** (+ **L4** DPR toggle) | `moyu-runtime-perf`, `moyu-showcase-ship` | Run ablation (`noshadow`, `freeze`, `noreflect`, `nopost`, `flat`) at `1280×720 @ 1×` and `1440×900 @ 2×`; apply `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack` (`0.5×` AO / `0.35×` bloom), `DirtyPlanarReflector`. Loop within **R7** (or fix LUT in **R4**). | **HARD BAN** on deleting foliage, pine needles, bamboo culms, props, bevels, shadows, reflections, or post in L2/L3. |
+| **Toy-like / flat / plastic / style-generic output** *(e.g. sphere clouds, plastic foliage, generic stone)* | **L2 / Q3 (Lift-to-Function)** | `moyu-library-curator` | **Lift-to-Function Rule**: Dispatch a focused Q3 craft pass to author a reusable pure TSL/geometry operator under `src/styles/<style>/ops/`, wire it into `src/materials/<pack>/` or `src/assets/<pack>/`, re-verify R4 LookDev & AOV bounds, then re-render **R5**. | **NO one-off inline shader hacks inside `src/scenes/` and NO style-specific logic inside `src/runtime/` (Q1).** |
 | **Floating objects / clipping / bad scale / broken silhouette / blocked hero** | **L2** (asset) + **L3** (placement) | `moyu-library-curator`, `moyu-scene-director` | Loop back to **R1** (contact/scale/brief) or **R2** (asset silhouette/framing). Fix `realDims`, ground contact anchors, or camera/occluder clearance rules and re-run gates. | Do not hide floating geometry with fog, camera tilt, or thicker grass. |
 | **Muddy contrast / blown-out exposure / washed-out haze / dead shadows** | **L2** (design tokens) + **L1** (`AdaptivePostStack`) | `moyu-scene-director`, `moyu-runtime-perf` | Retune `src/design-system/<scene>.json` (`lighting`, `atmosphere`, `post` tokens) and `AdaptivePostStack` (`grade`, `vignette`, `ao`, `bloom`). Loop back to **R3** (value) or **R6** (atmosphere/post). | Do not crank emissive intensity past `pbrClassBounds` or use additive cone meshes. |
 | **WebGL2 feedback loop / shader warning / missing asset over `file://`** | **L1** / **L4** | `moyu-runtime-perf`, `moyu-showcase-ship` | Switch multi-receiver mirrors to `DirtyPlanarReflector` (`userData.reflective`), check Vite 8 `rolldownOptions.output.codeSplitting: false`, remove any external URL/font/CDN fetch, re-run Playwright `file://` gate. | Do not ship WebGPU-only builds or test only on `http://localhost`. |
@@ -79,18 +79,21 @@ A scene is **not finished** at R7 until its reusable breakthroughs are promoted 
    - Every new recipe used in the scene is backed by `VolumeNoiseLUT`, passes R4 LookDev + R7 integration, and is promoted via `npm run promote` to `lookdev: { status: "verified", ... }`.
 2. **Assets → L2 (`src/assets/manifest.json`)**:
    - Every reusable modular asset lives under `src/assets/<pack>/`, passes contact/clipping/scale gates, and is promoted via `npm run promote` with `status: "promoted"`, `file`/`source`, `realDims`, and verified `materials`/`recipes`.
-3. **Runtime Primitives → L1 (`src/runtime/`)**:
-   - Any general rendering optimization invented in `src/scenes/<id>/optimize.ts`, `post.ts`, or `reflector.ts` is extracted into `src/runtime/` and re-exported from `src/runtime/index.ts`. Scene code becomes a thin config adapter.
-4. **Standalone Deliverable → L4 (`dist-showcase/`)**:
+3. **Style Operators → Q3 (`src/styles/<style>/ops/`) — Lift-to-Function**:
+   - Any style-defining shading or procedural-geometry breakthrough crafted during Step 06 (e.g., `PainterlyCloudSky`, `transferDomeNormals`, `microMineralGrit`, `stuccoWaterStreak`) is extracted as a strictly-typed pure function under `src/styles/<style>/ops/` and exported from `src/styles/index.ts`.
+4. **Universal Primitives → Q1 / L1 (`src/runtime/`)**:
+   - Any general style-agnostic rendering optimization or math primitive invented in `src/scenes/<id>/` or a material pack is extracted into `src/runtime/` (`VolumeNoiseLUT`, `surfaceNormals`, `contactOcclusion`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`) and re-exported from `src/runtime/index.ts`.
+5. **Standalone Deliverable → L4 (`dist-showcase/`)**:
    - Built via `vite-plugin-singlefile` with `emptyOutDir: false` (never wipe existing showcases), wired into `package.json` `build:showcase:<id>` and `build:showcases`, and verified via `npm run verify:showcase -- --html dist-showcase/<scene>.html` over `file://` on WebGPU + WebGL2.
-5. **Repo Integrity Gate**:
+6. **Repo Integrity Gate**:
    - Run `npm run typecheck`, `npm run promote -- --check`, `npm run verify:skills`, and `npm run verify:showcases` — all must exit `0`.
 
 ---
 
 ## Reference Scenes & Skills
 
-- **Reference R7 Scenes**: `src/scenes/004-wukong-shrine-7r/` (`r7/gate-report.md`, `r7/perf-60fps-report.md`), `src/scenes/005-vice-ocean-drive-7r/` (`r7/gate-report.md`).
+- **Core Architecture Constitution**: [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)
+- **Reference R7 Scenes**: `src/scenes/004-wukong-shrine-7r/` (`r7/gate-report.md`, `r7/perf-60fps-report.md`), `src/scenes/005-vice-ocean-drive-7r/` (`r7/gate-report.md`), `src/scenes/006-shinkai-coastal-anime/` (`r7/gate-report.md`).
 - **Layered Skills**:
   - L1 Runtime & Performance: [`moyu-runtime-perf`](../moyu-runtime-perf/SKILL.md)
   - L2 Materials, Assets & Tokens: [`moyu-library-curator`](../moyu-library-curator/SKILL.md)

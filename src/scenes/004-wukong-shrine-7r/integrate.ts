@@ -4,7 +4,8 @@ import { cameraPosition, length, positionWorld, reflector, select, vec3 } from '
 import { BRIEF } from './brief';
 import { ground, type BuiltScene } from './scene';
 import { buildMaterial, type FloorContact } from '../../materials/wukong7r/recipes';
-import { bakeOcc, ensureMaterialAttributes } from '../../materials/wukong7r/attributes';
+import { bakeOcc } from '@/runtime';
+import { ensureMaterialAttributes } from '../../materials/wukong7r/attributes';
 import { puddleEllipses } from '../../assets/wukong7r/stoneStairway';
 import { smoothstep, type Role } from '../../assets/wukong7r/util';
 

@@ -5,16 +5,17 @@ import { BRIEF } from '../brief';
 import { ground, type BuiltScene } from '../scene';
 import { buildMaterial, type FloorContact } from '../../../materials/wukong7r/recipes';
 import { buildMaterial60 } from '../../../materials/wukong7r/recipes-60fps';
-import { bakeOcc, ensureMaterialAttributes } from '../../../materials/wukong7r/attributes';
+import { ensureMaterialAttributes } from '../../../materials/wukong7r/attributes';
 import { puddleEllipses } from '../../../assets/wukong7r/stoneStairway';
 import { smoothstep, type Role } from '../../../assets/wukong7r/util';
 import {
   attachDirtyPlanarReflector,
+  bakeOcc,
   createStaticShadowBaker,
   type DirtyPlanarReflectorOptions,
   type DirtyReflectorHandle,
   type StaticShadowBakerHandle,
-} from '../../../runtime';
+} from '@/runtime';
 
 const ROLE_RECIPE: Partial<Record<Role, [string, string?]>> = {
   stone: ['wukong7r/mossy-granite'], stoneDark: ['wukong7r/mossy-granite', 'dark'], stoneCarved: ['wukong7r/mossy-granite', 'carved'],

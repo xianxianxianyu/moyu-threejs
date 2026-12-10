@@ -17,7 +17,7 @@ import {
   fog,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { createPainterlyCloudSky } from '@/runtime';
+import { createPainterlyCloudSky } from '@/styles/anime-painterly/ops';
 import { mulberry32, tags } from '@/assets/anime6r/kit';
 import { ANIME_TIME, ANIME_SUN_DIR, ANIME_SUNSET_MIX } from '@/materials/anime6r/recipes';
 import { registerAtmosphereInstaller } from './main';
@@ -202,7 +202,7 @@ export function coastalAerialFog() {
 
 /**
  * Install complete Makoto Shinkai Painterly Sky & Atmosphere:
- * - Zero smooth 3D cloud-sphere meshes: true shader-driven `PainterlyCloudSky` (`@/runtime/PainterlyCloudSky`)
+ * - Zero smooth 3D cloud-sphere meshes: true shader-driven `PainterlyCloudSky` (`@/styles/anime-painterly/ops`)
  *   backed by `VolumeNoiseLUT` with towering sunlit cauliflower cumulus castles, foreground teal rain-clearing
  *   bank, diagonal cirrus brush wisps, and seamless Golden Hour Sunset mood transitions
  * - Sleek, luminous diagonal double rainbow sweeping from the lower-left clouds behind the utility poles
@@ -227,7 +227,7 @@ export function installShinkaiAtmosphere(
     ANIME_SUNSET_MIX.value = 1;
   }
 
-  // 1. Shader-Driven Painterly Cumulus Sky Dome (L1 Runtime Module — 0 smooth 3D cloud spheres!)
+  // 1. Shader-Driven Painterly Cumulus Sky Dome (Q3 Style Operator — 0 smooth 3D cloud spheres!)
   const cloudsGroup = new THREE.Group();
   cloudsGroup.name = 'atmosphere:clouds';
 

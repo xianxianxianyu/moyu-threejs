@@ -8,12 +8,22 @@
  */
 import * as THREE from 'three/webgpu';
 import {
-  float, vec2, vec3, mix, clamp, smoothstep, step, positionWorld, positionLocal, normalWorld, normalView, positionView,
-  positionViewDirection, faceDirection, cameraPosition, mx_cell_noise_float,
-  fract, abs, sin, cos, pow, min, dot, time, length, fwidth, mod, floor, atan, sign, uniform, screenUV, texture, uv, normalize, saturate, attribute,
+  float, vec2, vec3, mix, clamp, smoothstep, step, positionWorld, positionLocal, normalWorld, normalView,
+  positionViewDirection, cameraPosition, mx_cell_noise_float,
+  fract, abs, sin, cos, pow, min, dot, time, length, floor, atan, sign, uniform, uv, normalize, saturate, attribute,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { lutCellDist, lutFbm, lutNoise } from '@/runtime';
+import { aaFactor, bumpNormal, lutCellDist, lutFbm, lutNoise, unsignedCurvature } from '@/runtime';
+import {
+  bentTubeNeonGlow,
+  metallicClearcoatPaint,
+  porosityWetten,
+  schlickFresnel,
+  streakedPlanarReflection,
+  stuccoWaterStreak,
+  wetAsphaltReflect,
+  type PlanarReflectionSource,
+} from '@/styles/photoreal-cinematic/ops';
 import manifest from '../manifest.json';
 import ds from '@/design-system/vice-7r.json';
 
@@ -82,24 +92,9 @@ const n01 = (x: F): F => x.mul(0.5).add(0.5);
 const noise = (p: V): F => lutNoise(p);
 const fbm = (p: V, oct = 3): F => lutFbm(p, oct);
 const worley = (p: V): F => lutCellDist(p);
-/** Fade a pattern of spatial frequency `freq` (1/m) once a pixel covers more than ~1/(1.4 freq) metres. */
-const aa = (freq: number) => clamp(float(1).sub(length(fwidth(P)).mul(freq * 0.7)), 0, 1);
-/** Surface curvature in 1/m from screen derivatives (bevelled edges light up). */
-const curvature = () => length(fwidth(normalWorld)).div(length(fwidth(P)).add(1e-4));
-const fresnel = (f0: number) => {
-  const ndv = saturate(dot(normalView, positionViewDirection));
-  return float(f0).add(pow(float(1).sub(ndv), 5).mul(1 - f0));
-};
-
-/** Surface-gradient bump from a world-unit height field; perturbs the interpolated view normal. */
-function bumpNormal(h: F): V {
-  const dpdx = positionView.dFdx(), dpdy = positionView.dFdy();
-  const nrm = normalView;
-  const r1 = dpdy.cross(nrm), r2 = nrm.cross(dpdx);
-  const det = dpdx.dot(r1).mul(faceDirection);
-  const grad = det.sign().mul(h.dFdx().mul(r1).add(h.dFdy().mul(r2)));
-  return det.abs().mul(nrm).sub(grad).normalize();
-}
+const aa = (freq: number) => aaFactor(freq, 0.7);
+const curvature = unsignedCurvature;
+const fresnel = schlickFresnel;
 
 class Surface {
   readonly layers: string[] = [];
@@ -110,7 +105,7 @@ class Surface {
   normal(): V { this.normalWrites++; return bumpNormal(this.h); }
 }
 
-export interface ReflectionSource { texture: THREE.Texture; spread: number; taps: number; strength: number }
+export type ReflectionSource = PlanarReflectionSource;
 /** `stage`: pipeline round the materials are built for; R6+ (stage >= 6) enables the R5-audit fixes, earlier rounds stay reproducible. */
 export interface RecipeEnv { reflection?: ReflectionSource; sunDir: THREE.Vector3; stage?: number }
 export interface SlotInput { albedo: string; emissive?: string; intensity?: number; params: Record<string, number | number[]> }
@@ -124,25 +119,8 @@ export interface BuiltMaterial {
   reflective: boolean;
 }
 
-/** Vertically streaked planar-reflection lookup (wet-road elongation), `spread` in screen-uv per tap. */
-function reflectionLookup(src: ReflectionSource, distort: Node<'vec2'>, spreadMul: F, jitter: boolean): V {
-  // R6: per-pixel hash jitter along the streak axis dissolves the regular tap banding into fine grain
-  const j = jitter ? mx_cell_noise_float(vec3(floor(screenUV.mul(vec2(1280, 720))), 0)).sub(0.5).mul(spreadMul).mul(src.spread * 1.6) : float(0);
-  const base = vec2(float(1).sub(screenUV.x), screenUV.y.add(j)).add(distort);
-  const w = [0.05, 0.1, 0.17, 0.36, 0.17, 0.1, 0.05].slice(3 - (src.taps >> 1), 4 + (src.taps >> 1));
-  const norm = w.reduce((a, b) => a + b, 0);
-  let acc: V = vec3(0);
-  w.forEach((wk, i) => {
-    const k = i - (w.length >> 1);
-    acc = acc.add(texture(src.texture, base.add(vec2(0, spreadMul.mul(src.spread * k)))).rgb.mul(wk / norm));
-  });
-  return acc;
-}
-
-/** Lagarde-style porosity wetting: darken diffuse by porosity, pull roughness toward a water film. */
-function wetten(col: V, rough: F, porosity: number, amount: F): [V, F] {
-  return [col.mul(mix(float(1), float(1 - 0.6 * porosity), amount)), mix(rough, rough.mul(0.35 + 0.4 * (1 - porosity)), amount)];
-}
+const reflectionLookup = streakedPlanarReflection;
+const wetten = porosityWetten;
 
 const rangeMix = (r: [number, number], t: F): F => mix(float(r[0]), float(r[1]), saturate(t));
 const param = (p: SlotInput['params'], k: string, d: number) => (typeof p[k] === 'number' ? (p[k] as number) : d);
@@ -188,53 +166,37 @@ export function buildRecipe(recipeId: RecipeId, slot: SlotInput, env: RecipeEnv)
 
   switch (recipeId) {
     case 'vice7r/stucco-pastel': {
-      const kind = param(prm, 'kind', 0); // 0 body, 1 trim, 2 accent
-      const fine = fbm(P.mul(9), 3).mul(aa(9));
-      const trowel = worley(P.mul(2.2)).mul(aa(2.2));
-      s.height('trowelBump', fine.mul(0.0012).add(trowel.mul(0.0022)));
-      const macro = fbm(P.mul(0.35), 3);
-      col = albedo.mul(macro.mul(kind === 1 ? 0.035 : 0.07).add(1));
-      col = mix(col, col.mul(vec3(1.05, 0.98, 0.93)), n01(noise(P.mul(0.12))).mul(0.6));
+      const res = stuccoWaterStreak({
+        P,
+        albedo,
+        kind: param(prm, 'kind', 0),
+        roughnessRange: r.roughness,
+        wetness: WETNESS,
+      });
+      s.height('trowelBump', res.trowelHeight);
       s.note('macroVariation');
-      const y = P.y;
-      const dl = mod(float(6.94).sub(y), 3.3); // metres below the nearest eyebrow ledge above
-      const zone = smoothstep(0.02, 0.12, dl).mul(float(1).sub(smoothstep(0.35, 1.7, dl))).mul(smoothstep(4.4, 4.7, y));
-      const streak = smoothstep(0.35, 0.8, n01(noise(vec3(P.x.mul(9), y.mul(0.35), P.z.mul(9)))));
-      const drip = zone.mul(streak);
-      col = mix(col, col.mul(vec3(0.74, 0.74, 0.77)), drip.mul(0.6));
       s.note('dripStreaks');
-      const edge = smoothstep(3, 12, curvature()).mul(smoothstep(0.45, 0.7, n01(noise(P.mul(7)))));
-      col = mix(col, c3('#f7f1e7'), edge.mul(0.55));
-      s.height('edgeWear', edge.mul(-0.0006));
-      const yb = y.sub(0.15);
-      const grime = float(1).sub(smoothstep(0.0, float(0.45).add(n01(noise(P.mul(1.7))).mul(0.5)), yb)).mul(smoothstep(-0.05, 0.02, yb));
-      col = mix(col, col.mul(vec3(0.5, 0.47, 0.44)), grime.mul(0.75));
+      s.height('edgeWear', res.edgeWearHeight);
       s.note('baseGrime');
-      rough = rangeMix(r.roughness, n01(fbm(P.mul(4), 2)).mul(0.7).add(drip.mul(0.2)).add(0.15));
-      [col, rough] = wetten(col, rough, 0.35, WETNESS.mul(grime.mul(0.8).add(drip.mul(0.4)).add(0.08)));
       s.note('wetDarkening');
+      col = res.albedo;
+      rough = res.roughness;
       break;
     }
     case 'vice7r/asphalt-wet': {
-      const forced = param(prm, 'puddle', 0) === 1;
-      const agg = worley(P.mul(38));
-      const speck = float(1).sub(smoothstep(0.08, 0.3, agg)).mul(aa(38));
-      const fine = fbm(P.mul(70), 2).mul(aa(70));
-      const macro = fbm(P.mul(0.25), 3);
-      const low = float(1).sub(smoothstep(0.004, 0.045, P.y));
-      const pud = forced ? float(1) : smoothstep(0.55, 0.64, n01(fbm(vec3(P.x.mul(0.45), 0, P.z.mul(0.3)), 3)).add(low.mul(0.3)));
-      s.height('aggregateBump', speck.mul(0.004).add(fine.mul(0.0012)).mul(float(1).sub(pud)));
-      col = albedo.mul(macro.mul(0.12).add(1)).add(speck.mul(0.045));
-      const dry = rangeMix([0.72, 0.9], n01(fine).add(speck.mul(-0.3)));
-      [col, rough] = wetten(col, dry, stage6 ? 0.72 : 0.9, WETNESS);
+      const res = wetAsphaltReflect({
+        P,
+        albedo,
+        wetness: WETNESS,
+        forcedPuddle: param(prm, 'puddle', 0) === 1,
+        stage6,
+      });
+      s.height('aggregateBump', res.aggregateHeight);
       s.note('porosityWetness');
-      const ripple = noise(P.mul(vec3(3, 0, 3)));
-      const pudRough = rangeMix([0.03, 0.08], n01(ripple));
-      rough = mix(rough, pudRough, pud);
-      col = mix(col, col.mul(0.45), pud);
       s.note('crownPuddles');
-      const weight = pud.add(float(1).sub(pud).mul(WETNESS).mul(0.32));
-      reflect(weight, vec2(ripple.mul(0.0025), 0), float(1).sub(pud.mul(0.85)));
+      col = res.albedo;
+      rough = res.roughness;
+      reflect(res.reflectionWeight, res.reflectionDistort, res.reflectionSpreadMul);
       if (env.reflection) s.note('planarReflection');
       break;
     }
@@ -354,60 +316,52 @@ export function buildRecipe(recipeId: RecipeId, slot: SlotInput, env: RecipeEnv)
     }
     case 'vice7r/neon-tube':
     case 'vice7r/lamp-emitter': {
-      const neon = c3(slot.emissive ?? slot.albedo);
-      const I = slot.intensity ?? 4;
-      const ndv = saturate(dot(normalView, positionViewDirection));
-      const core = pow(ndv, 6);
-      const lamp = recipeId === 'vice7r/lamp-emitter';
-      const ridge = lamp ? sin(P.x.add(P.y).add(P.z).mul(260)).mul(aa(260)) : float(0);
-      // live hum (neon, per-sign phase) / candle flicker (lamps), gated by ANIMATE so still renders stay deterministic
-      const phase = mx_cell_noise_float(floor(P.mul(0.25)));
-      const live = lamp
-        ? float(1).sub(ANIMATE.mul(n01(noise(vec3(time.mul(7), P.x.mul(3), P.z.mul(3))))).mul(0.22))
-        : float(1).sub(ANIMATE.mul(sin(time.mul(118).add(phase.mul(40))).mul(0.025).add(step(0.985, n01(noise(vec3(time.mul(2.5), phase.mul(9), 0)))).mul(0.35))));
-      emissive = mix(neon, mix(neon, c3('#ffffff'), lamp ? 0.75 : 0.35), core).mul(core.mul(0.35).add(0.75)).mul(ridge.mul(0.06).add(1)).mul(I).mul(live);
+      const res = bentTubeNeonGlow({
+        P,
+        neonColor: c3(slot.emissive ?? slot.albedo),
+        intensity: slot.intensity ?? 4,
+        isLamp: recipeId === 'vice7r/lamp-emitter',
+        roughnessRange: r.roughness,
+        animate: ANIMATE,
+      });
+      emissive = res.emissive;
       s.note('hotCore');
-      s.height(lamp ? 'lensRidges' : 'envelopeVariation', lamp ? ridge.mul(0.0002) : noise(P.mul(30)).mul(aa(30)).mul(0.0002));
-      col = neon.mul(0.08);
-      rough = rangeMix(r.roughness, n01(noise(P.mul(20))));
+      s.height(res.heightLayerName, res.height);
+      col = res.albedo;
+      rough = res.roughness;
       break;
     }
     case 'vice7r/car-paint': {
       const pm = m as THREE.MeshPhysicalNodeMaterial;
-      const flake = mx_cell_noise_float(floor(P.mul(900)));
-      const fl = flake.sub(0.5).mul(aa(900));
-      s.height('metallicFlake', fl.mul(0.00002).add(fbm(P.mul(8), 2).mul(0.00006)));
-      col = albedo.mul(fl.mul(0.12).add(1)).mul(fbm(P.mul(1.5), 2).mul(0.03).add(1));
-      s.note('flakeSparkle');
-      rough = stage6 ? rangeMix([0.18, 0.3], n01(fbm(P.mul(8), 2)).mul(0.6).add(flake.mul(0.4))) : rangeMix(r.roughness, n01(fbm(P.mul(8), 2)).mul(0.7).add(flake.mul(0.3)));
-      pm.clearcoat = r.clearcoat ?? 1;
-      if (stage6) {
-        // R6: lacquer gleam - full dielectric specular, sparkle flakes as specular colour boost, pearl interference shift
-        pm.specularIntensityNode = float(1);
-        pm.specularColorNode = mix(vec3(1), vec3(1.6, 1.5, 1.35), step(0.985, flake).mul(aa(900)));
-        if (param(prm, 'pearl', 0) === 1) { pm.iridescence = 0.35; pm.iridescenceIOR = 1.45; pm.iridescenceThicknessNode = float(320); }
-        s.note('lacquerGleam');
+      const res = metallicClearcoatPaint({
+        P,
+        albedo,
+        albedoHex: slot.albedo,
+        roughnessRange: r.roughness,
+        clearcoat: r.clearcoat ?? 1,
+        clearcoatRoughnessRange: r.clearcoatRoughness ?? [0.03, 0.06],
+        wetness: WETNESS,
+        stage6,
+        stage7,
+        pearl: param(prm, 'pearl', 0) === 1,
+        metallic: param(prm, 'metallic', 0),
+        envBoost: param(prm, 'envBoost', 1),
+      });
+      s.height('metallicFlake', res.flakeHeight);
+      for (const layer of res.notedLayers) s.note(layer);
+      col = res.albedo;
+      rough = res.roughness;
+      pm.clearcoat = res.clearcoat;
+      if (res.specularIntensity) pm.specularIntensityNode = res.specularIntensity;
+      if (res.specularColor) pm.specularColorNode = res.specularColor;
+      if (res.iridescence) {
+        pm.iridescence = res.iridescence.strength;
+        pm.iridescenceIOR = res.iridescence.ior;
+        pm.iridescenceThicknessNode = res.iridescence.thickness;
       }
-      if (stage7 && param(prm, 'metallic', 0) > 0) {
-        // R7 metallic base coat under the lacquer: aluminium flakes give a hue-tinted F0 (coloured specular, metalness
-        // stays 0 inside the dielectric L0 bounds), the pigment flops darker toward grazing angles and flakes glint.
-        const mt = param(prm, 'metallic', 0);
-        const lc = new THREE.Color(slot.albedo);
-        const peak = Math.max(lc.r, lc.g, lc.b, 1e-4);
-        const hue = vec3(lc.r / peak, lc.g / peak, lc.b / peak);
-        const ndv = saturate(dot(normalView, positionViewDirection));
-        col = col.mul(mix(float(0.22), float(1.0), pow(ndv, 0.8)));
-        const glint = step(0.97, flake).mul(aa(900));
-        pm.specularColorNode = mix(vec3(1), hue.mul(3.2).add(0.1), mt).mul(glint.mul(1.8).add(1));
-        rough = rangeMix([0.2, 0.3], n01(fbm(P.mul(8), 2)).mul(0.5).add(flake.mul(0.5)));
-        // the sky-only PMREM under-represents the lit street around the hero car: boost its reflection probe
-        pm.userData.envBoost = param(prm, 'envBoost', 1);
-        s.note('metallicBaseCoat');
-      }
-      const beads = float(1).sub(smoothstep(0.0, 0.06, worley(P.mul(26)))).mul(aa(26)).mul(WETNESS);
-      pm.clearcoatRoughnessNode = rangeMix(r.clearcoatRoughness ?? [0.03, 0.06], n01(noise(P.mul(3))).add(beads));
-      pm.clearcoatNormalNode = bumpNormal(beads.mul(0.0008));
-      s.note('rainBeads');
+      if (res.envBoost !== undefined) pm.userData.envBoost = res.envBoost;
+      pm.clearcoatRoughnessNode = res.clearcoatRoughness;
+      pm.clearcoatNormalNode = res.clearcoatNormal;
       break;
     }
     case 'vice7r/chrome': {
