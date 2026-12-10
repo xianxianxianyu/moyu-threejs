@@ -15,6 +15,12 @@
     "build:showcase:vice-7r": "vite build --config vite.vice-7r-showcase.config.ts",
     "build:showcase:anime-6r": "vite build --config vite.anime-6r-showcase.config.ts",
     "build:showcases": "npm run build:showcase:wukong-7r && npm run build:showcase:vice-7r && npm run build:showcase:anime-6r",
+    "build:prop:jingubang": "vite build --config vite.prop-jingubang.config.ts",
+    "build:prop:wind-tamer": "vite build --config vite.prop-wind-tamer.config.ts",
+    "build:prop:plantain-fan": "vite build --config vite.prop-plantain-fan.config.ts",
+    "build:prop:medicine-gourd": "vite build --config vite.prop-medicine-gourd.config.ts",
+    "build:props": "npm run build:prop:jingubang && npm run build:prop:wind-tamer && npm run build:prop:plantain-fan && npm run build:prop:medicine-gourd",
+    "fetch:refs": "tsx scripts/fetch-refs.ts",
     "render": "tsx scripts/render.ts",
     "promote": "tsx scripts/promote.ts"
   },

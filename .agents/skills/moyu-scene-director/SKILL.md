@@ -13,10 +13,30 @@ Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Styl
 
 Model every new scene on `src/scenes/004-wukong-shrine-7r/` and `src/scenes/005-vice-ocean-drive-7r/`:
 
-- `brief.json` — Single spatial source of truth: `units` (`1 unit = 1 m`), coordinate axes, layout zones, `elements` / `inventory` with real-world `dims`, `support` & `contact` (`flush` vs `rooted`), `focalSet`, and canonical `cameras` (`hero`, `top45`, `closeup`).
+- `brief.json` — Single spatial source of truth: `units` (`1 unit = 1 m`), coordinate axes, vetted Gate 0 `references[]`, layout zones, `elements` / `inventory` with real-world `dims`, `support` & `contact` (`flush` vs `rooted`), `focalSet`, and canonical `cameras` (`hero`, `top45`, `closeup`).
 - `src/design-system/<scene>.json` — Palette (`60/30/10`), PBR bounds, lighting/atmosphere/post tokens, numeric gate thresholds, and scene-specific `antiPatterns`.
 - `gates.ts` — Programmatic machine gates (`runGates`, `runLookdevGates`) checking every round's geometric, radiometric, and performance invariants without human guesswork.
 - Stage modules (`layout.ts` / `scene.ts`, `lighting.ts`, `lookdev.ts`, `integrate.ts`, `dressing.ts`, `atmosphere.ts`, `post.ts`, `reflector.ts`, `optimize.ts`).
+
+---
+
+## R0 · Multi-Angle Reference Pack Contract (Gate 0 — Mandatory Before R1)
+
+Never model an environment or hero prop from memory or a single low-resolution thumbnail. Every new scene or standalone hero prop MUST complete **Gate 0** before R1 whitebox begins:
+
+1. **Minimum Multi-Angle Coverage**:
+   - **Environments** (`src/scenes/<id>/`): **3–5 cross-angle `>=1080p` official references** covering wide establishing composition, 3/4 landmark silhouette, macro architecture/material craft, and target lighting/atmosphere mood.
+   - **Hero Props** (`src/scenes/props/<id>/`): **1–3 HD closeups + orthographic/full-silhouette model sheet** revealing exact proportions, surface relief/patina hierarchy, joinery, and reverse-side continuity.
+2. **Automated Acquisition & Resolution Verification (`scripts/fetch-refs.ts`)**:
+   - Run `npm run fetch:refs` (`scripts/fetch-refs.ts`) using `--steam <appId>` (official full-res Steam Store screenshots) and/or `--wiki <apiBase> --pages <p1,p2,...>` with `--out <dir> --min-dim 1080` (or `--min-dim 800` for official wiki item renders).
+   - Inspect the printed resolution manifest (`refs-manifest.json`) to confirm real pixel dimensions parsed from file headers.
+3. **Mandatory `read_file` Visual Screening**:
+   - Open **every** downloaded reference image directly via `read_file` before accepting it.
+   - **Discard** images cluttered with combat VFX, boss health bars, dialogue/HUD overlays, text watermarks, motion blur, or occluded silhouettes.
+4. **Brief Binding (`brief.json` `references[]`)**:
+   - Record all vetted local reference paths (with angle/purpose notes) in `brief.json` `references[]` so R1–R6 and Step 06 critique anchor against the exact approved reference set.
+5. **Mandatory Side-by-Side Comparison (`compare-ref-vs-3d.png`) in Step 06 & R7**:
+   - Composite a high-resolution side-by-side `compare-ref-vs-3d.png` (left = primary vetted official reference, right = matching-angle WebGPU 3D render) and inspect it via `read_file` during Step 06 critique and R7 sign-off (modeled on `src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png` and `src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png`).
 
 ---
 
@@ -84,7 +104,7 @@ Distilled directly from defects caught and fixed in `004-wukong-shrine-7r` and `
 
 ## 4. Step 06 Self-Critique Output Contract
 
-After rendering `hero.png`, `closeup.png`, `top45.png`, and `overview.png` (using `npm run render` / `scripts/render.ts` or scene render harness), **open and inspect every PNG visually**. Never rubber-stamp a round because machine checks passed.
+After rendering `hero.png`, `closeup.png`, `top45.png`, `overview.png`, and the mandatory side-by-side `compare-ref-vs-3d.png` (using `npm run render` / `scripts/render.ts` or the scene/prop capture harness), **open and inspect every PNG visually via `read_file`**. Never rubber-stamp a round because machine checks passed.
 
 ### Required Critique Artifact (`score.json` + `gate-report.md` section)
 1. **Honest 0–10 Dimensional Rubric** (`10 = shipped AAA key art`; never inflate scores):

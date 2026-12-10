@@ -899,5 +899,113 @@
       "round": "r7",
       "evidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
     }
+  },
+  "wukong7r/jingubang": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukong7r/jingubang.ts",
+    "factory": "createRuyiJingubang",
+    "scene": "prop-wukong-jingubang",
+    "realDims": [
+      0.118,
+      2.1,
+      0.118
+    ],
+    "materials": [
+      "wukong7r/jingubang-sleeve-relief",
+      "wukong7r/jingubang-coiled-dragon",
+      "wukong7r/jingubang-sculpted-trim",
+      "wukong7r/jingubang-dark-bronze-core",
+      "wukong7r/jingubang-iron-shaft"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "hero": "src/scenes/props/wukong-jingubang/renders/hero.png",
+      "report": "src/scenes/props/wukong-jingubang/gate-report.md"
+    }
+  },
+  "wukong7r/windTamer": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukong7r/windTamer.ts",
+    "factory": "createWindTamer",
+    "scene": "prop-wukong-wind-tamer",
+    "realDims": [
+      0.5,
+      1.18,
+      0.5
+    ],
+    "materials": [
+      "wukong7r/wind-tamer-filigree-outer",
+      "wukong7r/wind-tamer-filigree-wall",
+      "wukong7r/wind-tamer-filigree-inner",
+      "wukong7r/wind-tamer-burnished-silver",
+      "wukong7r/wind-tamer-gimbal-metal",
+      "wukong7r/wind-tamer-wind-core"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "hero": "src/scenes/props/wukong-wind-tamer/renders/hero.png",
+      "report": "src/scenes/props/wukong-wind-tamer/gate-report.md"
+    }
+  },
+  "wukong7r/plantainFan": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukong7r/plantainFan.ts",
+    "factory": "createPlantainFan",
+    "scene": "prop-wukong-plantain-fan",
+    "realDims": [
+      0.347,
+      0.967,
+      0.095
+    ],
+    "materials": [
+      "wukong7r/antique-silver",
+      "wukong7r/antique-silver:oxidized",
+      "wukong7r/gnarled-silver-bronze-stem",
+      "wukong7r/gilded-wire-wrap",
+      "wukong7r/emerald-jade-cabochon",
+      "wukong7r/iridescent-leaf-membrane",
+      "wukong7r/raw-silk-tassel",
+      "wukong7r/carved-ivory-charm",
+      "wukong7r/moonstone-pearl-bead"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "hero": "src/scenes/props/wukong-plantain-fan/renders/hero.png",
+      "report": "src/scenes/props/wukong-plantain-fan/gate-report.md"
+    }
+  },
+  "wukong7r/medicineGourd": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/wukong7r/medicineGourd.ts",
+    "factory": "createMedicineGourd",
+    "scene": "prop-wukong-medicine-gourd",
+    "realDims": [
+      0.255,
+      0.358,
+      0.235
+    ],
+    "materials": [
+      "wukong7r/cobalt-porcelain-gilt",
+      "wukong7r/ebony-cloud-inlay",
+      "wukong7r/antique-brass-waist",
+      "wukong7r/engraved-pewter-mouth",
+      "wukong7r/fluted-pale-jade",
+      "wukong7r/crimson-braided-silk",
+      "wukong7r/crimson-silk-tassel",
+      "wukong7r/tassel-antique-gold"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "hero": "src/scenes/props/wukong-medicine-gourd/renders/hero.png",
+      "report": "src/scenes/props/wukong-medicine-gourd/gate-report.md"
+    }
   }
 }

@@ -1586,5 +1586,782 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/006-shinkai-coastal-anime/r7/renders/metrics.json"
     }
+  },
+  "wukong7r/jingubang-sleeve-relief": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/jingubangMaterials.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#d3bd72",
+      "roughness": [
+        0.25,
+        0.89
+      ],
+      "metalness": 0.94
+    },
+    "layers": [
+      "dragonCloud relief DataTexture",
+      "reliefCavityGoldPolish espresso-bronze basin vs champagne gold volutes",
+      "VolumeNoiseLUT hammered micro-pitting + single-height bumpNormal"
+    ],
+    "description": "Ornate coiled-dragon sleeve & cloud drum relief gold for Ruyi Jingu Bang: deep matte espresso-bronze troughs contrasting with burnished antique champagne-gold cloud volutes.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-jingubang/gate-report.md",
+      "sheet": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-jingubang/renders/hero.png"
+    }
+  },
+  "wukong7r/jingubang-coiled-dragon": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/jingubangMaterials.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#dec87c",
+      "roughness": [
+        0.22,
+        0.85
+      ],
+      "metalness": 0.95
+    },
+    "layers": [
+      "dragonScale imbricated relief DataTexture",
+      "reliefCavityGoldPolish ridge polish & cavity tarnish",
+      "surfaceCurvature crest highlight + single-height bumpNormal"
+    ],
+    "description": "Sculpted 3D coiled imperial dragon metal with imbricated scale relief, darkened scale troughs, and burnished champagne-gold ridge polish.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-jingubang/gate-report.md",
+      "sheet": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-jingubang/renders/hero.png"
+    }
+  },
+  "wukong7r/jingubang-sculpted-trim": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/jingubangMaterials.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#d6c076",
+      "roughness": [
+        0.24,
+        0.82
+      ],
+      "metalness": 0.95
+    },
+    "layers": [
+      "lotusCloud relief DataTexture",
+      "high geoCurvatureWeight antique-gold polish on arches, petals & studs",
+      "VolumeNoiseLUT hammer pitting + single-height bumpNormal"
+    ],
+    "description": "Sculpted antique-gold trim for openwork dragon arches, dorsal studs, cupped lotus petals, pearl beads, and fluted ferrule cuffs.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-jingubang/gate-report.md",
+      "sheet": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-jingubang/renders/hero.png"
+    }
+  },
+  "wukong7r/jingubang-dark-bronze-core": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/jingubangMaterials.ts",
+    "base": {
+      "color": "#3d301e",
+      "roughness": [
+        0.34,
+        0.9
+      ],
+      "metalness": 0.72
+    },
+    "layers": [
+      "VolumeNoiseLUT oiled antique bronze macro patina",
+      "surfaceCurvature rubbed gold edge highlights",
+      "contactOccNode deep arch-waist darkening + single-height bumpNormal"
+    ],
+    "description": "Recessed dark oiled antique bronze inner core beneath the openwork flared dragon-arch waists of Ruyi Jingu Bang.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-jingubang/gate-report.md",
+      "sheet": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-jingubang/renders/hero.png"
+    }
+  },
+  "wukong7r/jingubang-iron-shaft": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/jingubangMaterials.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#3b2620",
+      "roughness": [
+        0.27,
+        0.9
+      ],
+      "metalness": 0.84
+    },
+    "layers": [
+      "shaftEngraving inlaid seal-script & leiwen DataTexture",
+      "aged wine-iron patina with central hand-worn palm polish",
+      "gold inlay mask & chiseled trench moat + single-height bumpNormal"
+    ],
+    "description": "Central forged wine-iron patinated grip shaft with inlaid antique-gold archaic seal script (如意金箍棒), leiwen border bands, and subtle palm-rubbed sheen.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-jingubang/gate-report.md",
+      "sheet": "src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-jingubang/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-filigree-outer": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "q3Op": "filigreeOpenworkRelief",
+    "base": {
+      "color": "#f4f7fb",
+      "roughness": [
+        0.13,
+        0.76
+      ],
+      "metalness": 0.96
+    },
+    "layers": [
+      "2048x1024 procedural equirectangular filigree SDF atlas",
+      "filigreeOpenworkRelief burnished silver crests vs oxidized crevices",
+      "VolumeNoiseLUT micro-hammering + single-height bumpNormal"
+    ],
+    "description": "Outer pierced antique silver filigree shell for Wind Tamer (定风珠) with Tang scrolling vines, archaic medallions, and mirror-burnished ridges.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-filigree-wall": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "q3Op": "filigreeOpenworkRelief",
+    "base": {
+      "color": "#5a6069",
+      "roughness": [
+        0.34,
+        0.82
+      ],
+      "metalness": 0.84
+    },
+    "layers": [
+      "shared filigree SDF alpha mask",
+      "oxidized cut-metal edge darkening for physical shell thickness",
+      "single-height bumpNormal"
+    ],
+    "description": "Mid-wall pierced oxidized silver thickness liner giving real cutaway depth to the Wind Tamer filigree sphere.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-filigree-inner": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "q3Op": "filigreeOpenworkRelief",
+    "base": {
+      "color": "#1e2127",
+      "roughness": [
+        0.48,
+        0.88
+      ],
+      "metalness": 0.62
+    },
+    "layers": [
+      "BackSide pierced filigree cavity liner",
+      "deep interior sulfide shadow darkening",
+      "single-height bumpNormal"
+    ],
+    "description": "Heavily oxidized dark silver inner cavity shell inside Wind Tamer providing hollow chiaroscuro contrast behind outer openwork.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-burnished-silver": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "base": {
+      "color": "#f3f6fb",
+      "roughness": [
+        0.11,
+        0.85
+      ],
+      "metalness": 0.96
+    },
+    "layers": [
+      "surfaceCurvature sulfide crevice tarnish vs convex mirror polish",
+      "VolumeNoiseLUT hammer dimples & directional brushing",
+      "single-height bumpNormal"
+    ],
+    "description": "Solid burnished and sulfide-tarnished antique silver for Wind Tamer equatorial moldings, beaded pearl trim, portal bezels, chain links, and lotus finial.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-gimbal-metal": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "base": {
+      "color": "#d8cfbe",
+      "roughness": [
+        0.18,
+        0.52
+      ],
+      "metalness": 0.92
+    },
+    "layers": [
+      "pale antique electrum-bronze albedo modulation",
+      "VolumeNoiseLUT Worley dimples + macro patina",
+      "single-height bumpNormal"
+    ],
+    "description": "Pale antique electrum-silver bronze for the internal Tang double-gimbal suspension rings and meridian cradle.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/wind-tamer-wind-core": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "emissive",
+    "file": "src/materials/wukong7r/windTamerMaterials.ts",
+    "base": {
+      "color": "#fbfaf6",
+      "roughness": [
+        0.12,
+        0.22
+      ],
+      "metalness": 0.08
+    },
+    "layers": [
+      "animated domain-warped VolumeNoiseLUT swirling wind filaments",
+      "Fresnel rim emissive boost (silver-pearl to amber shrine mood)",
+      "clearcoat lacquer + single-height bumpNormal"
+    ],
+    "description": "Suspended luminous amber-pearl Wind Core orb with live swirling LUT wind veins inside the Wind Tamer censer.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-wind-tamer/gate-report.md",
+      "sheet": "src/scenes/props/wukong-wind-tamer/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-wind-tamer/renders/hero.png"
+    }
+  },
+  "wukong7r/antique-silver": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#f4f8fc",
+      "roughness": [
+        0.14,
+        0.56
+      ],
+      "metalness": 0.94
+    },
+    "variants": {
+      "oxidized": {
+        "color": "#949ea8",
+        "roughness": [
+          0.26,
+          0.68
+        ],
+        "metalness": 0.84
+      }
+    },
+    "layers": [
+      "surfaceCurvature bright scroll crests vs deep charcoal cavity tarnish",
+      "VolumeNoiseLUT chased micro-grain & hammered dimples",
+      "contactOccNode recess darkening + single-height bumpNormal"
+    ],
+    "description": "Chased antique Tibetan/Tang silver filigree for Plantain Fan (芭蕉扇) frames, lotus throat petals, chains, and crown volutes (with oxidized backing variant).",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/gnarled-silver-bronze-stem": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#a49470",
+      "roughness": [
+        0.22,
+        0.76
+      ],
+      "metalness": 0.76
+    },
+    "layers": [
+      "stretched organic bark-flute LUT grain",
+      "surfaceCurvature & contactOccNode oxidized bronze crevices",
+      "single-height bumpNormal"
+    ],
+    "description": "Gnarled antique silver-bronze organic stem handle and vine tendril with bark-like fluting and rubbed ridge highlights.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/gilded-wire-wrap": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#c4a15a",
+      "roughness": [
+        0.18,
+        0.6
+      ],
+      "metalness": 0.9
+    },
+    "layers": [
+      "fine sinusoidal wire-coil relief",
+      "contactOccNode & trough tarnish",
+      "single-height bumpNormal"
+    ],
+    "description": "Gilded antique brass wire-wrap collar and accent bindings around the lower Plantain Fan handle.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/emerald-jade-cabochon": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "glass",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#12945a",
+      "roughness": [
+        0.04,
+        0.14
+      ],
+      "metalness": 0.05
+    },
+    "layers": [
+      "VolumeNoiseLUT internal imperial emerald clouding",
+      "Fresnel translucent inner heart glow",
+      "clearcoat 1.0 cabochon polish + single-height bumpNormal"
+    ],
+    "description": "Luminous imperial emerald-jade cabochon gems inlaid across the Plantain Fan lotus-pod throat collar and hanging charms.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/iridescent-leaf-membrane": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "glass",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "q3Op": "iridescentMembrane",
+    "base": {
+      "color": "#c8d5e2",
+      "roughness": [
+        0.08,
+        0.34
+      ],
+      "metalness": 0.04
+    },
+    "layers": [
+      "iridescentMembrane thin-film spectral interference bands",
+      "dendritic botanical venation + Worley capillary web",
+      "smoked-quartz translucency & grazing edge sparkle + single-height bumpNormal"
+    ],
+    "description": "Translucent veined smoked-crystal Plantain Fan leaf membrane driven by Q3 iridescentMembrane with thin-film rainbow interference and capillary venation.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/raw-silk-tassel": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#bda574",
+      "roughness": [
+        0.52,
+        0.88
+      ],
+      "metalness": 0.04
+    },
+    "layers": [
+      "anisotropic vertical silk fibre micro-normal",
+      "grazing-angle silk sheen & contactOccNode shadow folds",
+      "single-height bumpNormal"
+    ],
+    "description": "Raw golden-ivory silk tassel strands hanging beneath the Plantain Fan vajra pommel.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/carved-ivory-charm": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#d2c5a8",
+      "roughness": [
+        0.22,
+        0.44
+      ],
+      "metalness": 0.03
+    },
+    "layers": [
+      "aged ivory stretched LUT grain",
+      "contactOccNode carved crevice patina",
+      "single-height bumpNormal"
+    ],
+    "description": "Carved aged ivory/bone talisman charms suspended on silver wires beneath the Plantain Fan throat.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/moonstone-pearl-bead": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/plantainFanMaterials.ts",
+    "base": {
+      "color": "#f0f4f8",
+      "roughness": [
+        0.08,
+        0.22
+      ],
+      "metalness": 0.12
+    },
+    "layers": [
+      "Fresnel opalescent adularescence sheen",
+      "clearcoat 0.9 nacre finish",
+      "single-height bumpNormal"
+    ],
+    "description": "Luminous moonstone pearl beads threaded along the silver pendant pins of the Plantain Fan.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-plantain-fan/gate-report.md",
+      "sheet": "src/scenes/props/wukong-plantain-fan/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-plantain-fan/renders/hero.png"
+    }
+  },
+  "wukong7r/cobalt-porcelain-gilt": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "q3Op": "porcelainGlazeGilt",
+    "base": {
+      "color": "#233c7c",
+      "roughness": [
+        0.06,
+        0.38
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "1024x512 procedural gilt-lotus scrollwork atlas",
+      "porcelainGlazeGilt cobalt clearcoat glaze + VolumeNoiseLUT kiln crazing",
+      "raised metallic gold-leaf relief + single-height bumpNormal"
+    ],
+    "description": "Imperial powder-cobalt porcelain glaze with kiln-crazing crackle and raised metallic gold-leaf lotus scrollwork for the Medicine Sage Gourd (药师青花葫芦).",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/ebony-cloud-inlay": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "q3Op": "porcelainGlazeGilt",
+    "base": {
+      "color": "#1c1411",
+      "roughness": [
+        0.26,
+        0.56
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "1024x512 procedural ebony & ivory ruyi-cloud inlay atlas",
+      "ebonyCloudInlay matte-satin ebony wood + ivory cloud scrolls + silver Huiwen shoulder band",
+      "single-height bumpNormal"
+    ],
+    "description": "Carved dark matte-satin ebony upper bulb inlaid with billowing ivory auspicious clouds and engraved silver-pewter Huiwen shoulder band.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/antique-brass-waist": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "q3Op": "crevicePatinaPolish",
+    "base": {
+      "color": "#caa049",
+      "roughness": [
+        0.2,
+        0.42
+      ],
+      "metalness": 0.9
+    },
+    "layers": [
+      "antiqueBronzePatina hammered brass dimples & crevice verdigris",
+      "surfaceCurvature warm rim lip polish",
+      "single-height bumpNormal"
+    ],
+    "description": "Flared antique hammered brass waist collar with warm burnished lip highlights binding the Medicine Sage Gourd.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/engraved-pewter-mouth": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "base": {
+      "color": "#b4b1aa",
+      "roughness": [
+        0.22,
+        0.42
+      ],
+      "metalness": 0.84
+    },
+    "layers": [
+      "VolumeNoiseLUT pewter grain & hammer dimples",
+      "surfaceCurvature rim polish & contactOccNode patina",
+      "single-height bumpNormal"
+    ],
+    "description": "Engraved antique silver-pewter mouth collar seating the jade stopper of the Medicine Sage Gourd.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/fluted-pale-jade": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "base": {
+      "color": "#d7ddd5",
+      "roughness": [
+        0.19,
+        0.36
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT pale celadon-jade veining & mineral clouding",
+      "contactOccNode darkened flute troughs + Fresnel edge translucency",
+      "clearcoat polish + single-height bumpNormal"
+    ],
+    "description": "12-rib deeply fluted pale celadon-jade gourd stopper with darkened mineral flute troughs and subtle waxy clearcoat.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/crimson-braided-silk": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "base": {
+      "color": "#921b17",
+      "roughness": [
+        0.54,
+        0.84
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "helical 3-strand twisted ply UV relief",
+      "deep cinnabar silk physical sheen + VolumeNoiseLUT micro-fuzz",
+      "contactOccNode knot shadow + single-height bumpNormal"
+    ],
+    "description": "Crisp 3-strand helical braided crimson silk cord with Chinese knots and cinnabar silk sheen.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/crimson-silk-tassel": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "base": {
+      "color": "#9e1f19",
+      "roughness": [
+        0.42,
+        0.68
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "combed silk strand micro-grooves",
+      "cinnabar physical sheen + contactOccNode depth",
+      "single-height bumpNormal"
+    ],
+    "description": "Flowing combed crimson silk tassel strands suspended from the Medicine Sage Gourd cord.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
+  },
+  "wukong7r/tassel-antique-gold": {
+    "type": "wukong7r-prop",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/materials/wukong7r/medicineGourdMaterials.ts",
+    "base": {
+      "color": "#e8c260",
+      "roughness": [
+        0.18,
+        0.36
+      ],
+      "metalness": 0.92
+    },
+    "layers": [
+      "VolumeNoiseLUT antique gold patina variation",
+      "contactOccNode crease darkening",
+      "single-height bumpNormal"
+    ],
+    "description": "Antique gold tassel bead and binding rings finishing the crimson silk cord of the Medicine Sage Gourd.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/props/wukong-medicine-gourd/gate-report.md",
+      "sheet": "src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/props/wukong-medicine-gourd/renders/hero.png"
+    }
   }
 }

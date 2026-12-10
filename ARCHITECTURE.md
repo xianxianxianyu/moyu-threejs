@@ -79,9 +79,9 @@ flowchart TB
 - **Universal Scene Stage Stack** (enforced across `R1`–`R6`):
   `Terrain → Arch → Foliage → Props → Light → Atmos → Post`
 - **Universal Declarative Contracts**:
-  - Scene spatial contract: `brief.json` (`1 unit = 1 m`, `flush`/`rooted` anchors, canonical `cameras`)
-  - Library registries: `src/materials/manifest.json` (60 materials, 45 LookDev-verified), `src/assets/manifest.json` (39 promoted assets)
-  - Integrity & ship CLIs: `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/render.ts`
+  - Scene spatial contract: `brief.json` (`1 unit = 1 m`, `flush`/`rooted` anchors, vetted Gate 0 `references[]`, canonical `cameras`)
+  - Library registries: `src/materials/manifest.json` (87 materials, 72 LookDev-verified), `src/assets/manifest.json` (43 promoted assets)
+  - Integrity, reference & ship CLIs: `scripts/fetch-refs.ts`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/render.ts`
 
 ---
 
@@ -91,7 +91,7 @@ flowchart TB
 
 | Style Profile | Directory | Extracted Operators & Symbols | Proven Source Scene |
 |---|---|---|---|
-| **`photoreal-ornate`** | `src/styles/photoreal-ornate/ops/` | `microMineralGrit.ts` (`microMineralGrit`, `weatheringPits`), `crevicePatinaPolish.ts` (`creviceCavityMask`, `antiqueBronzePatina`), `worldMossAccumulation.ts` (`worldMossAccumulation`), `organicGrainStretch.ts` (`stretchAlongGrain`, `organicGrainStretch`, `woodGrowthRings`) | `004-wukong-shrine-7r` |
+| **`photoreal-ornate`** | `src/styles/photoreal-ornate/ops/` | `microMineralGrit.ts` (`microMineralGrit`, `granularSandFuzz`, `weatheringPits`), `crevicePatinaPolish.ts` (`creviceCavityMask`, `antiqueBronzePatina`), `worldMossAccumulation.ts` (`worldMossAccumulation`), `organicGrainStretch.ts` (`stretchAlongGrain`, `organicGrainStretch`, `woodGrowthRings`), `reliefCavityGoldPolish.ts` (`getOrBakeReliefMaps`, `reliefCavityGoldPolish`), `filigreeOpenworkRelief.ts` (`FILIGREE_LAYOUT`, `bakeFiligreeOpenworkMap`, `filigreeOpenworkRelief`, `filigreeRimSparkle`), `iridescentMembrane.ts` (`iridescentMembrane`), `porcelainGlazeGilt.ts` (`getPorcelainGiltAtlas`, `getEbonyCloudInlayAtlas`, `porcelainGlazeGilt`, `ebonyCloudInlay`, `prewarmPorcelainGiltAtlases`) | `004-wukong-shrine-7r` + Wave 1 Hero Props (`jingubang`, `windTamer`, `plantainFan`, `medicineGourd`) |
 | **`photoreal-cinematic`** | `src/styles/photoreal-cinematic/ops/` | `stuccoWaterStreak.ts` (`stuccoWaterStreak`), `bentTubeNeonGlow.ts` (`bentTubeNeonGlow`), `metallicClearcoatPaint.ts` (`metallicClearcoatPaint`), `wetAsphaltReflect.ts` (`porosityWetten`, `streakedPlanarReflection`, `wetAsphaltReflect`) | `005-vice-ocean-drive-7r` |
 | **`anime-painterly`** | `src/styles/anime-painterly/ops/` | `PainterlyCloudSky.ts` (`PainterlyCloudSky`, `createPainterlyCloudSky`, `skyDirFromAzEl`, `SHINKAI_DAY_PALETTE`, `SHINKAI_SUNSET_PALETTE`, `DEFAULT_SHINKAI_TOWERS`), `animeCelGradient.ts` (`animeCelTerms`, `animeCelMix`), `sunHalationRim.ts` (`sunHalationRim`), `transferDomeNormals.ts` (`createCuppedLeafCard`, `createLeafClusterRosetteGeometry`, `getLeafClusterRosetteGeometry`, `computeCanopyDomeNormal`, `scallopedLeafClusterAlpha`), `diagonalWindowGlint.ts` (`diagonalWindowGlint`) | `006-shinkai-coastal-anime` |
 | **`photoreal-gritty`** | `src/styles/photoreal-gritty/ops/` | `index.ts` (typed contracts for planned Battlefield-archetype ops: `ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`, `PHOTOREAL_GRITTY_PLANNED_OPS`) | Ready for Scene `007+` |
@@ -109,7 +109,7 @@ flowchart TB
   - `src/design-system/styles/cross-style-transforms.json`
 - **Scene Design Systems**: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, `src/design-system/anime-6r.json`, plus automated linters (`src/design-system/lint-vice7r.ts`, `src/design-system/lint-anime6r.ts`).
 - **Material & Asset Packs**: `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`.
-- **Scenes**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`.
+- **Scenes & Hero Props**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, `src/scenes/props/wukong-jingubang/`, `src/scenes/props/wukong-wind-tamer/`, `src/scenes/props/wukong-plantain-fan/`, `src/scenes/props/wukong-medicine-gourd/`.
 
 ---
 
@@ -133,14 +133,14 @@ Every scene progresses monotonically through 7 gated rounds (`R1`–`R7`). No ro
 
 ```mermaid
 flowchart TD
-  START(["<b>Intake &amp; Lookup</b><br/>Select StyleProfile (Q4) · Query manifests (Q2)<br/>Inspect existing Q1 runtime &amp; Q3 style ops"])
+  START(["<b>Gate 0 · Multi-Angle Reference Pack &amp; Lookup</b><br/>scripts/fetch-refs.ts · read_file visual screening · brief.json references[]<br/>Select StyleProfile (Q4) · Query Q1 runtime, Q2 manifests &amp; Q3 ops"])
   R1["<b>R1 · Whitebox &amp; Scale</b><br/>brief.json · flush/rooted anchors · gates.ts<br/><i>Exit:</i> 100% inventory · |dy|&lt;=0.02m · 0 clipping · 0 voidRays"]
   R2["<b>R2 · Silhouette Blockout</b><br/>Modular L2/Q4 assets · skyline &amp; canopy framing<br/><i>Exit:</i> heroOcclusion&lt;=0.10 · focalCoverage 0.35–0.55"]
   R3["<b>R3 · Neutral Clay Lighting</b><br/>#9a9a9a clay · Sky/IBL · Q1 StaticShadowBaker<br/><i>Exit:</i> StyleProfile AgX luma contract · warm/cool contrast"]
   R4["<b>R4 · Material LookDev Lab</b><br/>Compose Q1 LUT/bump + Q3 style ops into Q4 recipes<br/><i>Exit:</i> AOV lint 0 errors · σ(roughness)&gt;0 · 0 shader warnings"]
   R5["<b>R5 · Material Integration</b><br/>Bind slots · Q1 bakeOcc · Q1 DirtyPlanarReflector<br/><i>Exit:</i> 100% PBR · normalWrites=1 · flatBlock&lt;=0.10"]
   R6["<b>R6 · Dressing, Atmosphere &amp; Post</b><br/>Micro-dressing · Q3 sky/VFX · Q1 AdaptivePostStack<br/><i>Exit:</i> FG&gt;MG&gt;BG contrast · selective bloom · postDelta pass"]
-  S06{"<b>Step 06 · Honest Visual Critique</b><br/>Inspect hero, closeup, top45, overview PNGs<br/>Is output AAA / style-authentic &amp; fast?"}
+  S06{"<b>Step 06 · Honest Visual Critique</b><br/>Inspect hero, closeup, top45, overview &amp; compare-ref-vs-3d.png<br/>Is output AAA / reference-faithful &amp; fast?"}
   R7["<b>R7 · Optimization &amp; Ship</b><br/>Q1 StaticMergeProxy · FPS ablation · L4 Vite single-file<br/><i>Exit:</i> 0 net reqs · 0 errors/warns · pixel diff &lt;= 0.025<br/>WebGPU + WebGL2 720p &amp; Retina 2x pass"]
   PROMOTE(["<b>Promote &amp; Lift-to-Function Flywheel</b><br/>npm run promote (Q2 manifests)<br/>Extract universal math → Q1 · Extract craft ops → Q3"])
 

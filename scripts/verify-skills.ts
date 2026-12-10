@@ -18,6 +18,17 @@ const REQUIRED_STYLE_OPS = [
   'photoreal-gritty',
 ] as const;
 
+const REQUIRED_PHOTOREAL_ORNATE_OPS = [
+  'microMineralGrit.ts',
+  'crevicePatinaPolish.ts',
+  'worldMossAccumulation.ts',
+  'organicGrainStretch.ts',
+  'reliefCavityGoldPolish.ts',
+  'filigreeOpenworkRelief.ts',
+  'iridescentMembrane.ts',
+  'porcelainGlazeGilt.ts',
+] as const;
+
 const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
@@ -304,6 +315,25 @@ function main(): void {
     }
   }
 
+  const ornateBarrelPath = path.join(ROOT, 'src', 'styles', 'photoreal-ornate', 'ops', 'index.ts');
+  const ornateBarrel = fs.existsSync(ornateBarrelPath) ? fs.readFileSync(ornateBarrelPath, 'utf8') : '';
+  for (const opFile of REQUIRED_PHOTOREAL_ORNATE_OPS) {
+    const absOp = path.join(ROOT, 'src', 'styles', 'photoreal-ornate', 'ops', opFile);
+    if (!fs.existsSync(absOp)) {
+      fail(`Missing Q3 photoreal-ornate operator: src/styles/photoreal-ornate/ops/${opFile}`);
+    } else {
+      const modName = opFile.replace(/\.ts$/, '');
+      if (!ornateBarrel.includes(`./${modName}`)) {
+        fail(`src/styles/photoreal-ornate/ops/index.ts must re-export ./${modName}`);
+      }
+    }
+  }
+
+  const fetchRefsScript = path.join(ROOT, 'scripts', 'fetch-refs.ts');
+  if (!fs.existsSync(fetchRefsScript)) {
+    fail('Missing Gate 0 reference fetcher CLI: scripts/fetch-refs.ts');
+  }
+
   const stats = validateManifests();
 
   if (errors.length > 0) {
@@ -313,7 +343,8 @@ function main(): void {
   }
 
   console.log(
-    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels validated ` +
+    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels ` +
+      `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
       `${stats.assets} assets [${stats.promoted} promoted]).`,
