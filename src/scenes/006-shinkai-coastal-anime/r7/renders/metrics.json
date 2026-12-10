@@ -1,6 +1,6 @@
 {
   "round": "r7",
-  "timestamp": "2026-12-10T09:27:23.041Z",
+  "timestamp": "2026-12-10T09:59:06.605Z",
   "views": {
     "hero": {
       "backend": "webgpu",
@@ -8,26 +8,26 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "luma": {
-        "mean": 0.616,
+        "mean": 0.5854,
         "nearBlackFrac": 0,
         "clipFrac": 0,
-        "chromaMean": 0.3054
+        "chromaMean": 0.3696
       },
       "info": {
-        "drawCalls": 229,
-        "triangles": 1168656,
-        "geometries": 79,
+        "drawCalls": 238,
+        "triangles": 1481490,
+        "geometries": 89,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 185,
-        "triangles": 891712
+        "drawCalls": 187,
+        "triangles": 1048258
       },
       "timingsMs": {
-        "build": 211,
-        "rig": 45,
-        "compile": 291,
-        "render": 380
+        "build": 319,
+        "rig": 16,
+        "compile": 378,
+        "render": 175
       },
       "reflector": {
         "receivers": 1,
@@ -36,9 +36,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -53,28 +53,28 @@
         ]
       },
       "proxy": {
-        "sourceDrawables": 169,
-        "sourceTriangles": 357320,
-        "proxyDrawables": 68,
-        "proxyTriangles": 357320,
+        "sourceDrawables": 217,
+        "sourceTriangles": 550808,
+        "proxyDrawables": 84,
+        "proxyTriangles": 550808,
         "merged": {
-          "meshes": 159,
-          "into": 58
+          "meshes": 197,
+          "into": 64
         },
         "kept": {
-          "instanced": 10,
+          "instanced": 20,
           "sprites": 0
         },
         "categories": {
           "ocean": 2,
           "boardwalk": 12,
-          "headland": 8,
-          "buildings": 72,
-          "railings": 12,
-          "poles": 24,
+          "headland": 13,
+          "buildings": 105,
+          "railings": 16,
+          "poles": 30,
           "none": 1,
-          "acProps": 18,
-          "foliage": 20
+          "acProps": 28,
+          "foliage": 10
         },
         "bounds": {
           "source": [
@@ -82,7 +82,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ],
           "proxy": [
@@ -90,7 +90,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ]
         }
@@ -161,7 +161,7 @@
                 "hero": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.354,
+                  "skyFrac": 0.319,
                   "minDist": 3.5
                 },
                 "top45": {
@@ -173,8 +173,8 @@
                 "closeup": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.056,
-                  "minDist": 5.6
+                  "skyFrac": 0.035,
+                  "minDist": 5.5
                 }
               }
             },
@@ -221,9 +221,9 @@
             "id": "atmosphere",
             "pass": true,
             "value": {
-              "clouds": 12,
+              "clouds": 16,
               "rainbowArcs": 2,
-              "birds": 9,
+              "birds": 8,
               "aerialFog": true
             },
             "threshold": "cumulus clouds >= 6, double rainbow arcs >= 2, soaring birds >= 4, aerialFog active"
@@ -248,16 +248,16 @@
             "id": "staticMergeProxy",
             "pass": true,
             "value": {
-              "sourceDrawables": 169,
-              "proxyDrawables": 68,
-              "sourceTriangles": 357320,
-              "proxyTriangles": 357320,
-              "mergedInto": 58
+              "sourceDrawables": 217,
+              "proxyDrawables": 84,
+              "sourceTriangles": 550808,
+              "proxyTriangles": 550808,
+              "mergedInto": 64
             },
             "threshold": "lossless StaticMergeProxy: proxyTriangles === sourceTriangles & matching world AABB"
           }
         ],
-        "ms": 311
+        "ms": 554
       }
     },
     "top45": {
@@ -266,20 +266,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 209,
-        "triangles": 1071446,
-        "geometries": 72,
+        "drawCalls": 237,
+        "triangles": 1519104,
+        "geometries": 89,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 165,
-        "triangles": 794502
+        "drawCalls": 186,
+        "triangles": 1085872
       },
       "timingsMs": {
-        "build": 213,
-        "rig": 45,
-        "compile": 133,
-        "render": 193
+        "build": 319,
+        "rig": 17,
+        "compile": 194,
+        "render": 266
       },
       "reflector": {
         "receivers": 1,
@@ -288,9 +288,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -305,28 +305,28 @@
         ]
       },
       "proxy": {
-        "sourceDrawables": 169,
-        "sourceTriangles": 357320,
-        "proxyDrawables": 68,
-        "proxyTriangles": 357320,
+        "sourceDrawables": 217,
+        "sourceTriangles": 550808,
+        "proxyDrawables": 84,
+        "proxyTriangles": 550808,
         "merged": {
-          "meshes": 159,
-          "into": 58
+          "meshes": 197,
+          "into": 64
         },
         "kept": {
-          "instanced": 10,
+          "instanced": 20,
           "sprites": 0
         },
         "categories": {
           "ocean": 2,
           "boardwalk": 12,
-          "headland": 8,
-          "buildings": 72,
-          "railings": 12,
-          "poles": 24,
+          "headland": 13,
+          "buildings": 105,
+          "railings": 16,
+          "poles": 30,
           "none": 1,
-          "acProps": 18,
-          "foliage": 20
+          "acProps": 28,
+          "foliage": 10
         },
         "bounds": {
           "source": [
@@ -334,7 +334,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ],
           "proxy": [
@@ -342,7 +342,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ]
         }
@@ -354,20 +354,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 196,
-        "triangles": 994574,
-        "geometries": 69,
+        "drawCalls": 224,
+        "triangles": 1445890,
+        "geometries": 87,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 152,
-        "triangles": 717630
+        "drawCalls": 173,
+        "triangles": 1012658
       },
       "timingsMs": {
-        "build": 213,
-        "rig": 45,
-        "compile": 125,
-        "render": 195
+        "build": 315,
+        "rig": 17,
+        "compile": 172,
+        "render": 255
       },
       "reflector": {
         "receivers": 1,
@@ -376,9 +376,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -393,28 +393,28 @@
         ]
       },
       "proxy": {
-        "sourceDrawables": 169,
-        "sourceTriangles": 357320,
-        "proxyDrawables": 68,
-        "proxyTriangles": 357320,
+        "sourceDrawables": 217,
+        "sourceTriangles": 550808,
+        "proxyDrawables": 84,
+        "proxyTriangles": 550808,
         "merged": {
-          "meshes": 159,
-          "into": 58
+          "meshes": 197,
+          "into": 64
         },
         "kept": {
-          "instanced": 10,
+          "instanced": 20,
           "sprites": 0
         },
         "categories": {
           "ocean": 2,
           "boardwalk": 12,
-          "headland": 8,
-          "buildings": 72,
-          "railings": 12,
-          "poles": 24,
+          "headland": 13,
+          "buildings": 105,
+          "railings": 16,
+          "poles": 30,
           "none": 1,
-          "acProps": 18,
-          "foliage": 20
+          "acProps": 28,
+          "foliage": 10
         },
         "bounds": {
           "source": [
@@ -422,7 +422,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ],
           "proxy": [
@@ -430,7 +430,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ]
         }
@@ -442,26 +442,26 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "luma": {
-        "mean": 0.5221,
+        "mean": 0.4542,
         "nearBlackFrac": 0,
         "clipFrac": 0,
-        "chromaMean": 0.3499
+        "chromaMean": 0.4482
       },
       "info": {
-        "drawCalls": 229,
-        "triangles": 1168656,
-        "geometries": 80,
+        "drawCalls": 238,
+        "triangles": 1481490,
+        "geometries": 90,
         "textures": 37
       },
       "infoSteady": {
-        "drawCalls": 185,
-        "triangles": 891712
+        "drawCalls": 187,
+        "triangles": 1048258
       },
       "timingsMs": {
-        "build": 212,
-        "rig": 46,
-        "compile": 125,
-        "render": 224
+        "build": 320,
+        "rig": 19,
+        "compile": 184,
+        "render": 265
       },
       "reflector": {
         "receivers": 1,
@@ -470,9 +470,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -487,28 +487,28 @@
         ]
       },
       "proxy": {
-        "sourceDrawables": 169,
-        "sourceTriangles": 357320,
-        "proxyDrawables": 68,
-        "proxyTriangles": 357320,
+        "sourceDrawables": 217,
+        "sourceTriangles": 550808,
+        "proxyDrawables": 84,
+        "proxyTriangles": 550808,
         "merged": {
-          "meshes": 159,
-          "into": 58
+          "meshes": 197,
+          "into": 64
         },
         "kept": {
-          "instanced": 10,
+          "instanced": 20,
           "sprites": 0
         },
         "categories": {
           "ocean": 2,
           "boardwalk": 12,
-          "headland": 8,
-          "buildings": 72,
-          "railings": 12,
-          "poles": 24,
+          "headland": 13,
+          "buildings": 105,
+          "railings": 16,
+          "poles": 30,
           "none": 1,
-          "acProps": 18,
-          "foliage": 20
+          "acProps": 28,
+          "foliage": 10
         },
         "bounds": {
           "source": [
@@ -516,7 +516,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ],
           "proxy": [
@@ -524,7 +524,7 @@
             -1.6,
             -3800,
             3800,
-            29.813,
+            37.987,
             3800
           ]
         }
@@ -536,6 +536,6 @@
     "styleId": "anime-painterly",
     "failures": []
   },
-  "moodDelta": 0.1572,
+  "moodDelta": 0.192,
   "allPass": true
 }

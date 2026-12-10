@@ -1,6 +1,6 @@
 {
   "round": "r6",
-  "timestamp": "2026-12-10T09:24:51.406Z",
+  "timestamp": "2026-12-10T09:58:53.583Z",
   "views": {
     "hero": {
       "backend": "webgpu",
@@ -8,26 +8,26 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "luma": {
-        "mean": 0.6131,
+        "mean": 0.5836,
         "nearBlackFrac": 0,
         "clipFrac": 0,
-        "chromaMean": 0.3088
+        "chromaMean": 0.3701
       },
       "info": {
-        "drawCalls": 508,
-        "triangles": 1152696,
-        "geometries": 174,
+        "drawCalls": 619,
+        "triangles": 1516378,
+        "geometries": 216,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 365,
-        "triangles": 865864
+        "drawCalls": 433,
+        "triangles": 1053306
       },
       "timingsMs": {
-        "build": 179,
-        "rig": 44,
-        "compile": 229,
-        "render": 276
+        "build": 256,
+        "rig": 17,
+        "compile": 1584,
+        "render": 531
       },
       "reflector": {
         "receivers": 1,
@@ -36,9 +36,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -118,7 +118,7 @@
                 "hero": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.354,
+                  "skyFrac": 0.319,
                   "minDist": 3.5
                 },
                 "top45": {
@@ -130,8 +130,8 @@
                 "closeup": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.056,
-                  "minDist": 5.6
+                  "skyFrac": 0.035,
+                  "minDist": 5.5
                 }
               }
             },
@@ -178,9 +178,9 @@
             "id": "atmosphere",
             "pass": true,
             "value": {
-              "clouds": 12,
+              "clouds": 16,
               "rainbowArcs": 2,
-              "birds": 9,
+              "birds": 8,
               "aerialFog": true
             },
             "threshold": "cumulus clouds >= 6, double rainbow arcs >= 2, soaring birds >= 4, aerialFog active"
@@ -202,7 +202,7 @@
             "threshold": "AdaptivePostStack enabled with GTAO + Bloom + Grade + SMAA stages"
           }
         ],
-        "ms": 365
+        "ms": 592
       }
     },
     "top45": {
@@ -211,20 +211,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 507,
-        "triangles": 1091090,
-        "geometries": 167,
+        "drawCalls": 640,
+        "triangles": 1578652,
+        "geometries": 216,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 364,
-        "triangles": 804258
+        "drawCalls": 454,
+        "triangles": 1115580
       },
       "timingsMs": {
-        "build": 186,
-        "rig": 47,
-        "compile": 143,
-        "render": 200
+        "build": 260,
+        "rig": 17,
+        "compile": 191,
+        "render": 269
       },
       "reflector": {
         "receivers": 1,
@@ -233,9 +233,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -256,20 +256,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 426,
-        "triangles": 906350,
-        "geometries": 165,
+        "drawCalls": 552,
+        "triangles": 1442982,
+        "geometries": 215,
         "textures": 36
       },
       "infoSteady": {
-        "drawCalls": 283,
-        "triangles": 619518
+        "drawCalls": 366,
+        "triangles": 979910
       },
       "timingsMs": {
-        "build": 180,
-        "rig": 44,
-        "compile": 151,
-        "render": 199
+        "build": 259,
+        "rig": 17,
+        "compile": 170,
+        "render": 260
       },
       "reflector": {
         "receivers": 1,
@@ -278,9 +278,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       },
       "post": {
@@ -301,20 +301,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 491,
-        "triangles": 1152679,
-        "geometries": 174,
+        "drawCalls": 602,
+        "triangles": 1516361,
+        "geometries": 216,
         "textures": 12
       },
       "infoSteady": {
-        "drawCalls": 348,
-        "triangles": 865847
+        "drawCalls": 416,
+        "triangles": 1053289
       },
       "timingsMs": {
-        "build": 183,
-        "rig": 43,
-        "compile": 144,
-        "render": 70
+        "build": 258,
+        "rig": 16,
+        "compile": 180,
+        "render": 93
       },
       "reflector": {
         "receivers": 1,
@@ -323,9 +323,9 @@
         "passes": 4
       },
       "atmosphere": {
-        "clouds": 12,
+        "clouds": 16,
         "rainbowArcs": 2,
-        "birds": 9,
+        "birds": 8,
         "aerialFog": true
       }
     }
@@ -335,6 +335,6 @@
     "styleId": "anime-painterly",
     "failures": []
   },
-  "postDelta": 0.0363,
+  "postDelta": 0.0347,
   "allPass": true
 }

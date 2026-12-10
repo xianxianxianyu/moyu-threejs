@@ -667,8 +667,8 @@ export function buildAnimeRecipe(
         radialShell = aCanopy.y;
         const instSeed = aCanopy.z;
 
-        // Canopy-center outward normal transfer (immune to DoubleSide backface flipping!)
-        folNdl = dot(normalize(aDomeNormal), sunDirNode).add(leafDab.mul(0.14));
+        // Canopy-center outward normal transfer (immune to DoubleSide backface flipping & safe if attribute absent!)
+        folNdl = dot(normalize(aDomeNormal.add(normalWorld.mul(0.001))), sunDirNode).add(leafDab.mul(0.14));
 
         // Procedural 7-lobe scalloped painterly leaf-spray silhouette cutout in local card UV space!
         const pUv = uv().sub(vec2(0.5, 0.5));

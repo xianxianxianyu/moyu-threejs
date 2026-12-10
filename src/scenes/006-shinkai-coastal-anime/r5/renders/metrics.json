@@ -1,6 +1,6 @@
 {
   "round": "r5",
-  "timestamp": "2026-12-10T09:20:39.275Z",
+  "timestamp": "2026-12-10T09:58:48.439Z",
   "views": {
     "hero": {
       "backend": "webgpu",
@@ -8,26 +8,26 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "luma": {
-        "mean": 0.5984,
+        "mean": 0.6015,
         "nearBlackFrac": 0,
         "clipFrac": 0,
-        "chromaMean": 0.3251
+        "chromaMean": 0.3154
       },
       "info": {
-        "drawCalls": 449,
-        "triangles": 953813,
-        "geometries": 159,
+        "drawCalls": 582,
+        "triangles": 1504761,
+        "geometries": 211,
         "textures": 12
       },
       "infoSteady": {
-        "drawCalls": 306,
-        "triangles": 666981
+        "drawCalls": 396,
+        "triangles": 1041689
       },
       "timingsMs": {
-        "build": 180,
-        "rig": 13,
-        "compile": 394,
-        "render": 62
+        "build": 256,
+        "rig": 14,
+        "compile": 477,
+        "render": 80
       },
       "reflector": {
         "receivers": 1,
@@ -101,7 +101,7 @@
                 "hero": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.354,
+                  "skyFrac": 0.319,
                   "minDist": 3.5
                 },
                 "top45": {
@@ -113,8 +113,8 @@
                 "closeup": {
                   "voidRays": 0,
                   "nearFrac": 0,
-                  "skyFrac": 0.056,
-                  "minDist": 5.6
+                  "skyFrac": 0.035,
+                  "minDist": 5.5
                 }
               }
             },
@@ -158,7 +158,7 @@
             "threshold": "DirtyPlanarReflector active with 0 receiver draws in mirror pass"
           }
         ],
-        "ms": 366
+        "ms": 590
       }
     },
     "top45": {
@@ -167,20 +167,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 471,
-        "triangles": 1005617,
-        "geometries": 159,
+        "drawCalls": 610,
+        "triangles": 1567105,
+        "geometries": 211,
         "textures": 12
       },
       "infoSteady": {
-        "drawCalls": 328,
-        "triangles": 718785
+        "drawCalls": 424,
+        "triangles": 1104033
       },
       "timingsMs": {
-        "build": 184,
-        "rig": 13,
-        "compile": 115,
-        "render": 61
+        "build": 259,
+        "rig": 14,
+        "compile": 152,
+        "render": 81
       },
       "reflector": {
         "receivers": 1,
@@ -195,20 +195,20 @@
       "pageErrors": [],
       "shaderWarnings": [],
       "info": {
-        "drawCalls": 393,
-        "triangles": 848957,
-        "geometries": 159,
+        "drawCalls": 523,
+        "triangles": 1431445,
+        "geometries": 211,
         "textures": 12
       },
       "infoSteady": {
-        "drawCalls": 250,
-        "triangles": 562125
+        "drawCalls": 337,
+        "triangles": 968373
       },
       "timingsMs": {
-        "build": 186,
-        "rig": 13,
-        "compile": 126,
-        "render": 59
+        "build": 257,
+        "rig": 14,
+        "compile": 143,
+        "render": 77
       },
       "reflector": {
         "receivers": 1,

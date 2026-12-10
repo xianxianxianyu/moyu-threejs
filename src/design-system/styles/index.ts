@@ -2,6 +2,7 @@ import photorealOrnateJson from './photoreal-ornate.json';
 import photorealGrittyJson from './photoreal-gritty.json';
 import photorealCinematicJson from './photoreal-cinematic.json';
 import animePainterlyJson from './anime-painterly.json';
+import crossStyleTransformsJson from './cross-style-transforms.json';
 
 export type StyleProfileId =
   | 'photoreal-ornate'
@@ -110,6 +111,9 @@ export const STYLE_PROFILES: Readonly<Record<StyleProfileId, StyleProfile>> = {
   'photoreal-cinematic': photorealCinematicJson as unknown as StyleProfile,
   'anime-painterly': animePainterlyJson as unknown as StyleProfile,
 };
+
+/** Declarative 4-dimension cross-style transformation matrix across all 4 style profiles. */
+export const CROSS_STYLE_TRANSFORMS = crossStyleTransformsJson;
 
 export const STYLE_PROFILE_IDS: readonly StyleProfileId[] = [
   'photoreal-ornate',

@@ -334,9 +334,9 @@ export function createDistantCoastline(
 
   const hillForest = makeInstancedBatch(`${opts.id}:forest_ridge`, canopyA, lib.get('headland_hill'), forestHillMats, true);
   if (hillForest) root.add(hillForest);
-  const emeraldForest = makeInstancedBatch(`${opts.id}:forest_emerald`, canopyB, lib.get('foliage_emerald'), forestEmeraldMats, true);
+  const emeraldForest = makeInstancedBatch(`${opts.id}:forest_emerald`, canopyB, lib.get('headland_hill'), forestEmeraldMats, true);
   if (emeraldForest) root.add(emeraldForest);
-  const sunlitForest = makeInstancedBatch(`${opts.id}:forest_sunlit`, canopyC, lib.get('foliage_sunlit'), forestSunlitMats, true);
+  const sunlitForest = makeInstancedBatch(`${opts.id}:forest_sunlit`, canopyC, lib.get('headland_hill'), forestSunlitMats, true);
   if (sunlitForest) root.add(sunlitForest);
 
   stampAsset(root, 'anime6r/distantCoastline', '1.0.0');

@@ -68,7 +68,8 @@ All pure-algorithmic, zero-detail-loss rendering optimizations are distilled int
 | **`StaticShadowBaker`** (`src/runtime/StaticShadowBaker.ts`) | `004` + `005` | Freezes static shadow-casting lights (`autoUpdate = false`, `needsUpdate = true`) for 0 shadow passes/frame in steady state on both WebGPU and WebGL2, with optional per-light shadow-caster layer masks (`layerForLight`) and on-demand `rebakeAll()` / `rebakeKey()`. |
 | **`StaticMergeProxy`** (`src/runtime/StaticMergeProxy.ts`) | `005` | Non-destructive static mesh merge/batch proxy builder (`buildStaticMergeProxy`). Leaves the source scene graph intact for gates/inventory/anchors while baking & merging static meshes by `(material, castShadow, receiveShadow, layerMask, renderOrder, spatialChunk)` and preserving instanced meshes, sprites, and `assetLocal` vertex attributes. |
 | **`AdaptivePostStack`** (`src/runtime/AdaptivePostStack.ts`) | `004` + `005` | Single-MRT (`output`, `normalView`, `emissive`) cinematic post pipeline: half-res GTAO (`0.5×`, 8 samples), scaled selective emissive bloom (`0.35×`), split-tone grade, AgX `renderOutput`, radial/widescreen vignette, and full-res SMAA/FXAA, paired with transparent Quality/DPR preset helpers (`Native 2.0×`, `Balanced 1.5×`, `Performance 1.0×`). |
-| **`DirtyPlanarReflector`** (`src/runtime/DirtyPlanarReflector.ts`) | `004` + `005` | Camera-dirty planar reflection caching for both direct TSL `ReflectorNode` (`attachDirtyPlanarReflector`) and WebGL2-safe multi-receiver planar mirrors (`DirtyPlanarReflector`). Renders live every frame during orbit/tween/resize or `invalidate()`, and skips redundant reflection passes while stationary. |
+| **`DirtyPlanarReflector`** (`src/runtime/DirtyPlanarReflector.ts`) | `004` + `005` + `006` | Camera-dirty planar reflection caching for both direct TSL `ReflectorNode` (`attachDirtyPlanarReflector`) and WebGL2-safe multi-receiver planar mirrors (`DirtyPlanarReflector`). Renders live every frame during orbit/tween/resize or `invalidate()`, and skips redundant reflection passes while stationary. |
+| **`PainterlyCloudSky`** (`src/runtime/PainterlyCloudSky.ts`) | `006` | Single-draw-call 360° TSL sky dome backed by `VolumeNoiseLUT` (`lutFbm`, `lutCellDist`, `lutWarpVec3`) rendering smooth-max sculpted Makoto Shinkai cumulonimbus towers, warm sunlit cauliflower silver-lining, cerulean-teal shaded cloud banks, cirrus wisps, and live Day ↔ Golden Hour Sunset mood cross-fading. |
 
 ### Minimal Usage Example
 
@@ -111,7 +112,7 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 |---|---:|---:|---:|---:|---:|
 | **`wukong-shrine-7r-60fps.html`** | 1.11 MB | **295 / 229 FPS** | **75 / 66 FPS** | 93 / 0.84 M | **0.0019** vs R7 60fps |
 | **`vice-ocean-drive-7r.html`** | 1.13 MB | **163 / 81 FPS** | **41 / 29 FPS** *(1-click Balanced 1.5× / Perf 1.0× HUD toggle)* | 140 / 1.11 M | **0.0129** vs R7 ref |
-| **`shinkai-coastal-anime-7r.html`** | 1.13 MB | **597 / 415 FPS** | **158 / 111 FPS** | 112 / 0.46 M | **0.0015** vs R7 ref |
+| **`shinkai-coastal-anime-7r.html`** | 1.16 MB | **359 / 279 FPS** | **115 / 86 FPS** | 116 / 0.56 M | **0.0010** vs R7 ref |
 
 ---
 
@@ -122,7 +123,8 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 - **`photoreal-ornate.json`** — Black Myth: Wukong (`004`) dark mythic PBR realism (`mean 0.18–0.38`, near-black `< 10%`)
 - **`photoreal-gritty.json`** — Battlefield tactical desaturated grit (`mean 0.16–0.36`, heavy weathering variance)
 - **`photoreal-cinematic.json`** — GTA 6 (`005`) clean architectural clearcoat & neon blue-hour (`mean 0.18–0.40`)
-- **`anime-painterly.json`** — Makoto Shinkai / Ghibli (`006`) painterly cel-gradient shading with luminous cobalt-violet shadow lift (`#5063a2`), warm apricot rim (`#fff1dc`), luminous luma contract (`mean 0.35–0.62`, near-black `< 3%`), normal-transferred foliage + feathered brush tufts, and cumulus/rainbow sky
+- **`anime-painterly.json`** — Makoto Shinkai / Ghibli (`006`) painterly cel-gradient shading with luminous cobalt-violet shadow lift (`#5063a2`), warm apricot rim (`#fff1dc`), luminous luma contract (`mean 0.35–0.62`, near-black `< 3%`), 100% instanced leaf-rosette painterly foliage, and `PainterlyCloudSky` cumulus + double rainbow
+- **`cross-style-transforms.json`** — Declarative 4-dimension transformation matrix (Silhouette/Micro-Geometry, Surface Frequency/Brushwork, Lighting/Shadow Chromaticity, Atmosphere/Depth Compression) encoding exact cross-style mutations across 5 canonical subjects without reverting to toy primitives
 
 ---
 

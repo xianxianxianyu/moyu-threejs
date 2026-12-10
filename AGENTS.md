@@ -11,8 +11,8 @@ Read the Master Playbook first before starting or modifying any scene:
 
 | Layer | Scope | Skill |
 |---|---|---|
-| **L1** | `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`) | [`.agents/skills/moyu-runtime-perf/SKILL.md`](.agents/skills/moyu-runtime-perf/SKILL.md) |
-| **L2** | `src/materials/manifest.json`, `src/assets/manifest.json`, `src/design-system/` | [`.agents/skills/moyu-library-curator/SKILL.md`](.agents/skills/moyu-library-curator/SKILL.md) |
+| **L1** | `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `PainterlyCloudSky`) | [`.agents/skills/moyu-runtime-perf/SKILL.md`](.agents/skills/moyu-runtime-perf/SKILL.md) |
+| **L2** | `src/materials/manifest.json`, `src/assets/manifest.json`, `src/design-system/` (`styles/`, `cross-style-transforms.json`) | [`.agents/skills/moyu-library-curator/SKILL.md`](.agents/skills/moyu-library-curator/SKILL.md) |
 | **L3** | `src/scenes/` (briefs, layout, lighting, integration, dressing, atmosphere, gates, Step 06 critique) | [`.agents/skills/moyu-scene-director/SKILL.md`](.agents/skills/moyu-scene-director/SKILL.md) |
 | **L4** | `dist-showcase/`, `vite.*.config.ts`, single-file HTML HUD & Playwright `file://` dual-backend gates | [`.agents/skills/moyu-showcase-ship/SKILL.md`](.agents/skills/moyu-showcase-ship/SKILL.md) |
 

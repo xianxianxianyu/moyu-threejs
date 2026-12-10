@@ -17,7 +17,7 @@ import {
   fog,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { createPainterlyCloudSky } from '@/runtime/PainterlyCloudSky';
+import { createPainterlyCloudSky } from '@/runtime';
 import { mulberry32, tags } from '@/assets/anime6r/kit';
 import { ANIME_TIME, ANIME_SUN_DIR, ANIME_SUNSET_MIX } from '@/materials/anime6r/recipes';
 import { registerAtmosphereInstaller } from './main';

@@ -69,9 +69,16 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
 - **Why**: Static planar puddle/road reflections waste 35–100+ draw calls/frame when the camera is stationary, and embedding one `ReflectorNode` across >1 material causes **WebGL2 feedback loops**.
 - **Exact Exports**:
   - `attachDirtyPlanarReflector(mirror: ReflectorNode, opts?)` → `DirtyReflectorHandle` (`invalidate()`, `passesRendered`) — use when a **single** material samples a direct TSL `ReflectorNode` (e.g., Wukong terrace puddles in `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts`).
-  - `DirtyPlanarReflector` class (`new DirtyPlanarReflector(camera, opts?)`) — use for **multi-receiver** wet surfaces (e.g., Vice wet asphalt + road paint + sidewalks in `src/scenes/005-vice-ocean-drive-7r/reflector.ts`). Receivers sample `reflector.texture` via plain texture nodes; `collectReceivers(root)` finds materials with `userData.reflective` and hides them during `update(renderer, scene, camera)` so `stats.receiverDrawsInPass === 0`.
+  - `DirtyPlanarReflector` class (`new DirtyPlanarReflector(camera, opts?)`) — use for **multi-receiver** wet surfaces (e.g., Vice wet asphalt + road paint + sidewalks in `src/scenes/005-vice-ocean-drive-7r/reflector.ts`, Shinkai boardwalk puddles in `src/scenes/006-shinkai-coastal-anime/reflector.ts`). Receivers sample `reflector.texture` via plain texture nodes; `collectReceivers(root)` finds materials with `userData.reflective` and hides them during `update(renderer, scene, camera)` so `stats.receiverDrawsInPass === 0`.
   - Options: `{ planeY = 0, resolutionScale = 0.5, dirtyCache = true, idleRefreshFrames = 0, motionStride = 1, skyDomeName? }` (use `resolutionScale: 0.35` for rough/streaked wet stone or asphalt, and set virtual camera layers to exclude tiny clutter/palms if A/B pixel diff is 0).
   - Always call `reflector.invalidate()` on mood/lighting switches and preset jumps.
+
+### 1.6 `PainterlyCloudSky` (`src/runtime/PainterlyCloudSky.ts`)
+- **Why**: Sphere-mesh clouds produce faceted silhouettes and extra geometry draw calls, whereas raymarched volumetric clouds tank Retina `2880×1800` FPS. `PainterlyCloudSky` renders a single-draw-call 360° TSL sky dome backed by `VolumeNoiseLUT` (`lutFbm`, `lutCellDist`, `lutWarpVec3`) with smooth-max sculpted cumulonimbus towers, sunlit cauliflower silver-lining, cirrus wisps, and live mood cross-fading (`day` ↔ `sunset`).
+- **Exact Exports**:
+  - `PainterlyCloudSky`, `createPainterlyCloudSky(opts?)`, `skyDirFromAzEl(azDeg, elDeg)`
+  - Presets: `SHINKAI_DAY_PALETTE`, `SHINKAI_SUNSET_PALETTE`, `DEFAULT_SHINKAI_TOWERS`
+  - Handle (`PainterlyCloudSkyHandle`): `{ mesh, material, timeUniform, moodMixUniform, sunDirUniform, towerCount, setMoodMix(mix01), setSunDir(dir), update(elapsedSec), dispose() }`
 
 ---
 
