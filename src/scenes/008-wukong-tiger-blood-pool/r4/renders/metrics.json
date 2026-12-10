@@ -1,0 +1,24 @@
+{
+  "state": {
+    "ready": true,
+    "round": "r4",
+    "view": "lookdev",
+    "mood": "noon",
+    "backend": "WebGPU",
+    "lutBakeMs": 52,
+    "drawCalls": 56,
+    "triangles": 30421,
+    "lookdev": {
+      "recipesTested": 15,
+      "normalOverwriteViolations": 0,
+      "lutBacked": true
+    }
+  },
+  "luma": {
+    "mean": 0.0825,
+    "nearBlackFrac": 0.048,
+    "clipFrac": 0.0002
+  },
+  "errors": [],
+  "warnings": []
+}

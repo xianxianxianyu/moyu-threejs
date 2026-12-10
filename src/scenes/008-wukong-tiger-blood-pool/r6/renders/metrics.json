@@ -1,0 +1,310 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero",
+      "mood": "noon",
+      "backend": "WebGPU",
+      "lutBakeMs": 47,
+      "drawCalls": 132,
+      "triangles": 1,
+      "gates": {
+        "round": "r6",
+        "passed": 10,
+        "total": 10,
+        "allPass": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "16/16 brief elements present"
+          },
+          {
+            "id": "contactFlush",
+            "pass": true,
+            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "0 near-lens occluders within 2.5 m"
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "detail": "downward void rays = 0/36 (0.0%)"
+          },
+          {
+            "id": "heroSightline",
+            "pass": true,
+            "detail": "colossalBuddha + centralStairway unobstructed from camera"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "29 meshes bound across 14 wukongTiger/* TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "0 normal-overwrite violations"
+          },
+          {
+            "id": "reflectorFeedbackFree",
+            "pass": true,
+            "detail": "receivers=1, receiverDrawsInPass=0, passes=2"
+          },
+          {
+            "id": "microDressing",
+            "pass": true,
+            "detail": "228 grounded instances (106 grass, 116 pebbles, 6 slabs)"
+          },
+          {
+            "id": "noAdditiveCones",
+            "pass": true,
+            "detail": "0 additive fake light-cone meshes"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.2671,
+      "nearBlackFrac": 0,
+      "clipFrac": 0.0181
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "closeup": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "closeup",
+      "mood": "noon",
+      "backend": "WebGPU",
+      "lutBakeMs": 39,
+      "drawCalls": 132,
+      "triangles": 1,
+      "gates": {
+        "round": "r6",
+        "passed": 10,
+        "total": 10,
+        "allPass": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "16/16 brief elements present"
+          },
+          {
+            "id": "contactFlush",
+            "pass": true,
+            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "0 near-lens occluders within 2.5 m"
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "detail": "downward void rays = 0/24 (0.0%)"
+          },
+          {
+            "id": "heroSightline",
+            "pass": true,
+            "detail": "colossalBuddha + centralStairway unobstructed from camera"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "29 meshes bound across 14 wukongTiger/* TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "0 normal-overwrite violations"
+          },
+          {
+            "id": "reflectorFeedbackFree",
+            "pass": true,
+            "detail": "receivers=1, receiverDrawsInPass=0, passes=2"
+          },
+          {
+            "id": "microDressing",
+            "pass": true,
+            "detail": "228 grounded instances (106 grass, 116 pebbles, 6 slabs)"
+          },
+          {
+            "id": "noAdditiveCones",
+            "pass": true,
+            "detail": "0 additive fake light-cone meshes"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.1937,
+      "nearBlackFrac": 0.039,
+      "clipFrac": 0
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "top45": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "top45",
+      "mood": "noon",
+      "backend": "WebGPU",
+      "lutBakeMs": 42,
+      "drawCalls": 132,
+      "triangles": 1,
+      "gates": {
+        "round": "r6",
+        "passed": 9,
+        "total": 10,
+        "allPass": false,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "16/16 brief elements present"
+          },
+          {
+            "id": "contactFlush",
+            "pass": true,
+            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "0 near-lens occluders within 2.5 m"
+          },
+          {
+            "id": "voidRays",
+            "pass": false,
+            "detail": "downward void rays = 2/84 (2.4%)"
+          },
+          {
+            "id": "heroSightline",
+            "pass": true,
+            "detail": "colossalBuddha + centralStairway unobstructed from camera"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "29 meshes bound across 14 wukongTiger/* TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "0 normal-overwrite violations"
+          },
+          {
+            "id": "reflectorFeedbackFree",
+            "pass": true,
+            "detail": "receivers=1, receiverDrawsInPass=0, passes=2"
+          },
+          {
+            "id": "microDressing",
+            "pass": true,
+            "detail": "228 grounded instances (106 grass, 116 pebbles, 6 slabs)"
+          },
+          {
+            "id": "noAdditiveCones",
+            "pass": true,
+            "detail": "0 additive fake light-cone meshes"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.2792,
+      "nearBlackFrac": 0,
+      "clipFrac": 0.0001
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "hero-dusk": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero",
+      "mood": "dusk",
+      "backend": "WebGPU",
+      "lutBakeMs": 41,
+      "drawCalls": 132,
+      "triangles": 1,
+      "gates": {
+        "round": "r6",
+        "passed": 10,
+        "total": 10,
+        "allPass": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "16/16 brief elements present"
+          },
+          {
+            "id": "contactFlush",
+            "pass": true,
+            "detail": "max flush |dy| = 0.012 m (tol <= 0.08 m incl. weathered bevel)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "0 near-lens occluders within 2.5 m"
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "detail": "downward void rays = 0/36 (0.0%)"
+          },
+          {
+            "id": "heroSightline",
+            "pass": true,
+            "detail": "colossalBuddha + centralStairway unobstructed from camera"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "29 meshes bound across 14 wukongTiger/* TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "0 normal-overwrite violations"
+          },
+          {
+            "id": "reflectorFeedbackFree",
+            "pass": true,
+            "detail": "receivers=1, receiverDrawsInPass=0, passes=2"
+          },
+          {
+            "id": "microDressing",
+            "pass": true,
+            "detail": "228 grounded instances (106 grass, 116 pebbles, 6 slabs)"
+          },
+          {
+            "id": "noAdditiveCones",
+            "pass": true,
+            "detail": "0 additive fake light-cone meshes"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.0855,
+      "nearBlackFrac": 0.4382,
+      "clipFrac": 0
+    },
+    "errors": [],
+    "warnings": []
+  }
+}

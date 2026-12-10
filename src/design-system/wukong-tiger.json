@@ -1,0 +1,186 @@
+{
+  "name": "Black Myth: Wukong — Yellow Wind Ridge · Crouching Tiger Temple Blood Pool (7-round pipeline)",
+  "styleProfile": "photoreal-ornate",
+  "version": 2,
+  "palette": {
+    "rule": "60/30/10 — 60% stratified ochre sandstone cliffs & weathered carved temple stone, 30% dark-crimson blood pool & charred skeletal desert trees, 10% blazing sacred golden altar glow & sunlit crimson-gold specular ripples",
+    "dominant60": {
+      "sandstoneCliff": "#785d41",
+      "sandstoneDark": "#423021",
+      "sandstoneBleach": "#9e8362",
+      "buddhaStone": "#695c4e",
+      "templeAshlar": "#5f5245",
+      "carvedRelief": "#736454",
+      "ridgeNear": "#68513b",
+      "ridgeFar": "#8a7054",
+      "skyZenith": "#8c745c",
+      "skyHorizon": "#d9be9a"
+    },
+    "secondary30": {
+      "bloodPool": "#1a0302",
+      "bloodDeep": "#0e0101",
+      "bloodEdge": "#380906",
+      "desertSand": "#99784e",
+      "gnarledBark": "#211711",
+      "barkFissure": "#0e0906",
+      "dryGrass": "#705635",
+      "votiveStone": "#594c3f",
+      "jarClay": "#4f3a2b"
+    },
+    "accent10": {
+      "altarGold": "#ffd06e",
+      "altarCore": "#fff2c6",
+      "altarEmber": "#ff8828",
+      "bronze": "#7a5e35",
+      "sunRipple": "#ffca72",
+      "crimsonSilk": "#6e1f16"
+    }
+  },
+  "physicalBounds": {
+    "sandstone": { "roughness": [0.68, 0.96], "metalness": [0, 0] },
+    "carvedStone": { "roughness": [0.65, 0.94], "metalness": [0, 0] },
+    "wetStone": { "roughness": [0.22, 0.88], "metalness": [0, 0] },
+    "bloodWater": { "roughness": [0.02, 0.14], "metalness": [0, 0] },
+    "bark": { "roughness": [0.76, 0.96], "metalness": [0, 0] },
+    "sand": { "roughness": [0.82, 0.98], "metalness": [0, 0] },
+    "grass": { "roughness": [0.62, 0.90], "metalness": [0, 0] },
+    "bronze": { "roughness": [0.22, 0.68], "metalness": [0.85, 1.0] },
+    "albedoLinear": [0.02, 0.80]
+  },
+  "lighting": {
+    "toneMapping": "AgX",
+    "exposure": 0.72,
+    "neutralOverride": { "color": "#9a9a9a", "roughness": 0.78, "metalness": 0 },
+    "noon": {
+      "label": "烈日黄沙 Scorching Dust Noon",
+      "exposure": 0.78,
+      "sky": {
+        "sunElevationDeg": 16.0,
+        "sunAzimuthDeg": 146,
+        "turbidity": 19.5,
+        "rayleigh": 0.45,
+        "mieCoefficient": 0.022,
+        "mieDirectionalG": 0.82,
+        "envIntensity": 0.15,
+        "iblGround": "#2a1912"
+      },
+      "sun": {
+        "color": "#ffd29a",
+        "intensity": 3.5,
+        "dirFrom": [0.74, 0.52, 0.42],
+        "shadowMapSize": 4096,
+        "shadowBounds": 34,
+        "shadowBias": -0.0005,
+        "shadowNormalBias": 0.035
+      },
+      "hemi": { "sky": "#cfb18d", "ground": "#361810", "intensity": 0.54 },
+      "altarKey": { "color": "#ffbe55", "intensity": 42.0, "distance": 18, "decay": 2 },
+      "altarFill": { "color": "#ff9338", "intensity": 16.0, "distance": 14, "decay": 2 },
+      "brazier": { "color": "#ff882a", "intensity": 4.8, "distance": 8.0, "decay": 2 },
+      "bloodBounce": { "color": "#6e1911", "intensity": 1.6, "distance": 20, "decay": 2 }
+    },
+    "dusk": {
+      "label": "血池残阳 Blood Dusk",
+      "exposure": 0.72,
+      "sky": {
+        "sunElevationDeg": 5.5,
+        "sunAzimuthDeg": 144,
+        "turbidity": 16.5,
+        "rayleigh": 2.1,
+        "mieCoefficient": 0.024,
+        "mieDirectionalG": 0.86,
+        "envIntensity": 0.10,
+        "iblGround": "#1e0b08"
+      },
+      "sun": {
+        "color": "#ff7e45",
+        "intensity": 2.8,
+        "dirFrom": [0.78, 0.24, 0.34],
+        "shadowMapSize": 4096,
+        "shadowBounds": 34,
+        "shadowBias": -0.0005,
+        "shadowNormalBias": 0.035
+      },
+      "hemi": { "sky": "#7c5458", "ground": "#290906", "intensity": 0.42 },
+      "altarKey": { "color": "#ffbc4b", "intensity": 56.0, "distance": 20, "decay": 2 },
+      "altarFill": { "color": "#ff7c26", "intensity": 22.0, "distance": 16, "decay": 2 },
+      "brazier": { "color": "#ff7622", "intensity": 7.0, "distance": 9.5, "decay": 2 },
+      "bloodBounce": { "color": "#87160e", "intensity": 2.4, "distance": 22, "decay": 2 }
+    },
+    "lumaContract": {
+      "meanMin": 0.16,
+      "meanMax": 0.40,
+      "nearBlackThreshold": 0.02,
+      "nearBlackMaxFrac": 0.14,
+      "clipThreshold": 0.98,
+      "clipMaxFrac": 0.025
+    }
+  },
+  "atmosphere": {
+    "noon": {
+      "fogColor": "#9c8062",
+      "fogDensity": 0.011,
+      "fogFalloff": 0.095,
+      "fogBase": 0.2,
+      "aerial": 0.016,
+      "aerialStart": 15.0,
+      "maxFog": 0.82,
+      "hazeColor": "#c9aa84",
+      "hazeOpacity": 0.2,
+      "dustColor": "#f0cca0",
+      "dustOpacity": 0.55
+    },
+    "dusk": {
+      "fogColor": "#45221d",
+      "fogDensity": 0.014,
+      "fogFalloff": 0.10,
+      "fogBase": 0.0,
+      "aerial": 0.019,
+      "aerialStart": 13.0,
+      "maxFog": 0.86,
+      "hazeColor": "#964632",
+      "hazeOpacity": 0.24,
+      "dustColor": "#ff9e52",
+      "dustOpacity": 0.72
+    },
+    "post": {
+      "aoStrength": 0.76,
+      "aoRadius": 0.48,
+      "aoScale": 0.5,
+      "aoSamples": 8,
+      "bloomStrength": 0.65,
+      "bloomRadius": 0.5,
+      "bloomThreshold": 0.22,
+      "bloomScale": 0.35,
+      "vignette": 0.32,
+      "gradeShadows": "#d8c7ba",
+      "gradeHighlights": "#ffecd2",
+      "contrast": 1.1,
+      "saturation": 1.06
+    }
+  },
+  "gates": {
+    "contactTolerance": 0.02,
+    "rootedEmbedMax": 0.85,
+    "clipTolerance": 0.02,
+    "nearOccluderDistance": 2.5,
+    "heroOcclusionMaxFrac": 0.10,
+    "focalAreaMin": 0.28,
+    "focalAreaMax": 0.62,
+    "inventoryCoverage": 1.0,
+    "voidRayMaxFrac": 0.0,
+    "flatBlockMaxFrac": 0.10,
+    "r7": {
+      "drawCallsMax": 260,
+      "trianglesMax": 2500000,
+      "fidelityMeanAbsMax": 0.022
+    }
+  },
+  "antiPatterns": [
+    { "id": "boxy-buddha-slabs", "rule": "Colossal headless Buddha must read as sculpted draped stone robes, crossed knees, steep stairway, and recessed glowing chest altar — never stacked boxes", "check": "silhouette + visualCritique" },
+    { "id": "leafy-or-lollipop-trees", "rule": "Desert trees must be skeletal, gnarled, leafless twisted trunks and fine branches silhouetted against sunlit haze", "check": "visualCritique" },
+    { "id": "flat-red-paint-pool", "rule": "Blood pool must use DirtyPlanarReflector (receiverDrawsInPass === 0) with deep oxidized crimson absorption, Fresnel grazing mirror, and sunlit ripples", "check": "reflector + visualCritique" },
+    { "id": "unbounded-void-horizon", "rule": "360-degree stratified sandstone canyon ring + distant sunlit gap mesas; 0% void rays from all cameras", "check": "voidRays" },
+    { "id": "additive-cone-god-rays", "rule": "No additive-blended fake light-cone meshes", "check": "additiveMaterials" }
+  ]
+}
