@@ -1,0 +1,169 @@
+{
+  "round": "r4",
+  "timestamp": "2026-12-10T09:13:13.447Z",
+  "views": {
+    "lookdev_webgpu": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.3325,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "chromaMean": 0.5151
+      },
+      "info": {
+        "drawCalls": 37,
+        "triangles": 65761,
+        "geometries": 6,
+        "textures": 8
+      },
+      "infoSteady": {
+        "drawCalls": 37,
+        "triangles": 65761
+      },
+      "timingsMs": {
+        "rig": 62,
+        "compile": 275,
+        "render": 2
+      },
+      "gates": {
+        "round": "r4",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "lookdevLint",
+            "pass": true,
+            "value": {
+              "recipes": 12,
+              "cells": 12,
+              "errors": 0
+            },
+            "threshold": ">= 10 anime6r recipes, 0 style-profile lint errors",
+            "detail": []
+          },
+          {
+            "id": "lookdevShaders",
+            "pass": true,
+            "value": {
+              "lutBacked": 12,
+              "total": 12
+            },
+            "threshold": "100% VolumeNoiseLUT backed (zero heavy per-pixel 3D noise loops)"
+          },
+          {
+            "id": "lookdevRoughness",
+            "pass": true,
+            "value": {
+              "uniformCount": 0
+            },
+            "threshold": "0 uniform-roughness recipes (non-degenerate roughness range required)"
+          },
+          {
+            "id": "lookdevNormalWrites",
+            "pass": true,
+            "value": {
+              "violations": 0
+            },
+            "threshold": "0 normal-overwrite violations (single-height Mikkelsen bump)"
+          },
+          {
+            "id": "lookdevStyleBounds",
+            "pass": true,
+            "value": {
+              "styleProfile": "anime-painterly",
+              "model": "tsl-painterly-cel-gradient",
+              "shadowTint": "#5063a2"
+            },
+            "threshold": "anime-painterly tsl-painterly-cel-gradient contract active"
+          }
+        ],
+        "ms": 0
+      }
+    },
+    "lookdev_webgl": {
+      "backend": "webgl2",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.3325,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "chromaMean": 0.5151
+      },
+      "info": {
+        "drawCalls": 37,
+        "triangles": 65761,
+        "geometries": 6,
+        "textures": 8
+      },
+      "infoSteady": {
+        "drawCalls": 37,
+        "triangles": 65761
+      },
+      "timingsMs": {
+        "rig": 66,
+        "compile": 190,
+        "render": 63
+      },
+      "gates": {
+        "round": "r4",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "lookdevLint",
+            "pass": true,
+            "value": {
+              "recipes": 12,
+              "cells": 12,
+              "errors": 0
+            },
+            "threshold": ">= 10 anime6r recipes, 0 style-profile lint errors",
+            "detail": []
+          },
+          {
+            "id": "lookdevShaders",
+            "pass": true,
+            "value": {
+              "lutBacked": 12,
+              "total": 12
+            },
+            "threshold": "100% VolumeNoiseLUT backed (zero heavy per-pixel 3D noise loops)"
+          },
+          {
+            "id": "lookdevRoughness",
+            "pass": true,
+            "value": {
+              "uniformCount": 0
+            },
+            "threshold": "0 uniform-roughness recipes (non-degenerate roughness range required)"
+          },
+          {
+            "id": "lookdevNormalWrites",
+            "pass": true,
+            "value": {
+              "violations": 0
+            },
+            "threshold": "0 normal-overwrite violations (single-height Mikkelsen bump)"
+          },
+          {
+            "id": "lookdevStyleBounds",
+            "pass": true,
+            "value": {
+              "styleProfile": "anime-painterly",
+              "model": "tsl-painterly-cel-gradient",
+              "shadowTint": "#5063a2"
+            },
+            "threshold": "anime-painterly tsl-painterly-cel-gradient contract active"
+          }
+        ],
+        "ms": 0
+      }
+    }
+  },
+  "allPass": true
+}

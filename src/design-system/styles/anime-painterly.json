@@ -1,0 +1,103 @@
+{
+  "id": "anime-painterly",
+  "name": "Anime Painterly (Makoto Shinkai / Ghibli Coastal Archetype)",
+  "archetype": "Crisp realistic architectural perspective & everyday micro-details paired with painterly cel-gradient shading, luminous cobalt-violet shadows, warm apricot sunlit highlights, normal-transferred foliage puffs, and monumental cumulus skies with double rainbow.",
+  "referenceScenes": [
+    "006-shinkai-coastal-anime"
+  ],
+  "shading": {
+    "model": "tsl-painterly-cel-gradient",
+    "shadowTint": "#5063a2",
+    "shadowLiftStrength": 0.34,
+    "highlightWarmth": "#fff1dc",
+    "celStepSoftness": 0.18,
+    "normalTransferFoliage": true,
+    "rimLightStrength": 0.32,
+    "requireWorldSpaceLUT": true,
+    "singleHeightBump": true,
+    "allowStylizedEmissiveBounce": true
+  },
+  "toneMapping": {
+    "operator": "AgX",
+    "exposureRange": [0.95, 1.35],
+    "saturationTarget": [1.12, 1.35],
+    "contrastTarget": [0.98, 1.14]
+  },
+  "lumaContract": {
+    "meanMin": 0.35,
+    "meanMax": 0.62,
+    "nearBlackThreshold": 0.02,
+    "nearBlackMaxFrac": 0.03,
+    "clipThreshold": 0.98,
+    "clipMaxFrac": 0.04,
+    "chromaMeanMin": 0.18
+  },
+  "materialBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [0.06, 0.92],
+      "roughness": [0.22, 0.96],
+      "metalness": [0.0, 0.08]
+    },
+    "metal": {
+      "albedoLinearLuma": [0.15, 0.96],
+      "roughness": [0.14, 0.62],
+      "metalness": [0.45, 0.95]
+    },
+    "glass": {
+      "albedoLinearLuma": [0.04, 0.70],
+      "roughness": [0.03, 0.24],
+      "metalness": [0.0, 0.15],
+      "opacity": [0.35, 1.0]
+    },
+    "foliage": {
+      "albedoLinearLuma": [0.06, 0.78],
+      "roughness": [0.48, 0.92],
+      "metalness": [0.0, 0.0]
+    },
+    "water": {
+      "albedoLinearLuma": [0.08, 0.85],
+      "roughness": [0.03, 0.26],
+      "metalness": [0.0, 0.05]
+    },
+    "emissive": {
+      "roughness": [0.08, 0.85],
+      "metalness": [0.0, 0.1],
+      "intensity": [0.1, 4.5]
+    }
+  },
+  "post": {
+    "aoStrength": [0.20, 0.42],
+    "bloomStyle": "soft-highlight-dreamy",
+    "bloomThreshold": 0.62,
+    "bloomStrength": [0.28, 0.55],
+    "vignetteStrength": [0.06, 0.18],
+    "splitTone": {
+      "shadowTint": "#6478be",
+      "highlightTint": "#fff0d8"
+    }
+  },
+  "skyAtmosphere": {
+    "skyStyle": "shinkai-azure-cerulean-gradient",
+    "aerialHazeMode": "luminous-cyan-coastal-haze",
+    "cloudStyle": "monumental-cumulus-cream-and-teal",
+    "rainbowEnabled": true
+  },
+  "gateThresholds": {
+    "flatBlockMaxFrac": 0.18,
+    "flatBlockRelStd": 0.022,
+    "warmPixelMinFrac": 0.08,
+    "coolPixelMinFrac": 0.28,
+    "skyMinFrac": 0.22,
+    "skyMaxFrac": 0.62,
+    "roughnessStdMin": 0.004,
+    "requireNonUniformRoughness": true
+  },
+  "antiPatterns": [
+    "muddy-gray-or-black-shadows",
+    "photoreal-dark-luma-crushing",
+    "faceted-icosahedron-blob-foliage",
+    "toy-scale-blocky-architecture",
+    "heavy-per-pixel-3d-noise-loops",
+    "normal-overwrite-between-layers"
+  ]
+}

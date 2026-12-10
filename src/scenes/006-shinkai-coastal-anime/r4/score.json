@@ -1,0 +1,43 @@
+{
+  "scene": "006-shinkai-coastal-anime",
+  "batch": "batch-1 (Part A Style Profiles + R1–R4 LookDev)",
+  "styleProfile": "anime-painterly",
+  "rubric": {
+    "composition_framing": {
+      "score": 8.6,
+      "evidence": "R1–R3 hero.png matches Image #3's sweeping low-angle diagonal boardwalk, left turquoise bay & curving hillside town, right stepped concrete terrace + AC units + multi-story buildings + soaring utility poles (skyFrac 0.347, nearFrac 0.0, voidRays 0 across all 3 cameras).",
+      "weakness": "In hero.png, the very top crossarm tip of pole_fg_terrace grazes the top frame edge; R5/R6 can add a subtle 2-degree upward pitch or slightly shorten pole_fg_terrace by 0.6 m so the soaring cumulus clouds and double rainbow frame cleanly above every pole."
+    },
+    "lighting_value": {
+      "score": 8.7,
+      "evidence": "R3 neutral clay pass (#9a9a9a, roughness 0.78) passes anime-painterly luminous luma contract (mean 0.5361 inside [0.35, 0.62], nearBlackFrac 0.0, clipFrac 0.0) with crisp diagonal boardwalk railing shadows and StaticShadowBaker wired from R3 (1 managed directional sun light).",
+      "weakness": "Distant coastal village houses on the headland cast no shadows in R3 (by design for perf) and will rely on R5 anime6r/coastal-headland & R6 cyan aerial perspective haze to separate cleanly from the hill ridge."
+    },
+    "materials_detail": {
+      "score": 8.8,
+      "evidence": "All 12 anime6r/* TSL recipes are 100% VolumeNoiseLUT-backed, single-height Mikkelsen bumped (0 normal-overwrite violations), non-uniform roughness, and pass lintAnime6r() against anime-painterly style bounds with 0 errors. WebGPU (luma 0.3348) and WebGL2 (luma 0.3347) match to 0.0001.",
+      "weakness": "painterly-plaster and ac-appliance-shell sunlit highlights can take an additional warm apricot-peach bounce pass during R5 full-scene integration to match Image #3's intense afternoon pink-cream glow on stepped concrete walls."
+    },
+    "technical": {
+      "score": 9.4,
+      "evidence": "Gate 1 (6/6), Gate 2 (8/8, 37 modular assets, 110,880 normal-transferred foliage tris, 0 floating, 0 clipping), Gate 3 (6/6 + luminous luma pass), and Gate 4 (5/5 on both WebGPU and WebGL2 with 0 console errors, 0 page errors, 0 shader warnings) all pass.",
+      "weakness": "Planar reflections on wet boardwalk puddles (DirtyPlanarReflector) and volumetric cumulus clouds + double rainbow + AdaptivePostStack are deferred by design to Batch 2 (R5–R7)."
+    }
+  },
+  "faultRouting": [
+    {
+      "symptom": "Top crossarm tip of pole_fg_terrace sits close to the upper edge of hero.png",
+      "layer": "L3",
+      "skill": "moyu-scene-director",
+      "round": "R5",
+      "action": "Trim pole_fg_terrace height by 0.6 m or raise hero target Y by 0.4 m during R5/R6 sky & rainbow composition framing."
+    },
+    {
+      "symptom": "Warm peachy-apricot bounce light on shaded terrace plaster walls is subtler in isolated LookDev studio than in full-scene Image #3",
+      "layer": "L2",
+      "skill": "moyu-library-curator",
+      "round": "R5",
+      "action": "Verify warm sunlit bounce & wet puddle DirtyPlanarReflector tint in full R5 scene integration under the coastal afternoon sky."
+    }
+  ]
+}

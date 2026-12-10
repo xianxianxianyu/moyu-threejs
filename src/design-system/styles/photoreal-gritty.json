@@ -1,0 +1,95 @@
+{
+  "id": "photoreal-gritty",
+  "name": "Photoreal Gritty (Battlefield Archetype)",
+  "archetype": "Tactical war-torn realism — weathered concrete, rusted steel, rubble dust, atmospheric smoke scattering, desaturated filmic tone.",
+  "referenceScenes": [],
+  "shading": {
+    "model": "pbr-metallic-roughness",
+    "shadowTint": "#262b30",
+    "shadowLiftStrength": 0.03,
+    "highlightWarmth": "#f0dfc8",
+    "normalTransferFoliage": false,
+    "rimLightStrength": 0.08,
+    "requireWorldSpaceLUT": true,
+    "singleHeightBump": true,
+    "allowStylizedEmissiveBounce": false
+  },
+  "toneMapping": {
+    "operator": "AgX",
+    "exposureRange": [0.85, 1.5],
+    "saturationTarget": [0.68, 0.88],
+    "contrastTarget": [1.08, 1.24]
+  },
+  "lumaContract": {
+    "meanMin": 0.16,
+    "meanMax": 0.36,
+    "nearBlackThreshold": 0.02,
+    "nearBlackMaxFrac": 0.12,
+    "clipThreshold": 0.98,
+    "clipMaxFrac": 0.02
+  },
+  "materialBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [0.03, 0.72],
+      "roughness": [0.45, 1.0],
+      "metalness": [0.0, 0.05]
+    },
+    "metal": {
+      "albedoLinearLuma": [0.06, 0.85],
+      "roughness": [0.20, 0.82],
+      "metalness": [0.75, 1.0]
+    },
+    "glass": {
+      "roughness": [0.04, 0.45],
+      "metalness": [0.0, 0.05],
+      "opacity": [0.20, 0.92]
+    },
+    "foliage": {
+      "albedoLinearLuma": [0.03, 0.38],
+      "roughness": [0.45, 0.95],
+      "metalness": [0.0, 0.0]
+    },
+    "water": {
+      "albedoLinearLuma": [0.02, 0.30],
+      "roughness": [0.03, 0.28],
+      "metalness": [0.0, 0.0]
+    },
+    "emissive": {
+      "roughness": [0.15, 0.9],
+      "metalness": [0.0, 0.2],
+      "intensity": [0.3, 12.0]
+    }
+  },
+  "post": {
+    "aoStrength": [0.6, 0.9],
+    "bloomStyle": "selective-emissive",
+    "bloomThreshold": 0.25,
+    "bloomStrength": [0.25, 0.55],
+    "vignetteStrength": [0.26, 0.44],
+    "splitTone": {
+      "shadowTint": "#cfd8dc",
+      "highlightTint": "#efe3d0"
+    }
+  },
+  "skyAtmosphere": {
+    "skyStyle": "overcast-or-hazy-daylight",
+    "aerialHazeMode": "dust-and-smoke-scattering",
+    "cloudStyle": "heavy-overcast-plumes",
+    "rainbowEnabled": false
+  },
+  "gateThresholds": {
+    "flatBlockMaxFrac": 0.08,
+    "flatBlockRelStd": 0.04,
+    "warmPixelMinFrac": 0.015,
+    "coolPixelMinFrac": 0.18,
+    "roughnessStdMin": 0.012,
+    "requireNonUniformRoughness": true
+  },
+  "antiPatterns": [
+    "oversaturated-candy-albedos",
+    "sterile-unweathered-concrete",
+    "uniform-plastic-roughness",
+    "normal-overwrite-between-layers",
+    "floating-debris"
+  ]
+}

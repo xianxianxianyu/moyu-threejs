@@ -1,0 +1,200 @@
+{
+  "id": "006-shinkai-coastal-anime",
+  "name": "Shinkai Coastal Boardwalk & Rainbow Terraces",
+  "styleProfile": "anime-painterly",
+  "units": "1 unit = 1 m; -X = seaward (left), +X = terraced hillside (right), -Z = forward along boardwalk toward curving bay, +Y = up (y=0 sea level)",
+  "reference": "Target Image #3 — sweeping low-angle coastal boardwalk, stepped sunlit concrete terraces & seaside buildings on right, turquoise bay & curving distant village headland on left, towering utility poles with catenary wires, lush painterly foliage overhangs.",
+  "inventory": {
+    "boardwalk": 1,
+    "ocean": 1,
+    "headland": 1,
+    "buildings": 7,
+    "railings": 6,
+    "poles": 6,
+    "acProps": 5,
+    "foliage": 10
+  },
+  "boardwalk": {
+    "id": "seaside_boardwalk",
+    "lowerX": [-2.2, 1.5],
+    "lowerY": 2.2,
+    "lowerZ": [14.0, -56.0],
+    "upperX": [1.5, 8.8],
+    "upperY": 3.45,
+    "upperZ": [10.0, -14.0],
+    "midTerraceX": [1.5, 6.2],
+    "midTerraceY": 3.05,
+    "midTerraceZ": [-14.0, -54.0],
+    "seawallBottomY": -1.2,
+    "bollardZ": [4.0, -2.0, -8.0, -14.0, -22.0, -32.0, -42.0, -50.0]
+  },
+  "ocean": {
+    "id": "stylized_ocean",
+    "seaLevelY": 0.0,
+    "shoreX": -2.2,
+    "extent": 3800.0
+  },
+  "headland": {
+    "id": "distant_headland",
+    "center": [-48.0, 0.0, -135.0],
+    "arcRadius": 125.0,
+    "peakHeight": 26.0,
+    "villageCount": 36
+  },
+  "buildings": [
+    {
+      "id": "bldg_fg_terrace",
+      "kind": "primary",
+      "pos": [9.8, 3.45, -3.5],
+      "dims": [7.6, 10.6, 12.0],
+      "stories": 3,
+      "stepBackPerFloor": 1.05,
+      "wallSlot": "plaster_cream",
+      "upperSlot": "plaster_apricot",
+      "accentSlot": "plaster_periwinkle",
+      "hasAwning": true,
+      "hasRoofRail": true
+    },
+    {
+      "id": "bldg_mid1_terrace",
+      "kind": "primary",
+      "pos": [9.4, 3.05, -17.0],
+      "dims": [7.4, 10.2, 12.0],
+      "stories": 3,
+      "stepBackPerFloor": 0.95,
+      "wallSlot": "plaster_apricot",
+      "upperSlot": "plaster_cream",
+      "accentSlot": "plaster_terracotta",
+      "hasAwning": true,
+      "hasRoofRail": true
+    },
+    {
+      "id": "bldg_mid2_terrace",
+      "kind": "primary",
+      "pos": [9.0, 3.05, -30.5],
+      "dims": [7.2, 9.2, 11.8],
+      "stories": 3,
+      "stepBackPerFloor": 0.85,
+      "wallSlot": "plaster_cream",
+      "upperSlot": "plaster_periwinkle",
+      "accentSlot": "plaster_apricot",
+      "hasAwning": true,
+      "hasRoofRail": false
+    },
+    {
+      "id": "bldg_far_terrace",
+      "kind": "primary",
+      "pos": [8.6, 3.05, -44.0],
+      "dims": [7.0, 7.6, 11.5],
+      "stories": 2,
+      "stepBackPerFloor": 0.75,
+      "wallSlot": "plaster_periwinkle",
+      "upperSlot": "plaster_cream",
+      "accentSlot": "plaster_terracotta",
+      "hasAwning": false,
+      "hasRoofRail": false
+    },
+    {
+      "id": "bldg_upper_1",
+      "kind": "hillside",
+      "pos": [18.5, 8.2, -5.0],
+      "dims": [7.8, 8.6, 13.0],
+      "stories": 2,
+      "stepBackPerFloor": 0.65,
+      "wallSlot": "plaster_periwinkle",
+      "upperSlot": "plaster_cream",
+      "accentSlot": "plaster_apricot",
+      "hasAwning": false,
+      "hasRoofRail": true
+    },
+    {
+      "id": "bldg_upper_2",
+      "kind": "hillside",
+      "pos": [18.0, 7.6, -21.0],
+      "dims": [7.6, 8.2, 13.0],
+      "stories": 2,
+      "stepBackPerFloor": 0.65,
+      "wallSlot": "plaster_cream",
+      "upperSlot": "plaster_apricot",
+      "accentSlot": "plaster_terracotta",
+      "hasAwning": false,
+      "hasRoofRail": true
+    },
+    {
+      "id": "bldg_upper_3",
+      "kind": "hillside",
+      "pos": [17.2, 6.8, -37.0],
+      "dims": [7.4, 7.4, 13.0],
+      "stories": 2,
+      "stepBackPerFloor": 0.6,
+      "wallSlot": "plaster_apricot",
+      "upperSlot": "plaster_cream",
+      "accentSlot": "plaster_periwinkle",
+      "hasAwning": false,
+      "hasRoofRail": false
+    }
+  ],
+  "railings": [
+    { "id": "rail_seawall_fg", "start": [-2.12, 2.2, 12.0], "end": [-2.12, 2.2, -15.94], "height": 1.05, "slot": "railing_steel" },
+    { "id": "rail_seawall_far", "start": [-2.12, 2.2, -16.06], "end": [-2.12, 2.2, -54.0], "height": 1.05, "slot": "railing_steel" },
+    { "id": "rail_terrace_fg_right", "start": [4.75, 3.45, 3.25], "end": [4.75, 3.45, -3.2], "height": 1.02, "slot": "railing_white" },
+    { "id": "rail_terrace_fg_front", "start": [4.95, 3.45, 3.45], "end": [8.6, 3.45, 3.45], "height": 1.02, "slot": "railing_white" },
+    { "id": "rail_bldg1_roof", "start": [8.35, 14.05, 1.8], "end": [8.35, 14.05, -8.8], "height": 1.05, "slot": "railing_white" },
+    { "id": "rail_bldg2_balcony", "start": [5.85, 6.45, -11.4], "end": [5.85, 6.45, -22.6], "height": 1.02, "slot": "railing_white" }
+  ],
+  "poles": [
+    { "id": "pole_fg_terrace", "pos": [4.1, 3.45, -5.8], "height": 12.6, "crossarms": 2, "hasTransformer": false, "variant": "coastal" },
+    { "id": "pole_hero_mast", "pos": [3.2, 3.05, -15.5], "height": 18.0, "crossarms": 3, "hasTransformer": false, "variant": "mast" },
+    { "id": "pole_bw_1", "pos": [1.18, 2.2, -10.2], "height": 11.4, "crossarms": 2, "hasTransformer": true, "variant": "coastal" },
+    { "id": "pole_bw_2", "pos": [1.18, 2.2, -22.0], "height": 11.8, "crossarms": 2, "hasTransformer": false, "variant": "coastal" },
+    { "id": "pole_bw_3", "pos": [1.18, 2.2, -34.2], "height": 11.4, "crossarms": 2, "hasTransformer": true, "variant": "coastal" },
+    { "id": "pole_bw_4", "pos": [1.18, 2.2, -46.5], "height": 11.0, "crossarms": 1, "hasTransformer": false, "variant": "coastal" }
+  ],
+  "wireSpans": [
+    ["pole_fg_terrace", "pole_hero_mast"],
+    ["pole_bw_1", "pole_bw_2"],
+    ["pole_bw_2", "pole_bw_3"],
+    ["pole_bw_3", "pole_bw_4"],
+    ["pole_hero_mast", "pole_bw_2"]
+  ],
+  "acProps": [
+    { "id": "ac_terrace_pair", "kind": "acPair", "pos": [3.35, 3.45, -6.8], "rotY": -1.5708 },
+    { "id": "ac_shop_wall", "kind": "acSingle", "pos": [5.55, 3.45, -0.6], "rotY": -1.5708 },
+    { "id": "terrace_steps_fg", "kind": "metalSteps", "pos": [5.15, 3.45, 5.2], "rotY": 0.0 },
+    { "id": "ac_mid1_ledge", "kind": "acPair", "pos": [4.9, 3.05, -14.5], "rotY": -1.5708 },
+    { "id": "meter_box_fg", "kind": "utilityBox", "pos": [5.65, 3.45, 1.2], "rotY": -1.5708 }
+  ],
+  "foliage": [
+    { "id": "foliage_bldg1_balcony", "pos": [6.3, 8.9, -2.2], "radius": [2.2, 1.65, 2.6], "slot": "foliage_sunlit", "seed": 11 },
+    { "id": "foliage_bldg1_roof", "pos": [9.4, 15.1, -3.5], "radius": [2.9, 2.2, 3.4], "slot": "foliage_sunlit", "seed": 23 },
+    { "id": "foliage_bldg1_side", "pos": [6.6, 8.6, -7.4], "radius": [1.85, 1.45, 2.1], "slot": "foliage_emerald", "seed": 31 },
+    { "id": "foliage_bldg2_balcony", "pos": [5.5, 7.6, -15.2], "radius": [2.1, 1.6, 2.5], "slot": "foliage_sunlit", "seed": 47 },
+    { "id": "foliage_bldg2_roof", "pos": [8.8, 13.8, -18.5], "radius": [2.8, 2.1, 3.2], "slot": "foliage_emerald", "seed": 59 },
+    { "id": "foliage_bldg3_balcony", "pos": [5.2, 6.8, -28.0], "radius": [1.9, 1.5, 2.4], "slot": "foliage_sunlit", "seed": 71 },
+    { "id": "foliage_bldg3_roof", "pos": [8.6, 12.8, -32.0], "radius": [2.6, 1.9, 3.0], "slot": "foliage_emerald", "seed": 83 },
+    { "id": "foliage_hill_1", "pos": [15.5, 16.2, -9.5], "radius": [3.8, 2.8, 4.2], "slot": "foliage_emerald", "seed": 97 },
+    { "id": "foliage_hill_2", "pos": [15.0, 15.2, -25.5], "radius": [3.6, 2.6, 4.0], "slot": "foliage_sunlit", "seed": 109 },
+    { "id": "foliage_hill_3", "pos": [14.2, 13.4, -41.5], "radius": [3.4, 2.4, 3.8], "slot": "foliage_emerald", "seed": 127 }
+  ],
+  "focalBox": {
+    "min": [-2.2, 2.2, -24.0],
+    "max": [12.5, 15.5, 2.5]
+  },
+  "cameras": {
+    "hero": {
+      "pos": [0.55, 4.45, 11.8],
+      "target": [0.3, 7.6, -24.0],
+      "fov": 51
+    },
+    "top45": {
+      "pos": [-25.0, 24.0, 20.0],
+      "target": [4.5, 5.2, -19.0],
+      "fov": 45
+    },
+    "closeup": {
+      "pos": [-0.8, 5.25, 2.4],
+      "target": [6.8, 6.1, -5.2],
+      "fov": 45
+    }
+  }
+}

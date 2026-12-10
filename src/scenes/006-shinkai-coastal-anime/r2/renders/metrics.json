@@ -1,0 +1,197 @@
+{
+  "round": "r2",
+  "timestamp": "2026-12-10T09:08:37.296Z",
+  "views": {
+    "hero": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.578,
+        "nearBlackFrac": 0.0009,
+        "clipFrac": 0,
+        "chromaMean": 0.4332
+      },
+      "info": {
+        "drawCalls": 282,
+        "triangles": 559025,
+        "geometries": 150,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 282,
+        "triangles": 559025
+      },
+      "timingsMs": {
+        "build": 138,
+        "rig": 0,
+        "compile": 24,
+        "render": 8
+      },
+      "gates": {
+        "round": "r2",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "value": {
+              "pct": 100,
+              "idsFound": 37,
+              "idsExpected": 37
+            },
+            "threshold": "100% categories + ids",
+            "detail": {
+              "diff": [],
+              "missing": [],
+              "counts": {
+                "ocean": 1,
+                "boardwalk": 1,
+                "headland": 1,
+                "buildings": 7,
+                "railings": 6,
+                "poles": 6,
+                "acProps": 5,
+                "foliage": 10
+              }
+            }
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "value": {
+              "checked": 24,
+              "floating": 0,
+              "maxAbsDyM": 0
+            },
+            "threshold": "|dy| <= 0.02 m",
+            "detail": []
+          },
+          {
+            "id": "clipping",
+            "pass": true,
+            "value": {
+              "solids": 34,
+              "illegalPairs": 0
+            },
+            "threshold": "0 pairs overlapping > 0.02 m on all axes",
+            "detail": []
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "value": 0,
+            "threshold": "no camera within 0.3 m of a solid",
+            "detail": []
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "value": {
+              "totalVoids": 0,
+              "perCam": {
+                "hero": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.347,
+                  "minDist": 3.43
+                },
+                "top45": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0,
+                  "minDist": 34.52
+                },
+                "closeup": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.056,
+                  "minDist": 5.6
+                }
+              }
+            },
+            "threshold": "0 downward camera rays hitting void"
+          },
+          {
+            "id": "occlusion",
+            "pass": true,
+            "value": {
+              "heroNearFrac": 0,
+              "heroSkyFrac": 0.347,
+              "heroMinDist": 3.43
+            },
+            "threshold": "nearFrac <= 0.12, skyFrac in [0.22, 0.62]"
+          },
+          {
+            "id": "assetDims",
+            "pass": true,
+            "value": {
+              "stampedBuildings": 7,
+              "badDims": 0
+            },
+            "threshold": "all modular assets stamped and within real-world scale bounds",
+            "detail": []
+          },
+          {
+            "id": "silhouette",
+            "pass": true,
+            "value": {
+              "modularAssets": 37,
+              "foliageMeshes": 10,
+              "totalFoliageTris": 110880
+            },
+            "threshold": ">= 25 modular asset instances, >= 10 normal-transferred foliage clusters"
+          }
+        ],
+        "ms": 324
+      }
+    },
+    "top45": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 283,
+        "triangles": 559325,
+        "geometries": 150,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 283,
+        "triangles": 559325
+      },
+      "timingsMs": {
+        "build": 140,
+        "rig": 0,
+        "compile": 24,
+        "render": 8
+      }
+    },
+    "closeup": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 269,
+        "triangles": 554157,
+        "geometries": 150,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 269,
+        "triangles": 554157
+      },
+      "timingsMs": {
+        "build": 139,
+        "rig": 0,
+        "compile": 23,
+        "render": 8
+      }
+    }
+  },
+  "allPass": true
+}

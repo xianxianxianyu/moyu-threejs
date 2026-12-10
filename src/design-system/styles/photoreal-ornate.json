@@ -1,0 +1,97 @@
+{
+  "id": "photoreal-ornate",
+  "name": "Photoreal Ornate (Black Myth: Wukong Archetype)",
+  "archetype": "Dark mythic realism — carved stone, antique bronze patina, mossy cedar, wet temple courtyards under moody twilight or dawn mist.",
+  "referenceScenes": [
+    "004-wukong-shrine-7r"
+  ],
+  "shading": {
+    "model": "pbr-metallic-roughness",
+    "shadowTint": "#1e2a3d",
+    "shadowLiftStrength": 0.04,
+    "highlightWarmth": "#ffe2b8",
+    "normalTransferFoliage": false,
+    "rimLightStrength": 0.12,
+    "requireWorldSpaceLUT": true,
+    "singleHeightBump": true,
+    "allowStylizedEmissiveBounce": false
+  },
+  "toneMapping": {
+    "operator": "AgX",
+    "exposureRange": [0.85, 2.8],
+    "saturationTarget": [0.95, 1.1],
+    "contrastTarget": [1.05, 1.2]
+  },
+  "lumaContract": {
+    "meanMin": 0.18,
+    "meanMax": 0.38,
+    "nearBlackThreshold": 0.02,
+    "nearBlackMaxFrac": 0.10,
+    "clipThreshold": 0.98,
+    "clipMaxFrac": 0.015
+  },
+  "materialBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [0.03, 0.80],
+      "roughness": [0.35, 1.0],
+      "metalness": [0.0, 0.05]
+    },
+    "metal": {
+      "albedoLinearLuma": [0.08, 0.90],
+      "roughness": [0.12, 0.72],
+      "metalness": [0.80, 1.0]
+    },
+    "glass": {
+      "roughness": [0.02, 0.25],
+      "metalness": [0.0, 0.05],
+      "opacity": [0.15, 0.95]
+    },
+    "foliage": {
+      "albedoLinearLuma": [0.03, 0.45],
+      "roughness": [0.35, 0.92],
+      "metalness": [0.0, 0.0]
+    },
+    "water": {
+      "albedoLinearLuma": [0.02, 0.35],
+      "roughness": [0.02, 0.18],
+      "metalness": [0.0, 0.0]
+    },
+    "emissive": {
+      "roughness": [0.1, 0.9],
+      "metalness": [0.0, 0.2],
+      "intensity": [0.2, 8.0]
+    }
+  },
+  "post": {
+    "aoStrength": [0.55, 0.85],
+    "bloomStyle": "selective-emissive",
+    "bloomThreshold": 0.15,
+    "bloomStrength": [0.4, 0.75],
+    "vignetteStrength": [0.22, 0.38],
+    "splitTone": {
+      "shadowTint": "#e8eeff",
+      "highlightTint": "#fff2df"
+    }
+  },
+  "skyAtmosphere": {
+    "skyStyle": "preetham-twilight-or-dawn",
+    "aerialHazeMode": "height-exponential-mist",
+    "cloudStyle": "subtle-stratiform",
+    "rainbowEnabled": false
+  },
+  "gateThresholds": {
+    "flatBlockMaxFrac": 0.10,
+    "flatBlockRelStd": 0.035,
+    "warmPixelMinFrac": 0.02,
+    "coolPixelMinFrac": 0.25,
+    "roughnessStdMin": 0.008,
+    "requireNonUniformRoughness": true
+  },
+  "antiPatterns": [
+    "uniform-plastic-roughness",
+    "normal-overwrite-between-layers",
+    "crushed-shadow-voids",
+    "additive-cone-god-rays",
+    "flat-primitive-foliage-slabs"
+  ]
+}

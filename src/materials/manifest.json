@@ -1261,5 +1261,270 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/005-vice-ocean-drive-7r/r7/renders/metrics.json"
     }
+  },
+  "anime6r/painterly-plaster": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#f5e6d4",
+      "roughness": [0.66, 0.88],
+      "metalness": 0
+    },
+    "layers": [
+      "painterlyTrowel",
+      "celGradientPlaster",
+      "watercolorWash",
+      "luminousCobaltShadowLift"
+    ],
+    "description": "Shinkai sunlit cream/apricot coastal plaster backed by VolumeNoiseLUT with brush-stroke drift, warm apricot rim, and luminous cobalt-violet shadow bounce.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/weathered-concrete": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#dfcbb7",
+      "roughness": [0.68, 0.92],
+      "metalness": 0
+    },
+    "layers": [
+      "concreteSeams",
+      "coastalTideWeathering",
+      "luminousCobaltShadowLift"
+    ],
+    "description": "Weathered seaside terrace & seawall concrete with block joints, coastal tide patina, VolumeNoiseLUT grain, and luminous cool cobalt shadow fill.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/boardwalk-planks": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#dda98d",
+      "roughness": [0.56, 0.80],
+      "metalness": 0
+    },
+    "layers": [
+      "plankBevelGrain",
+      "boardwalkWoodPlanks",
+      "warmBoardwalkBounce"
+    ],
+    "description": "Sun-bleached apricot-cedar seaside boardwalk planks with longitudinal bevel grooves, LUT wood grain, and warm-sun / cobalt-shadow contrast.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/wet-puddle-deck": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "water",
+    "base": {
+      "color": "#7fc6ea",
+      "roughness": [0.04, 0.14],
+      "metalness": 0
+    },
+    "layers": [
+      "puddleRipples",
+      "skyAndRainbowPuddleReflection",
+      "luminousPuddleSheen"
+    ],
+    "description": "Post-rain boardwalk & terrace puddles reflecting the vivid Shinkai azure sky and iridescent double-rainbow sheen.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/painted-steel-railing": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "metal",
+    "base": {
+      "color": "#eef4fb",
+      "roughness": [0.22, 0.42],
+      "metalness": 0.55
+    },
+    "layers": [
+      "enamelMicroCoat",
+      "enamelCelGradient",
+      "sunlitRailingRim"
+    ],
+    "description": "Crisp white and pale-steel coastal guardrails with glowing Shinkai sunlit rim highlights and periwinkle shaded undersides.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/slate-awning-metal": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "metal",
+    "base": {
+      "color": "#5d7ead",
+      "roughness": [0.30, 0.54],
+      "metalness": 0.52
+    },
+    "layers": [
+      "corrugatedRibs",
+      "slateAwningCel",
+      "awningRimLift"
+    ],
+    "description": "Blue-slate corrugated coastal shopfront awnings and architectural window frames with crisp specular sheen and cool indigo shadow bounce.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/recessed-anime-glass": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "glass",
+    "base": {
+      "color": "#2b4675",
+      "roughness": [0.04, 0.16],
+      "metalness": 0.05
+    },
+    "layers": [
+      "glassPaneRipple",
+      "animeSkyWindowGradient",
+      "diagonalAnimeGlint"
+    ],
+    "description": "Deep cerulean-indigo recessed anime coastal windows with sky gradient Fresnel reflection and signature diagonal sunlit highlight streak.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/utility-concrete-metal": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#bcc4d4",
+      "roughness": [0.58, 0.82],
+      "metalness": 0
+    },
+    "layers": [
+      "poleWeathering",
+      "poleVerticalBleach",
+      "poleBacklitRim"
+    ],
+    "description": "Coastal utility poles, crossarm hardware, and catenary wires with vertical sun-bleaching, LUT grain, and warm backlit rim glow.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/ac-appliance-shell": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#e9eef5",
+      "roughness": [0.36, 0.58],
+      "metalness": 0
+    },
+    "layers": [
+      "sheetMetalLouver",
+      "crispApplianceCel",
+      "applianceCobaltBounce"
+    ],
+    "description": "Off-white sheet-metal outdoor AC condenser housings and louvers with crisp two-tone Shinkai cel shading and periwinkle shadow lift.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/painterly-foliage": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "foliage",
+    "base": {
+      "color": "#8fd05e",
+      "roughness": [0.56, 0.84],
+      "metalness": 0
+    },
+    "layers": [
+      "painterlyLeafDabs",
+      "threeStopShinkaiFoliageRamp",
+      "foliageTranslucentRim"
+    ],
+    "description": "Normal-transferred Shinkai/Ghibli foliage clusters with LUT painterly brush breakup, transitioning from yellow-green sunlit crowns to emerald midtones and cool teal-cobalt shadows.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/stylized-ocean": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "water",
+    "base": {
+      "color": "#36b6d8",
+      "roughness": [0.05, 0.22],
+      "metalness": 0
+    },
+    "layers": [
+      "stylizedWaveBands",
+      "turquoiseDepthAndShoreFoam",
+      "shimmeringSunGlints"
+    ],
+    "description": "Sparkling turquoise-cerulean coastal ocean backed by VolumeNoiseLUT with depth color gradient, stylized shore foam, and glistening horizontal sun glints.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
+  },
+  "anime6r/coastal-headland": {
+    "type": "anime6r",
+    "styleProfile": "anime-painterly",
+    "class": "dielectric",
+    "base": {
+      "color": "#5b9f91",
+      "roughness": [0.72, 0.92],
+      "metalness": 0
+    },
+    "layers": [
+      "distantHillsideDabs",
+      "distantAerialHazeHillside",
+      "luminousHorizonLift"
+    ],
+    "description": "Distant coastal bay headland & terraced hillside town softened into luminous cyan-blue Shinkai aerial perspective.",
+    "lookdev": {
+      "status": "candidate",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/006-shinkai-coastal-anime/r4/renders/metrics.json",
+      "sheet": "src/scenes/006-shinkai-coastal-anime/r4/renders/lookdev-sheet.png"
+    }
   }
 }

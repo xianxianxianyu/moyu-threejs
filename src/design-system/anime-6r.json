@@ -1,0 +1,310 @@
+{
+  "id": "anime-6r",
+  "name": "Makoto Shinkai / Ghibli Coastal Boardwalk & Rainbow Terraces (006)",
+  "styleProfile": "anime-painterly",
+  "units": "1 unit = 1 m; -X = seaward (left/west), +X = terraced hillside (right/east), -Z = receding along coastal boardwalk toward curving bay, +Y = up (y=0 ocean sea level)",
+  "palette": {
+    "rule": "60/30/10 — 60% azure sky, turquoise sea & sunlit apricot-cream coastal terraces; 30% luminous cobalt-violet shadows, slate awnings & painterly emerald-yellow foliage; 10% wet sky-puddles, crisp railings, AC units & terracotta/rainbow accents",
+    "dominant60": {
+      "skyZenith": "#1472d8",
+      "skyMid": "#3fa8ef",
+      "skyHorizon": "#a8e4fa",
+      "oceanShallow": "#45c7df",
+      "oceanDeep": "#2489c8",
+      "plasterCream": "#f7e8d6",
+      "plasterApricot": "#f3c4ad",
+      "plasterPeriwinkle": "#c8d0ea",
+      "concreteSunlit": "#dfccb9",
+      "boardwalkTimber": "#d9ae94"
+    },
+    "secondary30": {
+      "shadowCobalt": "#5063a2",
+      "shadowViolet": "#475896",
+      "awningSlate": "#5a79a8",
+      "windowDeepBlue": "#283f6b",
+      "railingWhite": "#eef4fb",
+      "poleConcrete": "#b8c0cf",
+      "foliageSunlit": "#c8e468",
+      "foliageMid": "#4fa174",
+      "foliageShadow": "#2f627e",
+      "headlandGreen": "#5c9c8e"
+    },
+    "accent10": {
+      "puddleSky": "#7ec8ec",
+      "acOffWhite": "#e8edf4",
+      "terracottaTrim": "#d47a6a",
+      "cloudCream": "#fff4e6",
+      "cloudTeal": "#4f8fa8",
+      "hardwareDark": "#3b4c6e"
+    }
+  },
+  "materials": {
+    "plaster_cream": {
+      "class": "dielectric",
+      "albedo": "#f5e6d4",
+      "roughness": 0.78,
+      "recipe": "anime6r/painterly-plaster",
+      "params": { "warmth": 1.0, "shadowLift": 0.36, "brushScale": 1.8 }
+    },
+    "plaster_apricot": {
+      "class": "dielectric",
+      "albedo": "#f2c6ae",
+      "roughness": 0.78,
+      "recipe": "anime6r/painterly-plaster",
+      "params": { "warmth": 1.15, "shadowLift": 0.38, "brushScale": 1.6 }
+    },
+    "plaster_periwinkle": {
+      "class": "dielectric",
+      "albedo": "#c6d2ec",
+      "roughness": 0.76,
+      "recipe": "anime6r/painterly-plaster",
+      "params": { "warmth": 0.75, "shadowLift": 0.40, "brushScale": 1.9 }
+    },
+    "plaster_terracotta": {
+      "class": "dielectric",
+      "albedo": "#d68270",
+      "roughness": 0.74,
+      "recipe": "anime6r/painterly-plaster",
+      "params": { "warmth": 1.1, "shadowLift": 0.34, "brushScale": 2.2 }
+    },
+    "terrace_concrete": {
+      "class": "dielectric",
+      "albedo": "#dfcbb7",
+      "roughness": 0.76,
+      "recipe": "anime6r/weathered-concrete",
+      "params": { "seamScale": 1.2, "algaeY": 0.65, "shadowLift": 0.38 }
+    },
+    "seawall_concrete": {
+      "class": "dielectric",
+      "albedo": "#cbb8a8",
+      "roughness": 0.82,
+      "recipe": "anime6r/weathered-concrete",
+      "params": { "seamScale": 0.85, "algaeY": 1.15, "shadowLift": 0.42 }
+    },
+    "boardwalk_plank": {
+      "class": "dielectric",
+      "albedo": "#dda98d",
+      "roughness": 0.68,
+      "recipe": "anime6r/boardwalk-planks",
+      "params": { "plankWidth": 0.24, "shadowLift": 0.38 }
+    },
+    "wet_puddle": {
+      "class": "water",
+      "albedo": "#7fc6ea",
+      "roughness": 0.08,
+      "recipe": "anime6r/wet-puddle-deck",
+      "params": { "sheen": 0.88, "rippleScale": 3.5 }
+    },
+    "railing_white": {
+      "class": "metal",
+      "albedo": "#eef4fb",
+      "roughness": 0.32,
+      "recipe": "anime6r/painted-steel-railing",
+      "params": { "rimBoost": 0.45, "shadowLift": 0.32 }
+    },
+    "railing_steel": {
+      "class": "metal",
+      "albedo": "#a8bdd6",
+      "roughness": 0.36,
+      "recipe": "anime6r/painted-steel-railing",
+      "params": { "rimBoost": 0.40, "shadowLift": 0.36 }
+    },
+    "awning_slate": {
+      "class": "metal",
+      "albedo": "#5d7ead",
+      "roughness": 0.42,
+      "recipe": "anime6r/slate-awning-metal",
+      "params": { "ribFreq": 8.0, "shadowLift": 0.34 }
+    },
+    "window_glass": {
+      "class": "glass",
+      "albedo": "#2b4675",
+      "roughness": 0.08,
+      "recipe": "anime6r/recessed-anime-glass",
+      "params": { "skyReflect": 0.65, "diagGlint": 0.35 }
+    },
+    "window_frame": {
+      "class": "metal",
+      "albedo": "#5e749c",
+      "roughness": 0.44,
+      "recipe": "anime6r/slate-awning-metal",
+      "params": { "ribFreq": 0.0, "shadowLift": 0.30 }
+    },
+    "pole_concrete": {
+      "class": "dielectric",
+      "albedo": "#bcc4d4",
+      "roughness": 0.72,
+      "recipe": "anime6r/utility-concrete-metal",
+      "params": { "metallic": 0.0, "shadowLift": 0.36 }
+    },
+    "pole_hardware": {
+      "class": "metal",
+      "albedo": "#5e7094",
+      "roughness": 0.38,
+      "recipe": "anime6r/utility-concrete-metal",
+      "params": { "metallic": 0.65, "shadowLift": 0.30 }
+    },
+    "power_wire": {
+      "class": "dielectric",
+      "albedo": "#3d4c70",
+      "roughness": 0.55,
+      "recipe": "anime6r/utility-concrete-metal",
+      "params": { "metallic": 0.0, "shadowLift": 0.25 }
+    },
+    "ac_shell": {
+      "class": "dielectric",
+      "albedo": "#e9eef5",
+      "roughness": 0.46,
+      "recipe": "anime6r/ac-appliance-shell",
+      "params": { "louver": 0.0, "shadowLift": 0.36 }
+    },
+    "ac_grille": {
+      "class": "dielectric",
+      "albedo": "#4c5c7e",
+      "roughness": 0.52,
+      "recipe": "anime6r/ac-appliance-shell",
+      "params": { "louver": 1.0, "shadowLift": 0.30 }
+    },
+    "foliage_sunlit": {
+      "class": "foliage",
+      "albedo": "#8fd05e",
+      "roughness": 0.68,
+      "recipe": "anime6r/painterly-foliage",
+      "params": { "hueShift": 0.0, "sunBoost": 1.15 }
+    },
+    "foliage_emerald": {
+      "class": "foliage",
+      "albedo": "#55a86d",
+      "roughness": 0.72,
+      "recipe": "anime6r/painterly-foliage",
+      "params": { "hueShift": -0.06, "sunBoost": 1.0 }
+    },
+    "ocean_sea": {
+      "class": "water",
+      "albedo": "#36b6d8",
+      "roughness": 0.12,
+      "recipe": "anime6r/stylized-ocean",
+      "params": { "foamShoreX": -2.2, "sparkleStrength": 0.85 }
+    },
+    "headland_hill": {
+      "class": "dielectric",
+      "albedo": "#5b9f91",
+      "roughness": 0.84,
+      "recipe": "anime6r/coastal-headland",
+      "params": { "hazeStrength": 0.42 }
+    },
+    "headland_village": {
+      "class": "dielectric",
+      "albedo": "#f2ece2",
+      "roughness": 0.76,
+      "recipe": "anime6r/coastal-headland",
+      "params": { "hazeStrength": 0.35 }
+    }
+  },
+  "modes": {
+    "whitebox": {
+      "background": "#cfe8fa",
+      "colors": {
+        "boardwalk": "#e3c5ad",
+        "terrace": "#d8c4b5",
+        "building": "#eee3d6",
+        "railing": "#f4f7fb",
+        "pole": "#9ea9be",
+        "ac": "#cbd4e2",
+        "foliage": "#78be72",
+        "ocean": "#4ec0dc",
+        "headland": "#6da69b"
+      }
+    },
+    "clay": {
+      "albedo": "#9a9a9a",
+      "roughness": 0.78,
+      "metalness": 0.0
+    }
+  },
+  "lighting": {
+    "neutral": {
+      "background": "#b8dff8",
+      "exposure": 1.05,
+      "hemi": { "sky": "#cdeaff", "ground": "#8f857e", "intensity": 1.05 },
+      "key": { "color": "#fff5e4", "intensity": 2.4, "azimuthDeg": 248, "elevationDeg": 42 }
+    },
+    "coastalAfternoon": {
+      "toneMapping": "AgX",
+      "exposure": 1.04,
+      "clayExposure": 0.92,
+      "sky": {
+        "zenith": "#126cd4",
+        "mid": "#3ca6ee",
+        "horizon": "#a6e4fc",
+        "below": "#3b92c8",
+        "sunAzimuthDeg": 292,
+        "sunElevationDeg": 35,
+        "intensity": 1.08,
+        "envIntensity": 0.52
+      },
+      "sun": {
+        "color": "#ffe8c2",
+        "intensity": 3.6,
+        "azimuthDeg": 292,
+        "elevationDeg": 35,
+        "shadowMapSize": 4096,
+        "shadowBounds": 58,
+        "shadowBias": -0.00035,
+        "shadowNormalBias": 0.025
+      },
+      "hemi": {
+        "sky": "#6eaef5",
+        "ground": "#465694",
+        "intensity": 0.68
+      },
+      "bounce": {
+        "color": "#5d73b8",
+        "intensity": 0.26,
+        "azimuthDeg": 66,
+        "elevationDeg": 22
+      }
+    }
+  },
+  "atmosphere": {
+    "hazeColor": "#9edbf7",
+    "hazeDensity": 0.0042,
+    "hazeHeightFalloff": 0.045,
+    "hazeMax": 0.62,
+    "rainbow": {
+      "primaryAngleDeg": 42,
+      "secondaryAngleDeg": 51,
+      "intensity": 0.85
+    }
+  },
+  "post": {
+    "aoStrength": 0.30,
+    "aoRadius": 0.45,
+    "bloomStrength": 0.38,
+    "bloomRadius": 0.55,
+    "bloomThreshold": 0.65,
+    "vignetteStrength": 0.10,
+    "gradeShadows": "#6678be",
+    "gradeHighlights": "#fff0d8",
+    "saturation": 1.18,
+    "contrast": 1.04
+  },
+  "gates": {
+    "contactToleranceM": 0.02,
+    "clipEpsilonM": 0.02,
+    "occlusion": {
+      "grid": [16, 9],
+      "nearOccluderDistanceM": 2.4,
+      "heroOcclusionMaxFrac": 0.12,
+      "voidRayMaxFrac": 0.0
+    },
+    "assetDimsTolerance": 0.05,
+    "viewDiffMin": 0.03,
+    "rounds": {
+      "r1": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "occlusion"] },
+      "r2": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "occlusion", "assetDims", "silhouette"] },
+      "r3": { "checks": ["inventory", "contact", "clipping", "cameraClear", "voidRays", "staticShadows", "lumaClay"] },
+      "r4": { "checks": ["lookdevLint", "lookdevShaders", "lookdevRoughness", "lookdevNormalWrites", "lookdevStyleBounds"] }
+    }
+  }
+}

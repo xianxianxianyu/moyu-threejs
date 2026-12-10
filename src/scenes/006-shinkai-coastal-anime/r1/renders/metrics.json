@@ -1,0 +1,177 @@
+{
+  "round": "r1",
+  "timestamp": "2026-12-10T09:08:35.157Z",
+  "views": {
+    "hero": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "luma": {
+        "mean": 0.6353,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "chromaMean": 0.3002
+      },
+      "info": {
+        "drawCalls": 142,
+        "triangles": 6915,
+        "geometries": 79,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 142,
+        "triangles": 6915
+      },
+      "timingsMs": {
+        "build": 4,
+        "rig": 0,
+        "compile": 18,
+        "render": 6
+      },
+      "gates": {
+        "round": "r1",
+        "styleProfile": "anime-painterly",
+        "pass": true,
+        "gates": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "value": {
+              "pct": 100,
+              "idsFound": 37,
+              "idsExpected": 37
+            },
+            "threshold": "100% categories + ids",
+            "detail": {
+              "diff": [],
+              "missing": [],
+              "counts": {
+                "ocean": 1,
+                "boardwalk": 1,
+                "headland": 1,
+                "buildings": 7,
+                "railings": 6,
+                "poles": 6,
+                "acProps": 5,
+                "foliage": 10
+              }
+            }
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "value": {
+              "checked": 24,
+              "floating": 0,
+              "maxAbsDyM": 0
+            },
+            "threshold": "|dy| <= 0.02 m",
+            "detail": []
+          },
+          {
+            "id": "clipping",
+            "pass": true,
+            "value": {
+              "solids": 34,
+              "illegalPairs": 0
+            },
+            "threshold": "0 pairs overlapping > 0.02 m on all axes",
+            "detail": []
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "value": 0,
+            "threshold": "no camera within 0.3 m of a solid",
+            "detail": []
+          },
+          {
+            "id": "voidRays",
+            "pass": true,
+            "value": {
+              "totalVoids": 0,
+              "perCam": {
+                "hero": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.34,
+                  "minDist": 3.43
+                },
+                "top45": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0,
+                  "minDist": 34.35
+                },
+                "closeup": {
+                  "voidRays": 0,
+                  "nearFrac": 0,
+                  "skyFrac": 0.049,
+                  "minDist": 5.68
+                }
+              }
+            },
+            "threshold": "0 downward camera rays hitting void"
+          },
+          {
+            "id": "occlusion",
+            "pass": true,
+            "value": {
+              "heroNearFrac": 0,
+              "heroSkyFrac": 0.34,
+              "heroMinDist": 3.43
+            },
+            "threshold": "nearFrac <= 0.12, skyFrac in [0.22, 0.62]"
+          }
+        ],
+        "ms": 7
+      }
+    },
+    "top45": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 138,
+        "triangles": 6867,
+        "geometries": 75,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 138,
+        "triangles": 6867
+      },
+      "timingsMs": {
+        "build": 7,
+        "rig": 0,
+        "compile": 17,
+        "render": 6
+      }
+    },
+    "closeup": {
+      "backend": "webgpu",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": [],
+      "info": {
+        "drawCalls": 121,
+        "triangles": 6423,
+        "geometries": 73,
+        "textures": 5
+      },
+      "infoSteady": {
+        "drawCalls": 121,
+        "triangles": 6423
+      },
+      "timingsMs": {
+        "build": 5,
+        "rig": 0,
+        "compile": 19,
+        "render": 7
+      }
+    }
+  },
+  "allPass": true
+}

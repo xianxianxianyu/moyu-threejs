@@ -1,0 +1,97 @@
+{
+  "id": "photoreal-cinematic",
+  "name": "Photoreal Cinematic (GTA 6 Archetype)",
+  "archetype": "High-gloss open-world cinematography — clean architectural lines, clearcoat automotive paint, wet asphalt reflections, blue-hour neon vibrancy.",
+  "referenceScenes": [
+    "005-vice-ocean-drive-7r"
+  ],
+  "shading": {
+    "model": "pbr-metallic-roughness",
+    "shadowTint": "#1d2c58",
+    "shadowLiftStrength": 0.06,
+    "highlightWarmth": "#ffd4b3",
+    "normalTransferFoliage": false,
+    "rimLightStrength": 0.18,
+    "requireWorldSpaceLUT": true,
+    "singleHeightBump": true,
+    "allowStylizedEmissiveBounce": false
+  },
+  "toneMapping": {
+    "operator": "AgX",
+    "exposureRange": [0.9, 1.6],
+    "saturationTarget": [1.05, 1.25],
+    "contrastTarget": [1.02, 1.18]
+  },
+  "lumaContract": {
+    "meanMin": 0.18,
+    "meanMax": 0.40,
+    "nearBlackThreshold": 0.02,
+    "nearBlackMaxFrac": 0.10,
+    "clipThreshold": 0.98,
+    "clipMaxFrac": 0.02
+  },
+  "materialBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [0.03, 0.82],
+      "roughness": [0.04, 0.98],
+      "metalness": [0.0, 0.05]
+    },
+    "metal": {
+      "albedoLinearLuma": [0.10, 0.95],
+      "roughness": [0.04, 0.55],
+      "metalness": [0.85, 1.0]
+    },
+    "glass": {
+      "roughness": [0.02, 0.25],
+      "metalness": [0.0, 0.05],
+      "opacity": [0.12, 0.95]
+    },
+    "foliage": {
+      "albedoLinearLuma": [0.03, 0.48],
+      "roughness": [0.35, 0.88],
+      "metalness": [0.0, 0.0]
+    },
+    "water": {
+      "albedoLinearLuma": [0.02, 0.40],
+      "roughness": [0.02, 0.15],
+      "metalness": [0.0, 0.0]
+    },
+    "emissive": {
+      "roughness": [0.05, 0.85],
+      "metalness": [0.0, 0.1],
+      "intensity": [0.4, 16.0]
+    }
+  },
+  "post": {
+    "aoStrength": [0.45, 0.75],
+    "bloomStyle": "selective-emissive",
+    "bloomThreshold": 0.2,
+    "bloomStrength": [0.45, 0.85],
+    "vignetteStrength": [0.18, 0.34],
+    "splitTone": {
+      "shadowTint": "#dce6ff",
+      "highlightTint": "#fff0e2"
+    }
+  },
+  "skyAtmosphere": {
+    "skyStyle": "analytic-twilight-afterglow",
+    "aerialHazeMode": "view-dependent-aerial-perspective",
+    "cloudStyle": "post-rain-broken-clouds",
+    "rainbowEnabled": false
+  },
+  "gateThresholds": {
+    "flatBlockMaxFrac": 0.10,
+    "flatBlockRelStd": 0.035,
+    "warmPixelMinFrac": 0.03,
+    "coolPixelMinFrac": 0.22,
+    "roughnessStdMin": 0.006,
+    "requireNonUniformRoughness": true
+  },
+  "antiPatterns": [
+    "uniform-plastic-roughness",
+    "webgl2-reflector-feedback-loop",
+    "flat-sealed-storefronts",
+    "washed-out-neon-bloom",
+    "normal-overwrite-between-layers"
+  ]
+}
