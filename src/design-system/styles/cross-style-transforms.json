@@ -1,0 +1,651 @@
+{
+  "id": "cross-style-transforms",
+  "version": "1.0.0",
+  "description": "Declarative 4-dimension cross-style transformation matrix for moyu-threejs. Encodes exact geometric, material-frequency, chromatic-lighting, and atmospheric mutations required to translate 5 canonical architectural/environmental subjects across photoreal-ornate, photoreal-gritty, photoreal-cinematic, and anime-painterly without reverting to toy-like primitives or cross-style anti-patterns.",
+  "dimensions": {
+    "silhouetteMicroGeometry": {
+      "label": "Silhouette & Micro-Geometry",
+      "layer": "L2-assets",
+      "controls": [
+        "mesh breakup vs continuous volume",
+        "bevel/chamfer radius & hardware filigree",
+        "foliage primitive strategy (branch+needles vs instanced leaf-cluster rosettes)",
+        "puddle mesh footprint & meniscus relief"
+      ]
+    },
+    "surfaceFrequencyAndBrushwork": {
+      "label": "Surface Frequency & Brushwork",
+      "layer": "L2-materials",
+      "controls": [
+        "VolumeNoiseLUT octave weighting (micro-grit vs macro painterly brush wash)",
+        "roughness dynamic range & spatial variance",
+        "single-height Mikkelsen bump amplitude",
+        "edge ink/seam contrast & puddle boundary sharpness"
+      ]
+    },
+    "lightingAndShadowChromaticity": {
+      "label": "Lighting & Shadow Chromaticity",
+      "layer": "L2-materials + L3-lighting",
+      "controls": [
+        "shading terminator curve (physical Lambert/GGX vs brush-warped cel-gradient)",
+        "shadow chroma & bounce lift",
+        "sunlit rim / halation wrap behavior",
+        "specularity & planar reflection energy balance"
+      ]
+    },
+    "atmosphereAndDepthCompression": {
+      "label": "Atmosphere & Depth Compression",
+      "layer": "L3-atmosphere + L3-post",
+      "controls": [
+        "aerial perspective hue & density ramp",
+        "cloud sculpting & sky gradient saturation",
+        "bloom threshold & tone-mapping contrast",
+        "value separation between foreground, midground, and distant silhouette"
+      ]
+    }
+  },
+  "styleRefs": {
+    "photoreal-ornate": "src/design-system/styles/photoreal-ornate.json",
+    "photoreal-gritty": "src/design-system/styles/photoreal-gritty.json",
+    "photoreal-cinematic": "src/design-system/styles/photoreal-cinematic.json",
+    "anime-painterly": "src/design-system/styles/anime-painterly.json"
+  },
+  "subjects": {
+    "ground-tiles-and-puddles": {
+      "label": "Ground Tiles, Boardwalk & Wet Puddles",
+      "canonicalAssets": [
+        "wukong7r/courtyardPaving",
+        "vice7r/wetAsphaltBoulevard",
+        "anime6r/seasideBoardwalk"
+      ],
+      "transforms": {
+        "photoreal-ornate": {
+          "silhouetteMicroGeometry": {
+            "strategy": "individually chamfered stone flagstones with uneven 6-14 mm settlement tilt, recessed mossy mortar channels, and low-lying rainwater basins in worn depressions",
+            "bevelRadiusM": [0.012, 0.028],
+            "puddleFootprint": "depressed stone basins hugging flagstone joints; zero raised decals"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "high-frequency chisel grain + Worley fracture cracks + moss accumulation in crevices via VolumeNoiseLUT",
+            "bumpAmplitudeM": [0.004, 0.009],
+            "roughnessRange": [0.48, 0.96],
+            "puddleEdgeTransition": {
+              "waterBoundaryWidth": 0.06,
+              "dampHaloWidth": 0.22,
+              "puddleRoughness": [0.02, 0.09]
+            }
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "cool-neutral dawn or warm lantern bounce (#d8c9b4 -> #8a867e)",
+            "shadowTint": "#1e2a3d",
+            "shadowLiftStrength": 0.04,
+            "puddleReflection": "physically dark wet stone under Fresnel mirror reflection; warm lantern specular streaks"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "ground-hugging height-exponential mist softening distant flagstones into dark slate-blue",
+            "horizonFadeStartM": 28
+          },
+          "antiPatterns": [
+            "uniform-plastic-roughness",
+            "flat-grid-without-settlement-variation",
+            "over-bright-emissive-puddles"
+          ]
+        },
+        "photoreal-gritty": {
+          "silhouetteMicroGeometry": {
+            "strategy": "cracked concrete slabs with chipped curbs, exposed aggregate spalling, scattered rubble chunks, and tire-rutted oil-slick mud puddles",
+            "bevelRadiusM": [0.006, 0.018],
+            "puddleFootprint": "irregular tire-rut trenches and blast-crater depressions with gritty debris rims"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "heavy multi-scale grit, Worley spall cracks, oil/soot staining, high roughness variance",
+            "bumpAmplitudeM": [0.005, 0.012],
+            "roughnessRange": [0.55, 0.98],
+            "puddleEdgeTransition": {
+              "waterBoundaryWidth": 0.05,
+              "dampHaloWidth": 0.28,
+              "puddleRoughness": [0.04, 0.16]
+            }
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "desaturated overcast ochre-gray (#9e9a92)",
+            "shadowTint": "#262b30",
+            "shadowLiftStrength": 0.03,
+            "puddleReflection": "murky olive-slate submerged bed with thin desaturated overcast sky reflection"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "low-contrast dust and drifting smoke desaturating mid-ground pavement",
+            "horizonFadeStartM": 22
+          },
+          "antiPatterns": [
+            "clean-unweathered-concrete",
+            "candy-saturated-puddle-reflections",
+            "uniform-tile-grid"
+          ]
+        },
+        "photoreal-cinematic": {
+          "silhouetteMicroGeometry": {
+            "strategy": "crisp urban asphalt crown, storm-drain curbs, terrazzo sidewalk inlays with brass divider strips, and broad post-rain sheet puddles",
+            "bevelRadiusM": [0.008, 0.02],
+            "puddleFootprint": "broad road-crown gutter sheets & sidewalk pools aligned to DirtyPlanarReflector plane"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "fine asphalt aggregate sparkle + macro rain-damp streaks + subtle oil sheen",
+            "bumpAmplitudeM": [0.0018, 0.0045],
+            "roughnessRange": [0.06, 0.88],
+            "puddleEdgeTransition": {
+              "waterBoundaryWidth": 0.045,
+              "dampHaloWidth": 0.18,
+              "puddleRoughness": [0.02, 0.08]
+            }
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "blue-hour neon magenta/cyan specular bounce over dark wet asphalt (#1c2334)",
+            "shadowTint": "#1d2c58",
+            "shadowLiftStrength": 0.06,
+            "puddleReflection": "high-contrast elongated vertical neon & sunset-sky mirror reflections via DirtyPlanarReflector"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "humid coastal twilight haze glowing warmly around streetlamp halos",
+            "horizonFadeStartM": 40
+          },
+          "antiPatterns": [
+            "webgl2-reflector-feedback-loop",
+            "blurry-fog-puddle-ovals",
+            "dry-matte-uniform-asphalt"
+          ]
+        },
+        "anime-painterly": {
+          "silhouetteMicroGeometry": {
+            "strategy": "varied-width timber boardwalk strips with 1-3 mm micro-relief, stepped concrete terrace retaining courses, and irregular multi-harmonic puddle pools (never uniform ellipses)",
+            "bevelRadiusM": [0.01, 0.025],
+            "puddleFootprint": "cluster of horizontal-spreading rainwater pools & satellite splashes hugging concrete terrace and plank seams"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "broad gouache temperature wash via VolumeNoiseLUT + crisp subtle dark-ink plank seams & staggered butt joints + worn curb edge scuffs",
+            "bumpAmplitudeM": [0.0012, 0.0036],
+            "roughnessRange": [0.52, 0.86],
+            "puddleEdgeTransition": {
+              "waterBoundaryWidth": 0.032,
+              "dampHaloWidth": 0.108,
+              "puddleRoughness": [0.03, 0.14],
+              "meniscusHighlight": true
+            }
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "warm sunlit apricot-salmon wash (#f4b592) shifting to cream-peach (#ffd5b4) at grazing angles",
+            "shadowTint": "#5e6ea8",
+            "shadowLiftStrength": 0.42,
+            "puddleReflection": "razor-sharp FBM organic edge with thin dark damp halo (#263256), crisp DirtyPlanarReflector sky mirror, and pinpoint sunlit ripple glints — ZERO blurry white-milk ovals"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "luminous cyan coastal haze gently lifting distant promenade into cerulean perspective",
+            "horizonFadeStartM": 48
+          },
+          "antiPatterns": [
+            "blurry-white-milk-puddle-ovals",
+            "muddy-gray-or-black-shadows",
+            "sterile-cad-grid-concrete",
+            "infinite-unbroken-plank-stripes"
+          ]
+        }
+      }
+    },
+    "utility-pole-and-wires": {
+      "label": "Utility Poles, Hardware & Catenary Power Wires",
+      "canonicalAssets": [
+        "vice7r/streetlampAndSignals",
+        "anime6r/utilityPole"
+      ],
+      "transforms": {
+        "photoreal-ornate": {
+          "silhouetteMicroGeometry": {
+            "strategy": "hand-carved cedar or cast-bronze lantern standards with ornate brackets, iron collars, and braided hanging cords (rare overhead power lines)",
+            "wireSagRatio": 0.03,
+            "hardwareDensity": "high-ornamentation filigree"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "verdigris bronze patina, weathered wood grain fissures, and soot patina in joints",
+            "bumpAmplitudeM": [0.002, 0.005],
+            "roughnessRange": [0.28, 0.85]
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "specular bronze edge highlights catching warm lantern glow",
+            "shadowTint": "#1e2a3d",
+            "rimHalationStrength": 0.12
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "dark crisp silhouettes piercing low-lying shrine mist",
+            "lineReadability": "physical thickness with subtle atmospheric softening"
+          },
+          "antiPatterns": [
+            "modern-galvanized-utility-poles-in-mythic-setting",
+            "uniform-metallic-sheen"
+          ]
+        },
+        "photoreal-gritty": {
+          "silhouetteMicroGeometry": {
+            "strategy": "leaning scarred concrete/timber poles, bent crossarms, dangling severed cables, rusted transformer drums, and chipped ceramic insulators",
+            "wireSagRatio": 0.055,
+            "hardwareDensity": "damaged industrial clutter"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "rust streaks, exposed rebar patches, grime buildup around pole base, high micro-roughness",
+            "bumpAmplitudeM": [0.003, 0.007],
+            "roughnessRange": [0.42, 0.94]
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "muted overcast slate-gray with dull oxidized rust accents",
+            "shadowTint": "#262b30",
+            "rimHalationStrength": 0.06
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "silhouetted against dusty smoke plumes with muted mid-distance contrast",
+            "lineReadability": "thin physical wires partially obscured by particulate haze"
+          },
+          "antiPatterns": [
+            "pristine-straight-poles",
+            "glowing-anime-rim-highlights"
+          ]
+        },
+        "photoreal-cinematic": {
+          "silhouetteMicroGeometry": {
+            "strategy": "clean tapered steel/concrete coastal poles, dual crossarms, crisp transformer cans, traffic signal housings, and realistic thin sagged cable bundles",
+            "wireSagRatio": 0.035,
+            "hardwareDensity": "clean modern municipal detail"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "subtle galvanized zinc grain, painted serial bands, rain-streak vertical runoff",
+            "bumpAmplitudeM": [0.001, 0.003],
+            "roughnessRange": [0.22, 0.72]
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "crisp twilight rim + colored neon reflections on damp galvanized brackets",
+            "shadowTint": "#1d2c58",
+            "rimHalationStrength": 0.18
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "sharp dark geometric rhythm receding into blue-hour aerial glow",
+            "lineReadability": "fine anti-aliased silhouettes against luminous sunset sky"
+          },
+          "antiPatterns": [
+            "chunky-oversized-wires",
+            "unbeveled-box-transformers"
+          ]
+        },
+        "anime-painterly": {
+          "silhouetteMicroGeometry": {
+            "strategy": "slender towering Japanese coastal concrete poles & mast spires, fine stepped crossarms, delicate ceramic pin insulators, climbing bolts, and crisp graceful catenary wire curves leading the eye skyward",
+            "wireSagRatio": 0.048,
+            "hardwareDensity": "high-precision graphic silhouette punctuation against sky"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "vertical sun-bleach gradient + subtle weathered concrete brushwork via VolumeNoiseLUT; clean dark-indigo wire ink readability",
+            "bumpAmplitudeM": [0.001, 0.0018],
+            "roughnessRange": [0.32, 0.78]
+          },
+          "lightingAndShadowChromaticity": {
+            "sunlitColorTemp": "sun-bleached warm cream-gray sunlit shaft with signature backlit Shinkai peach-cream halation rim (#ffd5b4)",
+            "shadowTint": "#5e6ea8",
+            "rimHalationStrength": 0.38
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "graphic dark-cobalt & backlit-cream vertical lines slicing cleanly across vivid cerulean sky and rainbow arcs",
+            "lineReadability": "slightly exaggerated graphic clarity so catenary arcs stay legible without aliasing"
+          },
+          "antiPatterns": [
+            "thick-clumsy-cylinder-wires",
+            "flat-unshaded-gray-poles",
+            "missing-backlit-halation-rim"
+          ]
+        }
+      }
+    },
+    "sky-and-cumulus-clouds": {
+      "label": "Sky Dome, Cumulus Clouds & Optical Phenomena",
+      "canonicalAssets": [
+        "004-wukong-shrine-7r/sky",
+        "005-vice-ocean-drive-7r/sky",
+        "006-shinkai-coastal-anime/atmosphere"
+      ],
+      "transforms": {
+        "photoreal-ornate": {
+          "silhouetteMicroGeometry": {
+            "strategy": "subtle high-altitude stratiform cloud veils and drifting valley mist cards; no cartoon puff geometry",
+            "cloudForm": "thin layered stratus"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "soft wispy multi-octave FBM opacity gradients with zero hard cel steps",
+            "edgeSoftness": "very-soft"
+          },
+          "lightingAndShadowChromaticity": {
+            "skyPalette": "deep twilight indigo zenith (#162038) -> muted rose-amber dawn horizon (#c98f6b)",
+            "cloudShading": "physically attenuated forward-scatter rim with cool slate undersides"
+          },
+          "atmosphereAndDepthCompression": {
+            "aerialHaze": "height-exponential valley mist compressing distant mountain silhouettes into 3 atmospheric depth planes",
+            "rainbowEnabled": false
+          },
+          "antiPatterns": [
+            "solid-sphere-clouds",
+            "oversaturated-cyan-sky"
+          ]
+        },
+        "photoreal-gritty": {
+          "silhouetteMicroGeometry": {
+            "strategy": "heavy broken overcast deck, low storm ceilings, and dark rising smoke columns",
+            "cloudForm": "heavy overcast plumes"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "turbulent billowy noise with gritty ash/smoke density variation",
+            "edgeSoftness": "medium-soft"
+          },
+          "lightingAndShadowChromaticity": {
+            "skyPalette": "desaturated storm slate (#5a636b) -> hazy ochre-gray horizon (#a8a69e)",
+            "cloudShading": "low-contrast silver-gray breaks over dark charcoal-blue cloud bases"
+          },
+          "atmosphereAndDepthCompression": {
+            "aerialHaze": "dust-and-smoke Mie scattering lowering distant contrast aggressively",
+            "rainbowEnabled": false
+          },
+          "antiPatterns": [
+            "vivid-azure-anime-sky",
+            "bright-white-cotton-puffs"
+          ]
+        },
+        "photoreal-cinematic": {
+          "silhouetteMicroGeometry": {
+            "strategy": "post-rain broken tropical cumulus bands receding toward the coastal horizon with crisp backlit cloud tops",
+            "cloudForm": "broken coastal twilight cumulus"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "soft volumetric FBM density fringes lit from below by setting sun",
+            "edgeSoftness": "medium-soft"
+          },
+          "lightingAndShadowChromaticity": {
+            "skyPalette": "deep twilight cobalt (#172b5e) -> violet-magenta mid-sky (#6c4688) -> electric coral-gold horizon (#ff9868)",
+            "cloudShading": "magenta-peach underlit bellies contrasting cool indigo cloud shadows"
+          },
+          "atmosphereAndDepthCompression": {
+            "aerialHaze": "view-dependent warm-horizon / cool-zenith aerial perspective",
+            "rainbowEnabled": false
+          },
+          "antiPatterns": [
+            "flat-uniform-sky-color",
+            "hard-faceted-cloud-geometry"
+          ]
+        },
+        "anime-painterly": {
+          "silhouetteMicroGeometry": {
+            "strategy": "monumental towering sculpted cumulus cloud towers built from layered painterly volumetric cloud puffs/billboards (zero smooth plastic spheres!), paired with delicate soaring seabirds and luminous spectral double rainbow",
+            "cloudForm": "monumental Shinkai cumulonimbus towers with crisp sunlit cauliflower crests and flat misty bases"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "crisp painterly gouache cloud edges modulated by VolumeNoiseLUT with soft wispy cirrus streaks above",
+            "edgeSoftness": "crisp-painterly-crests + soft-misty-base"
+          },
+          "lightingAndShadowChromaticity": {
+            "skyPalette": "deep vivid azure zenith (#0d5ec4) -> vibrant cerulean mid-sky (#3ca4f2) -> luminous cyan-white horizon (#d2f1ff)",
+            "cloudShading": "warm cream-white glowing crests (#fff6e8) stepping cleanly into cool cerulean-teal cloud shadows (#4c8eb8 / #3b6f9e)"
+          },
+          "atmosphereAndDepthCompression": {
+            "aerialHaze": "luminous cyan coastal haze lifting distant headland and village silhouettes cleanly into sky color",
+            "rainbowEnabled": true
+          },
+          "antiPatterns": [
+            "visible-smooth-icosphere-cloud-blobs",
+            "muddy-gray-cloud-undersides",
+            "desaturated-washed-out-sky"
+          ]
+        }
+      }
+    },
+    "foliage-canopy": {
+      "label": "Trees & Foliage Canopies",
+      "canonicalAssets": [
+        "wukong7r/ancientPine",
+        "vice7r/coastalPalm",
+        "anime6r/painterlyFoliage"
+      ],
+      "transforms": {
+        "photoreal-ornate": {
+          "silhouetteMicroGeometry": {
+            "strategy": "gnarled sculptural trunks & primary/secondary boughs populated with thousands of individual pine needle fans or fern fronds; zero solid canopy blobs",
+            "normalTransfer": false,
+            "instanceStrategy": "InstancedMesh botanical needle sprays & branchlets"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "fine bark fissures, lichen patches, individual needle specular sheen, subsurface translucency",
+            "roughnessRange": [0.38, 0.88]
+          },
+          "lightingAndShadowChromaticity": {
+            "canopyPalette": "deep pine olive (#1f3422) -> weathered moss green (#3b5932) -> subtle warm backlit needle tips (#6e8a48)",
+            "shadowTint": "#18242e",
+            "translucencyMode": "physically subtle backlit needle scatter"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "dark layered evergreen silhouettes stepping back through pale dawn mist",
+            "outerFringeBehavior": "fine lacy individual needle silhouettes"
+          },
+          "antiPatterns": [
+            "solid-sphere-canopy-blobs",
+            "neon-lime-anime-foliage",
+            "flat-card-crosses-without-branches"
+          ]
+        },
+        "photoreal-gritty": {
+          "silhouetteMicroGeometry": {
+            "strategy": "sparse wind-stripped or splintered branches with ragged, dust-coated leaf cards and broken undergrowth",
+            "normalTransfer": false,
+            "instanceStrategy": "sparse ragged alpha-tested twig cards"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "dry matte dust-coated leaf surfaces, dead brown-olive mottling, torn silhouette edges",
+            "roughnessRange": [0.52, 0.95]
+          },
+          "lightingAndShadowChromaticity": {
+            "canopyPalette": "muted dry olive (#3a422f) -> dusty khaki-green (#585c45) -> scorched ochre tips (#7a7154)",
+            "shadowTint": "#262b30",
+            "translucencyMode": "minimal dry dust-damped scatter"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "skeletal branch silhouettes dissolving rapidly into smoke and dust haze",
+            "outerFringeBehavior": "jagged bare twigs and sparse tattered leaves"
+          },
+          "antiPatterns": [
+            "lush-saturated-emerald-canopies",
+            "glossy-waxed-leaves",
+            "intact-spherical-hedges"
+          ]
+        },
+        "photoreal-cinematic": {
+          "silhouetteMicroGeometry": {
+            "strategy": "curved ringed palm trunks with drooping articulated feathered palm fronds and glossy tropical coastal hedges",
+            "normalTransfer": false,
+            "instanceStrategy": "articulated curved frond geometry + instanced leaf clusters with assetLocal wind sway"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "glossy waxy tropical cuticle micro-veins catching sharp sunset and neon specular glints",
+            "roughnessRange": [0.35, 0.82]
+          },
+          "lightingAndShadowChromaticity": {
+            "canopyPalette": "deep tropical teal-green (#173a2c) -> rich palm emerald (#2f6e44) -> golden backlit frond edges (#8ab048)",
+            "shadowTint": "#1d2c58",
+            "translucencyMode": "warm sunset subsurface glow through thin frond leaflets"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "iconic dark palm frond silhouettes framing glowing twilight boulevards",
+            "outerFringeBehavior": "crisp serrated individual palm leaflets"
+          },
+          "antiPatterns": [
+            "rigid-flat-frond-planes",
+            "matte-chalky-tropical-leaves"
+          ]
+        },
+        "anime-painterly": {
+          "silhouetteMicroGeometry": {
+            "strategy": "ZERO visible smooth sphere or bread-loaf hulls; every canopy built 100% from dense layered InstancedMesh 3-crossed cupped painterly leaf-cluster rosettes (~350-480/tree) with outward canopy-center normal transfer (`aDomeNormal`), per-instance height/shell exposure (`aCanopy`), and procedural 5-lobe VolumeNoiseLUT alpha-cutout leaf silhouettes",
+            "normalTransfer": true,
+            "instanceStrategy": "single InstancedMesh draw call per canopy with 3-layer density (deep interior core, mid boughs, airy outer fringe)"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "hand-painted gouache leaf dabs via VolumeNoiseLUT + scalloped serrated alphaTest=0.44 leaf-cluster edges creating airy sky gaps around outer fringes",
+            "roughnessRange": [0.56, 0.88]
+          },
+          "lightingAndShadowChromaticity": {
+            "canopyPalette": "3-stop Shinkai/Ghibli cascade: deep interior & underside cool jade-teal (#1d5d66) -> mid-canopy fresh sunlit emerald (#62b859) -> sunlit upper-outer luminous warm lime-gold (#dff283)",
+            "shadowTint": "#1d5d66",
+            "translucencyMode": "luminous backlit lime-gold outer fringe rim + cool jade-teal shadow pocket bounce"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "fluffy glowing lime-and-jade brushstrokes framing crisp blue-shadowed architecture with lacy sky peeks at outer edges",
+            "outerFringeBehavior": "smaller sparser outer leaf-cluster sprigs carving airy sky gaps around silhouettes"
+          },
+          "antiPatterns": [
+            "visible-smooth-green-blob-or-breadloaf-hulls",
+            "faceted-icosahedron-foliage",
+            "double-sided-backface-normal-flip-seams",
+            "dark-black-canopy-undersides"
+          ]
+        }
+      }
+    },
+    "architectural-facade": {
+      "label": "Architectural Facades, Plaster Walls, Awnings & Glass Windows",
+      "canonicalAssets": [
+        "wukong7r/keepersShrine",
+        "vice7r/artDecoHotel",
+        "anime6r/coastalTerraceBuilding"
+      ],
+      "transforms": {
+        "photoreal-ornate": {
+          "silhouetteMicroGeometry": {
+            "strategy": "sweeping upturned tiled eaves, carved bracket sets (dougong), recessed latticed wooden screens, stone plinths, and beveled masonry pilasters",
+            "recessDepthM": [0.35, 0.85],
+            "edgeTreatment": "hand-carved stone & timber chamfers"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "high-frequency timber grain, carved stone chisel relief, crevice grime & moss AO, single-height Mikkelsen bump",
+            "bumpAmplitudeM": [0.0025, 0.0065],
+            "roughnessRange": [0.42, 0.94]
+          },
+          "lightingAndShadowChromaticity": {
+            "wallPalette": "aged vermilion lacquer, dark weathered cedar, mossy granite",
+            "shadowTint": "#1e2a3d",
+            "rimHalationStrength": 0.12,
+            "glassTreatment": "recessed translucent rice-paper / warm interior lantern glow behind wooden lattice"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "strong chiaroscuro AO in deep eave overhangs + misty distance fade",
+            "creviceInkMode": "physical GTAO + vertex contact grime"
+          },
+          "antiPatterns": [
+            "flat-unbeveled-box-walls",
+            "uniform-plastic-stucco",
+            "flat-mirror-modern-windows"
+          ]
+        },
+        "photoreal-gritty": {
+          "silhouetteMicroGeometry": {
+            "strategy": "bullet-chipped reinforced concrete facades, blasted window frames with shattered glass shards, exposed steel lintels, and sagging corrugated awnings",
+            "recessDepthM": [0.25, 0.55],
+            "edgeTreatment": "irregular spalled concrete chips & bent metal"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "heavy concrete pitting, soot streaks above window openings, water-runoff stains, peeling paint flakes",
+            "bumpAmplitudeM": [0.0035, 0.0085],
+            "roughnessRange": [0.55, 0.98]
+          },
+          "lightingAndShadowChromaticity": {
+            "wallPalette": "desaturated weathered concrete gray (#7a7c78) & stained ochre plaster (#8c8374)",
+            "shadowTint": "#262b30",
+            "rimHalationStrength": 0.06,
+            "glassTreatment": "dusty high-roughness cracked glass with dark interior void and muted overcast reflection"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "low-saturation atmospheric dust flattening distant ruined blocks",
+            "creviceInkMode": "heavy grime & soot darkening in crevices"
+          },
+          "antiPatterns": [
+            "clean-pastel-walls",
+            "intact-glossy-windows",
+            "saturated-cobalt-shadows"
+          ]
+        },
+        "photoreal-cinematic": {
+          "silhouetteMicroGeometry": {
+            "strategy": "Art Deco stepped parapets, horizontal eyebrow fins, deep recessed storefront glazing with illuminated interior rooms, neon channel lettering, and brushed aluminum mullions",
+            "recessDepthM": [0.30, 1.20],
+            "edgeTreatment": "crisp architectural stucco fillets & metallic trim"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "fine Mediterranean stucco trowel micro-grain, clean metallic clearcoat trim, subtle rain streaks under eyebrows",
+            "bumpAmplitudeM": [0.0012, 0.0030],
+            "roughnessRange": [0.35, 0.85]
+          },
+          "lightingAndShadowChromaticity": {
+            "wallPalette": "pastel coral, seafoam, cream stucco lit by warm/cool neon bounce",
+            "shadowTint": "#1d2c58",
+            "rimHalationStrength": 0.18,
+            "glassTreatment": "physically reflective low-roughness glass revealing depth-lit interior storefronts & reflections"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "selective neon emissive bloom + deep twilight blue-hour contrast",
+            "creviceInkMode": "clean architectural AO beneath eyebrows and neon backing"
+          },
+          "antiPatterns": [
+            "flat-sealed-storefronts",
+            "washed-out-neon-bloom",
+            "noisy-over-bumped-stucco"
+          ]
+        },
+        "anime-painterly": {
+          "silhouetteMicroGeometry": {
+            "strategy": "crisp realistic Japanese coastal perspective: stepped multi-story terraces, 0.28 m deep window bays with mullions & sills, sloped corrugated slate awnings with diagonal brackets, tubular white railings, rainwater pipes, and rooftop parapets",
+            "recessDepthM": [0.24, 0.45],
+            "edgeTreatment": "crisp architectural edges catching warm sunlit halation rims"
+          },
+          "surfaceFrequencyAndBrushwork": {
+            "noiseProfile": "broad gouache/watercolor plaster wash via VolumeNoiseLUT + subtle vertical eave/sill drip AO & architectural crevice ink (destroying flat solid-color rectangles!)",
+            "bumpAmplitudeM": [0.0008, 0.0022],
+            "roughnessRange": [0.58, 0.86]
+          },
+          "lightingAndShadowChromaticity": {
+            "wallPalette": "warm cream (#f5e6d4) & sunlit apricot (#f2c6ae) lit planes contrasting luminous lavender-cobalt (#5e6ea8 / #47548e) shaded walls",
+            "shadowTint": "#5e6ea8",
+            "rimHalationStrength": 0.34,
+            "halationColor": "#ffd5b4",
+            "glassTreatment": "multi-layer anime glass: deep cool cobalt-indigo interior (#15264a) + subtle warm interior/curtain depth hint + layered sky/cloud reflection + per-bay varied crisp diagonal sky-reflection bands (ZERO identical robotic stripes!)"
+          },
+          "atmosphereAndDepthCompression": {
+            "depthCue": "luminous cream-peach sunlit halation glow along sunlit building corners & white railings + airy cyan-blue distance lift along receding terraces",
+            "creviceInkMode": "cool-indigo painterly crevice darkening beneath floor slabs, awnings, and window sills"
+          },
+          "antiPatterns": [
+            "flat-solid-plastic-plaster-rectangles",
+            "identical-robotic-diagonal-window-stripes",
+            "muddy-dark-gray-building-shadows",
+            "missing-sunlit-halation-rim"
+          ]
+        }
+      }
+    }
+  },
+  "migrationPlaybook": {
+    "description": "Minimum layer mutations when converting an existing moyu-threejs scene from one StyleProfile to another without breaking L1 runtime acceleration.",
+    "invariantsPreservedAcrossAllStyles": [
+      "L1 VolumeNoiseLUT (64^3 3D Perlin + Worley LUTs)",
+      "L1 StaticMergeProxy (lossless mesh merge + InstancedMesh preservation)",
+      "L1 StaticShadowBaker (zero idle shadow passes)",
+      "L1 DirtyPlanarReflector (zero receiver draws in mirror pass)",
+      "L1 Single-MRT AdaptivePostStack (GTAO + Bloom + Grade + SMAA)",
+      "Single-height Mikkelsen bump (normalWrites === 1) & spatially varying roughness"
+    ],
+    "layerMutationsRequired": {
+      "L2-assets": "Switch silhouette/micro-geometry archetype per subject (e.g. swap botanical needle branches <-> normal-transferred InstancedMesh leaf-cluster rosettes; adjust puddle mesh clustering and curb/eave detailing).",
+      "L2-materials": "Swap TSL recipe pack shading model (`pbr-metallic-roughness` <-> `tsl-painterly-cel-gradient`), brushwork frequency, shadow lift/chromaticity, sunlit halation rim, and puddle meniscus sharpness.",
+      "L3-lighting-and-atmosphere": "Apply target StyleProfile sky palette, sun elevation/azimuth, shadow tint bounce fill, cloud sculpting, and aerial haze compression.",
+      "L3-post": "Tune GTAO strength, bloom threshold/style (`selective-emissive` vs `soft-highlight-dreamy`), split-tone grade, and AgX exposure/saturation to satisfy target StyleProfile `lumaContract`."
+    }
+  }
+}

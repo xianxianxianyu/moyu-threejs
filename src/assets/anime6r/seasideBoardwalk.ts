@@ -19,8 +19,8 @@ export interface SeasideBoardwalkOptions {
 
 /**
  * Elevated sunlit waterfront boardwalk promenade, weathered concrete seawall embankment,
- * stepped foreground concrete terrace with retaining blocks, wet rainwater puddles,
- * bollards, and inland stepped hillside plinths.
+ * stepped foreground concrete terrace with layered retaining block courses, crisp organic
+ * rainwater puddles, coastal bollards, and inland stepped hillside plinths.
  */
 export function createSeasideBoardwalk(
   lib: MaterialLibrary,
@@ -36,35 +36,51 @@ export function createSeasideBoardwalk(
 
   // 1. Concrete seawall substructure descending below sea level
   p.bx('seawall_concrete', lx0 - 0.16, lx1 + 0.1, opts.seawallBottomY, ly - 0.10, lzFar, lzFront, 0.03);
-  // Concrete seawall coping cap along seaward edge (-X)
-  p.bx('terrace_concrete', lx0 - 0.22, lx0 + 0.22, ly - 0.14, ly + 0.015, lzFar, lzFront, 0.025);
+  // Weathered seawall coping cap along seaward edge (-X) with subtle drainage bevel
+  p.bx('terrace_concrete', lx0 - 0.24, lx0 + 0.22, ly - 0.15, ly + 0.018, lzFar, lzFront, 0.025);
+  // Subtle worn coastal painted curb trim rail along inner coping edge
+  p.bx('seawall_concrete', lx0 + 0.18, lx0 + 0.25, ly - 0.06, ly + 0.012, lzFar, lzFront, 0.008);
   // Horizontal concrete block reveal ledges on seaward seawall face
-  for (let by = 0.25; by < ly - 0.25; by += 0.58) {
-    p.bx('seawall_concrete', lx0 - 0.21, lx0 - 0.13, by, by + 0.06, lzFar, lzFront);
+  for (let by = 0.25; by < ly - 0.25; by += 0.56) {
+    p.bx('seawall_concrete', lx0 - 0.22, lx0 - 0.13, by, by + 0.065, lzFar, lzFront, 0.01);
   }
 
-  // 2. Lower boardwalk timber deck with subtle plank strips along Z (for crisp perspective lines!)
-  const deckW = lx1 - (lx0 + 0.22);
-  const numPlankStrips = 8;
-  const stripW = deckW / numPlankStrips;
-  for (let i = 0; i < numPlankStrips; i++) {
-    const px0 = lx0 + 0.22 + i * stripW + 0.012;
-    const px1 = lx0 + 0.22 + (i + 1) * stripW - 0.012;
-    p.bx('boardwalk_plank', px0, px1, ly - 0.10, ly, lzFar, lzFront, 0.012);
+  // 2. Lower boardwalk timber deck — plank strips along Z with subtle micro-elevation & width variety
+  //    so sunlight breaks organically across individual timber boards instead of a flat plastic sheet.
+  const deckStartX = lx0 + 0.23;
+  const deckEndX = lx1 - 0.02;
+  const deckW = deckEndX - deckStartX;
+  const plankWeights = [0.96, 1.04, 0.98, 1.06, 0.95, 1.03, 1.01, 0.97];
+  const weightSum = plankWeights.reduce((a, b) => a + b, 0);
+  let curX = deckStartX;
+  for (let i = 0; i < plankWeights.length; i++) {
+    const stripW = (deckW * plankWeights[i]) / weightSum;
+    const px0 = curX + 0.009;
+    const px1 = curX + stripW - 0.009;
+    // Subtle 1-3 mm board top relief catches glancing sunlit highlights along seams
+    const yJitter = ((i * 37) % 5 - 2) * 0.0012;
+    p.bx('boardwalk_plank', px0, px1, ly - 0.10, ly + yJitter, lzFar, lzFront, 0.010);
+    curX += stripW;
   }
+  // Recessed dark timber sleeper shadow deck underneath seams so plank gaps read cleanly
+  p.bx('seawall_concrete', deckStartX, deckEndX, ly - 0.11, ly - 0.014, lzFar, lzFront);
 
   // 3. Stepped Foreground Upper Concrete Terrace (lower-right hero slab in Image #3!)
   const [ux0] = opts.upperX;
   const [uzFront, uzFar] = opts.upperZ;
   const uy = opts.upperY;
   // Core concrete slab extending inland under foreground building
-  p.bx('terrace_concrete', ux0, 15.2, opts.seawallBottomY, uy - 0.12, uzFar, uzFront, 0.02);
-  // Weathered block courses along the exposed boardwalk-facing vertical wall (x = ux0)
-  for (let cy = ly + 0.04; cy < uy - 0.15; cy += 0.36) {
-    p.bx('seawall_concrete', ux0 - 0.06, ux0 + 0.08, cy, cy + 0.30, uzFar, uzFront, 0.015);
+  p.bx('terrace_concrete', ux0, 15.2, opts.seawallBottomY, uy - 0.13, uzFar, uzFront, 0.02);
+  // Crisp layered weathered concrete retaining block courses along exposed vertical wall (x = ux0)
+  // matching the deep horizontal masonry strata on the right foreground wall of Image #3
+  for (let cy = ly + 0.02; cy < uy - 0.16; cy += 0.32) {
+    const stepOut = ((Math.round(cy * 10) % 2) === 0) ? 0.015 : 0.0;
+    p.bx('seawall_concrete', ux0 - 0.065 - stepOut, ux0 + 0.08, cy, cy + 0.275, uzFar, uzFront, 0.016);
   }
   // Sunlit overhanging concrete cap lip on the foreground upper terrace
-  p.bx('terrace_concrete', ux0 - 0.10, 15.2, uy - 0.14, uy, uzFar - 0.04, uzFront + 0.06, 0.025);
+  p.bx('terrace_concrete', ux0 - 0.11, 15.2, uy - 0.145, uy, uzFar - 0.04, uzFront + 0.06, 0.024);
+  // Subtle weathered concrete curb strip along the front coping edge
+  p.bx('seawall_concrete', ux0 - 0.115, ux0 + 0.14, uy - 0.148, uy - 0.085, uzFar - 0.04, uzFront + 0.06, 0.012);
 
   // 4. Mid-Terrace continuation along receding buildings (z = -14 .. -54)
   const [mx0] = opts.midTerraceX;
@@ -97,36 +113,70 @@ export function createSeasideBoardwalk(
   hillGeo.translate(58, 0, -24);
   p.geo('headland_hill', hillGeo);
 
-  // 6. Feathered organic wet rainwater puddle patches on lower boardwalk & foreground upper terrace
-  // Radial UVs (center=(0.5,0.5), outer rim radius=0.5) let wet-puddle-deck feather edges smoothly via lutFbm!
-  const addPuddle = (cx: number, y: number, cz: number, rx: number, rz: number, seed: number) => {
-    const segs = 36;
+  // 6. Crisp Organic Rainwater Puddle Pools (lower boardwalk & foreground upper terrace)
+  //    Multi-harmonic organic footprint with exact radial UVs (0.5, 0.5 at center -> radius 0.5 at rim)
+  //    paired with wet-puddle-deck's high-contrast FBM razor-sharp meniscus boundary & thin damp rim!
+  const addPuddle = (
+    cx: number,
+    y: number,
+    cz: number,
+    rx: number,
+    rz: number,
+    seed: number,
+    rotY = 0,
+    minX = -Infinity,
+    maxX = Infinity,
+  ) => {
+    const segs = 48;
+    const rings = 2;
     const positions: number[] = [];
     const normals: number[] = [];
     const uvs: number[] = [];
     const indices: number[] = [];
+    const cosR = Math.cos(rotY);
+    const sinR = Math.sin(rotY);
+    const py = y + 0.006;
 
     // Center vertex
-    positions.push(cx, y + 0.008, cz);
+    positions.push(cx, py, cz);
     normals.push(0, 1, 0);
     uvs.push(0.5, 0.5);
 
-    for (let i = 0; i <= segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      const wobble =
-        1.0 +
-        0.24 * Math.sin(a * 2 + seed) +
-        0.17 * Math.cos(a * 3 - seed * 1.7) +
-        0.11 * Math.sin(a * 5 + seed * 2.3);
-      const px = cx + Math.cos(a) * rx * wobble;
-      const pz = cz + Math.sin(a) * rz * wobble;
-      positions.push(px, y + 0.008, pz);
-      normals.push(0, 1, 0);
-      uvs.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
+    for (let rIdx = 1; rIdx <= rings; rIdx++) {
+      const rFrac = rIdx / rings;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const wobble =
+          1.0 +
+          0.26 * Math.sin(a * 2 + seed) +
+          0.19 * Math.cos(a * 3 - seed * 1.7) +
+          0.13 * Math.sin(a * 5 + seed * 2.3) +
+          0.07 * Math.cos(a * 7 - seed * 0.9);
+        const lx = Math.cos(a) * rx * wobble * rFrac;
+        const lz = Math.sin(a) * rz * wobble * rFrac;
+        const wx = THREE.MathUtils.clamp(cx + lx * cosR - lz * sinR, minX, maxX);
+        const wz = cz + lx * sinR + lz * cosR;
+        positions.push(wx, py, wz);
+        normals.push(0, 1, 0);
+        uvs.push(0.5 + Math.cos(a) * 0.5 * rFrac, 0.5 + Math.sin(a) * 0.5 * rFrac);
+      }
     }
-    for (let i = 1; i <= segs; i++) {
-      indices.push(0, i + 1, i);
+
+    const stride = segs + 1;
+    // Inner fan
+    for (let i = 0; i < segs; i++) {
+      indices.push(0, 1 + i + 1, 1 + i);
     }
+    // Outer ring
+    for (let i = 0; i < segs; i++) {
+      const a0 = 1 + i;
+      const a1 = 1 + i + 1;
+      const b0 = 1 + stride + i;
+      const b1 = 1 + stride + i + 1;
+      indices.push(a0, a1, b1);
+      indices.push(a0, b1, b0);
+    }
+
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
@@ -134,16 +184,29 @@ export function createSeasideBoardwalk(
     geo.setIndex(indices);
     p.geo('wet_puddle', geo);
   };
-  // Lower boardwalk organic puddles receding along promenade
-  addPuddle(-0.55, ly, 4.4, 0.92, 2.35, 1.2);
-  addPuddle(-0.18, ly, -1.6, 0.85, 2.75, 2.8);
-  addPuddle(-0.62, ly, -9.2, 0.78, 2.55, 4.1);
-  addPuddle(-0.28, ly, -18.5, 0.86, 2.90, 5.5);
-  addPuddle(-0.48, ly, -30.0, 0.82, 3.25, 6.9);
-  // Foreground upper terrace rainwater puddles (right foreground of Image #3!)
-  addPuddle(2.85, uy, 4.9, 1.22, 1.95, 3.3);
-  addPuddle(3.65, uy, 1.5, 0.98, 1.55, 7.1);
-  addPuddle(2.75, uy, -2.5, 0.88, 1.75, 9.4);
+
+  const bwMinX = lx0 + 0.28;
+  const bwMaxX = lx1 - 0.52;
+  // Lower boardwalk: natural irregular pools & shallow rivulets receding along promenade
+  addPuddle(-0.68, ly, 5.4, 0.72, 1.55, 1.3, 0.12, bwMinX, bwMaxX);
+  addPuddle(-0.14, ly, 3.2, 0.48, 0.85, 4.7, -0.18, bwMinX, bwMaxX);
+  addPuddle(-0.32, ly, -1.8, 0.78, 2.25, 2.8, 0.06, bwMinX, bwMaxX);
+  addPuddle(-0.92, ly, -6.2, 0.46, 1.15, 8.2, -0.14, bwMinX, bwMaxX);
+  addPuddle(-0.56, ly, -11.4, 0.74, 2.15, 4.1, 0.08, bwMinX, bwMaxX);
+  addPuddle(-0.22, ly, -19.8, 0.80, 2.55, 5.5, -0.05, bwMinX, bwMaxX);
+  addPuddle(-0.52, ly, -31.5, 0.76, 2.85, 6.9, 0.04, bwMinX, bwMaxX);
+
+  const upMinX = ux0 + 0.16;
+  const upMaxX = 5.95;
+  // Foreground upper concrete terrace: crisp horizontal-spreading rainwater puddle cluster
+  // matching the gleaming after-rain puddles on the right foreground slab of Image #3!
+  addPuddle(2.95, uy, 6.6, 1.15, 0.72, 2.4, 0.08, upMinX, upMaxX);
+  addPuddle(4.35, uy, 5.9, 0.82, 0.48, 5.9, -0.12, upMinX, upMaxX);
+  addPuddle(2.45, uy, 4.4, 0.96, 0.62, 3.3, 0.14, upMinX, upMaxX);
+  addPuddle(3.92, uy, 3.8, 0.64, 0.36, 7.6, -0.08, upMinX, upMaxX);
+  addPuddle(3.35, uy, 1.35, 1.05, 0.88, 7.1, 0.10, upMinX, upMaxX);
+  addPuddle(2.35, uy, -0.85, 0.62, 0.44, 1.9, -0.15, upMinX, upMaxX);
+  addPuddle(2.95, uy, -3.1, 0.92, 1.15, 9.4, 0.06, upMinX, upMaxX);
 
   // 7. Seaside bollards & concrete piers along boardwalk inner edge
   for (const bz of opts.bollardZ) {

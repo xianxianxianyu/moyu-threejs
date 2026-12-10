@@ -11,7 +11,8 @@ export interface StylizedOceanOptions {
 
 /**
  * Sparkling turquoise-cerulean coastal sea extending to the full horizon (0% void rays),
- * paired with a subtle shore-hugging stylized wave foam band along the concrete seawall.
+ * paired with a gently sculpted near-shore wave swell ribbon hugging the concrete seawall
+ * (no flat opaque white plastic strip — delicate lacy foam streaks are driven in TSL).
  */
 export function createStylizedOcean(
   lib: MaterialLibrary,
@@ -20,10 +21,12 @@ export function createStylizedOcean(
   const root = new THREE.Group();
   root.name = opts.id;
 
-  // Main horizon ocean plane (covers +-extent on X and Z so zero downward rays ever hit void)
-  const seaGeo = new THREE.PlaneGeometry(opts.extent * 2, opts.extent * 2, 64, 64);
+  const oceanMat = lib.get('ocean_sea');
+
+  // 1. Main horizon ocean plane (covers +-extent on X and Z so zero downward rays ever hit void)
+  const seaGeo = new THREE.PlaneGeometry(opts.extent * 2, opts.extent * 2, 72, 72);
   seaGeo.rotateX(-Math.PI / 2);
-  const seaMesh = new THREE.Mesh(seaGeo, lib.get('ocean_sea'));
+  const seaMesh = new THREE.Mesh(seaGeo, oceanMat);
   seaMesh.name = `${opts.id}:ocean_sea`;
   seaMesh.position.set(0, opts.seaLevelY, 0);
   seaMesh.receiveShadow = true;
@@ -31,24 +34,31 @@ export function createStylizedOcean(
   tags(seaMesh).surface = 'ocean';
   root.add(seaMesh);
 
-  // Stylized coastal shore foam ribbon hugging the concrete seawall base
-  const foamGeo = new THREE.PlaneGeometry(0.85, 76, 4, 40);
-  foamGeo.rotateX(-Math.PI / 2);
-  const pos = foamGeo.attributes.position as THREE.BufferAttribute;
+  // 2. Sculpted near-shore coastal swell & breaking-ripple band hugging the seawall (-X)
+  //    Subtle organic height relief catches glancing turquoise-to-white foam highlights naturally.
+  const swellGeo = new THREE.PlaneGeometry(18.0, 96.0, 24, 96);
+  swellGeo.rotateX(-Math.PI / 2);
+  const pos = swellGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    if (x < 0) {
-      pos.setX(i, x - 0.25 * Math.sin(z * 0.45) - 0.12 * Math.cos(z * 1.1));
-    }
+    const lx = pos.getX(i); // -9 .. +9 (seaward = -9, seawall = +9)
+    const lz = pos.getZ(i);
+    // Smoothly feather elevation to 0 at outer & far edges so it merges invisibly into main sea plane
+    const edgeX = THREE.MathUtils.smoothstep(lx, -9.0, -5.5) * (1.0 - THREE.MathUtils.smoothstep(lx, 8.2, 9.0));
+    const edgeZ = THREE.MathUtils.smoothstep(lz, -48.0, -40.0) * (1.0 - THREE.MathUtils.smoothstep(lz, 40.0, 48.0));
+    const mask = edgeX * edgeZ;
+    const ripple =
+      Math.sin(lx * 1.45 + Math.sin(lz * 0.22) * 1.1) * 0.038 +
+      Math.cos(lz * 0.65 - lx * 0.85) * 0.022 +
+      Math.sin(lz * 1.9 + lx * 2.1) * 0.010;
+    pos.setY(i, 0.012 * mask + ripple * mask);
   }
-  foamGeo.computeVertexNormals();
-  const foamMesh = new THREE.Mesh(foamGeo, lib.get('railing_white'));
-  foamMesh.name = `${opts.id}:shore_foam`;
-  foamMesh.position.set(opts.shoreX - 0.55, opts.seaLevelY + 0.02, -21);
-  foamMesh.receiveShadow = true;
-  foamMesh.castShadow = false;
-  root.add(foamMesh);
+  swellGeo.computeVertexNormals();
+  const swellMesh = new THREE.Mesh(swellGeo, oceanMat);
+  swellMesh.name = `${opts.id}:nearshore_swell`;
+  swellMesh.position.set(opts.shoreX - 9.0, opts.seaLevelY, -21.0);
+  swellMesh.receiveShadow = true;
+  swellMesh.castShadow = false;
+  root.add(swellMesh);
 
   stampAsset(root, 'anime6r/stylizedOcean', '1.0.0');
   return root;
