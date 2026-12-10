@@ -1,0 +1,43 @@
+{
+  "scene": "009-wukong-purple-cloud-autumn",
+  "round": "r7",
+  "styleProfile": "photoreal-ornate",
+  "overall": 8.8,
+  "scores": {
+    "composition_framing": {
+      "score": 8.7,
+      "evidence": "Hero view anchors gnarled ancient autumn tree left-center overarching curved grey-tiled Daoist pavilion right with bronze brazier, carved stone lanterns, dry stone wall, and misty cliff backdrop; 0% void rays across all 5 presets.",
+      "weakness": "Lower-left gorge waterfall peek is partially screened by the root boulder outcrop in the hero view, and the primary right-sweeping bough could extend slightly wider horizontally."
+    },
+    "lighting_value": {
+      "score": 8.6,
+      "evidence": "AgX hero mean luma 0.3444 (within 0.18-0.38 contract), warmFrac 0.4134, crisp 4096 lacy tree-canopy shadows on courtyard earth and steps, deep shadowed 1.95 m pavilion veranda, plus Crimson Dusk Mist toggle (luma 0.2536).",
+      "weakness": "Foreground-center earth in hero view sits mostly in dappled canopy shadow with a narrower sunlit patch than steam_2.jpg."
+    },
+    "materials_detail": {
+      "score": 8.8,
+      "evidence": "16/16 R4 LookDev recipes verified on WebGPU & WebGL2 with 0 warnings; Q3 autumnSubsurfaceFoliage 512x512 68-leaf sprig atlas + backlit honey-amber SSS + VolumeNoiseLUT stone/bark/roof/bronze recipes.",
+      "weakness": "Trunk-to-primary-bough junctions show subtle tubular creases up close, and far cliff backdrop could carry sharper vertical crag strata."
+    },
+    "atmosphere_depth": {
+      "score": 8.5,
+      "evidence": "Analytic height-exponential + aerial perspective mountain mist (aerialStart 22m), gorge mist banks, 68 GPU-animated drifting sunlit leaves, and AdaptivePostStack (GTAO + selective emissive bloom + split-tone + AgX + FXAA).",
+      "weakness": "Upper-left sky halation behind the backlit golden canopy is gentler than the reference's bright sunlit sky flare."
+    },
+    "technical_performance": {
+      "score": 9.6,
+      "evidence": "10/10 R7 machine gates pass, 0 external network requests, 0 console/page/shader errors, 55 draws / 0.41M tris, 335/234 FPS (720p) and 112/80 FPS (Native Retina 2880x1800) on WebGPU/WebGL2, mean|ΔRGB|=0.0009 parity.",
+      "weakness": "Initial WebGL2 shader compile takes ~1.1-1.2s compared to ~0.76s on WebGPU."
+    }
+  },
+  "benchmarks": {
+    "webgpu_720p_1x_fps": 335,
+    "webgpu_retina_2x_fps": 112,
+    "webgl2_720p_1x_fps": 234,
+    "webgl2_retina_2x_fps": 80,
+    "drawCalls": 55,
+    "triangles": 413156,
+    "bundleSizeBytes": 1085750,
+    "refParityMeanAbsRgb": 0.0009
+  }
+}

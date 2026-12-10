@@ -1,0 +1,207 @@
+{
+  "name": "Black Myth: Wukong — Purple Cloud Mountain Golden Autumn Courtyard (紫云山 · 金秋古树与古观庭院)",
+  "version": 2,
+  "styleProfile": "photoreal-ornate",
+  "palette": {
+    "rule": "60/30/10 — 60% sun-dappled ochre earth, weathered granite flagstones, dark charcoal-umber ancient bark, slate-grey Daoist roof tiles & misty blue-grey cliffs; 30% rich saturated golden-amber, honey-ochre, burnt maple & olive-bronze autumn foliage; 10% crimson falling leaves, antique bronze, silver cliff waterfall & warm lantern accents",
+    "dominant60": {
+      "courtyardEarth": "#8c6d45",
+      "flagstone": "#5b574f",
+      "stoneDark": "#3b3935",
+      "stoneCarved": "#676258",
+      "ancientBark": "#221810",
+      "daoistRoofTile": "#32353a",
+      "plasterWall": "#5e574c",
+      "mountainCliff": "#484f59",
+      "ridgeNear": "#3c434d",
+      "ridgeFar": "#6d7a8a",
+      "skyZenith": "#9eb2c6",
+      "skyHorizon": "#f5ebd6"
+    },
+    "secondary30": {
+      "autumnGold": "#d98910",
+      "autumnHoney": "#eeab28",
+      "autumnRusset": "#9e380e",
+      "autumnOlive": "#7a5c18",
+      "pavilionTimber": "#241912",
+      "verandaWood": "#36271c",
+      "moss": "#46522b",
+      "fern": "#595c28",
+      "pebble": "#5c5448"
+    },
+    "accent10": {
+      "crimsonLeaf": "#b83316",
+      "bronze": "#735932",
+      "waterfall": "#e4eef6",
+      "lanternGlow": "#ffaa3c",
+      "ember": "#ff7320",
+      "puddle": "#2e353d",
+      "lacquerAccent": "#6b2619"
+    }
+  },
+  "physicalBounds": {
+    "earth": { "roughness": [0.76, 0.98], "metalness": [0, 0] },
+    "stone": { "roughness": [0.68, 0.96], "metalness": [0, 0] },
+    "bark": { "roughness": [0.78, 0.98], "metalness": [0, 0] },
+    "timber": { "roughness": [0.55, 0.92], "metalness": [0, 0] },
+    "tile": { "roughness": [0.32, 0.84], "metalness": [0, 0] },
+    "plaster": { "roughness": [0.78, 0.96], "metalness": [0, 0] },
+    "bronze": { "roughness": [0.24, 0.72], "metalness": [0.82, 1.0] },
+    "foliage": { "roughness": [0.36, 0.92], "metalness": [0, 0] },
+    "water": { "roughness": [0.03, 0.18], "metalness": [0, 0] },
+    "albedoLinear": [0.03, 0.80]
+  },
+  "lighting": {
+    "toneMapping": "AgX",
+    "exposure": 0.98,
+    "neutralOverride": { "color": "#9a9a9a", "roughness": 0.78, "metalness": 0 },
+    "goldenSun": {
+      "exposure": 1.04,
+      "sky": {
+        "model": "SkyMesh (Preetham) -> PMREM",
+        "sunElevationDeg": 27.0,
+        "sunAzimuthDeg": -124.0,
+        "turbidity": 5.2,
+        "rayleigh": 1.45,
+        "mieCoefficient": 0.010,
+        "mieDirectionalG": 0.88,
+        "envIntensity": 0.44,
+        "iblGround": "#3c2c1a"
+      },
+      "sun": {
+        "color": "#ffd28a",
+        "intensity": 7.6,
+        "dirFrom": [-0.76, 0.54, -0.26],
+        "shadowMapSize": 4096,
+        "shadowBounds": 22,
+        "shadowBias": -0.0003,
+        "shadowNormalBias": 0.02
+      },
+      "hemi": {
+        "sky": "#d2c7b4",
+        "ground": "#5c4326",
+        "intensity": 0.34
+      },
+      "verandaBounce": {
+        "color": "#b88a52",
+        "intensity": 0.65,
+        "distance": 7.5,
+        "decay": 2
+      },
+      "lanternFire": {
+        "color": "#ffa83d",
+        "intensity": 1.15,
+        "distance": 6.0,
+        "decay": 2
+      },
+      "brazierEmber": {
+        "color": "#ff7a28",
+        "intensity": 1.1,
+        "distance": 5.0,
+        "decay": 2
+      },
+      "warmLightScale": 0.55,
+      "foliageSunScale": 1.15
+    },
+    "crimsonDusk": {
+      "exposure": 1.04,
+      "sky": {
+        "sunElevationDeg": 4.5,
+        "sunAzimuthDeg": -122.0,
+        "turbidity": 8.8,
+        "rayleigh": 2.3,
+        "mieCoefficient": 0.015,
+        "mieDirectionalG": 0.89,
+        "envIntensity": 0.38,
+        "iblGround": "#24191e"
+      },
+      "sun": {
+        "color": "#ff833e",
+        "intensity": 4.8,
+        "dirFrom": [-0.74, 0.21, -0.58]
+      },
+      "hemi": {
+        "sky": "#6d5c82",
+        "ground": "#36251d",
+        "intensity": 0.28
+      },
+      "warmLightScale": 2.6,
+      "foliageSunScale": 0.78
+    },
+    "lumaContract": {
+      "meanMin": 0.18,
+      "meanMax": 0.38,
+      "nearBlackThreshold": 0.02,
+      "nearBlackMaxFrac": 0.10,
+      "clipThreshold": 0.98,
+      "clipMaxFrac": 0.02
+    }
+  },
+  "atmosphere": {
+    "goldenSun": {
+      "fogColor": "#ccc3b4",
+      "fogDensity": 0.0022,
+      "fogFalloff": 0.18,
+      "fogBase": -5.0,
+      "aerial": 0.013,
+      "aerialStart": 22.0,
+      "maxFog": 0.76,
+      "mistColor": "#e3dcd0",
+      "mistOpacity": 0.24
+    },
+    "crimsonDusk": {
+      "fogColor": "#594359",
+      "fogDensity": 0.0065,
+      "fogFalloff": 0.15,
+      "fogBase": -4.0,
+      "aerial": 0.018,
+      "aerialStart": 16.0,
+      "maxFog": 0.86,
+      "mistColor": "#b38088",
+      "mistOpacity": 0.34
+    },
+    "driftingLeaves": {
+      "count": 68,
+      "gold": "#e69c18",
+      "crimson": "#bd3414"
+    },
+    "post": {
+      "aoStrength": 0.70,
+      "aoRadius": 0.42,
+      "bloomStrength": 0.46,
+      "bloomRadius": 0.42,
+      "bloomThreshold": 0.26,
+      "vignette": 0.28,
+      "gradeShadows": "#e8dfd2",
+      "gradeHighlights": "#fff1d0"
+    }
+  },
+  "gates": {
+    "contactTolerance": 0.02,
+    "rootedEmbedMax": 0.8,
+    "clipTolerance": 0.02,
+    "rayGrid": [16, 9],
+    "nearOccluderDistance": 2.5,
+    "heroOcclusionMaxFrac": 0.10,
+    "focalAreaMin": 0.35,
+    "focalAreaMax": 0.65,
+    "inventoryCoverage": 1.0,
+    "voidRayMaxFrac": 0.0,
+    "flatBlockMaxFrac": 0.10,
+    "flatBlockRelStd": 0.035,
+    "r7": {
+      "drawCallsMax": 220,
+      "trianglesMax": 2500000,
+      "minFps720": 60,
+      "minFpsRetina": 60
+    }
+  },
+  "antiPatterns": [
+    { "id": "blob-sphere-canopy", "rule": "Zero green/yellow sphere or icosahedron blobs for autumn canopy; strictly crossed alpha-tested sprig InstancedMesh clusters", "check": "foliageGeometryTypes" },
+    { "id": "flat-courtyard-shadow", "rule": "Hero autumn tree must cast crisp lacy alpha-tested shadows across the sunlit ochre courtyard", "check": "shadowReadability" },
+    { "id": "cardboard-pavilion", "rule": "Daoist pavilion must have curved tiled eaves, cylindrical tile ribs, 瓦当 eave-caps, exposed rafters, 斗拱 brackets, and recessed veranda depth >= 1.6 m", "check": "pavilionDepth" },
+    { "id": "floating-courtyard-props", "rule": "All flush courtyard props (brazier, lanterns, steps) within |dy| <= 0.02 m of terrain/plinth", "check": "contact" },
+    { "id": "void-horizon", "rule": "0% camera rays hitting empty world void from hero, closeup, top45, and overview", "check": "voidRays" },
+    { "id": "additive-cone-god-rays", "rule": "Zero additive-blended fake light-cone meshes", "check": "additiveMaterials" }
+  ]
+}

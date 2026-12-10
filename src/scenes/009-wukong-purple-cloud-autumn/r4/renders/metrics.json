@@ -1,0 +1,379 @@
+{
+  "round": "r4",
+  "captures": {
+    "webgpu": {
+      "state": {
+        "ready": true,
+        "backend": "WebGPU",
+        "round": "r4",
+        "cam": "lookdev",
+        "mood": "goldenSun",
+        "post": false,
+        "lutBakeMs": 40,
+        "sprigBakeMs": 155,
+        "drawCalls": 57,
+        "triangles": 76611,
+        "reflectorReceiverDraws": 0,
+        "lookdev": [
+          {
+            "recipe": "courtyardEarth",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "flagstone",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.7,
+              0.95
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "stoneCarved",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.68,
+              0.94
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "ancientBark",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.8,
+              0.97
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "daoistRoofTile",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.36,
+              0.84
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "darkPavilionTimber",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.56,
+              0.9
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "plasterWall",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "antiqueBronze",
+            "class": "metal",
+            "roughnessRange": [
+              0.26,
+              0.72
+            ],
+            "metalness": 0.92,
+            "pass": true
+          },
+          {
+            "recipe": "mountainCliff",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.97
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "autumnCanopy",
+            "class": "foliage",
+            "roughnessRange": [
+              0.38,
+              0.88
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "autumnCanopyCrimson",
+            "class": "foliage",
+            "roughnessRange": [
+              0.4,
+              0.88
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "fallenLeaves",
+            "class": "foliage",
+            "roughnessRange": [
+              0.46,
+              0.86
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "pebbleRock",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "courtyardPuddle",
+            "class": "water",
+            "roughnessRange": [
+              0.04,
+              0.22
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "fernFoliage",
+            "class": "foliage",
+            "roughnessRange": [
+              0.48,
+              0.84
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "lanternGlow",
+            "class": "emissive",
+            "roughnessRange": [
+              0.45,
+              0.65
+            ],
+            "metalness": 0,
+            "pass": true
+          }
+        ]
+      },
+      "luma": {
+        "mean": 0.4177,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "warmFrac": 0.059,
+        "coolFrac": 0.8864
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    },
+    "webgl2": {
+      "state": {
+        "ready": true,
+        "backend": "WebGL2",
+        "round": "r4",
+        "cam": "lookdev",
+        "mood": "goldenSun",
+        "post": false,
+        "lutBakeMs": 41,
+        "sprigBakeMs": 162,
+        "drawCalls": 57,
+        "triangles": 76611,
+        "reflectorReceiverDraws": 0,
+        "lookdev": [
+          {
+            "recipe": "courtyardEarth",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "flagstone",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.7,
+              0.95
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "stoneCarved",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.68,
+              0.94
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "ancientBark",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.8,
+              0.97
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "daoistRoofTile",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.36,
+              0.84
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "darkPavilionTimber",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.56,
+              0.9
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "plasterWall",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "antiqueBronze",
+            "class": "metal",
+            "roughnessRange": [
+              0.26,
+              0.72
+            ],
+            "metalness": 0.92,
+            "pass": true
+          },
+          {
+            "recipe": "mountainCliff",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.97
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "autumnCanopy",
+            "class": "foliage",
+            "roughnessRange": [
+              0.38,
+              0.88
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "autumnCanopyCrimson",
+            "class": "foliage",
+            "roughnessRange": [
+              0.4,
+              0.88
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "fallenLeaves",
+            "class": "foliage",
+            "roughnessRange": [
+              0.46,
+              0.86
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "pebbleRock",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.96
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "courtyardPuddle",
+            "class": "water",
+            "roughnessRange": [
+              0.04,
+              0.22
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "fernFoliage",
+            "class": "foliage",
+            "roughnessRange": [
+              0.48,
+              0.84
+            ],
+            "metalness": 0,
+            "pass": true
+          },
+          {
+            "recipe": "lanternGlow",
+            "class": "emissive",
+            "roughnessRange": [
+              0.45,
+              0.65
+            ],
+            "metalness": 0,
+            "pass": true
+          }
+        ]
+      },
+      "luma": {
+        "mean": 0.4172,
+        "nearBlackFrac": 0,
+        "clipFrac": 0,
+        "warmFrac": 0.0595,
+        "coolFrac": 0.8887
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "shaderWarnings": []
+    }
+  }
+}
