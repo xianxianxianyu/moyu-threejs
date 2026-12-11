@@ -1,0 +1,45 @@
+{
+  "id": "groupb-stratos-rally",
+  "name": "Delta-B Homologation Rally",
+  "family": "rally-offroad",
+  "archetype": "groupb_rally",
+  "dimensions": {
+    "length": 4.26,
+    "width": 1.90,
+    "height": 1.38,
+    "wheelbase": 2.54,
+    "frontAxleY": 1.27,
+    "rearAxleY": -1.27,
+    "frontTrackHalf": 0.81,
+    "rearTrackHalf": 0.81,
+    "floorZ": 0.195,
+    "roofZ": 1.34
+  },
+  "wheels": {
+    "style": "oz_rally",
+    "frontRadius": 0.340,
+    "rearRadius": 0.340,
+    "frontHalfWidth": 0.128,
+    "rearHalfWidth": 0.128,
+    "rimRadius": 0.222,
+    "rotorRadius": 0.172,
+    "treadBlocks": 30,
+    "treadDepth": 0.012,
+    "spokes": 12
+  },
+  "colors": {
+    "bodyPaint": "#1B4FD6",
+    "rim": "#D4A63A",
+    "brakeCaliper": "#D92318",
+    "accent": "#E02018",
+    "badgeYellow": "#F2C41A"
+  },
+  "features": {
+    "boxFlares": true,
+    "hoodLightPodCount": 4,
+    "roofScoop": true,
+    "highRallyWing": true,
+    "mudflaps": true,
+    "interiorRollcage": true
+  }
+}

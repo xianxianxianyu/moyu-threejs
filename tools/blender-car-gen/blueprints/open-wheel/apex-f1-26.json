@@ -1,0 +1,47 @@
+{
+  "id": "apex-f1-26",
+  "name": "Apex-26 Grand Prix Formula",
+  "family": "open-wheel",
+  "archetype": "formula",
+  "subdiv": 2,
+  "dimensions": {
+    "lengthM": 5.32,
+    "widthM": 1.96,
+    "heightM": 1.02,
+    "wheelbaseM": 3.40,
+    "frontAxleY": 1.72,
+    "rearAxleY": -1.68,
+    "noseTipY": 2.80,
+    "tailTipY": -2.52,
+    "floorZ": 0.044,
+    "peakZ": 1.02
+  },
+  "wheels": {
+    "frontTrackHalfM": 0.830,
+    "rearTrackHalfM": 0.795,
+    "frontTireRadiusM": 0.355,
+    "rearTireRadiusM": 0.360,
+    "frontTireHalfWidthM": 0.145,
+    "rearTireHalfWidthM": 0.180,
+    "frontRimRadiusM": 0.235,
+    "rearRimRadiusM": 0.235,
+    "frontRotorRadiusM": 0.178,
+    "rearRotorRadiusM": 0.172,
+    "rimStyle": "f1_aero_10spoke"
+  },
+  "palette": {
+    "paintName": "Papaya Gold-Orange",
+    "bodyPaintHex": "#F27D16",
+    "flopHex": "#7A2E04",
+    "flakeTintHex": "#FFC25C",
+    "paintMetalness": 0.56,
+    "caliperHex": "#D4A017",
+    "accentHex": "#141820",
+    "rimHex": "#4B525E"
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 795,
+    "powerHp": 1000
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "wasteland-technical",
+  "name": "Outpost-7 Armored Tactical Pickup",
+  "family": "special-utility",
+  "archetype": "armored-tactical-pickup",
+  "license": "MIT",
+  "description": "Battle-scarred 4-door armored desert tactical pickup featuring welded front ram-bar, ballistic bolted fender and door armor plates, steel window slat guards, twin-floodlight roof rack, heavy bed rollbar with supply crates and jerrycans, and chunky beadlock off-road tires.",
+  "modelPath": "model.glb",
+  "rigPath": "rig.json",
+  "thumbs": {
+    "hero": "thumbs/hero.png",
+    "rear": "thumbs/rear.png",
+    "wheel": "thumbs/wheel.png"
+  },
+  "defaultStyle": "grittyRally",
+  "defaultPaint": {
+    "name": "Battle-Scarred Olive Drab",
+    "baseHex": "#545E4C",
+    "flopHex": "#2A3025",
+    "flakeTintHex": "#87947C",
+    "metalness": 0.18,
+    "flakeIntensity": 0.24,
+    "clearcoatRoughness": 0.12
+  },
+  "dimensions": {
+    "lengthM": 5.05,
+    "widthM": 2.08,
+    "heightM": 1.88,
+    "wheelbaseM": 3.08,
+    "trackFrontM": 1.72,
+    "trackRearM": 1.72,
+    "groundClearanceM": 0.34,
+    "wheelCount": 4
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 2550,
+    "peakTorqueNm": 760,
+    "redlineRpm": 5800
+  },
+  "recommendedHandlingPreset": "rallyGritty",
+  "physicsOverrides": {
+    "massKg": 2550,
+    "inertiaBody": [5200, 6100, 1650],
+    "cgHeightM": 0.78,
+    "wheelbaseM": 3.08,
+    "frontWeightShare": 0.52,
+    "trackFrontM": 1.72,
+    "trackRearM": 1.72,
+    "halfWidthM": 1.04,
+    "halfLengthM": 2.525,
+    "driveLayout": "awd",
+    "awdFrontSplit": 0.45,
+    "lsdLockRatio": 0.72,
+    "peakTorqueNm": 760,
+    "idleRpm": 850,
+    "redlineRpm": 5800,
+    "gearRatios": [4.10, 2.75, 1.92, 1.40, 1.06, 0.82],
+    "finalDrive": 4.10,
+    "brakeBiasFront": 0.58,
+    "maxBrakeTorqueNm": 7200,
+    "aeroCdA": 2.05,
+    "aeroClAFront": 0.04,
+    "aeroClARear": 0.06,
+    "frontSuspension": {
+      "restLengthM": 0.36,
+      "maxTravelM": 0.24,
+      "springRateNm": 98000,
+      "bumpDamperNsM": 9800,
+      "reboundDamperNsM": 14800,
+      "arbStiffnessNm": 22000,
+      "wheelRadiusM": 0.43
+    },
+    "rearSuspension": {
+      "restLengthM": 0.38,
+      "maxTravelM": 0.26,
+      "springRateNm": 115000,
+      "bumpDamperNsM": 11200,
+      "reboundDamperNsM": 16800,
+      "arbStiffnessNm": 24000,
+      "wheelRadiusM": 0.43
+    }
+  }
+}

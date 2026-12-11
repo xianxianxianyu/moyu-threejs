@@ -1,0 +1,54 @@
+{
+  "id": "monza-62-gt",
+  "name": "Monza-62 Berlinetta",
+  "family": "classic-muscle",
+  "archetype": "vintage_berlinetta_gt",
+  "era": "1962",
+  "inspiration": "1962 Ferrari 250 GTO / Mercedes-Benz 300SL Vintage Grand Tourer",
+  "dimensions": {
+    "lengthM": 4.36,
+    "widthM": 1.68,
+    "heightM": 1.24,
+    "wheelbaseM": 2.46,
+    "frontAxleY": 1.18,
+    "rearAxleY": -1.28,
+    "frontTrackHalfM": 0.715,
+    "rearTrackHalfM": 0.706,
+    "floorZ": 0.152
+  },
+  "wheels": {
+    "style": "vintage_wire_knockoff",
+    "frontTireRadiusM": 0.342,
+    "rearTireRadiusM": 0.348,
+    "frontRimRadiusM": 0.212,
+    "rearRimRadiusM": 0.212,
+    "frontTireHalfWidthM": 0.098,
+    "rearTireHalfWidthM": 0.112,
+    "frontRotorRadiusM": 0.162,
+    "rearRotorRadiusM": 0.154,
+    "archClearanceM": 0.034
+  },
+  "styling": {
+    "subdivBody": 2,
+    "subdivGreenhouse": 2,
+    "defaultPaintHex": "#9E141C",
+    "defaultFlopHex": "#420408",
+    "defaultFlakeHex": "#FF6A5E",
+    "alternatePaintHex": "#9FB4C8",
+    "paintMetalness": 0.44,
+    "paintFlakeIntensity": 0.62,
+    "paintClearcoatRoughness": 0.04,
+    "caliperHex": "#4E5662",
+    "interiorAccentHex": "#7A3B1E",
+    "wheelStyleLabel": "Laced Chrome Wire with 3-Ear Knock-Off"
+  },
+  "features": {
+    "ovalChromeGrille": true,
+    "tripleNoseCoolingSlots": true,
+    "fenderSideGills": true,
+    "fairedTeardropHeadlights": true,
+    "kammTailTwinRoundLights": true,
+    "chromeBumperettes": true,
+    "vintageWoodChromeSteer": true
+  }
+}

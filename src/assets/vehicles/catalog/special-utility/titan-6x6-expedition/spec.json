@@ -1,0 +1,87 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "titan-6x6-expedition",
+  "name": "Titan-6x6 Heavy Expedition Rig",
+  "family": "special-utility",
+  "archetype": "heavy-6x6-expedition-truck",
+  "license": "MIT",
+  "description": "Towering 6x6 portal-axle expedition utility truck with overhanging visor cab, welded steel bullbar and winch, external rollcage, charcoal utility flatbed carrying full-size spare tire and fuel crates, and 6 massive lugged mud-terrain wheels.",
+  "modelPath": "model.glb",
+  "rigPath": "rig.json",
+  "thumbs": {
+    "hero": "thumbs/hero.png",
+    "rear": "thumbs/rear.png",
+    "wheel": "thumbs/wheel.png"
+  },
+  "defaultStyle": "daylightGp",
+  "defaultPaint": {
+    "name": "Expedition Matte Ochre-Gold",
+    "baseHex": "#B68A36",
+    "flopHex": "#5D4214",
+    "flakeTintHex": "#E3BE6A",
+    "metalness": 0.24,
+    "flakeIntensity": 0.30,
+    "clearcoatRoughness": 0.12
+  },
+  "dimensions": {
+    "lengthM": 5.65,
+    "widthM": 2.28,
+    "heightM": 2.52,
+    "wheelbaseM": 3.45,
+    "frontToMidRearM": 2.89,
+    "tandemSpacingM": 1.12,
+    "trackFrontM": 1.88,
+    "trackRearM": 1.88,
+    "groundClearanceM": 0.44,
+    "wheelCount": 6
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 4400,
+    "peakTorqueNm": 1150,
+    "redlineRpm": 4800
+  },
+  "recommendedHandlingPreset": "rallyGritty",
+  "physicsOverrides": {
+    "massKg": 4400,
+    "inertiaBody": [11200, 12800, 3900],
+    "cgHeightM": 1.08,
+    "wheelbaseM": 3.45,
+    "frontWeightShare": 0.46,
+    "trackFrontM": 1.88,
+    "trackRearM": 1.88,
+    "halfWidthM": 1.14,
+    "halfLengthM": 2.825,
+    "driveLayout": "awd",
+    "awdFrontSplit": 0.35,
+    "lsdLockRatio": 0.85,
+    "peakTorqueNm": 1150,
+    "idleRpm": 750,
+    "redlineRpm": 4800,
+    "gearRatios": [4.65, 3.12, 2.15, 1.54, 1.12, 0.86],
+    "finalDrive": 4.45,
+    "brakeBiasFront": 0.54,
+    "maxBrakeTorqueNm": 10500,
+    "aeroCdA": 3.40,
+    "aeroClAFront": 0.0,
+    "aeroClARear": 0.0,
+    "frontSuspension": {
+      "restLengthM": 0.44,
+      "maxTravelM": 0.28,
+      "springRateNm": 165000,
+      "bumpDamperNsM": 16000,
+      "reboundDamperNsM": 24000,
+      "arbStiffnessNm": 28000,
+      "wheelRadiusM": 0.50
+    },
+    "rearSuspension": {
+      "restLengthM": 0.46,
+      "maxTravelM": 0.30,
+      "springRateNm": 210000,
+      "bumpDamperNsM": 19500,
+      "reboundDamperNsM": 29000,
+      "arbStiffnessNm": 32000,
+      "wheelRadiusM": 0.50
+    }
+  }
+}

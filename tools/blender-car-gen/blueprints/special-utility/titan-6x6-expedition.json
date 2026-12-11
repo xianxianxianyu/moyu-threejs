@@ -1,0 +1,48 @@
+{
+  "id": "titan-6x6-expedition",
+  "name": "Titan-6x6 Heavy Expedition Rig",
+  "family": "special-utility",
+  "archetype": "heavy-6x6-expedition-truck",
+  "inspiration": "Unimog / 6x6 G-Class heavy off-road utility expedition truck",
+  "license": "MIT",
+  "dimensions": {
+    "lengthM": 5.65,
+    "widthM": 2.28,
+    "heightM": 2.52,
+    "wheelbaseM": 3.45,
+    "frontToMidRearM": 2.89,
+    "tandemSpacingM": 1.12,
+    "frontAxleY": 1.82,
+    "midRearAxleY": -1.07,
+    "backRearAxleY": -2.19,
+    "frontTrackM": 1.88,
+    "rearTrackM": 1.88,
+    "frontTireRadiusM": 0.50,
+    "rearTireRadiusM": 0.50,
+    "frontTireHalfWidthM": 0.175,
+    "rearTireHalfWidthM": 0.175,
+    "groundClearanceM": 0.44
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 4400,
+    "frontWeightShare": 0.46,
+    "peakTorqueNm": 1150,
+    "redlineRpm": 4800
+  },
+  "livery": {
+    "defaultPaintName": "Expedition Matte Ochre-Gold",
+    "defaultPaintHex": "#B68A36",
+    "flopHex": "#5D4214",
+    "flakeTintHex": "#E3BE6A",
+    "metalness": 0.24,
+    "secondaryMaterial": "Dark Charcoal Utility Bed & Heavy Welded Steel Bumpers"
+  },
+  "signatureFeatures": [
+    "Towering expedition crew cab with overhanging sun visor, A-pillar snorkel & external tubular rollbar",
+    "Heavy welded steel bullbar with recessed winch drum, recovery tow hooks & skidplate",
+    "6 massive 3D-lugged off-road tires across front + tandem dual rear portal axles grounded at minY = 0.000m",
+    "Dark charcoal ribbed utility flatbed carrying angled full-size spare wheel, expedition crates & fuel jerrycans",
+    "Roof cargo rack with auxiliary LED floodlight bar & visible heavy-duty truck cockpit"
+  ]
+}

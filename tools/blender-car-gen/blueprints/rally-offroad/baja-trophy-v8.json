@@ -1,0 +1,45 @@
+{
+  "id": "baja-trophy-v8",
+  "name": "Baja-800 Trophy Truck",
+  "family": "rally-offroad",
+  "archetype": "baja_trophy",
+  "dimensions": {
+    "length": 5.15,
+    "width": 2.32,
+    "height": 1.96,
+    "wheelbase": 3.18,
+    "frontAxleY": 1.59,
+    "rearAxleY": -1.59,
+    "frontTrackHalf": 0.96,
+    "rearTrackHalf": 0.96,
+    "floorZ": 0.44,
+    "roofZ": 1.87
+  },
+  "wheels": {
+    "style": "baja_beadlock",
+    "frontRadius": 0.470,
+    "rearRadius": 0.470,
+    "frontHalfWidth": 0.185,
+    "rearHalfWidth": 0.185,
+    "rimRadius": 0.235,
+    "rotorRadius": 0.182,
+    "treadBlocks": 26,
+    "treadDepth": 0.024,
+    "spokes": 8
+  },
+  "colors": {
+    "bodyPaint": "#D9581A",
+    "rim": "#2B3038",
+    "brakeCaliper": "#E63917",
+    "accent": "#D9581A",
+    "badgeYellow": "#F2B705"
+  },
+  "features": {
+    "cutoutBajaFenders": true,
+    "exposedLongTravelFront": true,
+    "dualCoiloverShocks": true,
+    "aluminumSkidplate": true,
+    "roofLedLightbar": true,
+    "openCageBedDualSpares": true
+  }
+}

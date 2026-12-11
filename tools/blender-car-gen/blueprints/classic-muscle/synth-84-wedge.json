@@ -1,0 +1,54 @@
+{
+  "id": "synth-84-wedge",
+  "name": "Synth-84 Countach Wedge",
+  "family": "classic-muscle",
+  "archetype": "origami_wedge_supercar",
+  "era": "1984",
+  "inspiration": "1984 Lamborghini Countach LP5000 / Ferrari Testarossa Origami Wedge",
+  "dimensions": {
+    "lengthM": 4.32,
+    "widthM": 2.02,
+    "heightM": 1.09,
+    "wheelbaseM": 2.50,
+    "frontAxleY": 1.22,
+    "rearAxleY": -1.28,
+    "frontTrackHalfM": 0.845,
+    "rearTrackHalfM": 0.815,
+    "floorZ": 0.122
+  },
+  "wheels": {
+    "style": "telephone_dial_5hole",
+    "frontTireRadiusM": 0.325,
+    "rearTireRadiusM": 0.345,
+    "frontRimRadiusM": 0.205,
+    "rearRimRadiusM": 0.215,
+    "frontTireHalfWidthM": 0.125,
+    "rearTireHalfWidthM": 0.175,
+    "frontRotorRadiusM": 0.168,
+    "rearRotorRadiusM": 0.168,
+    "archClearanceM": 0.032
+  },
+  "styling": {
+    "subdivBody": 2,
+    "subdivGreenhouse": 1,
+    "defaultPaintHex": "#F2F4F8",
+    "defaultFlopHex": "#9EB0C8",
+    "defaultFlakeHex": "#FFFFFF",
+    "paintMetalness": 0.34,
+    "paintFlakeIntensity": 0.68,
+    "paintClearcoatRoughness": 0.03,
+    "caliperHex": "#D41A24",
+    "interiorAccentHex": "#C81E24",
+    "wheelStyleLabel": "5-Hole Telephone-Dial Deep Alloy"
+  },
+  "features": {
+    "razorOrigamiCreases": true,
+    "sideStrakeLouvers": true,
+    "upperShoulderScoops": true,
+    "vChevronRearWing": true,
+    "popupHeadlampSeams": true,
+    "louveredRearEngineDeck": true,
+    "rectRetroTaillightBar": true,
+    "quadExhausts": true
+  }
+}

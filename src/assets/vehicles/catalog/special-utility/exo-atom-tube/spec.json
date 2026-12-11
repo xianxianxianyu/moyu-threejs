@@ -1,0 +1,82 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "exo-atom-tube",
+  "name": "Exo-Atom Spaceframe Racer",
+  "family": "special-utility",
+  "archetype": "exoskeleton-track-racer",
+  "license": "MIT",
+  "description": "Ultra-lightweight naked tubular steel exoskeleton track car with exposed pushrod double-wishbone suspension, open twin bucket cockpit, visible mid-mounted intake trumpets, and high-downforce carbon aero wings.",
+  "modelPath": "model.glb",
+  "rigPath": "rig.json",
+  "thumbs": {
+    "hero": "thumbs/hero.png",
+    "rear": "thumbs/rear.png",
+    "wheel": "thumbs/wheel.png"
+  },
+  "defaultStyle": "daylightGp",
+  "defaultPaint": {
+    "name": "Anodized Crimson Tube Frame",
+    "baseHex": "#C91B26",
+    "flopHex": "#5E080E",
+    "flakeTintHex": "#FF565E",
+    "metalness": 0.62,
+    "flakeIntensity": 0.76,
+    "clearcoatRoughness": 0.04
+  },
+  "dimensions": {
+    "lengthM": 3.62,
+    "widthM": 1.82,
+    "heightM": 1.18,
+    "wheelbaseM": 2.38,
+    "trackFrontM": 1.56,
+    "trackRearM": 1.54,
+    "groundClearanceM": 0.115,
+    "wheelCount": 4
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 610,
+    "peakTorqueNm": 420,
+    "redlineRpm": 9200
+  },
+  "recommendedHandlingPreset": "gt3Track",
+  "physicsOverrides": {
+    "massKg": 610,
+    "inertiaBody": [740, 920, 240],
+    "cgHeightM": 0.36,
+    "wheelbaseM": 2.38,
+    "frontWeightShare": 0.40,
+    "trackFrontM": 1.56,
+    "trackRearM": 1.54,
+    "halfWidthM": 0.91,
+    "halfLengthM": 1.81,
+    "driveLayout": "rwd",
+    "awdFrontSplit": 0.0,
+    "lsdLockRatio": 0.55,
+    "peakTorqueNm": 420,
+    "redlineRpm": 9200,
+    "brakeBiasFront": 0.60,
+    "maxBrakeTorqueNm": 3400,
+    "aeroCdA": 0.78,
+    "aeroClAFront": 0.58,
+    "aeroClARear": 0.92,
+    "frontSuspension": {
+      "restLengthM": 0.18,
+      "maxTravelM": 0.09,
+      "springRateNm": 56000,
+      "bumpDamperNsM": 4800,
+      "reboundDamperNsM": 7400,
+      "arbStiffnessNm": 24000,
+      "wheelRadiusM": 0.305
+    },
+    "rearSuspension": {
+      "restLengthM": 0.19,
+      "maxTravelM": 0.10,
+      "springRateNm": 64000,
+      "bumpDamperNsM": 5200,
+      "reboundDamperNsM": 8200,
+      "arbStiffnessNm": 20000,
+      "wheelRadiusM": 0.32
+    }
+  }
+}

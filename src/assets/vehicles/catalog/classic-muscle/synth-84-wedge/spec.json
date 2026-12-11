@@ -1,0 +1,127 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "synth-84-wedge",
+  "name": "Synth-84 Countach Wedge",
+  "family": "classic-muscle",
+  "era": 1984,
+  "archetype": "origami_wedge_supercar",
+  "tagline": "Razor-edged 1980s mid-V12 origami wedge icon with side intake strakes, V-chevron wing & 5-hole telephone-dial wheels",
+  "drivetrain": "rwd",
+  "massKg": 1440,
+  "powerHp": 455,
+  "torqueNm": 500,
+  "topSpeedKmh": 295,
+  "dimensions": {
+    "lengthM": 4.32,
+    "widthM": 2.02,
+    "heightM": 1.09,
+    "wheelbaseM": 2.50
+  },
+  "defaultPaint": {
+    "name": "Miami Pearl White",
+    "baseHex": "#F2F4F8",
+    "flopHex": "#9EB0C8",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.34,
+    "flakeIntensity": 0.68,
+    "clearcoatRoughness": 0.03
+  },
+  "alternatePaints": [
+    { "name": "Giallo Fly 80s", "baseHex": "#F2C21A", "flopHex": "#9A6E04" },
+    { "name": "Rosso Siviglia", "baseHex": "#CE1820", "flopHex": "#5E060A" }
+  ],
+  "wheels": {
+    "style": "5-Hole Telephone-Dial Deep Alloy",
+    "frontRadiusM": 0.325,
+    "rearRadiusM": 0.345
+  },
+  "paths": {
+    "model": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/model.glb",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/rig.json",
+    "thumbs": {
+      "hero": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/hero.png",
+      "rear": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/rear.png",
+      "wheel": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/wheel.png"
+    }
+  },
+  "license": "MIT",
+  "baseHandlingPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1440,
+    "inertiaBody": [2120, 2580, 620],
+    "cgHeightM": 0.41,
+    "wheelbaseM": 2.50,
+    "frontWeightShare": 0.42,
+    "trackFrontM": 1.69,
+    "trackRearM": 1.63,
+    "halfWidthM": 1.01,
+    "halfLengthM": 2.16,
+    "driveLayout": "rwd",
+    "lsdLockRatio": 0.58,
+    "peakTorqueNm": 510,
+    "idleRpm": 1050,
+    "redlineRpm": 7600,
+    "gearRatios": [2.23, 1.62, 1.24, 0.96, 0.77],
+    "finalDrive": 4.09,
+    "maxBrakeTorqueNm": 4400,
+    "brakeBiasFront": 0.61,
+    "absEnabled": false,
+    "tcEnabled": false,
+    "driftYawAssist": 0.04,
+    "aeroCdA": 0.88,
+    "aeroClAFront": 0.14,
+    "aeroClARear": 0.28,
+    "frontSuspension": {
+      "restLengthM": 0.22,
+      "maxTravelM": 0.13,
+      "springRateNm": 78000,
+      "bumpDamperNsM": 6200,
+      "reboundDamperNsM": 9800,
+      "bumpStopRateNm": 220000,
+      "arbStiffnessNm": 28000,
+      "staticCamberRad": -0.028,
+      "antiPitchRatio": 0.18,
+      "wheelRadiusM": 0.325,
+      "wheelInertiaKgM2": 1.15
+    },
+    "rearSuspension": {
+      "restLengthM": 0.23,
+      "maxTravelM": 0.14,
+      "springRateNm": 88000,
+      "bumpDamperNsM": 6900,
+      "reboundDamperNsM": 10800,
+      "bumpStopRateNm": 245000,
+      "arbStiffnessNm": 25000,
+      "staticCamberRad": -0.032,
+      "antiPitchRatio": 0.18,
+      "wheelRadiusM": 0.345,
+      "wheelInertiaKgM2": 1.68
+    },
+    "frontTyre": {
+      "B": 8.4,
+      "C": 1.52,
+      "E": -0.18,
+      "peakMuX": 1.26,
+      "peakMuY": 1.24,
+      "fzNominalN": 3100,
+      "loadSensitivity": 0.09,
+      "relaxationX": 0.18,
+      "relaxationY": 0.34,
+      "optTempC": [55, 85],
+      "wetGripFactor": 0.68
+    },
+    "rearTyre": {
+      "B": 8.6,
+      "C": 1.54,
+      "E": -0.14,
+      "peakMuX": 1.36,
+      "peakMuY": 1.34,
+      "fzNominalN": 4100,
+      "loadSensitivity": 0.09,
+      "relaxationX": 0.16,
+      "relaxationY": 0.32,
+      "optTempC": [58, 88],
+      "wetGripFactor": 0.62
+    }
+  }
+}

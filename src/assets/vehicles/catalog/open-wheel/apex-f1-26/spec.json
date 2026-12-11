@@ -1,0 +1,103 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "apex-f1-26",
+  "name": "Apex-26 Grand Prix Formula",
+  "family": "open-wheel",
+  "archetype": "formula",
+  "license": "MIT",
+  "author": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+  "description": "Modern 2026-regulation open-wheel Grand Prix Formula 1 car featuring a slender sculpted monocoque nosecone, 4-element swept front wing, exposed carbon double-wishbone & pushrod suspension, undercut downwash sidepods, Venturi ground-effect floor, Halo cockpit protection hoop, shark fin, overhead T-cam, high DRS rear wing, and FIA rain LED.",
+  "dimensions": {
+    "lengthM": 5.32,
+    "widthM": 1.96,
+    "heightM": 1.02,
+    "wheelbaseM": 3.40
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 795,
+    "powerHp": 1000,
+    "redlineRpm": 15000
+  },
+  "defaultPaint": {
+    "name": "Papaya Gold-Orange",
+    "baseHex": "#F27D16",
+    "flopHex": "#7A2E04",
+    "flakeTintHex": "#FFC25C",
+    "metalness": 0.56,
+    "caliperHex": "#D4A017",
+    "accentHex": "#141820",
+    "rimHex": "#4B525E"
+  },
+  "files": {
+    "model": "model.glb",
+    "rig": "rig.json",
+    "thumbs": {
+      "hero": "thumbs/hero.png",
+      "rear": "thumbs/rear.png",
+      "wheel": "thumbs/wheel.png"
+    }
+  },
+  "handlingPreset": "gt3Track",
+  "physicsOverrides": {
+    "massKg": 795,
+    "inertiaBody": [1480, 1790, 340],
+    "cgHeightM": 0.28,
+    "wheelbaseM": 3.40,
+    "frontWeightShare": 0.46,
+    "trackFrontM": 1.66,
+    "trackRearM": 1.59,
+    "halfWidthM": 0.98,
+    "halfLengthM": 2.66,
+    "driveLayout": "rwd",
+    "peakTorqueNm": 760,
+    "idleRpm": 4000,
+    "redlineRpm": 15000,
+    "finalDrive": 4.25,
+    "gearRatios": [2.85, 2.24, 1.82, 1.52, 1.30, 1.12, 0.98, 0.86],
+    "maxBrakeTorqueNm": 6200,
+    "brakeBiasFront": 0.58,
+    "downforceCoeff": 3.85,
+    "aeroCdA": 0.94,
+    "aeroClAFront": 1.62,
+    "aeroClARear": 2.23,
+    "frontSuspension": {
+      "restLengthM": 0.14,
+      "maxTravelM": 0.055,
+      "springRateNm": 165000,
+      "bumpDamperNsM": 9200,
+      "reboundDamperNsM": 14800,
+      "arbStiffnessNm": 42000,
+      "staticCamberRad": -0.056,
+      "wheelRadiusM": 0.355
+    },
+    "rearSuspension": {
+      "restLengthM": 0.15,
+      "maxTravelM": 0.062,
+      "springRateNm": 148000,
+      "bumpDamperNsM": 8600,
+      "reboundDamperNsM": 13800,
+      "arbStiffnessNm": 36000,
+      "staticCamberRad": -0.038,
+      "wheelRadiusM": 0.360
+    },
+    "frontTyre": {
+      "B": 13.2,
+      "C": 1.62,
+      "E": -0.18,
+      "peakMuX": 2.15,
+      "peakMuY": 2.28,
+      "optTempC": [85, 108],
+      "wetGripFactor": 0.52
+    },
+    "rearTyre": {
+      "B": 13.6,
+      "C": 1.64,
+      "E": -0.15,
+      "peakMuX": 2.25,
+      "peakMuY": 2.34,
+      "optTempC": [85, 108],
+      "wetGripFactor": 0.52
+    }
+  }
+}

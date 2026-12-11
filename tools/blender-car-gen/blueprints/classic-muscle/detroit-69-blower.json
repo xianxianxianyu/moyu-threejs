@@ -1,0 +1,51 @@
+{
+  "id": "detroit-69-blower",
+  "name": "Detroit-69 Supercharged Fastback",
+  "family": "classic-muscle",
+  "archetype": "muscle_fastback_blower",
+  "era": "1969",
+  "inspiration": "1969 Mustang Mach 1 / Dodge Charger R/T Supercharged Fastback",
+  "dimensions": {
+    "lengthM": 4.78,
+    "widthM": 1.92,
+    "heightM": 1.31,
+    "wheelbaseM": 2.78,
+    "frontAxleY": 1.42,
+    "rearAxleY": -1.36,
+    "frontTrackHalfM": 0.805,
+    "rearTrackHalfM": 0.785,
+    "floorZ": 0.165
+  },
+  "wheels": {
+    "style": "torq_thrust_5spoke",
+    "frontTireRadiusM": 0.355,
+    "rearTireRadiusM": 0.372,
+    "frontRimRadiusM": 0.212,
+    "rearRimRadiusM": 0.218,
+    "frontTireHalfWidthM": 0.125,
+    "rearTireHalfWidthM": 0.158,
+    "frontRotorRadiusM": 0.168,
+    "rearRotorRadiusM": 0.158,
+    "archClearanceM": 0.036
+  },
+  "styling": {
+    "subdivBody": 2,
+    "subdivGreenhouse": 2,
+    "defaultPaintHex": "#282C33",
+    "defaultFlopHex": "#101318",
+    "defaultFlakeHex": "#8896AA",
+    "paintMetalness": 0.68,
+    "paintFlakeIntensity": 0.72,
+    "paintClearcoatRoughness": 0.11,
+    "caliperHex": "#B81C22",
+    "interiorAccentHex": "#8B1A1E",
+    "wheelStyleLabel": "Deep-Dish 5-Spoke Torq-Thrust"
+  },
+  "features": {
+    "superchargerBlower": true,
+    "rearWindowLouvers": true,
+    "sideExitDualExhaust": true,
+    "quadRoundHeadlights": true,
+    "chromeBumpers": true
+  }
+}

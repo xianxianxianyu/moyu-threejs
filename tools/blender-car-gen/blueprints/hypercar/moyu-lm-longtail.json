@@ -1,0 +1,45 @@
+{
+  "id": "moyu-lm-longtail",
+  "name": "Moyu LM-99 Longtail",
+  "family": "hypercar",
+  "archetype": "streamliner-longtail-hypercar",
+  "inspiration": "McLaren Speedtail / Koenigsegg Jesko Absolut inspired ultra-low teardrop streamliner hypercar",
+  "license": "MIT",
+  "dimensions": {
+    "lengthM": 5.08,
+    "widthM": 2.02,
+    "heightM": 1.12,
+    "wheelbaseM": 2.74,
+    "frontAxleY": 1.56,
+    "rearAxleY": -1.18,
+    "frontTrackM": 1.71,
+    "rearTrackM": 1.68,
+    "frontTireRadiusM": 0.34,
+    "rearTireRadiusM": 0.358,
+    "frontTireHalfWidthM": 0.125,
+    "rearTireHalfWidthM": 0.155,
+    "groundClearanceM": 0.108
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 1360,
+    "frontWeightShare": 0.42,
+    "peakTorqueNm": 1180,
+    "redlineRpm": 8800
+  },
+  "livery": {
+    "defaultPaintName": "Liquid Solar Gold",
+    "defaultPaintHex": "#D89C2B",
+    "flopHex": "#623906",
+    "flakeTintHex": "#FFE07D",
+    "metalness": 0.78,
+    "secondaryMaterial": "Exposed Gloss Carbon Roof Spine & Front Aero Wheel Covers"
+  },
+  "signatureFeatures": [
+    "Dramatically elongated flowing teardrop longtail Class-A Catmull-Clark SubD body with zero towering rear wing",
+    "Sleek twin dorsal stability tail fins & active flush carbon tailplane trailing edge",
+    "Jet-fighter panoramic glass teardrop canopy paired with exposed gloss carbon roof spine & dorsal intake",
+    "Front carbon aero wheel-disc covers over directional forged rims + exposed sculpted rear turbine rims",
+    "Razor-thin recessed LED front light blades & full-width curved crimson LED rear blade above deep Venturi diffuser"
+  ]
+}
