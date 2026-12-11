@@ -1,33 +1,33 @@
 {
   "characterId": "wukong-great-sage-017",
   "license": "CC-BY-3.0 (macaque face base topology from Lee Perry-Smith scan) + MIT (all armor, body, crown, plumes, fur & cape procedural Blender geometry)",
-  "standingSkullHeightM": 1.799,
-  "totalHeightWithPlumesM": 2.8206,
+  "standingSkullHeightM": 1.7526,
+  "totalHeightWithPlumesM": 2.3356,
   "groundedMinY": -0.0,
-  "meshCount": 80,
-  "triangles": 115562,
-  "glbBytes": 3188560,
-  "eyeRadiusM": 0.0119,
+  "meshCount": 82,
+  "triangles": 133028,
+  "glbBytes": 3743908,
+  "eyeRadiusM": 0.0114,
   "landmarks": {
     "eyeL_local_to_Head": [
-      0.03415,
-      0.11449,
-      0.08966
+      0.03532,
+      0.09418,
+      0.08472
     ],
     "eyeR_local_to_Head": [
-      -0.03525,
-      0.11449,
-      0.08966
+      -0.03644,
+      0.09418,
+      0.08472
     ],
     "eyeL_world": [
-      0.03415,
-      1.67949,
-      0.08966
+      0.03532,
+      1.65518,
+      0.08472
     ],
     "eyeR_world": [
-      -0.03525,
-      1.67949,
-      0.08966
+      -0.03644,
+      1.65518,
+      0.08472
     ]
   },
   "windChains": {

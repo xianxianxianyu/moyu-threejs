@@ -86,7 +86,7 @@ flowchart TB
   `Terrain → Arch → Foliage → Props → Light → Atmos → Post`
 - **Universal Declarative Contracts**:
   - Scene spatial contract: `brief.json` (`1 unit = 1 m`, `flush`/`rooted` anchors, vetted Gate 0 `references[]`, canonical `cameras`)
-  - Library registries: `src/materials/manifest.json` (192 materials, 177 LookDev-verified), `src/assets/manifest.json` (112 promoted assets), the Character Rig Contract (`src/assets/characters/contract/characterRig.ts`), and the domain-structured Vehicle Fleet Catalog `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles, schema in `src/assets/vehicles/contract/vehicleSchema.ts`, Level 2 Industrial Assembly contract in `src/assets/vehicles/contract/industrialAssembly.ts`)
+  - Library registries: `src/materials/manifest.json` (193 materials, 178 LookDev-verified), `src/assets/manifest.json` (112 promoted assets), the Character Rig Contract (`src/assets/characters/contract/characterRig.ts`), and the domain-structured Vehicle Fleet Catalog `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles, schema in `src/assets/vehicles/contract/vehicleSchema.ts`, Level 2 Industrial Assembly contract in `src/assets/vehicles/contract/industrialAssembly.ts`)
   - Integrity, reference, car-ingest & ship CLIs: `scripts/fetch-refs.ts`, `scripts/ingest-car-glb.mjs`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/verify-horizon-fleet.ts`, `scripts/render.ts`
 
 ---

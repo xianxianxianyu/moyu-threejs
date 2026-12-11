@@ -96,17 +96,17 @@ export async function buildGreatSageTempleStage(): Promise<TempleStageHandle> {
     const macro = lutFbm(P.mul(0.85), 3).mul(0.5).add(0.5);
     const flagstone = lutCellEdge(P.mul(1.1));
     const grit = lutNoise(P.mul(14.0)).mul(0.5).add(0.5);
-    const distFade = smoothstep(1.3, 5.2, P.xz.length());
-    const col = mix(color('#08090d'), color('#11131a'), macro.mul(0.55).add(grit.mul(0.18)))
+    const distFade = smoothstep(1.2, 3.6, P.xz.length());
+    const col = mix(color('#050608'), color('#0b0c11'), macro.mul(0.50).add(grit.mul(0.15)))
       .mul(float(1.0).sub(smoothstep(0.08, 0.0, flagstone).mul(0.42)))
-      .mul(mix(float(1.0), float(0.04), distFade));
+      .mul(mix(float(1.0), float(0.02), distFade));
     floorMat.colorNode = col;
-    floorMat.roughnessNode = clamp(mix(float(0.32), float(0.86), macro.mul(0.55).add(distFade.mul(0.45))), 0.24, 0.92);
-    floorMat.metalness = 0.04;
-    floorMat.clearcoat = 0.16;
-    floorMat.clearcoatRoughness = 0.36;
+    floorMat.roughnessNode = clamp(mix(float(0.46), float(0.92), macro.mul(0.50).add(distFade.mul(0.50))), 0.38, 0.95);
+    floorMat.metalness = 0.03;
+    floorMat.clearcoat = 0.06;
+    floorMat.clearcoatRoughness = 0.48;
     floorMat.normalNode = bumpNormal(macro.mul(0.002).add(grit.mul(0.0005)).mul(aaFactor(140)));
-    floorMat.envMapIntensity = 0.24;
+    floorMat.envMapIntensity = 0.14;
   }
 
   const floorGeo = new THREE.CircleGeometry(42.0, 48);

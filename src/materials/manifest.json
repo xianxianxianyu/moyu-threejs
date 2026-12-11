@@ -5201,5 +5201,27 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/hero.png"
     }
+  },
+  "char017/crimson-silk-cord": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "base": {
+      "color": "#6e0e0d",
+      "roughness": [0.38, 0.62],
+      "metalness": 0.04
+    },
+    "layers": [
+      "Braided Tang-crimson silk cord & pleated neck scarf sheen (VolumeNoiseLUT twist micro-normal + satin grazing sheen)",
+      "Used for pauldron binding cords, hanging red tassels, midriff Chinese knot (中国结) & neck scarf collar"
+    ],
+    "description": "Vivid Tang-crimson braided silk cords, hanging pauldron tassels, midriff Chinese knot, and pleated warrior neck scarf.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/macro-armor-jingubang.png"
+    }
   }
 }

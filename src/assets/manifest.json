@@ -2706,7 +2706,7 @@
       1.80,
       0.56
     ],
-    "triangles": 115562,
+    "triangles": 133028,
     "materials": [
       "char016/human-skin-sss",
       "char016/eye-cornea-optics",
@@ -2719,6 +2719,7 @@
       "char017/under-chainmail-hauberk",
       "char017/phoenix-tail-plume",
       "char017/tiger-pelt-skirt",
+      "char017/crimson-silk-cord",
       "wukong7r/jingubang-sleeve-relief",
       "wukong7r/jingubang-coiled-dragon",
       "wukong7r/jingubang-sculpted-trim",
