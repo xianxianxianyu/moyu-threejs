@@ -71,7 +71,7 @@ Both R7 scenes were built through a strict seven-round visual & programmatic gat
 
 ## Agent Skills — 2 × 2 Orthogonal Architecture & 4-Layer × 7-Round Playbook
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the **2 × 2 Orthogonal Decomposition Matrix (`Q1`–`Q4`)** and [`AGENTS.md`](AGENTS.md) for the agent entry index. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the **2 × 2 Orthogonal Decomposition Matrix (`Q1`–`Q4`)**, [`AGENTS.md`](AGENTS.md) for the agent entry index, and [`docs/RESEARCH-LIBRECORSA-PIPELINE.md`](docs/RESEARCH-LIBRECORSA-PIPELINE.md) for the clean-room MIT automotive car-porting, 500 Hz 6-DOF vehicle physics (`VehiclePhysics6DOF`), and Stage 3 Blender SubD supercar pipeline blueprint. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
 
 | Skill | Layer / Quadrants | Purpose |
 |---|---|---|
@@ -319,6 +319,8 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 ```text
 ARCHITECTURE.md                     # Core 2 × 2 Orthogonal Architecture Constitution (Q1–Q4)
 AGENTS.md                           # Agent entry index & non-negotiable rules
+docs/
+└── RESEARCH-LIBRECORSA-PIPELINE.md # Clean-room MIT automotive physics, GLB ingest & Stage 3 Blender SubD blueprint
 src/
 ├── runtime/                        # Q1 · Pure universal 60 FPS WebGPU/WebGL2 functions
 │   ├── VolumeNoiseLUT.ts
