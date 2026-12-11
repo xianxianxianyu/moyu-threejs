@@ -10,6 +10,10 @@ import {
 import type { StandardCarRig } from '@/assets/hypercar12r/carRigCore';
 import type { RaceCircuitAsset } from '@/assets/hypercar12r/raceCircuit';
 import type { HypercarStyleMode } from '@/materials/hypercar12r/styleSwitcher';
+import {
+  buildVehiclePhysicsConfig,
+  type VehiclePhysicsOverrides,
+} from '@/assets/vehicles/contract/vehicleSchema';
 
 export interface DriveControlsInput {
   throttle: boolean;
@@ -246,6 +250,26 @@ export class VehiclePhysicsController {
     this.telemetry.maxRpm = VEHICLE_PHYSICS_PRESETS[preset].redlineRpm;
   }
 
+  /** Reconfigure Q1 `VehiclePhysics6DOF` live for a specific fleet vehicle's preset + overrides. */
+  setVehiclePhysics(
+    preset: HandlingPresetId,
+    overrides?: VehiclePhysicsOverrides,
+    label?: string,
+  ): void {
+    const cfg = buildVehiclePhysicsConfig(preset, overrides, label);
+    this.sim.setPreset(cfg);
+    this.telemetry.preset = cfg.id;
+    this.telemetry.presetLabel = cfg.label;
+    this.telemetry.maxRpm = cfg.redlineRpm;
+    this.syncTelemetryFromSim();
+    this.syncVisuals();
+  }
+
+  /** Update surface wetness for style changes without overriding the active vehicle's custom physics profile. */
+  setSurfaceWetnessForStyle(style: HypercarStyleMode): void {
+    this.sim.setSurfaceWetness(style === 'wetNeon' ? 0.52 : 0.0);
+  }
+
   resetToGrid(): void {
     this.sim.reset(
       this.circuit.startPose.position.x,
@@ -304,7 +328,7 @@ export class VehiclePhysicsController {
     this.lastLapFrac = proj.lapFraction;
 
     this.telemetry.preset = t.preset;
-    this.telemetry.presetLabel = VEHICLE_PHYSICS_PRESETS[t.preset].label;
+    this.telemetry.presetLabel = this.sim.getConfig().label;
     this.telemetry.speedKmh = t.speedKmh;
     this.telemetry.speedMs = t.speedMs;
     this.telemetry.gear = t.gear;

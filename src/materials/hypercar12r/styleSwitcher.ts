@@ -54,13 +54,26 @@ export const HYPERCAR_STYLE_LABELS: Readonly<Record<HypercarStyleMode, string>> 
   animeCel: 'Anime Cel-Shaded',
 };
 
+export interface CustomPaintInput {
+  readonly baseHex: string;
+  readonly flopHex: string;
+  readonly flakeTintHex: string;
+  readonly metalness?: number;
+  readonly flakeIntensity?: number;
+  readonly clearcoatRoughness?: number;
+}
+
 export interface CarStyleSwitcher {
   readonly currentStyle: HypercarStyleMode;
   readonly currentSwatch: PaintSwatchId;
-  /** Switch both the Ferrari's Q3 TSL material pack and live road/light material uniforms. */
+  /** Switch both the vehicle's Q3 TSL material pack and live road/light material uniforms. */
   setStyle(mode: HypercarStyleMode): void;
   /** Live-update the paint swatch across Cinematic, Gritty, and Anime styles simultaneously! */
   setSwatch(swatch: PaintSwatchId): void;
+  /** Live-apply a custom per-vehicle factory paint across all 4 styles without recompiling shaders! */
+  setCustomPaint(paint: CustomPaintInput): void;
+  /** Hot-swap the bound StandardCarRig and immediately re-apply the active style's 15 Q3 slots. */
+  setCarRig(nextCarRig: StandardCarRig): void;
   /** Update anime sun direction uniform if lighting mood rotates. */
   setSunDirection(dir: THREE.Vector3): void;
 }
@@ -311,6 +324,7 @@ export function createCarStyleSwitcher(
   const grittySlots = buildGrittyRallyCarPack(materials, uSharedBase, uSharedFlop);
   const animeSlots = buildAnimeCelCarPack(materials, uSharedBase, uAnimeSun);
 
+  let activeCarRig: StandardCarRig = carRig;
   let currentStyle: HypercarStyleMode = initialStyle;
   let currentSwatch: PaintSwatchId = initialSwatch;
 
@@ -318,7 +332,7 @@ export function createCarStyleSwitcher(
     currentStyle = mode;
 
     if (mode === 'wetNeon') {
-      carRig.applyMaterialPack(materials.carSlots);
+      activeCarRig.applyMaterialPack(materials.carSlots);
       materials.paintUniforms.wetness.value = 0.42;
       materials.tireWetness.value = 0.68;
       materials.roadWetness.value = 0.94;
@@ -328,7 +342,7 @@ export function createCarStyleSwitcher(
       materials.turfTint.value.set('#13211a');
       materials.skylineTint.value.set('#0c121e');
     } else if (mode === 'daylightGp') {
-      carRig.applyMaterialPack(materials.carSlots);
+      activeCarRig.applyMaterialPack(materials.carSlots);
       materials.paintUniforms.wetness.value = 0.0;
       materials.tireWetness.value = 0.04;
       materials.roadWetness.value = 0.04;
@@ -338,7 +352,7 @@ export function createCarStyleSwitcher(
       materials.turfTint.value.set('#2d5630');
       materials.skylineTint.value.set('#7a8ea8');
     } else if (mode === 'grittyRally') {
-      carRig.applyMaterialPack(grittySlots);
+      activeCarRig.applyMaterialPack(grittySlots);
       materials.roadWetness.value = 0.03;
       materials.nightLightsIntensity.value = 0.0;
       materials.headlightGlow.value = 2.8;
@@ -346,7 +360,7 @@ export function createCarStyleSwitcher(
       materials.turfTint.value.set('#5a4e39');
       materials.skylineTint.value.set('#685f52');
     } else {
-      carRig.applyMaterialPack(animeSlots);
+      activeCarRig.applyMaterialPack(animeSlots);
       materials.roadWetness.value = 0.16;
       materials.nightLightsIntensity.value = 0.0;
       materials.headlightGlow.value = 2.6;
@@ -364,6 +378,24 @@ export function createCarStyleSwitcher(
     uSharedFlop.value.set(spec.flopHex);
   };
 
+  const applyCustomPaint = (paint: CustomPaintInput): void => {
+    materials.paintUniforms.baseColor.value.set(paint.baseHex);
+    materials.paintUniforms.flopColor.value.set(paint.flopHex);
+    materials.paintUniforms.flakeTint.value.set(paint.flakeTintHex);
+    if (paint.metalness !== undefined) materials.paintUniforms.metalness.value = paint.metalness;
+    if (paint.flakeIntensity !== undefined) materials.paintUniforms.flakeIntensity.value = paint.flakeIntensity;
+    if (paint.clearcoatRoughness !== undefined) {
+      materials.paintUniforms.clearcoatRoughness.value = paint.clearcoatRoughness;
+    }
+    uSharedBase.value.set(paint.baseHex);
+    uSharedFlop.value.set(paint.flopHex);
+  };
+
+  const setCarRig = (nextCarRig: StandardCarRig): void => {
+    activeCarRig = nextCarRig;
+    applyStyle(currentStyle);
+  };
+
   applySwatch(initialSwatch);
   applyStyle(initialStyle);
 
@@ -376,6 +408,8 @@ export function createCarStyleSwitcher(
     },
     setStyle: applyStyle,
     setSwatch: applySwatch,
+    setCustomPaint: applyCustomPaint,
+    setCarRig,
     setSunDirection(dir: THREE.Vector3) {
       uAnimeSun.value.copy(dir).normalize();
     },

@@ -339,6 +339,7 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
   };
 
   const builtWheels = {} as Record<'fl' | 'fr' | 'rl' | 'rr', WheelRig>;
+  const extraRearWheels: Array<{ rig: WheelRig; mirrorIdx: 2 | 3 }> = [];
   const worldPos = new THREE.Vector3();
   const wheelBox = new THREE.Box3();
   const wheelSize = new THREE.Vector3();
@@ -416,6 +417,84 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
       spinHub,
       caliper: caliperGroup,
     };
+  }
+
+  // Optional 6x6 tandem rear axle support (e.g. Titan-6x6 Heavy Expedition Rig: TANDEM_RL / TANDEM_RR)
+  const tandemDefs: Array<{
+    id: 'rl' | 'rr';
+    mirrorIdx: 2 | 3;
+    names: string[];
+    caliperNames: string[];
+    isLeft: boolean;
+  }> = [
+    { id: 'rl', mirrorIdx: 2, names: ['TANDEM_RL', 'tandem_rl'], caliperNames: ['TANDEM_CAL_TANDEM_RL', 'CALIPER_TANDEM_RL'], isLeft: true },
+    { id: 'rr', mirrorIdx: 3, names: ['TANDEM_RR', 'tandem_rr'], caliperNames: ['TANDEM_CAL_TANDEM_RR', 'CALIPER_TANDEM_RR'], isLeft: false },
+  ];
+  for (const td of tandemDefs) {
+    const srcNode = findObjectByNames(parsedRoot, td.names);
+    if (!srcNode) continue;
+    srcNode.updateMatrixWorld(true);
+    srcNode.getWorldPosition(worldPos);
+    wheelBox.setFromObject(srcNode);
+    wheelBox.getSize(wheelSize);
+    const measuredRadius = Number(((wheelSize.y + wheelSize.z) * 0.25).toFixed(4)) || builtWheels[td.id].radius;
+
+    const mount = new THREE.Group();
+    mount.name = `mount_tandem_${td.id}`;
+    mount.position.copy(worldPos);
+    root.add(mount);
+
+    const steerPivot = new THREE.Group();
+    steerPivot.name = `steerPivot_tandem_${td.id}`;
+    mount.add(steerPivot);
+
+    const spinHub = new THREE.Group();
+    spinHub.name = `spinHub_tandem_${td.id}`;
+    steerPivot.add(spinHub);
+
+    const worldQuat = new THREE.Quaternion();
+    const worldScale = new THREE.Vector3();
+    srcNode.getWorldQuaternion(worldQuat);
+    srcNode.getWorldScale(worldScale);
+    srcNode.removeFromParent();
+    srcNode.position.set(0, 0, 0);
+    srcNode.quaternion.copy(worldQuat);
+    srcNode.scale.copy(worldScale);
+    spinHub.add(srcNode);
+
+    const existingCaliper = findObjectByNames(parsedRoot, td.caliperNames);
+    const caliperGroup = new THREE.Group();
+    caliperGroup.name = `caliper_tandem_${td.id}`;
+    if (existingCaliper) {
+      const calQuat = new THREE.Quaternion();
+      const calScale = new THREE.Vector3();
+      const calPos = new THREE.Vector3();
+      existingCaliper.updateMatrixWorld(true);
+      existingCaliper.getWorldPosition(calPos);
+      existingCaliper.getWorldQuaternion(calQuat);
+      existingCaliper.getWorldScale(calScale);
+      existingCaliper.removeFromParent();
+      existingCaliper.position.copy(calPos).sub(worldPos);
+      existingCaliper.quaternion.copy(calQuat);
+      existingCaliper.scale.copy(calScale);
+      caliperGroup.add(existingCaliper);
+    }
+    steerPivot.add(caliperGroup);
+
+    extraRearWheels.push({
+      mirrorIdx: td.mirrorIdx,
+      rig: {
+        id: td.id,
+        isFront: false,
+        isLeft: td.isLeft,
+        radius: measuredRadius,
+        restMountY: mount.position.y,
+        mount,
+        steerPivot,
+        spinHub,
+        caliper: caliperGroup,
+      },
+    });
   }
 
   // Locate steering wheel before moving remaining chassis subtree into chassisSpringGroup
@@ -523,6 +602,11 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
     builtWheels.fr.spinHub.rotation.x = wheelSpinRad;
     builtWheels.rl.spinHub.rotation.x = wheelSpinRad;
     builtWheels.rr.spinHub.rotation.x = wheelSpinRad;
+    for (const extra of extraRearWheels) {
+      extra.rig.mount.position.y = extra.rig.restMountY;
+      extra.rig.steerPivot.rotation.set(0, 0, 0);
+      extra.rig.spinHub.rotation.x = wheelSpinRad;
+    }
 
     chassisSpringGroup.rotation.x = pitchRad;
     chassisSpringGroup.rotation.z = rollRad;
@@ -552,6 +636,14 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
       const camberSign = wr.isLeft ? -1 : 1;
       wr.steerPivot.rotation.set(0, ws.steerRad, ws.camberRad * camberSign);
       wr.spinHub.rotation.x = ws.rotationRad;
+    }
+    for (const extra of extraRearWheels) {
+      const ws = wheels[extra.mirrorIdx];
+      const visualOffset = Math.max(-0.045, Math.min(0.032, ws.hubOffsetY));
+      extra.rig.mount.position.y = extra.rig.restMountY + visualOffset;
+      const camberSign = extra.rig.isLeft ? -1 : 1;
+      extra.rig.steerPivot.rotation.set(0, 0, ws.camberRad * camberSign);
+      extra.rig.spinHub.rotation.x = ws.rotationRad;
     }
 
     chassisSpringGroup.rotation.x = pitchRad;

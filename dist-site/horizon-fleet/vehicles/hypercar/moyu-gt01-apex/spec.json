@@ -1,0 +1,58 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "moyu-gt01-apex",
+  "name": "Moyu GT-01 Apex",
+  "family": "hypercar",
+  "tagline": "100% original Blender 5.3 Catmull-Clark SubD mid-engine track hypercar with swan-neck GT wing & 15 Q3 TSL material slots",
+  "license": "MIT",
+  "source": "tools/blender-car-gen/generate_supercar.py",
+  "modelPath": "src/assets/hypercar12r/models/moyu-gt01-normalized.glb",
+  "rigPath": "src/assets/hypercar12r/models/moyu-gt01-normalized.rig.json",
+  "thumbs": {
+    "hero": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/hero.png",
+    "rear": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/rear.png",
+    "wheel": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/wheel.png"
+  },
+  "dimensionsM": {
+    "length": 4.603,
+    "width": 2.012,
+    "height": 1.17,
+    "wheelbase": 2.66,
+    "trackFront": 1.67,
+    "trackRear": 1.64
+  },
+  "triangles": 50918,
+  "glbBytes": 1496068,
+  "drivetrain": "rwd",
+  "massKg": 1340,
+  "powerHp": 780,
+  "torqueNm": 740,
+  "defaultPaint": {
+    "name": "Rosso Corsa",
+    "baseHex": "#c80e16",
+    "flopHex": "#520308",
+    "flakeTintHex": "#ff5244",
+    "metalness": 0.52,
+    "flakeIntensity": 0.78,
+    "clearcoatRoughness": 0.035
+  },
+  "defaultStyle": "wetNeon",
+  "physicsPreset": "gt3Track",
+  "physicsOverrides": {
+    "massKg": 1340,
+    "cgHeightM": 0.43,
+    "wheelbaseM": 2.66,
+    "frontWeightShare": 0.43,
+    "trackFrontM": 1.67,
+    "trackRearM": 1.64,
+    "halfWidthM": 1.006,
+    "halfLengthM": 2.302,
+    "driveLayout": "rwd",
+    "peakTorqueNm": 740,
+    "idleRpm": 1250,
+    "redlineRpm": 9000,
+    "aeroCdA": 0.78,
+    "aeroClAFront": 0.56,
+    "aeroClARear": 0.84
+  }
+}

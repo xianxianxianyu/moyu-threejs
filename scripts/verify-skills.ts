@@ -87,6 +87,7 @@ function stripFencedCodeBlocks(md: string): string {
 const LOCAL_PATH_PREFIXES = [
   'src/',
   'dist-showcase/',
+  'dist-site/',
   'scripts/',
   '.agents/',
   'vite.',
@@ -396,6 +397,65 @@ function main(): void {
     fail('Missing Blender SubD supercar generator: tools/blender-car-gen/generate_supercar.py');
   }
 
+  // Validate L2 Vehicle Fleet Domain Catalog (6 families × 18 vehicles) & Dual-Track L4 Showroom
+  const vehicleSchemaPath = path.join(ROOT, 'src', 'assets', 'vehicles', 'contract', 'vehicleSchema.ts');
+  if (!fs.existsSync(vehicleSchemaPath)) {
+    fail('Missing L2 vehicle catalog schema: src/assets/vehicles/contract/vehicleSchema.ts');
+  }
+  const vehicleManifestPath = path.join(ROOT, 'src', 'assets', 'vehicles', 'manifest.json');
+  let vehicleCount = 0;
+  let vehicleFamilies = 0;
+  if (!fs.existsSync(vehicleManifestPath)) {
+    fail('Missing L2 vehicle fleet manifest: src/assets/vehicles/manifest.json');
+  } else {
+    try {
+      const vm = JSON.parse(fs.readFileSync(vehicleManifestPath, 'utf8')) as {
+        vehicles?: Array<{
+          id?: string;
+          family?: string;
+          license?: string;
+          specPath?: string;
+          modelPath?: string;
+          rigPath?: string;
+          thumbs?: { hero?: string; rear?: string; wheel?: string };
+        }>;
+      };
+      const list = Array.isArray(vm.vehicles) ? vm.vehicles : [];
+      vehicleCount = list.length;
+      const fams = new Set<string>();
+      const allowedLic = new Set(['MIT', 'CC0', 'CC-BY-4.0']);
+      for (const v of list) {
+        if (v.family) fams.add(v.family);
+        if (!v.license || !allowedLic.has(v.license)) {
+          fail(`src/assets/vehicles/manifest.json[${v.id ?? '?'}]: invalid license "${v.license ?? ''}"`);
+        }
+        for (const p of [v.specPath, v.modelPath, v.rigPath, v.thumbs?.hero, v.thumbs?.rear, v.thumbs?.wheel]) {
+          if (typeof p !== 'string' || !fs.existsSync(path.resolve(ROOT, p))) {
+            fail(`src/assets/vehicles/manifest.json[${v.id ?? '?'}]: missing file -> ${String(p)}`);
+          }
+        }
+      }
+      vehicleFamilies = fams.size;
+      if (vehicleCount < 18 || vehicleFamilies < 6) {
+        fail(`src/assets/vehicles/manifest.json: expected >= 18 vehicles across 6 families, found ${vehicleCount} across ${vehicleFamilies}`);
+      }
+    } catch (e) {
+      fail(`src/assets/vehicles/manifest.json: invalid JSON (${String(e)})`);
+    }
+  }
+  const fleetSiteConfig = path.join(ROOT, 'vite.horizon-fleet-site.config.ts');
+  if (!fs.existsSync(fleetSiteConfig)) {
+    fail('Missing L4 dual-track Horizon Fleet site Vite config: vite.horizon-fleet-site.config.ts');
+  }
+  const fleetShowroomEntry = path.join(ROOT, 'src', 'scenes', '013-horizon-fleet-showroom', 'main.ts');
+  if (!fs.existsSync(fleetShowroomEntry)) {
+    fail('Missing 18-car Horizon Fleet Showroom scene entry: src/scenes/013-horizon-fleet-showroom/main.ts');
+  }
+  const fleetVerifyScript = path.join(ROOT, 'scripts', 'verify-horizon-fleet.ts');
+  if (!fs.existsSync(fleetVerifyScript)) {
+    fail('Missing Horizon Fleet dual-backend Playwright verifier: scripts/verify-horizon-fleet.ts');
+  }
+
   const stats = validateManifests();
 
   if (errors.length > 0) {
@@ -409,7 +469,8 @@ function main(): void {
       `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_CINEMATIC_OPS.length} photoreal-cinematic ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
-      `${stats.assets} assets [${stats.promoted} promoted]).`,
+      `${stats.assets} assets [${stats.promoted} promoted], ` +
+      `${vehicleCount} vehicles [${vehicleFamilies} families]).`,
   );
 }
 

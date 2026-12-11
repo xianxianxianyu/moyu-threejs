@@ -1,0 +1,58 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "ferrari-458-mit",
+  "name": "Ferrari 458 Spider (MIT Reference)",
+  "family": "hypercar",
+  "tagline": "Open-top naturally-aspirated V8 benchmark roadster from Three.js MIT examples normalized into StandardCarRig",
+  "license": "MIT",
+  "source": "src/assets/hypercar12r/LICENSE-FERRARI.md",
+  "modelPath": "src/assets/hypercar12r/models/ferrari-normalized.glb",
+  "rigPath": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/rig.json",
+  "thumbs": {
+    "hero": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/hero.png",
+    "rear": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/rear.png",
+    "wheel": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/wheel.png"
+  },
+  "dimensionsM": {
+    "length": 4.534,
+    "width": 2.257,
+    "height": 1.236,
+    "wheelbase": 2.65,
+    "trackFront": 1.671,
+    "trackRear": 1.646
+  },
+  "triangles": 358788,
+  "glbBytes": 13019848,
+  "drivetrain": "rwd",
+  "massKg": 1430,
+  "powerHp": 570,
+  "torqueNm": 540,
+  "defaultPaint": {
+    "name": "Rosso Corsa",
+    "baseHex": "#c80e16",
+    "flopHex": "#520308",
+    "flakeTintHex": "#ff5244",
+    "metalness": 0.52,
+    "flakeIntensity": 0.78,
+    "clearcoatRoughness": 0.035
+  },
+  "defaultStyle": "wetNeon",
+  "physicsPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1430,
+    "cgHeightM": 0.45,
+    "wheelbaseM": 2.65,
+    "frontWeightShare": 0.42,
+    "trackFrontM": 1.671,
+    "trackRearM": 1.646,
+    "halfWidthM": 1.128,
+    "halfLengthM": 2.267,
+    "driveLayout": "rwd",
+    "peakTorqueNm": 540,
+    "idleRpm": 1100,
+    "redlineRpm": 9000,
+    "aeroCdA": 0.72,
+    "aeroClAFront": 0.24,
+    "aeroClARear": 0.42
+  }
+}

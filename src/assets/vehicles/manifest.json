@@ -1,0 +1,1961 @@
+{
+  "schema": "moyu-vehicle-catalog/v1",
+  "version": "1.0.0",
+  "totalVehicles": 18,
+  "familyCounts": {
+    "hypercar": 3,
+    "jdm-street": 3,
+    "rally-offroad": 3,
+    "classic-muscle": 3,
+    "open-wheel": 3,
+    "special-utility": 3
+  },
+  "families": [
+    {
+      "id": "hypercar",
+      "label": "Hypercar",
+      "shortLabel": "Hypercar",
+      "accentHex": "#ff2b45",
+      "description": "Mid-engine aerodynamic hypercars & longtail streamliners."
+    },
+    {
+      "id": "jdm-street",
+      "label": "JDM Street",
+      "shortLabel": "JDM",
+      "accentHex": "#22e8ff",
+      "description": "Japanese expressway legends, touge drift icons & kei micro-customs."
+    },
+    {
+      "id": "rally-offroad",
+      "label": "Rally & Off-Road",
+      "shortLabel": "Rally",
+      "accentHex": "#ff8a24",
+      "description": "Long-travel desert trophy trucks, Group B homologation & overland crawlers."
+    },
+    {
+      "id": "classic-muscle",
+      "label": "Classic & Muscle",
+      "shortLabel": "Classic",
+      "accentHex": "#f5b82e",
+      "description": "Supercharged V8 fastbacks, vintage GT berlinettas & 80s synth wedges."
+    },
+    {
+      "id": "open-wheel",
+      "label": "Open-Wheel & Proto",
+      "shortLabel": "Open-Wheel",
+      "accentHex": "#a855f7",
+      "description": "High-downforce Grand Prix Formula, Le Mans LMDh prototypes & track missiles."
+    },
+    {
+      "id": "special-utility",
+      "label": "Special & Utility",
+      "shortLabel": "Special",
+      "accentHex": "#34d399",
+      "description": "Exo spaceframes, 6x6 heavy expedition trucks & armored tactical rigs."
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "moyu-gt01-apex",
+      "name": "Moyu GT-01 Apex",
+      "family": "hypercar",
+      "tagline": "100% original Blender 5.3 Catmull-Clark SubD mid-engine track hypercar with swan-neck GT wing & 15 Q3 TSL material slots",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/generate_supercar.py",
+      "specPath": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/spec.json",
+      "modelPath": "src/assets/hypercar12r/models/moyu-gt01-normalized.glb",
+      "rigPath": "src/assets/hypercar12r/models/moyu-gt01-normalized.rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/hypercar/moyu-gt01-apex/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.012,
+        "height": 1.17,
+        "length": 4.603,
+        "wheelbase": 2.66,
+        "trackFront": 1.67,
+        "trackRear": 1.64
+      },
+      "triangles": 50918,
+      "glbBytes": 1496068,
+      "drivetrain": "rwd",
+      "massKg": 1340,
+      "powerHp": 780,
+      "torqueNm": 740,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Rosso Corsa",
+        "baseHex": "#c80e16",
+        "flopHex": "#520308",
+        "flakeTintHex": "#ff5244",
+        "metalness": 0.52,
+        "flakeIntensity": 0.78,
+        "clearcoatRoughness": 0.035
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "gt3Track",
+      "physicsOverrides": {
+        "massKg": 1340,
+        "cgHeightM": 0.43,
+        "wheelbaseM": 2.66,
+        "frontWeightShare": 0.43,
+        "trackFrontM": 1.67,
+        "trackRearM": 1.64,
+        "halfWidthM": 1.006,
+        "halfLengthM": 2.302,
+        "driveLayout": "rwd",
+        "peakTorqueNm": 740,
+        "idleRpm": 1250,
+        "redlineRpm": 9000,
+        "aeroCdA": 0.78,
+        "aeroClAFront": 0.56,
+        "aeroClARear": 0.84
+      }
+    },
+    {
+      "id": "ferrari-458-mit",
+      "name": "Ferrari 458 Spider (MIT Reference)",
+      "family": "hypercar",
+      "tagline": "Open-top naturally-aspirated V8 benchmark roadster from Three.js MIT examples normalized into StandardCarRig",
+      "license": "MIT",
+      "source": "src/assets/hypercar12r/LICENSE-FERRARI.md",
+      "specPath": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/spec.json",
+      "modelPath": "src/assets/hypercar12r/models/ferrari-normalized.glb",
+      "rigPath": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/hypercar/ferrari-458-mit/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.257,
+        "height": 1.236,
+        "length": 4.534,
+        "wheelbase": 2.65,
+        "trackFront": 1.671,
+        "trackRear": 1.646
+      },
+      "triangles": 358788,
+      "glbBytes": 13019848,
+      "drivetrain": "rwd",
+      "massKg": 1430,
+      "powerHp": 570,
+      "torqueNm": 540,
+      "steerSpinAxis": [
+        0,
+        1,
+        0
+      ],
+      "defaultPaint": {
+        "name": "Rosso Corsa",
+        "baseHex": "#c80e16",
+        "flopHex": "#520308",
+        "flakeTintHex": "#ff5244",
+        "metalness": 0.52,
+        "flakeIntensity": 0.78,
+        "clearcoatRoughness": 0.035
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1430,
+        "cgHeightM": 0.45,
+        "wheelbaseM": 2.65,
+        "frontWeightShare": 0.42,
+        "trackFrontM": 1.671,
+        "trackRearM": 1.646,
+        "halfWidthM": 1.128,
+        "halfLengthM": 2.267,
+        "driveLayout": "rwd",
+        "peakTorqueNm": 540,
+        "idleRpm": 1100,
+        "redlineRpm": 9000,
+        "aeroCdA": 0.72,
+        "aeroClAFront": 0.24,
+        "aeroClARear": 0.42
+      }
+    },
+    {
+      "id": "moyu-lm-longtail",
+      "name": "Moyu LM-99 Longtail",
+      "family": "hypercar",
+      "tagline": "Ultra-low top-speed teardrop streamliner hypercar with dramatically elongated Class-A SubD longtail bodywork, twin dorsal stability fins and...",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.046,
+        "height": 1.13,
+        "length": 5.108,
+        "wheelbase": 2.74,
+        "trackFront": 1.712,
+        "trackRear": 1.68
+      },
+      "triangles": 41734,
+      "glbBytes": 1214084,
+      "drivetrain": "rwd",
+      "massKg": 1360,
+      "powerHp": 1050,
+      "torqueNm": 1180,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Liquid Solar Gold",
+        "baseHex": "#D89C2B",
+        "flopHex": "#623906",
+        "flakeTintHex": "#FFE07D",
+        "metalness": 0.78,
+        "flakeIntensity": 0.92,
+        "clearcoatRoughness": 0.028
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1360,
+        "inertiaBody": [
+          2480,
+          2920,
+          580
+        ],
+        "cgHeightM": 0.41,
+        "wheelbaseM": 2.74,
+        "frontWeightShare": 0.42,
+        "trackFrontM": 1.71,
+        "trackRearM": 1.68,
+        "halfWidthM": 1.01,
+        "halfLengthM": 2.54,
+        "driveLayout": "rwd",
+        "awdFrontSplit": 0,
+        "lsdLockRatio": 0.62,
+        "peakTorqueNm": 1180,
+        "idleRpm": 1150,
+        "redlineRpm": 8800,
+        "gearRatios": [
+          2.95,
+          2.08,
+          1.56,
+          1.22,
+          0.98,
+          0.78
+        ],
+        "finalDrive": 3.25,
+        "brakeBiasFront": 0.63,
+        "maxBrakeTorqueNm": 6200,
+        "aeroCdA": 0.56,
+        "aeroClAFront": 0.46,
+        "aeroClARear": 0.68,
+        "frontSuspension": {
+          "restLengthM": 0.21,
+          "maxTravelM": 0.11,
+          "springRateNm": 94000,
+          "bumpDamperNsM": 7400,
+          "reboundDamperNsM": 11400,
+          "arbStiffnessNm": 34000,
+          "wheelRadiusM": 0.34
+        },
+        "rearSuspension": {
+          "restLengthM": 0.22,
+          "maxTravelM": 0.12,
+          "springRateNm": 106000,
+          "bumpDamperNsM": 8000,
+          "reboundDamperNsM": 12400,
+          "arbStiffnessNm": 28000,
+          "wheelRadiusM": 0.358
+        }
+      }
+    },
+    {
+      "id": "wangan-r34-widebody",
+      "name": "Wangan-34 Midnight GT",
+      "family": "jdm-street",
+      "tagline": "Nissan Skyline GT-R R34 V-Spec / Toyota Supra A80 widebody Wangan expressway coupe",
+      "license": "MIT",
+      "source": "blender-subd-procedural",
+      "specPath": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.012,
+        "height": 1.352,
+        "length": 4.794,
+        "wheelbase": 2.67,
+        "trackFront": 1.63,
+        "trackRear": 1.624
+      },
+      "triangles": 41696,
+      "glbBytes": 1361548,
+      "drivetrain": "awd",
+      "massKg": 1490,
+      "powerHp": 597,
+      "torqueNm": 895,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Bayside Midnight Sapphire",
+        "baseHex": "#1239B8",
+        "flopHex": "#06144C",
+        "flakeTintHex": "#5CB4FF",
+        "metalness": 0.68,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1490,
+        "driveType": "awd",
+        "peakPowerKw": 445,
+        "rideHeightM": 0.118,
+        "suspensionTravelM": 0.125,
+        "cgHeightM": 0.44,
+        "gripScale": 1.16,
+        "downforceCoeff": 0.68
+      }
+    },
+    {
+      "id": "touge-86-pophead",
+      "name": "Touge-86 Apex Hatch",
+      "family": "jdm-street",
+      "tagline": "Toyota Sprinter Trueno AE86 GT-Apex / Mazda RX-7 FC3S lightweight mountain touge drift hatchback",
+      "license": "MIT",
+      "source": "blender-subd-procedural",
+      "specPath": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.86,
+        "height": 1.33,
+        "length": 4.32,
+        "wheelbase": 2.4,
+        "trackFront": 1.484,
+        "trackRear": 1.496
+      },
+      "triangles": 36040,
+      "glbBytes": 1133732,
+      "drivetrain": "rwd",
+      "massKg": 1040,
+      "powerHp": 198,
+      "torqueNm": 298,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Panda Glacier Pearl",
+        "baseHex": "#EEF2F6",
+        "flopHex": "#A6B5C6",
+        "flakeTintHex": "#FFFFFF",
+        "metalness": 0.34,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "arcadeAnime",
+      "physicsOverrides": {
+        "massKg": 1040,
+        "driveType": "rwd",
+        "peakPowerKw": 148,
+        "rideHeightM": 0.132,
+        "suspensionTravelM": 0.145,
+        "cgHeightM": 0.45,
+        "gripScale": 0.94,
+        "downforceCoeff": 0.18
+      }
+    },
+    {
+      "id": "tokyo-kei-box",
+      "name": "Tokyo-Kei Micro Custom",
+      "family": "jdm-street",
+      "tagline": "Honda N-Van / Suzuki Every / Acty Street Custom tall Japanese micro Kei-van",
+      "license": "MIT",
+      "source": "blender-subd-procedural",
+      "specPath": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.702,
+        "height": 1.75,
+        "length": 3.543,
+        "wheelbase": 2.38,
+        "trackFront": 1.27,
+        "trackRear": 1.27
+      },
+      "triangles": 32194,
+      "glbBytes": 1058452,
+      "drivetrain": "rwd",
+      "massKg": 820,
+      "powerHp": 97,
+      "torqueNm": 145,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Shinkai Mint-Cream",
+        "baseHex": "#D9EFE4",
+        "flopHex": "#8EB4A3",
+        "flakeTintHex": "#FFFFFF",
+        "metalness": 0.28,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "arcadeAnime",
+      "physicsOverrides": {
+        "massKg": 820,
+        "driveType": "rwd",
+        "peakPowerKw": 72,
+        "rideHeightM": 0.134,
+        "suspensionTravelM": 0.16,
+        "cgHeightM": 0.62,
+        "gripScale": 0.88,
+        "downforceCoeff": 0.08
+      }
+    },
+    {
+      "id": "baja-trophy-v8",
+      "name": "Baja-800 Trophy Truck",
+      "family": "rally-offroad",
+      "tagline": "Unlimited Desert Trophy Truck",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/blueprints/rally-offroad/baja-trophy-v8.json",
+      "specPath": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.36,
+        "height": 1.952,
+        "length": 5.092,
+        "wheelbase": 3.18,
+        "trackFront": 1.92,
+        "trackRear": 1.92
+      },
+      "triangles": 38524,
+      "glbBytes": 1425700,
+      "drivetrain": "rwd",
+      "massKg": 2250,
+      "powerHp": 850,
+      "torqueNm": 980,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Desert Sunset Orange",
+        "baseHex": "#D9581A",
+        "flopHex": "#6B2006",
+        "flakeTintHex": "#FFA15A",
+        "metalness": 0.42,
+        "flakeIntensity": 0.72,
+        "clearcoatRoughness": 0.055
+      },
+      "defaultStyle": "grittyRally",
+      "physicsPreset": "rallyGritty",
+      "physicsOverrides": {
+        "massKg": 2250,
+        "inertiaBody": [
+          4850,
+          5620,
+          1480
+        ],
+        "cgHeightM": 0.82,
+        "wheelbaseM": 3.18,
+        "frontWeightShare": 0.47,
+        "trackFrontM": 1.92,
+        "trackRearM": 1.92,
+        "halfWidthM": 1.16,
+        "halfLengthM": 2.575,
+        "maxSteerRad": 0.54,
+        "driveLayout": "rwd",
+        "awdFrontSplit": 0,
+        "lsdLockRatio": 0.88,
+        "peakTorqueNm": 980,
+        "idleRpm": 950,
+        "redlineRpm": 7200,
+        "gearRatios": [
+          2.98,
+          2.02,
+          1.44,
+          1.08,
+          0.86
+        ],
+        "finalDrive": 4.56,
+        "maxBrakeTorqueNm": 6400,
+        "brakeBiasFront": 0.56,
+        "absEnabled": false,
+        "tcEnabled": false,
+        "driftYawAssist": 0.2,
+        "aeroCdA": 1.48,
+        "aeroClAFront": 0.08,
+        "aeroClARear": 0.14,
+        "frontSuspension": {
+          "restLengthM": 0.58,
+          "maxTravelM": 0.42,
+          "springRateNm": 42000,
+          "bumpDamperNsM": 5400,
+          "reboundDamperNsM": 8800,
+          "bumpStopRateNm": 195000,
+          "arbStiffnessNm": 11500,
+          "staticCamberRad": -0.015,
+          "antiPitchRatio": 0.08,
+          "wheelRadiusM": 0.47,
+          "wheelInertiaKgM2": 3.15
+        },
+        "rearSuspension": {
+          "restLengthM": 0.62,
+          "maxTravelM": 0.42,
+          "springRateNm": 46000,
+          "bumpDamperNsM": 6000,
+          "reboundDamperNsM": 9600,
+          "bumpStopRateNm": 215000,
+          "arbStiffnessNm": 12500,
+          "staticCamberRad": 0,
+          "antiPitchRatio": 0.1,
+          "wheelRadiusM": 0.47,
+          "wheelInertiaKgM2": 3.35
+        },
+        "frontTyre": {
+          "B": 5.4,
+          "C": 1.38,
+          "E": -0.58,
+          "peakMuX": 1.06,
+          "peakMuY": 0.98,
+          "fzNominalN": 5400,
+          "loadSensitivity": 0.07,
+          "relaxationX": 0.3,
+          "relaxationY": 0.48,
+          "optTempC": [
+            38,
+            74
+          ],
+          "wetGripFactor": 0.88
+        },
+        "rearTyre": {
+          "B": 5.2,
+          "C": 1.38,
+          "E": -0.6,
+          "peakMuX": 1.12,
+          "peakMuY": 0.96,
+          "fzNominalN": 6100,
+          "loadSensitivity": 0.07,
+          "relaxationX": 0.3,
+          "relaxationY": 0.48,
+          "optTempC": [
+            38,
+            74
+          ],
+          "wetGripFactor": 0.88
+        }
+      }
+    },
+    {
+      "id": "groupb-stratos-rally",
+      "name": "Delta-B Homologation Rally",
+      "family": "rally-offroad",
+      "tagline": "Group B Homologation Rally",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/blueprints/rally-offroad/groupb-stratos-rally.json",
+      "specPath": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.9,
+        "height": 1.413,
+        "length": 4.375,
+        "wheelbase": 2.54,
+        "trackFront": 1.62,
+        "trackRear": 1.62
+      },
+      "triangles": 48498,
+      "glbBytes": 1570008,
+      "drivetrain": "awd",
+      "massKg": 1180,
+      "powerHp": 485,
+      "torqueNm": 560,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Rally Cobalt Blue",
+        "baseHex": "#1B4FD6",
+        "flopHex": "#081C5C",
+        "flakeTintHex": "#66A3FF",
+        "metalness": 0.56,
+        "flakeIntensity": 0.84,
+        "clearcoatRoughness": 0.045
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "rallyGritty",
+      "physicsOverrides": {
+        "massKg": 1180,
+        "inertiaBody": [
+          1820,
+          2140,
+          520
+        ],
+        "cgHeightM": 0.53,
+        "wheelbaseM": 2.54,
+        "frontWeightShare": 0.52,
+        "trackFrontM": 1.62,
+        "trackRearM": 1.62,
+        "halfWidthM": 0.95,
+        "halfLengthM": 2.13,
+        "maxSteerRad": 0.56,
+        "driveLayout": "awd",
+        "awdFrontSplit": 0.42,
+        "lsdLockRatio": 0.82,
+        "peakTorqueNm": 560,
+        "redlineRpm": 8500,
+        "gearRatios": [
+          3.52,
+          2.48,
+          1.86,
+          1.44,
+          1.15,
+          0.94
+        ],
+        "finalDrive": 4.35,
+        "maxBrakeTorqueNm": 4400,
+        "brakeBiasFront": 0.57,
+        "absEnabled": false,
+        "tcEnabled": false,
+        "driftYawAssist": 0.18,
+        "aeroCdA": 0.92,
+        "aeroClAFront": 0.28,
+        "aeroClARear": 0.52,
+        "frontSuspension": {
+          "restLengthM": 0.34,
+          "maxTravelM": 0.26,
+          "springRateNm": 41000,
+          "bumpDamperNsM": 4400,
+          "reboundDamperNsM": 7400,
+          "bumpStopRateNm": 145000,
+          "arbStiffnessNm": 13500,
+          "staticCamberRad": -0.026,
+          "antiPitchRatio": 0.14,
+          "wheelRadiusM": 0.34,
+          "wheelInertiaKgM2": 1.24
+        },
+        "rearSuspension": {
+          "restLengthM": 0.35,
+          "maxTravelM": 0.27,
+          "springRateNm": 44000,
+          "bumpDamperNsM": 4700,
+          "reboundDamperNsM": 7800,
+          "bumpStopRateNm": 155000,
+          "arbStiffnessNm": 12500,
+          "staticCamberRad": -0.022,
+          "antiPitchRatio": 0.14,
+          "wheelRadiusM": 0.34,
+          "wheelInertiaKgM2": 1.26
+        },
+        "frontTyre": {
+          "B": 6.4,
+          "C": 1.44,
+          "E": -0.45,
+          "peakMuX": 1.18,
+          "peakMuY": 1.12,
+          "fzNominalN": 3000,
+          "loadSensitivity": 0.075,
+          "relaxationX": 0.22,
+          "relaxationY": 0.38,
+          "optTempC": [
+            42,
+            76
+          ],
+          "wetGripFactor": 0.86
+        },
+        "rearTyre": {
+          "B": 6.2,
+          "C": 1.44,
+          "E": -0.48,
+          "peakMuX": 1.2,
+          "peakMuY": 1.1,
+          "fzNominalN": 2900,
+          "loadSensitivity": 0.075,
+          "relaxationX": 0.22,
+          "relaxationY": 0.38,
+          "optTempC": [
+            42,
+            76
+          ],
+          "wetGripFactor": 0.86
+        }
+      }
+    },
+    {
+      "id": "dakar-crawler-4x4",
+      "name": "Atlas-4x4 Expedition Crawler",
+      "family": "rally-offroad",
+      "tagline": "Expedition 4x4 Rock Crawler",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/blueprints/rally-offroad/dakar-crawler-4x4.json",
+      "specPath": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.1,
+        "height": 2.122,
+        "length": 4.702,
+        "wheelbase": 2.82,
+        "trackFront": 1.7,
+        "trackRear": 1.7
+      },
+      "triangles": 35620,
+      "glbBytes": 1336876,
+      "drivetrain": "awd",
+      "massKg": 2380,
+      "powerHp": 520,
+      "torqueNm": 780,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Tactical Olive Sand",
+        "baseHex": "#8B8263",
+        "flopHex": "#4F4934",
+        "flakeTintHex": "#B8AE8C",
+        "metalness": 0.14,
+        "flakeIntensity": 0.22,
+        "clearcoatRoughness": 0.18
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "rallyGritty",
+      "physicsOverrides": {
+        "massKg": 2380,
+        "inertiaBody": [
+          4450,
+          4920,
+          1520
+        ],
+        "cgHeightM": 0.86,
+        "wheelbaseM": 2.82,
+        "frontWeightShare": 0.51,
+        "trackFrontM": 1.7,
+        "trackRearM": 1.7,
+        "halfWidthM": 1.01,
+        "halfLengthM": 2.34,
+        "maxSteerRad": 0.52,
+        "driveLayout": "awd",
+        "awdFrontSplit": 0.5,
+        "lsdLockRatio": 0.95,
+        "peakTorqueNm": 780,
+        "idleRpm": 850,
+        "redlineRpm": 6500,
+        "gearRatios": [
+          4.15,
+          2.74,
+          1.92,
+          1.4,
+          1.08,
+          0.85
+        ],
+        "finalDrive": 4.46,
+        "maxBrakeTorqueNm": 6200,
+        "brakeBiasFront": 0.6,
+        "absEnabled": true,
+        "tcEnabled": true,
+        "driftYawAssist": 0.06,
+        "aeroCdA": 1.62,
+        "aeroClAFront": 0.04,
+        "aeroClARear": 0.06,
+        "frontSuspension": {
+          "restLengthM": 0.48,
+          "maxTravelM": 0.34,
+          "springRateNm": 48000,
+          "bumpDamperNsM": 5800,
+          "reboundDamperNsM": 9200,
+          "bumpStopRateNm": 210000,
+          "arbStiffnessNm": 15000,
+          "staticCamberRad": 0,
+          "antiPitchRatio": 0.1,
+          "wheelRadiusM": 0.43,
+          "wheelInertiaKgM2": 2.55
+        },
+        "rearSuspension": {
+          "restLengthM": 0.5,
+          "maxTravelM": 0.35,
+          "springRateNm": 52000,
+          "bumpDamperNsM": 6200,
+          "reboundDamperNsM": 9800,
+          "bumpStopRateNm": 225000,
+          "arbStiffnessNm": 14000,
+          "staticCamberRad": 0,
+          "antiPitchRatio": 0.1,
+          "wheelRadiusM": 0.43,
+          "wheelInertiaKgM2": 2.65
+        },
+        "frontTyre": {
+          "B": 5.6,
+          "C": 1.4,
+          "E": -0.52,
+          "peakMuX": 1.08,
+          "peakMuY": 0.96,
+          "fzNominalN": 6000,
+          "loadSensitivity": 0.072,
+          "relaxationX": 0.28,
+          "relaxationY": 0.45,
+          "optTempC": [
+            35,
+            72
+          ],
+          "wetGripFactor": 0.88
+        },
+        "rearTyre": {
+          "B": 5.6,
+          "C": 1.4,
+          "E": -0.52,
+          "peakMuX": 1.08,
+          "peakMuY": 0.96,
+          "fzNominalN": 5800,
+          "loadSensitivity": 0.072,
+          "relaxationX": 0.28,
+          "relaxationY": 0.45,
+          "optTempC": [
+            35,
+            72
+          ],
+          "wetGripFactor": 0.88
+        }
+      }
+    },
+    {
+      "id": "detroit-69-blower",
+      "name": "Detroit-69 Supercharged Fastback",
+      "family": "classic-muscle",
+      "tagline": "Supercharged big-block V8 fastback with protruding triple-butterfly chrome blower & high-profile muscle stance",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.997,
+        "height": 1.323,
+        "length": 4.855,
+        "wheelbase": 2.78,
+        "trackFront": 1.61,
+        "trackRear": 1.57
+      },
+      "triangles": 56262,
+      "glbBytes": 1655016,
+      "drivetrain": "rwd",
+      "massKg": 1620,
+      "powerHp": 685,
+      "torqueNm": 890,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Satin Gunmetal Charcoal",
+        "baseHex": "#323842",
+        "flopHex": "#161A22",
+        "flakeTintHex": "#9AA8BC",
+        "metalness": 0.72,
+        "flakeIntensity": 0.78,
+        "clearcoatRoughness": 0.09
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1620,
+        "inertiaBody": [
+          2950,
+          3420,
+          740
+        ],
+        "cgHeightM": 0.51,
+        "wheelbaseM": 2.78,
+        "frontWeightShare": 0.55,
+        "trackFrontM": 1.61,
+        "trackRearM": 1.57,
+        "halfWidthM": 0.96,
+        "halfLengthM": 2.39,
+        "driveLayout": "rwd",
+        "lsdLockRatio": 0.72,
+        "peakTorqueNm": 890,
+        "idleRpm": 850,
+        "redlineRpm": 6200,
+        "gearRatios": [
+          2.66,
+          1.91,
+          1.39,
+          1
+        ],
+        "finalDrive": 3.55,
+        "maxBrakeTorqueNm": 3850,
+        "brakeBiasFront": 0.68,
+        "absEnabled": false,
+        "tcEnabled": false,
+        "driftYawAssist": 0.12,
+        "aeroCdA": 0.96,
+        "aeroClAFront": 0.04,
+        "aeroClARear": 0.08,
+        "frontSuspension": {
+          "restLengthM": 0.26,
+          "maxTravelM": 0.16,
+          "springRateNm": 62000,
+          "bumpDamperNsM": 4800,
+          "reboundDamperNsM": 7600,
+          "bumpStopRateNm": 180000,
+          "arbStiffnessNm": 19000,
+          "staticCamberRad": -0.015,
+          "antiPitchRatio": 0.1,
+          "wheelRadiusM": 0.355,
+          "wheelInertiaKgM2": 1.32
+        },
+        "rearSuspension": {
+          "restLengthM": 0.28,
+          "maxTravelM": 0.17,
+          "springRateNm": 58000,
+          "bumpDamperNsM": 4500,
+          "reboundDamperNsM": 7200,
+          "bumpStopRateNm": 175000,
+          "arbStiffnessNm": 15000,
+          "staticCamberRad": -0.008,
+          "antiPitchRatio": 0.12,
+          "wheelRadiusM": 0.372,
+          "wheelInertiaKgM2": 1.62
+        },
+        "frontTyre": {
+          "B": 7.2,
+          "C": 1.48,
+          "E": -0.35,
+          "peakMuX": 1.12,
+          "peakMuY": 1.08,
+          "fzNominalN": 4300,
+          "loadSensitivity": 0.095,
+          "relaxationX": 0.24,
+          "relaxationY": 0.42,
+          "optTempC": [
+            50,
+            82
+          ],
+          "wetGripFactor": 0.72
+        },
+        "rearTyre": {
+          "B": 7,
+          "C": 1.5,
+          "E": -0.4,
+          "peakMuX": 1.18,
+          "peakMuY": 1.1,
+          "fzNominalN": 3800,
+          "loadSensitivity": 0.095,
+          "relaxationX": 0.22,
+          "relaxationY": 0.4,
+          "optTempC": [
+            52,
+            85
+          ],
+          "wetGripFactor": 0.68
+        }
+      }
+    },
+    {
+      "id": "monza-62-gt",
+      "name": "Monza-62 Berlinetta",
+      "family": "classic-muscle",
+      "tagline": "Sculpted 1960s pontoon-fender alloy Berlinetta with high-revving V12, laced wire knock-offs & Kamm-tail",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.74,
+        "height": 1.249,
+        "length": 4.417,
+        "wheelbase": 2.46,
+        "trackFront": 1.43,
+        "trackRear": 1.412
+      },
+      "triangles": 55514,
+      "glbBytes": 1620468,
+      "drivetrain": "rwd",
+      "massKg": 1080,
+      "powerHp": 300,
+      "torqueNm": 295,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Rosso Vintage",
+        "baseHex": "#9E141C",
+        "flopHex": "#420408",
+        "flakeTintHex": "#FF6A5E",
+        "metalness": 0.44,
+        "flakeIntensity": 0.62,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1080,
+        "inertiaBody": [
+          1680,
+          1920,
+          440
+        ],
+        "cgHeightM": 0.46,
+        "wheelbaseM": 2.46,
+        "frontWeightShare": 0.49,
+        "trackFrontM": 1.43,
+        "trackRearM": 1.412,
+        "halfWidthM": 0.84,
+        "halfLengthM": 2.18,
+        "driveLayout": "rwd",
+        "lsdLockRatio": 0.45,
+        "peakTorqueNm": 310,
+        "idleRpm": 1100,
+        "redlineRpm": 8200,
+        "gearRatios": [
+          2.94,
+          2.02,
+          1.48,
+          1.15,
+          0.92
+        ],
+        "finalDrive": 4.25,
+        "maxBrakeTorqueNm": 3200,
+        "brakeBiasFront": 0.62,
+        "absEnabled": false,
+        "tcEnabled": false,
+        "driftYawAssist": 0.08,
+        "aeroCdA": 0.72,
+        "aeroClAFront": 0.02,
+        "aeroClARear": 0.05,
+        "frontSuspension": {
+          "restLengthM": 0.25,
+          "maxTravelM": 0.15,
+          "springRateNm": 52000,
+          "bumpDamperNsM": 4100,
+          "reboundDamperNsM": 6400,
+          "bumpStopRateNm": 150000,
+          "arbStiffnessNm": 16000,
+          "staticCamberRad": -0.018,
+          "antiPitchRatio": 0.14,
+          "wheelRadiusM": 0.342,
+          "wheelInertiaKgM2": 1.02
+        },
+        "rearSuspension": {
+          "restLengthM": 0.26,
+          "maxTravelM": 0.16,
+          "springRateNm": 54000,
+          "bumpDamperNsM": 4300,
+          "reboundDamperNsM": 6800,
+          "bumpStopRateNm": 155000,
+          "arbStiffnessNm": 12000,
+          "staticCamberRad": -0.012,
+          "antiPitchRatio": 0.14,
+          "wheelRadiusM": 0.348,
+          "wheelInertiaKgM2": 1.12
+        },
+        "frontTyre": {
+          "B": 6.6,
+          "C": 1.42,
+          "E": -0.55,
+          "peakMuX": 1.04,
+          "peakMuY": 1.02,
+          "fzNominalN": 2700,
+          "loadSensitivity": 0.08,
+          "relaxationX": 0.26,
+          "relaxationY": 0.46,
+          "optTempC": [
+            48,
+            78
+          ],
+          "wetGripFactor": 0.76
+        },
+        "rearTyre": {
+          "B": 6.4,
+          "C": 1.44,
+          "E": -0.58,
+          "peakMuX": 1.08,
+          "peakMuY": 1.04,
+          "fzNominalN": 2800,
+          "loadSensitivity": 0.08,
+          "relaxationX": 0.24,
+          "relaxationY": 0.44,
+          "optTempC": [
+            48,
+            80
+          ],
+          "wetGripFactor": 0.74
+        }
+      }
+    },
+    {
+      "id": "synth-84-wedge",
+      "name": "Synth-84 Countach Wedge",
+      "family": "classic-muscle",
+      "tagline": "Razor-edged 1980s mid-V12 origami wedge icon with side intake strakes, V-chevron wing & 5-hole telephone-dial wheels",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.089,
+        "height": 1.102,
+        "length": 4.41,
+        "wheelbase": 2.5,
+        "trackFront": 1.69,
+        "trackRear": 1.63
+      },
+      "triangles": 37004,
+      "glbBytes": 1174488,
+      "drivetrain": "rwd",
+      "massKg": 1440,
+      "powerHp": 455,
+      "torqueNm": 500,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Miami Pearl White",
+        "baseHex": "#F2F4F8",
+        "flopHex": "#9EB0C8",
+        "flakeTintHex": "#FFFFFF",
+        "metalness": 0.34,
+        "flakeIntensity": 0.68,
+        "clearcoatRoughness": 0.03
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "supercarRoad",
+      "physicsOverrides": {
+        "massKg": 1440,
+        "inertiaBody": [
+          2120,
+          2580,
+          620
+        ],
+        "cgHeightM": 0.41,
+        "wheelbaseM": 2.5,
+        "frontWeightShare": 0.42,
+        "trackFrontM": 1.69,
+        "trackRearM": 1.63,
+        "halfWidthM": 1.01,
+        "halfLengthM": 2.16,
+        "driveLayout": "rwd",
+        "lsdLockRatio": 0.58,
+        "peakTorqueNm": 510,
+        "idleRpm": 1050,
+        "redlineRpm": 7600,
+        "gearRatios": [
+          2.23,
+          1.62,
+          1.24,
+          0.96,
+          0.77
+        ],
+        "finalDrive": 4.09,
+        "maxBrakeTorqueNm": 4400,
+        "brakeBiasFront": 0.61,
+        "absEnabled": false,
+        "tcEnabled": false,
+        "driftYawAssist": 0.04,
+        "aeroCdA": 0.88,
+        "aeroClAFront": 0.14,
+        "aeroClARear": 0.28,
+        "frontSuspension": {
+          "restLengthM": 0.22,
+          "maxTravelM": 0.13,
+          "springRateNm": 78000,
+          "bumpDamperNsM": 6200,
+          "reboundDamperNsM": 9800,
+          "bumpStopRateNm": 220000,
+          "arbStiffnessNm": 28000,
+          "staticCamberRad": -0.028,
+          "antiPitchRatio": 0.18,
+          "wheelRadiusM": 0.325,
+          "wheelInertiaKgM2": 1.15
+        },
+        "rearSuspension": {
+          "restLengthM": 0.23,
+          "maxTravelM": 0.14,
+          "springRateNm": 88000,
+          "bumpDamperNsM": 6900,
+          "reboundDamperNsM": 10800,
+          "bumpStopRateNm": 245000,
+          "arbStiffnessNm": 25000,
+          "staticCamberRad": -0.032,
+          "antiPitchRatio": 0.18,
+          "wheelRadiusM": 0.345,
+          "wheelInertiaKgM2": 1.68
+        },
+        "frontTyre": {
+          "B": 8.4,
+          "C": 1.52,
+          "E": -0.18,
+          "peakMuX": 1.26,
+          "peakMuY": 1.24,
+          "fzNominalN": 3100,
+          "loadSensitivity": 0.09,
+          "relaxationX": 0.18,
+          "relaxationY": 0.34,
+          "optTempC": [
+            55,
+            85
+          ],
+          "wetGripFactor": 0.68
+        },
+        "rearTyre": {
+          "B": 8.6,
+          "C": 1.54,
+          "E": -0.14,
+          "peakMuX": 1.36,
+          "peakMuY": 1.34,
+          "fzNominalN": 4100,
+          "loadSensitivity": 0.09,
+          "relaxationX": 0.16,
+          "relaxationY": 0.32,
+          "optTempC": [
+            58,
+            88
+          ],
+          "wetGripFactor": 0.62
+        }
+      }
+    },
+    {
+      "id": "apex-f1-26",
+      "name": "Apex-26 Grand Prix Formula",
+      "family": "open-wheel",
+      "tagline": "Modern 2026-regulation open-wheel Grand Prix Formula 1 car featuring a slender sculpted monocoque nosecone, 4-element swept front wing, exposed...",
+      "license": "MIT",
+      "source": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+      "specPath": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.969,
+        "height": 1.02,
+        "length": 5.321,
+        "wheelbase": 3.4,
+        "trackFront": 1.66,
+        "trackRear": 1.59
+      },
+      "triangles": 33818,
+      "glbBytes": 1039620,
+      "drivetrain": "rwd",
+      "massKg": 795,
+      "powerHp": 1000,
+      "torqueNm": 760,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Papaya Gold-Orange",
+        "baseHex": "#F27D16",
+        "flopHex": "#7A2E04",
+        "flakeTintHex": "#FFC25C",
+        "metalness": 0.56,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "gt3Track",
+      "physicsOverrides": {
+        "massKg": 795,
+        "inertiaBody": [
+          1480,
+          1790,
+          340
+        ],
+        "cgHeightM": 0.28,
+        "wheelbaseM": 3.4,
+        "frontWeightShare": 0.46,
+        "trackFrontM": 1.66,
+        "trackRearM": 1.59,
+        "halfWidthM": 0.98,
+        "halfLengthM": 2.66,
+        "driveLayout": "rwd",
+        "peakTorqueNm": 760,
+        "idleRpm": 4000,
+        "redlineRpm": 15000,
+        "finalDrive": 4.25,
+        "gearRatios": [
+          2.85,
+          2.24,
+          1.82,
+          1.52,
+          1.3,
+          1.12,
+          0.98,
+          0.86
+        ],
+        "maxBrakeTorqueNm": 6200,
+        "brakeBiasFront": 0.58,
+        "downforceCoeff": 3.85,
+        "aeroCdA": 0.94,
+        "aeroClAFront": 1.62,
+        "aeroClARear": 2.23,
+        "frontSuspension": {
+          "restLengthM": 0.14,
+          "maxTravelM": 0.055,
+          "springRateNm": 165000,
+          "bumpDamperNsM": 9200,
+          "reboundDamperNsM": 14800,
+          "arbStiffnessNm": 42000,
+          "staticCamberRad": -0.056,
+          "wheelRadiusM": 0.355
+        },
+        "rearSuspension": {
+          "restLengthM": 0.15,
+          "maxTravelM": 0.062,
+          "springRateNm": 148000,
+          "bumpDamperNsM": 8600,
+          "reboundDamperNsM": 13800,
+          "arbStiffnessNm": 36000,
+          "staticCamberRad": -0.038,
+          "wheelRadiusM": 0.36
+        },
+        "frontTyre": {
+          "B": 13.2,
+          "C": 1.62,
+          "E": -0.18,
+          "peakMuX": 2.15,
+          "peakMuY": 2.28,
+          "optTempC": [
+            85,
+            108
+          ],
+          "wetGripFactor": 0.52
+        },
+        "rearTyre": {
+          "B": 13.6,
+          "C": 1.64,
+          "E": -0.15,
+          "peakMuX": 2.25,
+          "peakMuY": 2.34,
+          "optTempC": [
+            85,
+            108
+          ],
+          "wetGripFactor": 0.52
+        }
+      }
+    },
+    {
+      "id": "lemans-lmdh-proto",
+      "name": "Sarthe-963 LMDh Prototype",
+      "family": "open-wheel",
+      "tagline": "Modern Le Mans Hypercar / LMDh hybrid AWD endurance prototype featuring bulbous sculpted front wheel pontoons with top wheel-arch louver vents,...",
+      "license": "MIT",
+      "source": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+      "specPath": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.017,
+        "height": 1.073,
+        "length": 5.078,
+        "wheelbase": 3.14,
+        "trackFront": 1.63,
+        "trackRear": 1.6
+      },
+      "triangles": 40870,
+      "glbBytes": 1192944,
+      "drivetrain": "awd",
+      "massKg": 1040,
+      "powerHp": 680,
+      "torqueNm": 720,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Motorsport Racing White",
+        "baseHex": "#EAEFF5",
+        "flopHex": "#96A8BC",
+        "flakeTintHex": "#FFFFFF",
+        "metalness": 0.34,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "wetNeon",
+      "physicsPreset": "gt3Track",
+      "physicsOverrides": {
+        "massKg": 1040,
+        "inertiaBody": [
+          1820,
+          2180,
+          440
+        ],
+        "cgHeightM": 0.32,
+        "wheelbaseM": 3.14,
+        "frontWeightShare": 0.45,
+        "trackFrontM": 1.63,
+        "trackRearM": 1.6,
+        "halfWidthM": 0.995,
+        "halfLengthM": 2.52,
+        "driveLayout": "awd",
+        "awdFrontSplit": 0.32,
+        "peakTorqueNm": 720,
+        "idleRpm": 2400,
+        "redlineRpm": 9200,
+        "finalDrive": 3.85,
+        "gearRatios": [
+          2.92,
+          2.26,
+          1.8,
+          1.48,
+          1.24,
+          1.05,
+          0.9
+        ],
+        "maxBrakeTorqueNm": 5600,
+        "brakeBiasFront": 0.6,
+        "downforceCoeff": 3.1,
+        "aeroCdA": 0.78,
+        "aeroClAFront": 1.32,
+        "aeroClARear": 1.78,
+        "frontSuspension": {
+          "restLengthM": 0.16,
+          "maxTravelM": 0.072,
+          "springRateNm": 132000,
+          "bumpDamperNsM": 7800,
+          "reboundDamperNsM": 12600,
+          "arbStiffnessNm": 34000,
+          "staticCamberRad": -0.048,
+          "wheelRadiusM": 0.345
+        },
+        "rearSuspension": {
+          "restLengthM": 0.17,
+          "maxTravelM": 0.078,
+          "springRateNm": 126000,
+          "bumpDamperNsM": 7400,
+          "reboundDamperNsM": 11900,
+          "arbStiffnessNm": 30000,
+          "staticCamberRad": -0.036,
+          "wheelRadiusM": 0.355
+        },
+        "frontTyre": {
+          "B": 11.8,
+          "C": 1.58,
+          "E": -0.24,
+          "peakMuX": 1.92,
+          "peakMuY": 2.02,
+          "optTempC": [
+            78,
+            98
+          ],
+          "wetGripFactor": 0.56
+        },
+        "rearTyre": {
+          "B": 12.1,
+          "C": 1.6,
+          "E": -0.22,
+          "peakMuX": 1.98,
+          "peakMuY": 2.06,
+          "optTempC": [
+            78,
+            98
+          ],
+          "wetGripFactor": 0.56
+        }
+      }
+    },
+    {
+      "id": "mono-track-r",
+      "name": "Mono-R Single-Seat Track Missile",
+      "family": "open-wheel",
+      "tagline": "Ultra-lightweight street-legal single-seat track missile featuring an arrow-like open-cockpit fuselage, exposed carbon double-wishbone & pushrod...",
+      "license": "MIT",
+      "source": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+      "specPath": "src/assets/vehicles/catalog/open-wheel/mono-track-r/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/open-wheel/mono-track-r/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/open-wheel/mono-track-r/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/open-wheel/mono-track-r/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/open-wheel/mono-track-r/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/open-wheel/mono-track-r/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.862,
+        "height": 1.075,
+        "length": 4.005,
+        "wheelbase": 2.56,
+        "trackFront": 1.61,
+        "trackRear": 1.57
+      },
+      "triangles": 38042,
+      "glbBytes": 1108504,
+      "drivetrain": "rwd",
+      "massKg": 580,
+      "powerHp": 332,
+      "torqueNm": 330,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Liquid Titanium Silver",
+        "baseHex": "#B6C0CC",
+        "flopHex": "#525C6A",
+        "flakeTintHex": "#EFF6FF",
+        "metalness": 0.82,
+        "flakeIntensity": 0.75,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "gt3Track",
+      "physicsOverrides": {
+        "massKg": 580,
+        "inertiaBody": [
+          820,
+          990,
+          240
+        ],
+        "cgHeightM": 0.34,
+        "wheelbaseM": 2.56,
+        "frontWeightShare": 0.44,
+        "trackFrontM": 1.61,
+        "trackRearM": 1.57,
+        "halfWidthM": 0.92,
+        "halfLengthM": 1.99,
+        "driveLayout": "rwd",
+        "peakTorqueNm": 330,
+        "idleRpm": 1600,
+        "redlineRpm": 8800,
+        "finalDrive": 4.1,
+        "gearRatios": [
+          2.75,
+          2.08,
+          1.64,
+          1.34,
+          1.12,
+          0.96
+        ],
+        "maxBrakeTorqueNm": 3400,
+        "brakeBiasFront": 0.62,
+        "downforceCoeff": 1.65,
+        "aeroCdA": 0.64,
+        "aeroClAFront": 0.68,
+        "aeroClARear": 0.97,
+        "frontSuspension": {
+          "restLengthM": 0.16,
+          "maxTravelM": 0.085,
+          "springRateNm": 86000,
+          "bumpDamperNsM": 5200,
+          "reboundDamperNsM": 8400,
+          "arbStiffnessNm": 22000,
+          "staticCamberRad": -0.042,
+          "wheelRadiusM": 0.312
+        },
+        "rearSuspension": {
+          "restLengthM": 0.17,
+          "maxTravelM": 0.092,
+          "springRateNm": 82000,
+          "bumpDamperNsM": 4900,
+          "reboundDamperNsM": 7900,
+          "arbStiffnessNm": 19500,
+          "staticCamberRad": -0.032,
+          "wheelRadiusM": 0.328
+        },
+        "frontTyre": {
+          "B": 11.2,
+          "C": 1.56,
+          "E": -0.28,
+          "peakMuX": 1.72,
+          "peakMuY": 1.82,
+          "optTempC": [
+            68,
+            92
+          ],
+          "wetGripFactor": 0.66
+        },
+        "rearTyre": {
+          "B": 11.5,
+          "C": 1.58,
+          "E": -0.26,
+          "peakMuX": 1.78,
+          "peakMuY": 1.86,
+          "optTempC": [
+            68,
+            92
+          ],
+          "wetGripFactor": 0.66
+        }
+      }
+    },
+    {
+      "id": "exo-atom-tube",
+      "name": "Exo-Atom Spaceframe Racer",
+      "family": "special-utility",
+      "tagline": "Ultra-lightweight naked tubular steel exoskeleton track car with exposed pushrod double-wishbone suspension, open twin bucket cockpit, visible...",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 1.818,
+        "height": 1.202,
+        "length": 3.6,
+        "wheelbase": 2.38,
+        "trackFront": 1.56,
+        "trackRear": 1.54
+      },
+      "triangles": 38778,
+      "glbBytes": 1381688,
+      "drivetrain": "rwd",
+      "massKg": 610,
+      "powerHp": 410,
+      "torqueNm": 420,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Anodized Crimson Tube Frame",
+        "baseHex": "#C91B26",
+        "flopHex": "#5E080E",
+        "flakeTintHex": "#FF565E",
+        "metalness": 0.62,
+        "flakeIntensity": 0.76,
+        "clearcoatRoughness": 0.04
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "gt3Track",
+      "physicsOverrides": {
+        "massKg": 610,
+        "inertiaBody": [
+          740,
+          920,
+          240
+        ],
+        "cgHeightM": 0.36,
+        "wheelbaseM": 2.38,
+        "frontWeightShare": 0.4,
+        "trackFrontM": 1.56,
+        "trackRearM": 1.54,
+        "halfWidthM": 0.91,
+        "halfLengthM": 1.81,
+        "driveLayout": "rwd",
+        "awdFrontSplit": 0,
+        "lsdLockRatio": 0.55,
+        "peakTorqueNm": 420,
+        "redlineRpm": 9200,
+        "brakeBiasFront": 0.6,
+        "maxBrakeTorqueNm": 3400,
+        "aeroCdA": 0.78,
+        "aeroClAFront": 0.58,
+        "aeroClARear": 0.92,
+        "frontSuspension": {
+          "restLengthM": 0.18,
+          "maxTravelM": 0.09,
+          "springRateNm": 56000,
+          "bumpDamperNsM": 4800,
+          "reboundDamperNsM": 7400,
+          "arbStiffnessNm": 24000,
+          "wheelRadiusM": 0.305
+        },
+        "rearSuspension": {
+          "restLengthM": 0.19,
+          "maxTravelM": 0.1,
+          "springRateNm": 64000,
+          "bumpDamperNsM": 5200,
+          "reboundDamperNsM": 8200,
+          "arbStiffnessNm": 20000,
+          "wheelRadiusM": 0.32
+        }
+      }
+    },
+    {
+      "id": "titan-6x6-expedition",
+      "name": "Titan-6x6 Heavy Expedition Rig",
+      "family": "special-utility",
+      "tagline": "Towering 6x6 portal-axle expedition utility truck with overhanging visor cab, welded steel bullbar and winch, external rollcage, charcoal utility...",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.276,
+        "height": 2.521,
+        "length": 5.695,
+        "wheelbase": 2.89,
+        "trackFront": 1.88,
+        "trackRear": 1.88
+      },
+      "triangles": 39990,
+      "glbBytes": 1469192,
+      "drivetrain": "awd",
+      "massKg": 4400,
+      "powerHp": 620,
+      "torqueNm": 1150,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Expedition Matte Ochre-Gold",
+        "baseHex": "#B68A36",
+        "flopHex": "#5D4214",
+        "flakeTintHex": "#E3BE6A",
+        "metalness": 0.24,
+        "flakeIntensity": 0.3,
+        "clearcoatRoughness": 0.12
+      },
+      "defaultStyle": "daylightGp",
+      "physicsPreset": "rallyGritty",
+      "physicsOverrides": {
+        "massKg": 4400,
+        "inertiaBody": [
+          11200,
+          12800,
+          3900
+        ],
+        "cgHeightM": 1.08,
+        "wheelbaseM": 3.45,
+        "frontWeightShare": 0.46,
+        "trackFrontM": 1.88,
+        "trackRearM": 1.88,
+        "halfWidthM": 1.14,
+        "halfLengthM": 2.825,
+        "driveLayout": "awd",
+        "awdFrontSplit": 0.35,
+        "lsdLockRatio": 0.85,
+        "peakTorqueNm": 1150,
+        "idleRpm": 750,
+        "redlineRpm": 4800,
+        "gearRatios": [
+          4.65,
+          3.12,
+          2.15,
+          1.54,
+          1.12,
+          0.86
+        ],
+        "finalDrive": 4.45,
+        "brakeBiasFront": 0.54,
+        "maxBrakeTorqueNm": 10500,
+        "aeroCdA": 3.4,
+        "aeroClAFront": 0,
+        "aeroClARear": 0,
+        "frontSuspension": {
+          "restLengthM": 0.44,
+          "maxTravelM": 0.28,
+          "springRateNm": 165000,
+          "bumpDamperNsM": 16000,
+          "reboundDamperNsM": 24000,
+          "arbStiffnessNm": 28000,
+          "wheelRadiusM": 0.5
+        },
+        "rearSuspension": {
+          "restLengthM": 0.46,
+          "maxTravelM": 0.3,
+          "springRateNm": 210000,
+          "bumpDamperNsM": 19500,
+          "reboundDamperNsM": 29000,
+          "arbStiffnessNm": 32000,
+          "wheelRadiusM": 0.5
+        }
+      }
+    },
+    {
+      "id": "wasteland-technical",
+      "name": "Outpost-7 Armored Tactical Pickup",
+      "family": "special-utility",
+      "tagline": "Battle-scarred 4-door armored desert tactical pickup featuring welded front ram-bar, ballistic bolted fender and door armor plates, steel window...",
+      "license": "MIT",
+      "source": "tools/blender-car-gen/",
+      "specPath": "src/assets/vehicles/catalog/special-utility/wasteland-technical/spec.json",
+      "modelPath": "src/assets/vehicles/catalog/special-utility/wasteland-technical/model.glb",
+      "rigPath": "src/assets/vehicles/catalog/special-utility/wasteland-technical/rig.json",
+      "thumbs": {
+        "hero": "src/assets/vehicles/catalog/special-utility/wasteland-technical/thumbs/hero.png",
+        "rear": "src/assets/vehicles/catalog/special-utility/wasteland-technical/thumbs/rear.png",
+        "wheel": "src/assets/vehicles/catalog/special-utility/wasteland-technical/thumbs/wheel.png"
+      },
+      "dimensionsM": {
+        "width": 2.076,
+        "height": 1.885,
+        "length": 5.105,
+        "wheelbase": 3.08,
+        "trackFront": 1.72,
+        "trackRear": 1.72
+      },
+      "triangles": 48412,
+      "glbBytes": 1572808,
+      "drivetrain": "awd",
+      "massKg": 2550,
+      "powerHp": 495,
+      "torqueNm": 760,
+      "steerSpinAxis": [
+        0,
+        0,
+        1
+      ],
+      "defaultPaint": {
+        "name": "Battle-Scarred Olive Drab",
+        "baseHex": "#545E4C",
+        "flopHex": "#2A3025",
+        "flakeTintHex": "#87947C",
+        "metalness": 0.18,
+        "flakeIntensity": 0.24,
+        "clearcoatRoughness": 0.12
+      },
+      "defaultStyle": "grittyRally",
+      "physicsPreset": "rallyGritty",
+      "physicsOverrides": {
+        "massKg": 2550,
+        "inertiaBody": [
+          5200,
+          6100,
+          1650
+        ],
+        "cgHeightM": 0.78,
+        "wheelbaseM": 3.08,
+        "frontWeightShare": 0.52,
+        "trackFrontM": 1.72,
+        "trackRearM": 1.72,
+        "halfWidthM": 1.04,
+        "halfLengthM": 2.525,
+        "driveLayout": "awd",
+        "awdFrontSplit": 0.45,
+        "lsdLockRatio": 0.72,
+        "peakTorqueNm": 760,
+        "idleRpm": 850,
+        "redlineRpm": 5800,
+        "gearRatios": [
+          4.1,
+          2.75,
+          1.92,
+          1.4,
+          1.06,
+          0.82
+        ],
+        "finalDrive": 4.1,
+        "brakeBiasFront": 0.58,
+        "maxBrakeTorqueNm": 7200,
+        "aeroCdA": 2.05,
+        "aeroClAFront": 0.04,
+        "aeroClARear": 0.06,
+        "frontSuspension": {
+          "restLengthM": 0.36,
+          "maxTravelM": 0.24,
+          "springRateNm": 98000,
+          "bumpDamperNsM": 9800,
+          "reboundDamperNsM": 14800,
+          "arbStiffnessNm": 22000,
+          "wheelRadiusM": 0.43
+        },
+        "rearSuspension": {
+          "restLengthM": 0.38,
+          "maxTravelM": 0.26,
+          "springRateNm": 115000,
+          "bumpDamperNsM": 11200,
+          "reboundDamperNsM": 16800,
+          "arbStiffnessNm": 24000,
+          "wheelRadiusM": 0.43
+        }
+      }
+    }
+  ]
+}

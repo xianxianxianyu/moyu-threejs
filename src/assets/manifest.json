@@ -1975,7 +1975,11 @@
     "file": "src/assets/hypercar12r/carContract.ts",
     "factory": "loadStandardFerrariRig",
     "scene": "012-hypercar-track-lookdev",
-    "realDims": [2.257, 1.236, 4.534],
+    "realDims": [
+      2.257,
+      1.236,
+      4.534
+    ],
     "materials": [
       "hypercar12r/automotive-metallic-flake",
       "hypercar12r/carbon-fiber-weave",
@@ -2001,7 +2005,11 @@
     "source": "tools/blender-car-gen/generate_supercar.py",
     "factory": "loadMoyuGt01Rig",
     "scene": "012-hypercar-track-lookdev",
-    "realDims": [2.012, 1.170, 4.603],
+    "realDims": [
+      2.012,
+      1.17,
+      4.603
+    ],
     "triangles": 50918,
     "materials": [
       "hypercar12r/automotive-metallic-flake",
@@ -2026,7 +2034,11 @@
     "file": "src/assets/hypercar12r/raceCircuit.ts",
     "factory": "createRaceCircuit",
     "scene": "012-hypercar-track-lookdev",
-    "realDims": [240.0, 22.0, 232.0],
+    "realDims": [
+      240,
+      22,
+      232
+    ],
     "materials": [
       "hypercar12r/wet-racing-asphalt",
       "hypercar12r/safer-concrete-barrier"
@@ -2034,6 +2046,566 @@
     "promotion": {
       "round": "r7",
       "evidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "vehicles/moyu-lm-longtail": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Moyu LM-99 Longtail",
+    "family": "hypercar",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/model.glb",
+    "source": "tools/blender-car-gen/families/hypercar_longtail.py",
+    "blueprint": "tools/blender-car-gen/blueprints/hypercar/moyu-lm-longtail.json",
+    "spec": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/spec.json",
+    "rig": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.046,
+      1.13,
+      5.108
+    ],
+    "triangles": 41734,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/hypercar/moyu-lm-longtail/thumbs/hero.png"
+    }
+  },
+  "vehicles/wangan-r34-widebody": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Wangan-34 Midnight GT",
+    "family": "jdm-street",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/model.glb",
+    "source": "tools/blender-car-gen/families/jdm_street.py",
+    "blueprint": "tools/blender-car-gen/blueprints/jdm-street/wangan-r34-widebody.json",
+    "spec": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/spec.json",
+    "rig": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.012,
+      1.352,
+      4.794
+    ],
+    "triangles": 41696,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/hero.png"
+    }
+  },
+  "vehicles/touge-86-pophead": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Touge-86 Apex Hatch",
+    "family": "jdm-street",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/model.glb",
+    "source": "tools/blender-car-gen/families/jdm_street.py",
+    "blueprint": "tools/blender-car-gen/blueprints/jdm-street/touge-86-pophead.json",
+    "spec": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/spec.json",
+    "rig": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.86,
+      1.33,
+      4.32
+    ],
+    "triangles": 36040,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/hero.png"
+    }
+  },
+  "vehicles/tokyo-kei-box": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Tokyo-Kei Micro Custom",
+    "family": "jdm-street",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/model.glb",
+    "source": "tools/blender-car-gen/families/jdm_street.py",
+    "blueprint": "tools/blender-car-gen/blueprints/jdm-street/tokyo-kei-box.json",
+    "spec": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/spec.json",
+    "rig": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.702,
+      1.75,
+      3.543
+    ],
+    "triangles": 32194,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/hero.png"
+    }
+  },
+  "vehicles/baja-trophy-v8": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Baja-800 Trophy Truck",
+    "family": "rally-offroad",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/model.glb",
+    "source": "tools/blender-car-gen/families/rally_offroad.py",
+    "blueprint": "tools/blender-car-gen/blueprints/rally-offroad/baja-trophy-v8.json",
+    "spec": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/spec.json",
+    "rig": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.36,
+      1.952,
+      5.092
+    ],
+    "triangles": 38524,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/rally-offroad/baja-trophy-v8/thumbs/hero.png"
+    }
+  },
+  "vehicles/groupb-stratos-rally": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Delta-B Homologation Rally",
+    "family": "rally-offroad",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/model.glb",
+    "source": "tools/blender-car-gen/families/rally_offroad.py",
+    "blueprint": "tools/blender-car-gen/blueprints/rally-offroad/groupb-stratos-rally.json",
+    "spec": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/spec.json",
+    "rig": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.9,
+      1.413,
+      4.375
+    ],
+    "triangles": 48498,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/rally-offroad/groupb-stratos-rally/thumbs/hero.png"
+    }
+  },
+  "vehicles/dakar-crawler-4x4": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Atlas-4x4 Expedition Crawler",
+    "family": "rally-offroad",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/model.glb",
+    "source": "tools/blender-car-gen/families/rally_offroad.py",
+    "blueprint": "tools/blender-car-gen/blueprints/rally-offroad/dakar-crawler-4x4.json",
+    "spec": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/spec.json",
+    "rig": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.1,
+      2.122,
+      4.702
+    ],
+    "triangles": 35620,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/rally-offroad/dakar-crawler-4x4/thumbs/hero.png"
+    }
+  },
+  "vehicles/detroit-69-blower": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Detroit-69 Supercharged Fastback",
+    "family": "classic-muscle",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/model.glb",
+    "source": "tools/blender-car-gen/families/classic_muscle.py",
+    "blueprint": "tools/blender-car-gen/blueprints/classic-muscle/detroit-69-blower.json",
+    "spec": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/spec.json",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.997,
+      1.323,
+      4.855
+    ],
+    "triangles": 56262,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/hero.png"
+    }
+  },
+  "vehicles/monza-62-gt": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Monza-62 Berlinetta",
+    "family": "classic-muscle",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/model.glb",
+    "source": "tools/blender-car-gen/families/classic_muscle.py",
+    "blueprint": "tools/blender-car-gen/blueprints/classic-muscle/monza-62-gt.json",
+    "spec": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/spec.json",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.74,
+      1.249,
+      4.417
+    ],
+    "triangles": 55514,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/hero.png"
+    }
+  },
+  "vehicles/synth-84-wedge": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Synth-84 Countach Wedge",
+    "family": "classic-muscle",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/model.glb",
+    "source": "tools/blender-car-gen/families/classic_muscle.py",
+    "blueprint": "tools/blender-car-gen/blueprints/classic-muscle/synth-84-wedge.json",
+    "spec": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/spec.json",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.089,
+      1.102,
+      4.41
+    ],
+    "triangles": 37004,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/classic-muscle/synth-84-wedge/thumbs/hero.png"
+    }
+  },
+  "vehicles/apex-f1-26": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Apex-26 Grand Prix Formula",
+    "family": "open-wheel",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/model.glb",
+    "source": "tools/blender-car-gen/families/open_wheel.py",
+    "blueprint": "tools/blender-car-gen/blueprints/open-wheel/apex-f1-26.json",
+    "spec": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/spec.json",
+    "rig": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.969,
+      1.02,
+      5.321
+    ],
+    "triangles": 33818,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/open-wheel/apex-f1-26/thumbs/hero.png"
+    }
+  },
+  "vehicles/lemans-lmdh-proto": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Sarthe-963 LMDh Prototype",
+    "family": "open-wheel",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/model.glb",
+    "source": "tools/blender-car-gen/families/open_wheel.py",
+    "blueprint": "tools/blender-car-gen/blueprints/open-wheel/lemans-lmdh-proto.json",
+    "spec": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/spec.json",
+    "rig": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.017,
+      1.073,
+      5.078
+    ],
+    "triangles": 40870,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/open-wheel/lemans-lmdh-proto/thumbs/hero.png"
+    }
+  },
+  "vehicles/mono-track-r": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Mono-R Single-Seat Track Missile",
+    "family": "open-wheel",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/open-wheel/mono-track-r/model.glb",
+    "source": "tools/blender-car-gen/families/open_wheel.py",
+    "blueprint": "tools/blender-car-gen/blueprints/open-wheel/mono-track-r.json",
+    "spec": "src/assets/vehicles/catalog/open-wheel/mono-track-r/spec.json",
+    "rig": "src/assets/vehicles/catalog/open-wheel/mono-track-r/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.862,
+      1.075,
+      4.005
+    ],
+    "triangles": 38042,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/open-wheel/mono-track-r/thumbs/hero.png"
+    }
+  },
+  "vehicles/exo-atom-tube": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Exo-Atom Spaceframe Racer",
+    "family": "special-utility",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/model.glb",
+    "source": "tools/blender-car-gen/families/special_utility.py",
+    "blueprint": "tools/blender-car-gen/blueprints/special-utility/exo-atom-tube.json",
+    "spec": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/spec.json",
+    "rig": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      1.818,
+      1.202,
+      3.6
+    ],
+    "triangles": 38778,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/special-utility/exo-atom-tube/thumbs/hero.png"
+    }
+  },
+  "vehicles/titan-6x6-expedition": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Titan-6x6 Heavy Expedition Rig",
+    "family": "special-utility",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/model.glb",
+    "source": "tools/blender-car-gen/families/special_utility.py",
+    "blueprint": "tools/blender-car-gen/blueprints/special-utility/titan-6x6-expedition.json",
+    "spec": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/spec.json",
+    "rig": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.276,
+      2.521,
+      5.695
+    ],
+    "triangles": 39990,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/special-utility/titan-6x6-expedition/thumbs/hero.png"
+    }
+  },
+  "vehicles/wasteland-technical": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Outpost-7 Armored Tactical Pickup",
+    "family": "special-utility",
+    "license": "MIT",
+    "file": "src/assets/vehicles/catalog/special-utility/wasteland-technical/model.glb",
+    "source": "tools/blender-car-gen/families/special_utility.py",
+    "blueprint": "tools/blender-car-gen/blueprints/special-utility/wasteland-technical.json",
+    "spec": "src/assets/vehicles/catalog/special-utility/wasteland-technical/spec.json",
+    "rig": "src/assets/vehicles/catalog/special-utility/wasteland-technical/rig.json",
+    "scene": "013-horizon-fleet-showroom",
+    "realDims": [
+      2.076,
+      1.885,
+      5.105
+    ],
+    "triangles": 48412,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/vehicles/catalog/special-utility/wasteland-technical/thumbs/hero.png"
     }
   }
 }

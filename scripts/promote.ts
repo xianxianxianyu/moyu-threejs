@@ -4,8 +4,11 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const MATERIALS_MANIFEST_REL = 'src/materials/manifest.json';
 const ASSETS_MANIFEST_REL = 'src/assets/manifest.json';
+const VEHICLES_MANIFEST_REL = 'src/assets/vehicles/manifest.json';
 const MATERIALS_MANIFEST_PATH = path.resolve(ROOT, MATERIALS_MANIFEST_REL);
 const ASSETS_MANIFEST_PATH = path.resolve(ROOT, ASSETS_MANIFEST_REL);
+const VEHICLES_MANIFEST_PATH = path.resolve(ROOT, VEHICLES_MANIFEST_REL);
+const ALLOWED_VEHICLE_LICENSES = new Set(['MIT', 'CC0', 'CC-BY-4.0']);
 
 interface LookdevBlock {
   status?: string;
@@ -64,6 +67,8 @@ interface AuditResult {
   materialsVerified: number;
   assetsTotal: number;
   assetsPromoted: number;
+  vehiclesTotal: number;
+  vehiclesFamilies: number;
   checkedFiles: number;
   checkedRefs: number;
 }
@@ -290,6 +295,114 @@ function validateMaterialRef(
   }
 }
 
+function auditVehiclesCatalog(
+  checkFile: (owner: string, relFile: unknown) => void,
+  errors: string[],
+): { vehiclesTotal: number; vehiclesFamilies: number } {
+  if (!fs.existsSync(VEHICLES_MANIFEST_PATH)) {
+    errors.push(`${VEHICLES_MANIFEST_REL}: file does not exist`);
+    return { vehiclesTotal: 0, vehiclesFamilies: 0 };
+  }
+  const raw = fs.readFileSync(VEHICLES_MANIFEST_PATH, 'utf8');
+  for (const dup of findDuplicateTopLevelJsonKeys(raw)) {
+    errors.push(`${VEHICLES_MANIFEST_REL}: duplicate top-level key "${dup}"`);
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const val: unknown = JSON.parse(raw);
+    if (!isPlainObject(val)) {
+      errors.push(`${VEHICLES_MANIFEST_REL}: root JSON value must be an object`);
+      return { vehiclesTotal: 0, vehiclesFamilies: 0 };
+    }
+    parsed = val;
+  } catch (err) {
+    errors.push(`${VEHICLES_MANIFEST_REL}: invalid JSON (${err instanceof Error ? err.message : String(err)})`);
+    return { vehiclesTotal: 0, vehiclesFamilies: 0 };
+  }
+
+  const vehicles = parsed.vehicles;
+  if (!Array.isArray(vehicles) || vehicles.length === 0) {
+    errors.push(`${VEHICLES_MANIFEST_REL}: "vehicles" must be a non-empty array`);
+    return { vehiclesTotal: 0, vehiclesFamilies: 0 };
+  }
+
+  if (typeof parsed.totalVehicles === 'number' && parsed.totalVehicles !== vehicles.length) {
+    errors.push(
+      `${VEHICLES_MANIFEST_REL}: totalVehicles (${parsed.totalVehicles}) does not match vehicles.length (${vehicles.length})`,
+    );
+  }
+
+  const seenIds = new Set<string>();
+  const familySet = new Set<string>();
+  const countedPerFamily: Record<string, number> = {};
+
+  for (let i = 0; i < vehicles.length; i++) {
+    const entry = vehicles[i];
+    if (!isPlainObject(entry)) {
+      errors.push(`${VEHICLES_MANIFEST_REL}.vehicles[${i}]: entry must be an object`);
+      continue;
+    }
+    const id = typeof entry.id === 'string' && entry.id.length > 0 ? entry.id : `#${i}`;
+    const owner = `${VEHICLES_MANIFEST_REL}[${id}]`;
+
+    if (typeof entry.id !== 'string' || entry.id.length === 0) {
+      errors.push(`${owner}: missing non-empty string "id"`);
+    } else if (seenIds.has(entry.id)) {
+      errors.push(`${owner}: duplicate vehicle id "${entry.id}"`);
+    } else {
+      seenIds.add(entry.id);
+    }
+
+    if (typeof entry.family !== 'string' || entry.family.length === 0) {
+      errors.push(`${owner}: missing non-empty string "family"`);
+    } else {
+      familySet.add(entry.family);
+      countedPerFamily[entry.family] = (countedPerFamily[entry.family] ?? 0) + 1;
+    }
+
+    const license = entry.license;
+    if (typeof license !== 'string' || !ALLOWED_VEHICLE_LICENSES.has(license)) {
+      errors.push(
+        `${owner}.license: "${String(license)}" is not in allowed whitelist (${Array.from(ALLOWED_VEHICLE_LICENSES).join(', ')})`,
+      );
+    }
+
+    for (const reqField of ['specPath', 'modelPath', 'rigPath'] as const) {
+      const val = entry[reqField];
+      if (typeof val !== 'string' || val.length === 0) {
+        errors.push(`${owner}.${reqField}: missing required path`);
+      } else {
+        checkFile(`${owner}.${reqField}`, val);
+      }
+    }
+
+    const thumbs = entry.thumbs;
+    if (!isPlainObject(thumbs)) {
+      errors.push(`${owner}.thumbs: missing required object { hero, rear, wheel }`);
+    } else {
+      for (const view of ['hero', 'rear', 'wheel'] as const) {
+        const val = thumbs[view];
+        if (typeof val !== 'string' || val.length === 0) {
+          errors.push(`${owner}.thumbs.${view}: missing required thumbnail path`);
+        } else {
+          checkFile(`${owner}.thumbs.${view}`, val);
+        }
+      }
+    }
+  }
+
+  if (isPlainObject(parsed.familyCounts)) {
+    for (const [fam, expected] of Object.entries(parsed.familyCounts)) {
+      const actual = countedPerFamily[fam] ?? 0;
+      if (expected !== actual) {
+        errors.push(`${VEHICLES_MANIFEST_REL}.familyCounts[${fam}]: expected ${String(expected)}, found ${actual}`);
+      }
+    }
+  }
+
+  return { vehiclesTotal: vehicles.length, vehiclesFamilies: familySet.size };
+}
+
 function auditManifests(
   materials: Record<string, MaterialEntry>,
   assets: Record<string, AssetEntry>,
@@ -373,12 +486,16 @@ function auditManifests(
     }
   }
 
+  const vehicleStats = auditVehiclesCatalog(checkFile, errors);
+
   return {
     errors,
     materialsTotal: Object.keys(materials).length,
     materialsVerified,
     assetsTotal: Object.keys(assets).length,
     assetsPromoted,
+    vehiclesTotal: vehicleStats.vehiclesTotal,
+    vehiclesFamilies: vehicleStats.vehiclesFamilies,
     checkedFiles,
     checkedRefs,
   };
@@ -390,6 +507,7 @@ function printSummaryTable(audit: AuditResult): void {
     ['verified', String(audit.materialsVerified)],
     ['assets', String(audit.assetsTotal)],
     ['promoted', String(audit.assetsPromoted)],
+    ['vehicles', `${audit.vehiclesTotal} (${audit.vehiclesFamilies} families)`],
     ['checked files', String(audit.checkedFiles)],
     ['checked refs', String(audit.checkedRefs)],
   ];
@@ -694,7 +812,8 @@ function main(): void {
   printSummaryTable(audit);
   console.log(
     `PASS: L2 manifests verified (${audit.materialsTotal} materials [${audit.materialsVerified} verified], ` +
-      `${audit.assetsTotal} assets [${audit.assetsPromoted} promoted], ${audit.checkedFiles} files checked).`,
+      `${audit.assetsTotal} assets [${audit.assetsPromoted} promoted], ` +
+      `${audit.vehiclesTotal} vehicles [${audit.vehiclesFamilies} families, license whitelist OK], ${audit.checkedFiles} files checked).`,
   );
 }
 

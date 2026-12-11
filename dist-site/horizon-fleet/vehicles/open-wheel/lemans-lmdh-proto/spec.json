@@ -1,0 +1,104 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "lemans-lmdh-proto",
+  "name": "Sarthe-963 LMDh Prototype",
+  "family": "open-wheel",
+  "archetype": "lmdh",
+  "license": "MIT",
+  "author": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+  "description": "Modern Le Mans Hypercar / LMDh hybrid AWD endurance prototype featuring bulbous sculpted front wheel pontoons with top wheel-arch louver vents, narrow fighter-jet teardrop closed bubble canopy, central dorsal intake scoop, tall vertical shark fin, swan-neck endurance rear wing, twin-blade LED headlights, full-width crimson rear lightbar, and massive Venturi diffuser tunnels.",
+  "dimensions": {
+    "lengthM": 5.04,
+    "widthM": 1.99,
+    "heightM": 1.07,
+    "wheelbaseM": 3.14
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 1040,
+    "powerHp": 680,
+    "redlineRpm": 9200
+  },
+  "defaultPaint": {
+    "name": "Motorsport Racing White",
+    "baseHex": "#EAEFF5",
+    "flopHex": "#96A8BC",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.34,
+    "caliperHex": "#D61B2A",
+    "accentHex": "#C81628",
+    "rimHex": "#B0B8C4"
+  },
+  "files": {
+    "model": "model.glb",
+    "rig": "rig.json",
+    "thumbs": {
+      "hero": "thumbs/hero.png",
+      "rear": "thumbs/rear.png",
+      "wheel": "thumbs/wheel.png"
+    }
+  },
+  "handlingPreset": "gt3Track",
+  "physicsOverrides": {
+    "massKg": 1040,
+    "inertiaBody": [1820, 2180, 440],
+    "cgHeightM": 0.32,
+    "wheelbaseM": 3.14,
+    "frontWeightShare": 0.45,
+    "trackFrontM": 1.63,
+    "trackRearM": 1.60,
+    "halfWidthM": 0.995,
+    "halfLengthM": 2.52,
+    "driveLayout": "awd",
+    "awdFrontSplit": 0.32,
+    "peakTorqueNm": 720,
+    "idleRpm": 2400,
+    "redlineRpm": 9200,
+    "finalDrive": 3.85,
+    "gearRatios": [2.92, 2.26, 1.80, 1.48, 1.24, 1.05, 0.90],
+    "maxBrakeTorqueNm": 5600,
+    "brakeBiasFront": 0.60,
+    "downforceCoeff": 3.10,
+    "aeroCdA": 0.78,
+    "aeroClAFront": 1.32,
+    "aeroClARear": 1.78,
+    "frontSuspension": {
+      "restLengthM": 0.16,
+      "maxTravelM": 0.072,
+      "springRateNm": 132000,
+      "bumpDamperNsM": 7800,
+      "reboundDamperNsM": 12600,
+      "arbStiffnessNm": 34000,
+      "staticCamberRad": -0.048,
+      "wheelRadiusM": 0.345
+    },
+    "rearSuspension": {
+      "restLengthM": 0.17,
+      "maxTravelM": 0.078,
+      "springRateNm": 126000,
+      "bumpDamperNsM": 7400,
+      "reboundDamperNsM": 11900,
+      "arbStiffnessNm": 30000,
+      "staticCamberRad": -0.036,
+      "wheelRadiusM": 0.355
+    },
+    "frontTyre": {
+      "B": 11.8,
+      "C": 1.58,
+      "E": -0.24,
+      "peakMuX": 1.92,
+      "peakMuY": 2.02,
+      "optTempC": [78, 98],
+      "wetGripFactor": 0.56
+    },
+    "rearTyre": {
+      "B": 12.1,
+      "C": 1.60,
+      "E": -0.22,
+      "peakMuX": 1.98,
+      "peakMuY": 2.06,
+      "optTempC": [78, 98],
+      "wetGripFactor": 0.56
+    }
+  }
+}

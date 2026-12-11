@@ -1,0 +1,42 @@
+{
+  "id": "wangan-r34-widebody",
+  "name": "Wangan-34 Midnight GT",
+  "family": "jdm-street",
+  "inspiration": "Nissan Skyline GT-R R34 V-Spec / Toyota Supra A80 widebody Wangan expressway coupe",
+  "license": "MIT",
+  "source": "blender-subd-procedural",
+  "generator": "tools/blender-car-gen/families/jdm_street.py",
+  "blueprint": "tools/blender-car-gen/blueprints/jdm-street/wangan-r34-widebody.json",
+  "dimensionsM": {
+    "length": 4.62,
+    "width": 1.94,
+    "height": 1.34,
+    "wheelbase": 2.67
+  },
+  "triangles": 41696,
+  "glbBytes": 1361548,
+  "defaultPaint": {
+    "name": "Bayside Midnight Sapphire",
+    "baseHex": "#1239B8",
+    "flopHex": "#06144C",
+    "flakeTintHex": "#5CB4FF",
+    "metalness": 0.68
+  },
+  "defaultStyle": "wetNeon",
+  "physicsPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1490,
+    "driveType": "awd",
+    "peakPowerKw": 445,
+    "rideHeightM": 0.118,
+    "suspensionTravelM": 0.125,
+    "cgHeightM": 0.44,
+    "gripScale": 1.16,
+    "downforceCoeff": 0.68
+  },
+  "thumbs": {
+    "hero": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/hero.png",
+    "rear": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/rear.png",
+    "wheel": "src/assets/vehicles/catalog/jdm-street/wangan-r34-widebody/thumbs/wheel.png"
+  }
+}

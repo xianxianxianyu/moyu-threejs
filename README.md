@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 8 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **175 procedural materials** (including **160 LookDev-verified R7 TSL recipes**), **90 promoted modular 3D assets** (including 100% MIT original Blender 5.3 SubD `Moyu GT-01 Apex`), ten complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012` + `Moyu GT-01`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 8 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **175 procedural materials** (including **160 LookDev-verified R7 TSL recipes**), **106 promoted modular 3D assets**, a domain-structured **6-Family × 18-Vehicle MIT Fleet Catalog** (`src/assets/vehicles/manifest.json`), ten complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012` + `Moyu GT-01`), an interactive **18-Car Horizon Festival Playable Showroom** (`dist-site/horizon-fleet/`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -13,6 +13,9 @@ npm run verify:skills              # Validate 4-Layer x 7R skills, repo links & 
 npm run promote -- --check         # Audit L2 manifests (JSON, duplicate keys, files, cross-refs)
 npm run build:showcases            # Build all standalone offline R7 environment HTML showcases
 npm run build:props                # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases
+npm run build:site:horizon-fleet   # Build L4 dual-track 18-car Horizon Festival Showroom into dist-site/horizon-fleet/
+npm run preview:horizon-fleet      # Serve dist-site/horizon-fleet/ locally over HTTP (on-demand lazy GLB loading)
+npm run verify:horizon-fleet       # Verify 18-car Horizon Fleet Showroom on WebGPU & WebGL2 (720p + Retina 2x)
 npm run verify:showcases           # Verify R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina)
 npm run fetch:refs -- --help       # Gate 0 multi-angle reference pack fetcher & resolution verifier
 npm run gen:car:gt01               # Generate & normalize 100% original Blender 5.3 SubD Moyu GT-01 Apex GLB
@@ -47,6 +50,7 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
 - **Battlefield 6 Photoreal-Gritty — Urban Combat Ruins (`011-battlefield-urban-ruins`, Retina `2×` `>= 60 FPS` on WebGPU + WebGL2)**: `dist-showcase/battlefield-urban-ruins-7r.html`
 - **Hypercar Track LookDev — MIT Ferrari 458 + Moyu GT-01 Hot-Swap & Q1 480 Hz 6-DOF Physics (`012-hypercar-track-lookdev`, Retina `2×` `104 / 87 FPS` on WebGPU / WebGL2)**: `dist-showcase/hypercar-track-lookdev-7r.html`
 - **Moyu GT-01 Apex — 100% Original MIT Blender 5.3 SubD Hypercar + Q1 6-DOF Physics (`3.08 MB`, Retina `2×` `102 / 94 FPS` on WebGPU / WebGL2)**: `dist-showcase/moyu-gt01-blender-car-7r.html`
+- **Horizon Festival 18-Car Playable Showroom — L4 Dual-Track Multi-Asset Site (`013-horizon-fleet-showroom`, 6 Families × 18 MIT Vehicles, Lazy On-Demand GLB Loading, Retina `2×` `99 / 94 FPS` on WebGPU / WebGL2)**: `dist-site/horizon-fleet/` (run `npm run preview:horizon-fleet`; Grand Master Poster: `src/assets/vehicles/renders/horizon-18-fleet-master.png`, Live UI: `src/assets/vehicles/renders/horizon-fleet-showroom-ui.png`)
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -164,6 +168,7 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`battlefield-urban-ruins-7r.html`** | 1.07 MB | **413 / 313 FPS** | **89 / 77 FPS** | 19 / 0.30 M | **0.0001** (WebGPU) / **0.0029** (WebGL2) vs R7 ref |
 | **`hypercar-track-lookdev-7r.html`** | 20.5 MB | **471 / 350 FPS** | **104 / 87 FPS** | 19 / 0.41 M | 4/4 PASS (`file://`, Q1 6-DOF + Ferrari/GT-01 hot-swap) |
 | **`moyu-gt01-blender-car-7r.html`** | 3.08 MB | **526 / 382 FPS** | **102 / 94 FPS** | 19 / 0.09 M | **0.0008** (WebGPU) / **0.0019** (WebGL2) vs R7 ref |
+| **`dist-site/horizon-fleet/`** *(L4 Dual-Track 18-Car Site)* | 1.20 MB app + lazy GLBs | **521 / 398 FPS** | **99 / 94 FPS** | 19 / 0.09 M | 4/4 PASS (`127.0.0.1`, 6/6 family swaps, `0 ms` cached) |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |
@@ -345,7 +350,7 @@ src/
 │   ├── photoreal-gritty/ops/       # Battlefield (4 ops): grittyMicroTextures, spalledConcreteRebar, rubbleDustAccumulation, battlefieldSmokeFireSky
 │   └── index.ts
 ├── materials/
-│   ├── manifest.json               # Q2 · 163 materials (148 LookDev-verified R7)
+│   ├── manifest.json               # Q2 · 175 materials (160 LookDev-verified R7)
 │   ├── wukong7r/                   # Q4 · 13 Wukong R7 scene + 27 Wave 1 Hero Prop TSL recipes (Q1 + Q3 backed)
 │   ├── vice7r/                     # Q4 · 20 Vice R7 TSL recipes (Q1 + Q3 backed)
 │   ├── anime6r/                    # Q4 · 12 Shinkai R7 TSL recipes (Q1 + Q3 backed)
@@ -353,9 +358,11 @@ src/
 │   ├── wukongTiger/                # Q4 · 15 Crouching Tiger Temple Blood Pool R7 TSL recipes
 │   ├── wukongPurpleCloud/          # Q4 · 17 Purple Cloud Mountain Autumn R7 TSL recipes
 │   ├── wukongPagoda/               # Q4 · 12 Pagoda Realm Chasm R7 TSL recipes
-│   └── battlefield11r/             # Q4 · 15 Battlefield Urban Ruins R7 TSL recipes
+│   ├── battlefield11r/             # Q4 · 15 Battlefield Urban Ruins R7 TSL recipes
+│   └── hypercar12r/                # Q4 · 12 Automotive + Wet Circuit TSL recipes & 4-Style Switcher
 ├── assets/
-│   ├── manifest.json               # Q2 · 87 promoted assets (79 R7/Wave1/Wave2/BF11 + 8 legacy)
+│   ├── manifest.json               # Q2 · 106 promoted assets (incl. 18 MIT vehicles across 6 families)
+│   ├── vehicles/                   # Q2/Q4 · 6-Family × 18-Vehicle L2 Catalog (manifest.json, contract/vehicleSchema.ts, catalog/, renders/)
 │   ├── wukong7r/                   # Q4 · 17 promoted Wukong R7 modular & hero prop assets
 │   ├── vice7r/                     # Q4 · 10 promoted Vice R7 modular assets
 │   ├── anime6r/                    # Q4 · 8 promoted Shinkai R7 modular assets
@@ -363,7 +370,8 @@ src/
 │   ├── wukongTiger/                # Q4 · 8 promoted Crouching Tiger Blood Pool modular assets
 │   ├── wukongPurpleCloud/          # Q4 · 9 promoted Purple Cloud Autumn modular assets
 │   ├── wukongPagoda/               # Q4 · 3 promoted Pagoda Realm monumental assemblies
-│   └── battlefield11r/             # Q4 · 11 promoted Battlefield Urban Ruins modular assets
+│   ├── battlefield11r/             # Q4 · 11 promoted Battlefield Urban Ruins modular assets
+│   └── hypercar12r/                # Q4 · StandardCarRig, Moyu GT-01 Apex, Ferrari 458 MIT & Race Circuit
 ├── design-system/
 │   ├── styles/                     # Q4 · 4 Style Profiles + cross-style-transforms.json
 │   ├── wukong-7r.json              # Wukong 004 tokens
@@ -374,6 +382,7 @@ src/
 │   ├── wukong-purple-cloud.json    # Purple Cloud Autumn 009 tokens
 │   ├── wukong-pagoda.json          # Pagoda Realm 010 tokens
 │   ├── battlefield-urban-ruins.json# Battlefield 011 tokens
+│   ├── hypercar-track-lookdev.json # Hypercar 012 tokens
 │   ├── lint-vice7r.ts
 │   └── lint-anime6r.ts
 └── scenes/
@@ -387,7 +396,11 @@ src/
     ├── 009-wukong-purple-cloud-autumn/# Wave 2 Wukong R7: Purple Cloud Mountain Autumn
     ├── 010-wukong-pagoda-realm/    # Wave 2 Wukong R7: Pagoda Realm Chasm
     ├── 011-battlefield-urban-ruins/# Battlefield 6 Photoreal-Gritty R7: Urban Combat Ruins
+    ├── 012-hypercar-track-lookdev/ # Hypercar Track LookDev + Q1 6-DOF Physics + Moyu GT-01 Apex
+    ├── 013-horizon-fleet-showroom/ # L4 Dual-Track 18-Car Horizon Festival Playable Showroom
     └── props/                      # Wave 1 360° Hero Prop museum showcases, gate reports & compare-ref-vs-3d renders
+dist-site/
+└── horizon-fleet/                  # L4 Dual-Track multi-asset local site (1.20 MB app + 18 lazy-loaded MIT GLBs)
 dist-showcase/
 ├── showcase.html                   # Legacy v3 showcase
 ├── wukong-shrine-7r-60fps.html     # Standalone offline Wukong 004 R7 60fps HTML

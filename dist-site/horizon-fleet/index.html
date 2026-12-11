@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Moyu Horizon Fleet · 18-Car Playable WebGPU Showroom &amp; 6-DOF Track</title>
+    <style>:root{--bg:#080c14cc;--bg-soft:#0e1522db;--border:#8cb9eb38;--text:#eef4fc;--muted:#8ea3be;--accent:#22e8ff;--accent2:#ff9d2e;--red:#ff2640;--green:#34d399}*{box-sizing:border-box}html,body,#stage{width:100%;height:100%;color:var(--text);background:#060910;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,SF Pro Display,Segoe UI,sans-serif;overflow:hidden}canvas{width:100%;height:100%;display:block}#hud{background:var(--bg);border:1px solid var(--border);-webkit-backdrop-filter:blur(14px);z-index:12;border-radius:12px;width:306px;max-height:calc(100vh - 188px);padding:12px 13px;font-size:11.5px;transition:opacity .2s,transform .2s;position:fixed;top:12px;left:12px;overflow-y:auto;box-shadow:0 12px 34px #0000007a}#hud::-webkit-scrollbar{width:5px}#hud::-webkit-scrollbar-thumb{background:#8cb9eb40;border-radius:999px}body.hud-hidden #hud{opacity:0;pointer-events:none;transform:translateY(-8px)}.hdr{justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:7px;display:flex}.brand{letter-spacing:.03em;font-size:13.5px;font-weight:800;line-height:1.2}.brand span{color:var(--accent)}.sub{color:var(--muted);margin-top:2px;font-size:10.5px}.badges{flex-wrap:wrap;gap:4px;margin-bottom:8px;display:flex}.b{color:#8ff3ff;letter-spacing:.03em;background:#22e8ff24;border:1px solid #22e8ff59;border-radius:999px;padding:2px 7px;font-size:9.5px;font-weight:700}.b.warm{color:#ffd194;background:#ff9d2e24;border-color:#ff9d2e61}.b.mit{color:#9cf5d0;background:#34d39924;border-color:#34d39966}.car-card{background:#ffffff0b;border:1px solid #ffffff14;border-radius:9px;margin-bottom:8px;padding:8px 9px}.car-card-top{justify-content:space-between;align-items:center;gap:6px;display:flex}.car-title{color:#fff;font-size:13px;font-weight:800;line-height:1.2}.fam-pill{text-transform:uppercase;letter-spacing:.06em;color:#ffd6dc;background:#ff2b4533;border:1px solid #ff2b4580;border-radius:999px;flex-shrink:0;padding:2px 6px;font-size:9px;font-weight:800}.car-tagline{color:var(--muted);margin-top:3px;font-size:10px;line-height:1.3}.car-specs{border-top:1px solid #ffffff12;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:7px;padding-top:6px;display:grid}.cs{flex-direction:column;display:flex}.cs span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:8.5px}.cs b{font-variant-numeric:tabular-nums;color:#eaf2fc;margin-top:1px;font-size:11px}.stats{background:#ffffff09;border:1px solid #ffffff0f;border-radius:8px;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px;padding:6px 8px;display:grid}.st{flex-direction:column;display:flex}.st span{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:9px}.st b{font-variant-numeric:tabular-nums;margin-top:1px;font-size:11.5px}.sec{margin-top:8px}.sec-label{text-transform:uppercase;letter-spacing:.08em;color:var(--muted);justify-content:space-between;gap:6px;margin-bottom:4px;font-size:9.5px;font-weight:700;display:flex}.sec-label span:last-child{color:#c7d9ee;text-transform:none;letter-spacing:0;font-weight:600}.grid2{grid-template-columns:repeat(2,1fr);gap:4px;display:grid}.grid5{grid-template-columns:repeat(5,1fr);gap:4px;display:grid}.grid6{grid-template-columns:repeat(6,1fr);gap:4px;display:grid}button{appearance:none;cursor:pointer;color:var(--text);text-align:left;background:#ffffff0f;border:1px solid #ffffff1c;border-radius:7px;padding:5px 7px;font-family:inherit;font-size:10.5px;font-weight:600;transition:background .14s,border-color .14s,color .14s,transform .1s}button:hover{background:#ffffff21;border-color:#ffffff40}button.on{border-color:var(--accent);color:#fff;background:#22e8ff2e}button.drive-on{border-color:var(--red);color:#ffd4db;background:#ff264042}.center{text-align:center}.swatch-btn{border-radius:7px;justify-content:center;align-items:center;height:25px;padding:0;display:flex;position:relative}.swatch-dot{border:1.5px solid #fff9;border-radius:50%;width:14px;height:14px;box-shadow:inset 0 1px 3px #ffffff73}.swatch-star{color:#ffe58a;font-size:7.5px;font-weight:800;position:absolute;bottom:1px;right:2px}#showHudBtn{z-index:15;background:var(--bg);backdrop-filter:blur(10px);padding:7px 11px;display:none;position:fixed;top:12px;left:12px}body.hud-hidden #showHudBtn{display:block}#swapToast{z-index:20;color:#aaf6ff;backdrop-filter:blur(10px);background:#080e18e0;border:1px solid #22e8ff8c;border-radius:999px;align-items:center;gap:8px;padding:7px 14px;font-size:11.5px;font-weight:700;display:none;position:fixed;top:14px;left:50%;transform:translate(-50%);box-shadow:0 8px 24px #00000073}#swapToast.show{display:flex}.spinner{border:2px solid #22e8ff40;border-top-color:#22e8ff;border-radius:50%;width:12px;height:12px;animation:.7s linear infinite spin}@keyframes spin{to{transform:rotate(360deg)}}#tacho{z-index:12;background:var(--bg);border:1px solid var(--border);-webkit-backdrop-filter:blur(14px);border-radius:12px;width:248px;padding:10px 12px;transition:opacity .2s,transform .2s;position:fixed;top:12px;right:12px;box-shadow:0 10px 28px #00000073}body.hud-hidden #tacho{opacity:0;pointer-events:none;transform:translateY(-8px)}.tacho-top{justify-content:space-between;align-items:baseline;display:flex}.speed-num{font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-size:30px;font-weight:800;line-height:1}.speed-unit{color:var(--muted);margin-left:3px;font-size:10px;font-weight:700}.gear-box{color:#ffcfd6;background:#ff264038;border:1px solid #ff26408c;border-radius:8px;justify-content:center;align-items:center;width:32px;height:32px;font-size:17px;font-weight:800;display:flex}.rpm-track{background:#ffffff14;border-radius:999px;height:6px;margin:7px 0 5px;overflow:hidden}.rpm-fill{background:linear-gradient(90deg,#22e8ff 0%,#34d399 55%,#ff9d2e 82%,#ff2640 100%);border-radius:999px;width:12%;height:100%;transition:width 60ms linear}.tacho-row{color:var(--muted);font-variant-numeric:tabular-nums;justify-content:space-between;margin-top:3px;font-size:10px;display:flex}.tacho-row b{color:#e2edf8;font-weight:700}.tacho-phys{color:#9cdbf8;border-top:1px solid #ffffff12;justify-content:space-between;gap:6px;margin-top:6px;padding-top:5px;font-size:9.5px;display:flex}.keys-hint{color:var(--muted);text-align:center;margin-top:5px;font-size:9.5px}#garageDock{z-index:13;background:var(--bg);border:1px solid var(--border);-webkit-backdrop-filter:blur(16px);border-radius:14px;padding:9px 11px 10px;transition:opacity .2s,transform .2s;position:fixed;bottom:12px;left:12px;right:12px;box-shadow:0 14px 40px #0000008c}body.hud-hidden #garageDock{opacity:0;pointer-events:none;transform:translateY(16px)}.dock-bar{flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;display:flex}.fam-tabs{flex-wrap:wrap;gap:5px;display:flex}.fam-tab{color:#c2d4ea;background:#ffffff0e;border:1px solid #ffffff1f;border-radius:999px;align-items:center;gap:5px;padding:4px 10px;font-size:10.5px;font-weight:700;display:flex}.fam-tab .dot{border-radius:50%;width:7px;height:7px}.fam-tab.on{border-color:var(--accent);color:#fff;background:#22e8ff2e}.dock-right{color:var(--muted);align-items:center;gap:8px;font-size:10px;display:flex}#fleetStrip{scroll-behavior:smooth;gap:8px;padding-bottom:3px;display:flex;overflow-x:auto}#fleetStrip::-webkit-scrollbar{height:5px}#fleetStrip::-webkit-scrollbar-thumb{background:#8cb9eb47;border-radius:999px}.v-card{text-align:left;background:#0f1624e6;border:1.5px solid #8cb9eb2e;border-radius:10px;flex-direction:column;flex:0 0 182px;padding:0;display:flex;position:relative;overflow:hidden}.v-card:hover{border-color:#8cd7ff8c;transform:translateY(-1px)}.v-card.on{border-color:var(--accent);box-shadow:0 0 0 1px #22e8ff66,0 6px 18px #22e8ff2e}.v-thumb{background:#070b14;width:100%;height:76px;position:relative;overflow:hidden}.v-thumb img{object-fit:cover;width:100%;height:100%;display:block}.v-accent{width:3.5px;position:absolute;top:0;bottom:0;left:0}.v-dt{letter-spacing:.05em;color:#f0f6ff;background:#060a12cc;border:1px solid #fff3;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:800;position:absolute;top:5px;left:8px}.v-cached{background:var(--green);width:7px;height:7px;box-shadow:0 0 6px var(--green);border-radius:50%;display:none;position:absolute;top:5px;right:6px}.v-card.cached .v-cached{display:block}.v-info{padding:6px 8px 7px}.v-name{color:#f4f8ff;white-space:nowrap;text-overflow:ellipsis;font-size:11px;font-weight:700;overflow:hidden}.v-sub{color:var(--muted);font-variant-numeric:tabular-nums;justify-content:space-between;margin-top:2px;font-size:9.5px;display:flex}</style>
+    <script type="module" crossorigin src="./assets/index-Cu_5k58p.js"></script>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div id="swapToast">
+      <div class="spinner"></div>
+      <span id="swapToastText">Loading vehicle...</span>
+    </div>
+
+    <button id="showHudBtn">Show HUD (H)</button>
+
+    <aside id="hud">
+      <div class="hdr">
+        <div>
+          <div class="brand">HORIZON FLEET · <span>18 CARS</span></div>
+          <div class="sub">6 Families · On-Demand GLB · Q3 TSL + 6-DOF</div>
+        </div>
+        <button id="hide" class="center" title="Hide HUD (H)">Hide</button>
+      </div>
+
+      <div class="badges">
+        <span class="b" id="backendBadge">WebGPU</span>
+        <span class="b mit">100% MIT</span>
+        <span class="b warm" id="modeBadge">Garage / Orbit</span>
+      </div>
+
+      <div class="car-card">
+        <div class="car-card-top">
+          <div class="car-title" id="carName">Moyu GT-01 Apex</div>
+          <span class="fam-pill" id="carFamily">Hypercar</span>
+        </div>
+        <div class="car-tagline" id="carTagline">100% original Blender 5.3 SubD mid-engine track hypercar</div>
+        <div class="car-specs">
+          <div class="cs"><span>Drive</span><b id="specDrive">RWD</b></div>
+          <div class="cs"><span>Power</span><b id="specPower">780 HP</b></div>
+          <div class="cs"><span>Mass</span><b id="specMass">1340 kg</b></div>
+          <div class="cs"><span>Tris</span><b id="specTris">50.9k</b></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="st"><span>FPS</span><b id="fps">--</b></div>
+        <div class="st"><span>Draws</span><b id="draws">--</b></div>
+        <div class="st"><span>Tris</span><b id="tris">--</b></div>
+        <div class="st"><span>Canvas</span><b id="res">--</b></div>
+        <div class="st"><span>Load</span><b id="load">--</b></div>
+        <div class="st"><span>Cache</span><b id="cacheCount">1/18</b></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Style Mode (Q3)</span><span id="styleLabel">Wet Neon</span></div>
+        <div class="grid2">
+          <button data-style="wetNeon" class="on">Wet Neon</button>
+          <button data-style="daylightGp">Daylight GP</button>
+          <button data-style="grittyRally">Gritty Rally</button>
+          <button data-style="animeCel">Anime Cel</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Paint Finish (6 Swatches)</span><span id="swatchName">Factory</span></div>
+        <div class="grid6">
+          <button class="swatch-btn on" data-swatch="factory" title="Vehicle Factory Paint">
+            <span class="swatch-dot" id="factorySwatchDot" style="background:#c80e16"></span>
+            <span class="swatch-star">★</span>
+          </button>
+          <button class="swatch-btn" data-swatch="rossoCorsa" title="Rosso Corsa">
+            <span class="swatch-dot" style="background:#c80e16"></span>
+          </button>
+          <button class="swatch-btn" data-swatch="midnightSapphire" title="Midnight Sapphire">
+            <span class="swatch-dot" style="background:#0a3a8c"></span>
+          </button>
+          <button class="swatch-btn" data-swatch="gunmetalTitanium" title="Gunmetal Titanium">
+            <span class="swatch-dot" style="background:#434a54"></span>
+          </button>
+          <button class="swatch-btn" data-swatch="solarGold" title="Solar Gold">
+            <span class="swatch-dot" style="background:#e09a12"></span>
+          </button>
+          <button class="swatch-btn" data-swatch="glacierPearl" title="Glacier Pearl">
+            <span class="swatch-dot" style="background:#dfe7ee"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Cameras (1–5)</span><span id="presetTag">hero</span></div>
+        <div class="grid5">
+          <button data-preset="hero" class="center on">Hero</button>
+          <button data-preset="rear" class="center">Rear</button>
+          <button data-preset="wheel" class="center">Wheel</button>
+          <button data-preset="chase" class="center">Chase</button>
+          <button data-preset="overview" class="center">Track</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Track &amp; Rendering</span></div>
+        <div class="grid2">
+          <button id="driveBtn" class="center">Drive Mode (M)</button>
+          <button id="resetBtn" class="center">Reset Grid (R)</button>
+          <button id="quality" class="center">DPR: Native 2.0×</button>
+          <button id="post" class="center on">Post: On (AgX)</button>
+        </div>
+      </div>
+    </aside>
+
+    <section id="tacho">
+      <div class="tacho-top">
+        <div>
+          <span class="speed-num" id="speedVal">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="gear-box" id="gearVal">N</div>
+      </div>
+      <div class="rpm-track"><div class="rpm-fill" id="rpmFill"></div></div>
+      <div class="tacho-row">
+        <span id="rpmVal">1250 RPM</span>
+        <span id="lapVal">LAP 1 · 0%</span>
+      </div>
+      <div class="tacho-row">
+        <span>Tyre / Brake</span>
+        <b id="thermalVal">58° / 60°C</b>
+      </div>
+      <div class="tacho-row">
+        <span>Long / Lat G</span>
+        <b id="gMeterVal">0.0 / 0.0g</b>
+      </div>
+      <div class="tacho-phys">
+        <span id="physPresetVal">gt3Track</span>
+        <span id="physSpecVal">1340kg · 740Nm</span>
+      </div>
+      <div class="keys-hint">WASD Drive · Space Drift · [ / ] Switch Car</div>
+    </section>
+
+    <footer id="garageDock">
+      <div class="dock-bar">
+        <div class="fam-tabs" id="famTabs"></div>
+        <div class="dock-right">
+          <span id="fleetCountLabel">Showing 18 / 18 vehicles</span>
+        </div>
+      </div>
+      <div id="fleetStrip"></div>
+    </footer>
+
+  </body>
+</html>

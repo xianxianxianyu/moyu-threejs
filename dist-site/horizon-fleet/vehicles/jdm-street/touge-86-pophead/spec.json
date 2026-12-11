@@ -1,0 +1,43 @@
+{
+  "id": "touge-86-pophead",
+  "name": "Touge-86 Apex Hatch",
+  "family": "jdm-street",
+  "inspiration": "Toyota Sprinter Trueno AE86 GT-Apex / Mazda RX-7 FC3S lightweight mountain touge drift hatchback",
+  "license": "MIT",
+  "source": "blender-subd-procedural",
+  "generator": "tools/blender-car-gen/families/jdm_street.py",
+  "blueprint": "tools/blender-car-gen/blueprints/jdm-street/touge-86-pophead.json",
+  "dimensionsM": {
+    "length": 4.22,
+    "width": 1.7,
+    "height": 1.32,
+    "wheelbase": 2.4
+  },
+  "triangles": 36040,
+  "glbBytes": 1133732,
+  "defaultPaint": {
+    "name": "Panda Glacier Pearl",
+    "baseHex": "#EEF2F6",
+    "flopHex": "#A6B5C6",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.34,
+    "accentTrimHex": "#14161A"
+  },
+  "defaultStyle": "wetNeon",
+  "physicsPreset": "arcadeAnime",
+  "physicsOverrides": {
+    "massKg": 1040,
+    "driveType": "rwd",
+    "peakPowerKw": 148,
+    "rideHeightM": 0.132,
+    "suspensionTravelM": 0.145,
+    "cgHeightM": 0.45,
+    "gripScale": 0.94,
+    "downforceCoeff": 0.18
+  },
+  "thumbs": {
+    "hero": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/hero.png",
+    "rear": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/rear.png",
+    "wheel": "src/assets/vehicles/catalog/jdm-street/touge-86-pophead/thumbs/wheel.png"
+  }
+}

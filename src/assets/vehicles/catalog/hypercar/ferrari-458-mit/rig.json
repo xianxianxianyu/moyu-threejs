@@ -1,0 +1,47 @@
+{
+  "schema": "moyu-car-rig/v1",
+  "forwardAxis": "-Z",
+  "upAxis": "+Y",
+  "realDims": [2.257, 1.236, 4.534],
+  "bounds": {
+    "min": [-1.1285, 0, -2.267],
+    "max": [1.1285, 1.236, 2.267]
+  },
+  "wheelbaseM": 2.65,
+  "trackFrontM": 1.671,
+  "trackRearM": 1.646,
+  "wheels": {
+    "fl": {
+      "node": "wheel_fl",
+      "hubCenter": [-0.8426, 0.358, -1.1553],
+      "radius": 0.358,
+      "minY": 0
+    },
+    "fr": {
+      "node": "wheel_fr",
+      "hubCenter": [0.8287, 0.358, -1.1545],
+      "radius": 0.358,
+      "minY": 0
+    },
+    "rl": {
+      "node": "wheel_rl",
+      "hubCenter": [-0.8213, 0.358, 1.495],
+      "radius": 0.358,
+      "minY": 0
+    },
+    "rr": {
+      "node": "wheel_rr",
+      "hubCenter": [0.8244, 0.358, 1.4963],
+      "radius": 0.358,
+      "minY": 0
+    }
+  },
+  "calipers": {
+    "fl": "procedural-brembo",
+    "fr": "procedural-brembo",
+    "rl": "procedural-brembo",
+    "rr": "procedural-brembo"
+  },
+  "steeringNode": "steering_wheel",
+  "triangles": 358788
+}

@@ -1,0 +1,43 @@
+{
+  "id": "tokyo-kei-box",
+  "name": "Tokyo-Kei Micro Custom",
+  "family": "jdm-street",
+  "inspiration": "Honda N-Van / Suzuki Every / Acty Street Custom tall Japanese micro Kei-van",
+  "license": "MIT",
+  "source": "blender-subd-procedural",
+  "generator": "tools/blender-car-gen/families/jdm_street.py",
+  "blueprint": "tools/blender-car-gen/blueprints/jdm-street/tokyo-kei-box.json",
+  "dimensionsM": {
+    "length": 3.4,
+    "width": 1.48,
+    "height": 1.74,
+    "wheelbase": 2.38
+  },
+  "triangles": 32194,
+  "glbBytes": 1058452,
+  "defaultPaint": {
+    "name": "Shinkai Mint-Cream",
+    "baseHex": "#D9EFE4",
+    "flopHex": "#8EB4A3",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.28,
+    "roofHex": "#F5F8FA"
+  },
+  "defaultStyle": "daylightGp",
+  "physicsPreset": "arcadeAnime",
+  "physicsOverrides": {
+    "massKg": 820,
+    "driveType": "rwd",
+    "peakPowerKw": 72,
+    "rideHeightM": 0.134,
+    "suspensionTravelM": 0.16,
+    "cgHeightM": 0.62,
+    "gripScale": 0.88,
+    "downforceCoeff": 0.08
+  },
+  "thumbs": {
+    "hero": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/hero.png",
+    "rear": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/rear.png",
+    "wheel": "src/assets/vehicles/catalog/jdm-street/tokyo-kei-box/thumbs/wheel.png"
+  }
+}

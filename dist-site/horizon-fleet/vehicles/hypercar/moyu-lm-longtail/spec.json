@@ -1,0 +1,85 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "moyu-lm-longtail",
+  "name": "Moyu LM-99 Longtail",
+  "family": "hypercar",
+  "archetype": "streamliner-longtail-hypercar",
+  "license": "MIT",
+  "description": "Ultra-low top-speed teardrop streamliner hypercar with dramatically elongated Class-A SubD longtail bodywork, twin dorsal stability fins and active flush tailplane, jet-fighter panoramic glass canopy with exposed gloss carbon roof spine, front carbon aero wheel covers, and razor-thin LED light blades.",
+  "modelPath": "model.glb",
+  "rigPath": "rig.json",
+  "thumbs": {
+    "hero": "thumbs/hero.png",
+    "rear": "thumbs/rear.png",
+    "wheel": "thumbs/wheel.png"
+  },
+  "defaultStyle": "wetNeon",
+  "defaultPaint": {
+    "name": "Liquid Solar Gold",
+    "baseHex": "#D89C2B",
+    "flopHex": "#623906",
+    "flakeTintHex": "#FFE07D",
+    "metalness": 0.78,
+    "flakeIntensity": 0.92,
+    "clearcoatRoughness": 0.028
+  },
+  "dimensions": {
+    "lengthM": 5.08,
+    "widthM": 2.02,
+    "heightM": 1.12,
+    "wheelbaseM": 2.74,
+    "trackFrontM": 1.71,
+    "trackRearM": 1.68,
+    "groundClearanceM": 0.108,
+    "wheelCount": 4
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 1360,
+    "peakTorqueNm": 1180,
+    "redlineRpm": 8800
+  },
+  "recommendedHandlingPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1360,
+    "inertiaBody": [2480, 2920, 580],
+    "cgHeightM": 0.41,
+    "wheelbaseM": 2.74,
+    "frontWeightShare": 0.42,
+    "trackFrontM": 1.71,
+    "trackRearM": 1.68,
+    "halfWidthM": 1.01,
+    "halfLengthM": 2.54,
+    "driveLayout": "rwd",
+    "awdFrontSplit": 0.0,
+    "lsdLockRatio": 0.62,
+    "peakTorqueNm": 1180,
+    "idleRpm": 1150,
+    "redlineRpm": 8800,
+    "gearRatios": [2.95, 2.08, 1.56, 1.22, 0.98, 0.78],
+    "finalDrive": 3.25,
+    "brakeBiasFront": 0.63,
+    "maxBrakeTorqueNm": 6200,
+    "aeroCdA": 0.56,
+    "aeroClAFront": 0.46,
+    "aeroClARear": 0.68,
+    "frontSuspension": {
+      "restLengthM": 0.21,
+      "maxTravelM": 0.11,
+      "springRateNm": 94000,
+      "bumpDamperNsM": 7400,
+      "reboundDamperNsM": 11400,
+      "arbStiffnessNm": 34000,
+      "wheelRadiusM": 0.34
+    },
+    "rearSuspension": {
+      "restLengthM": 0.22,
+      "maxTravelM": 0.12,
+      "springRateNm": 106000,
+      "bumpDamperNsM": 8000,
+      "reboundDamperNsM": 12400,
+      "arbStiffnessNm": 28000,
+      "wheelRadiusM": 0.358
+    }
+  }
+}

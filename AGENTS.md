@@ -13,14 +13,14 @@ Read these two documents before starting or modifying any scene, shader, or runt
 | Layer | Quadrants | Scope | Skill |
 |---|---|---|---|
 | **L1** | **Q1** (Universal `Fn`) | `src/runtime/` (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `VehiclePhysics6DOF`) | [`.agents/skills/moyu-runtime-perf/SKILL.md`](.agents/skills/moyu-runtime-perf/SKILL.md) |
-| **L2** | **Q2** + **Q3** + **Q4** | `src/styles/<style>/ops/` (Q3 style operators incl. `reliefCavityGoldPolish`, `filigreeOpenworkRelief`, `iridescentMembrane`, `porcelainGlazeGilt`, `snowAccumulation`, `windErodedSandstone`, `autumnSubsurfaceFoliage`, `carvedScriptRelief`, `PainterlyCloudSky`, `spalledConcreteRebar`, `rubbleDustAccumulation`, `battlefieldSmokeFireSky`, `automotiveMetallicFlake`, `carbonFiberWeave`, `anisotropicBrakeRotor`, `rubberTreadWear`), `src/materials/manifest.json`, `src/assets/manifest.json`, `src/design-system/` (`styles/`, `cross-style-transforms.json`) | [`.agents/skills/moyu-library-curator/SKILL.md`](.agents/skills/moyu-library-curator/SKILL.md) |
+| **L2** | **Q2** + **Q3** + **Q4** | `src/styles/<style>/ops/` (Q3 style operators incl. `reliefCavityGoldPolish`, `filigreeOpenworkRelief`, `iridescentMembrane`, `porcelainGlazeGilt`, `snowAccumulation`, `windErodedSandstone`, `autumnSubsurfaceFoliage`, `carvedScriptRelief`, `PainterlyCloudSky`, `spalledConcreteRebar`, `rubbleDustAccumulation`, `battlefieldSmokeFireSky`, `automotiveMetallicFlake`, `carbonFiberWeave`, `anisotropicBrakeRotor`, `rubberTreadWear`), `src/materials/manifest.json`, `src/assets/manifest.json`, `src/assets/vehicles/manifest.json` (6 families × 18 MIT vehicles), `src/design-system/` (`styles/`, `cross-style-transforms.json`) | [`.agents/skills/moyu-library-curator/SKILL.md`](.agents/skills/moyu-library-curator/SKILL.md) |
 | **L3** | **Q2** + **Q4** | `src/scenes/` (Gate 0 reference pack via `scripts/fetch-refs.ts`, `brief.json`, layout, lighting, integration, dressing, atmosphere, gates, Step 06 `compare-ref-vs-3d.png` critique & Lift-to-Function routing) | [`.agents/skills/moyu-scene-director/SKILL.md`](.agents/skills/moyu-scene-director/SKILL.md) |
-| **L4** | **Delivery** | `dist-showcase/`, `vite.*.config.ts`, single-file HTML HUD & Playwright `file://` dual-backend gates | [`.agents/skills/moyu-showcase-ship/SKILL.md`](.agents/skills/moyu-showcase-ship/SKILL.md) |
+| **L4** | **Delivery** | Dual-track L4: `dist-showcase/` (`vite.*.config.ts` single-file `file://` HTML) + `dist-site/horizon-fleet/` (`vite.horizon-fleet-site.config.ts` on-demand multi-asset static site) & Playwright dual-backend gates | [`.agents/skills/moyu-showcase-ship/SKILL.md`](.agents/skills/moyu-showcase-ship/SKILL.md) |
 
 ## Non-Negotiable Rules
 
 1. **Gate 0 — Multi-Angle Reference Pack Before R1**: Never build a scene or hero prop from memory. Fetch HD official references via `scripts/fetch-refs.ts` (`npm run fetch:refs`) — 3–5 cross-angle ≥1080p shots for environments, or 1–3 HD closeups + orthographic model sheet for hero props — visually screen every image with `read_file` to discard UI/combat-cluttered frames, record vetted paths in `brief.json` `references[]`, and generate a side-by-side `compare-ref-vs-3d.png` in Step 06 & R7.
-2. **Lookup-Before-Create**: Check `src/styles/<style>/ops/` (Q3), `src/materials/manifest.json` (175 materials, 160 LookDev-verified), `src/assets/manifest.json` (90 promoted assets, incl. 100% MIT original Blender SubD `hypercar12r/moyuGt01Apex`), and `src/design-system/styles/` (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`) before building anything new.
+2. **Lookup-Before-Create**: Check `src/styles/<style>/ops/` (Q3), `src/materials/manifest.json` (175 materials, 160 LookDev-verified), `src/assets/manifest.json` (106 promoted assets), `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles), and `src/design-system/styles/` (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`) before building anything new.
 3. **Q1 Purity & Performance Built In from R3/R4**: Keep `src/runtime/` 100% style-agnostic; author all TSL recipes on `VolumeNoiseLUT`, `bumpNormal`, and `bakeOcc` from `@/runtime`, and wire `StaticShadowBaker` / `StaticMergeProxy` / `AdaptivePostStack` / `DirtyPlanarReflector` early.
 4. **Lift-to-Function on Step 06 Toy/Flat Output**: When Step 06 visual critique (including `compare-ref-vs-3d.png`) detects toy-like or generic output, dispatch a focused Q3 craft pass under `src/styles/<style>/ops/` instead of burying inline shader hacks in scene code.
 5. **Zero-Detail-Loss Law**: Never cut foliage, pine needles, bamboo, props, shadows, reflections, or cinematic post to hit an FPS target. Route performance issues to Q1 (`L1`) / `L4` only.
@@ -35,7 +35,9 @@ npm run promote -- --check    # Audit L2 material/asset manifests, files on disk
 npm run fetch:refs -- --help  # Gate 0 multi-angle reference pack downloader & resolution verifier
 npm run gen:car:gt01          # Generate & normalize 100% original Blender 5.3 SubD Moyu GT-01 Apex GLB
 npm run ingest:car -- --help  # Generalized clean-room Car GLB normalizer & StandardCarRig validator
-npm run build:showcases       # Build standalone offline environment HTML showcases into dist-showcase/
-npm run build:props           # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases into dist-showcase/
-npm run verify:showcases      # Verify committed R7 showcases over file:// on WebGPU & WebGL2
+npm run build:showcases            # Build standalone offline environment HTML showcases into dist-showcase/
+npm run build:props                # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases into dist-showcase/
+npm run build:site:horizon-fleet   # Build L4 dual-track 18-car Horizon Festival Showroom into dist-site/horizon-fleet/
+npm run verify:horizon-fleet       # Verify 18-car Horizon Fleet Showroom over local HTTP on WebGPU & WebGL2
+npm run verify:showcases           # Verify committed R7 showcases over file:// on WebGPU & WebGL2
 ```
