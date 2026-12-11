@@ -82,3 +82,20 @@ export {
   type Wheel6DOFState,
   type Vehicle6DOFTelemetry,
 } from './VehiclePhysics6DOF';
+
+export {
+  AutomotiveStudioIBL,
+  createAutomotiveStudioIBL,
+  loadOfflineArrayBuffer,
+  parseHdrBufferToDataTexture,
+  type LoadedHdriEntry,
+  type ApplyHdriOptions,
+} from './AutomotiveStudioIBL';
+
+export {
+  createBakedContactShadow,
+  createProceduralContactShadowTexture,
+  type WheelContactSpec,
+  type BakedContactShadowOptions,
+  type BakedContactShadowHandle,
+} from './BakedContactShadow';

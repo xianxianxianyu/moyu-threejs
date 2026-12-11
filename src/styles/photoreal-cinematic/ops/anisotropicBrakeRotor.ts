@@ -231,20 +231,19 @@ export function anisotropicBrakeRotor(
   const albedo = mix(boreDark, surfaceCol.mul(dustVar), holeHard);
 
   const roughness = clamp(
-    mix(float(0.24), float(0.54), roughSample).add(float(1).sub(holeHard).mul(0.38)),
-    0.20,
+    mix(float(0.18), float(0.44), roughSample).add(float(1).sub(holeHard).mul(0.46)),
+    0.16,
     0.92,
   );
-  // Brushed cast-iron / CCM brake rotors read with strong satin diffuse + brushed specular (~0.56 metalness)
-  // so radial grooves and cross-drilled vent holes stay crisp even inside shaded wheel wells!
+  // Crisp radial brushed iron / carbon-ceramic rotor sheen behind forged alloy spokes
   const metalness = clamp(
-    mix(float(0.52), float(0.64), isSteel).mul(holeHard),
+    mix(float(0.62), float(0.82), isSteel).mul(holeHard),
     0.04,
-    0.68,
+    0.86,
   );
 
   const aa = aaFactor(180);
-  const height = grooveH.sub(0.5).mul(0.0042).mul(aa);
+  const height = grooveH.sub(0.5).mul(0.0052).mul(aa);
   const normal = bumpNormal(height);
 
   // Live thermal rotor incandescence (swept friction ring glows deep cherry -> bright orange under heavy braking!)

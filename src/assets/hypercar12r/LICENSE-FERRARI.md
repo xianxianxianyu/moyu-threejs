@@ -1,8 +1,11 @@
 # Ferrari 458 Italia 3D Model Attribution & License
 
-- **Asset**: `ferrari-normalized.glb` (decompressed & grounded build-time derivative of `ferrari.glb`)
-- **Upstream Source**: `mrdoob/three.js` (`examples/models/gltf/ferrari.glb`)
-  - URL: `https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/ferrari.glb`
+- **Assets**:
+  - `models/ferrari-normalized.glb` (decompressed & grounded build-time derivative of `ferrari.glb`)
+  - `textures/ferrari_ao.png` (official baked chassis + 4-tire contact ambient occlusion texture)
+- **Upstream Source**: `mrdoob/three.js` (`examples/models/gltf/ferrari.glb` & `examples/models/gltf/ferrari_ao.png`)
+  - Model URL: `https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/ferrari.glb`
+  - Contact AO URL: `https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/ferrari_ao.png`
   - Original model credit: Sketchfab / Three.js `webgl_materials_car` example (included under Three.js repository MIT License)
 - **License**: MIT License
 - **Build-Time Processing (`scripts/ingest-ferrari-glb.mjs`)**:

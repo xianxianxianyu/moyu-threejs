@@ -234,24 +234,29 @@ export function rubberTreadWear(params: RubberTreadWearParams = {}): RubberTread
   const roughMap = treadSample.a;
 
   const macroDust = lutFbm(P.mul(4.2), 2).mul(0.5).add(0.5);
-  const deepRubber = vec3(0.018, 0.019, 0.022);
-  const vulcanizedMid = vec3(0.044, 0.046, 0.052);
-  const wornShoulder = vec3(0.088, 0.084, 0.078);
+  // Rich dark vulcanized charcoal rubber (#101113 -> #181a1e, NEVER light-grey plastic!)
+  const deepRubber = vec3(0.0065, 0.0070, 0.0080);
+  const vulcanizedMid = vec3(0.0135, 0.0142, 0.0160);
+  const wornShoulder = vec3(0.026, 0.025, 0.024);
 
-  let albedo = mix(deepRubber, vulcanizedMid, tone);
-  albedo = mix(albedo, wornShoulder, grit.mul(macroDust).mul(wearStr));
+  // Subtle concentric sidewall rib & micro-porous molding grain near outer sidewall
+  const sidewallGrain = lutNoise(P.mul(84.0)).mul(0.5).add(0.5);
+  const shoulderDust = mix(float(0.18), float(1.0), treadBandMask);
+
+  let albedo = mix(deepRubber, vulcanizedMid, tone.mul(0.75).add(sidewallGrain.mul(0.25)));
+  albedo = mix(albedo, wornShoulder, grit.mul(macroDust).mul(wearStr).mul(shoulderDust));
   // Wet road film darkens porous rubber slightly (Lagarde porosity rule)
-  albedo = albedo.mul(mix(float(1.0), float(0.68), uWet.mul(treadBandMask.mul(0.75).add(0.25))));
+  albedo = albedo.mul(mix(float(1.0), float(0.70), uWet.mul(treadBandMask.mul(0.75).add(0.25))));
 
-  // Roughness: dry vulcanized rubber 0.56-0.88; wet-track tire tread picks up subtle sheen 0.24-0.46
-  const dryRough = clamp(mix(float(0.52), float(0.88), roughMap), 0.48, 0.90);
-  const wetRough = clamp(mix(float(0.20), float(0.46), roughMap), 0.18, 0.54);
+  // Authentic matte vulcanized rubber roughness (0.74-0.88 dry -> never shiny grey plastic!)
+  const dryRough = clamp(mix(float(0.74), float(0.88), roughMap.mul(0.72).add(sidewallGrain.mul(0.28))), 0.72, 0.90);
+  const wetRough = clamp(mix(float(0.26), float(0.52), roughMap), 0.24, 0.58);
   const roughness = mix(dryRough, wetRough, uWet.mul(treadBandMask.mul(0.7).add(0.3)));
 
-  const metalness = float(0.02);
+  const metalness = float(0.01);
   const aa = aaFactor(150);
-  const microPore = lutNoise(P.mul(64.0)).mul(0.00085);
-  const height = treadH.sub(0.5).mul(mix(float(0.0022), float(0.0085), treadBandMask)).add(microPore).mul(aa);
+  const microPore = lutNoise(P.mul(72.0)).mul(0.0011);
+  const height = treadH.sub(0.5).mul(mix(float(0.0028), float(0.0088), treadBandMask)).add(microPore).mul(aa);
   const normal = bumpNormal(height);
 
   return {

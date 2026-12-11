@@ -2607,5 +2607,44 @@
       "round": "r7",
       "evidence": "src/assets/vehicles/catalog/special-utility/wasteland-technical/thumbs/hero.png"
     }
+  },
+  "hdri/studio-small-09": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Poly Haven Studio Small 09 (1K CC0 HDRI)",
+    "license": "CC0",
+    "file": "src/assets/hdri/studio_small_09_1k.hdr",
+    "source": "src/assets/hdri/LICENSE-CC0-POLYHAVEN.md",
+    "scene": "014-automotive-photoreal-benchmark",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/studio-hero.png"
+    }
+  },
+  "hdri/qwantani-sunset-puresky": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Poly Haven Qwantani Sunset Pure Sky (1K CC0 HDRI)",
+    "license": "CC0",
+    "file": "src/assets/hdri/qwantani_sunset_puresky_1k.hdr",
+    "source": "src/assets/hdri/LICENSE-CC0-POLYHAVEN.md",
+    "scene": "014-automotive-photoreal-benchmark",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/sunset-hero.png"
+    }
+  },
+  "hypercar12r/ferrari-contact-ao": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Ferrari 458 Ground Contact Ambient Occlusion Map (MIT)",
+    "license": "MIT",
+    "file": "src/assets/hypercar12r/textures/ferrari_ao.png",
+    "source": "src/assets/hypercar12r/LICENSE-FERRARI.md",
+    "scene": "014-automotive-photoreal-benchmark",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/closeup-wheel-contact.png"
+    }
   }
 }

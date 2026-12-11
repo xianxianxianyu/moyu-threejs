@@ -46,6 +46,8 @@ const REQUIRED_PHOTOREAL_CINEMATIC_OPS = [
   'metallicClearcoatPaint.ts',
   'wetAsphaltReflect.ts',
   'automotiveMetallicFlake.ts',
+  'automotiveGlassOptics.ts',
+  'headlightOptics.ts',
   'carbonFiberWeave.ts',
   'anisotropicBrakeRotor.ts',
   'rubberTreadWear.ts',
@@ -391,6 +393,18 @@ function main(): void {
   const vehiclePhysicsMod = path.join(ROOT, 'src', 'runtime', 'VehiclePhysics6DOF.ts');
   if (!fs.existsSync(vehiclePhysicsMod)) {
     fail('Missing Q1 6-DOF vehicle physics module: src/runtime/VehiclePhysics6DOF.ts');
+  }
+  const studioIblMod = path.join(ROOT, 'src', 'runtime', 'AutomotiveStudioIBL.ts');
+  if (!fs.existsSync(studioIblMod)) {
+    fail('Missing Q1 HDRI IBL runtime module: src/runtime/AutomotiveStudioIBL.ts');
+  }
+  const contactShadowMod = path.join(ROOT, 'src', 'runtime', 'BakedContactShadow.ts');
+  if (!fs.existsSync(contactShadowMod)) {
+    fail('Missing Q1 baked contact shadow module: src/runtime/BakedContactShadow.ts');
+  }
+  const hdriLicense = path.join(ROOT, 'src', 'assets', 'hdri', 'LICENSE-CC0-POLYHAVEN.md');
+  if (!fs.existsSync(hdriLicense)) {
+    fail('Missing CC0 Poly Haven HDRI license attribution: src/assets/hdri/LICENSE-CC0-POLYHAVEN.md');
   }
   const blenderCarGen = path.join(ROOT, 'tools', 'blender-car-gen', 'generate_supercar.py');
   if (!fs.existsSync(blenderCarGen)) {

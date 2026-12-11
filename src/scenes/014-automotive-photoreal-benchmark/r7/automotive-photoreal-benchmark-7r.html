@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>014 Automotive Photoreal Benchmark · GT7 Scapes Studio &amp; Sunset Highway</title>
+    <style>
+      :root {
+        --bg: rgba(10, 12, 16, 0.72);
+        --border: rgba(255, 255, 255, 0.13);
+        --text: #f3f5f8;
+        --muted: #98a3b3;
+        --accent: #e5b869;
+        --crimson: #e0202a;
+      }
+      * { box-sizing: border-box; }
+      html, body, #stage {
+        margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+        background: #090b0f; color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      }
+      canvas { display: block; width: 100%; height: 100%; }
+
+      #hud {
+        position: fixed; top: 16px; left: 16px; width: 312px; max-height: calc(100vh - 32px);
+        overflow-y: auto; padding: 14px 15px; border-radius: 12px;
+        background: var(--bg); border: 1px solid var(--border);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 10; font-size: 12px;
+      }
+      body.hud-hidden #hud { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+      body.hud-url-hidden #hud, body.hud-url-hidden #hide { display: none !important; }
+
+      .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+      .kicker { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+      .title { font-size: 14.5px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; margin-top: 2px; }
+      .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+      .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+      .b {
+        font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #dfe6f0; letter-spacing: 0.04em;
+      }
+      .b.gold { background: rgba(229, 184, 105, 0.14); border-color: rgba(229, 184, 105, 0.42); color: #f7d99b; }
+
+      .stats {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+        padding: 7px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07); margin-bottom: 10px;
+      }
+      .st { display: flex; flex-direction: column; }
+      .st span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+      .st b { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+      .sec { margin-top: 10px; }
+      .sec-label {
+        font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+        color: var(--muted); margin-bottom: 5px; display: flex; justify-content: space-between;
+      }
+
+      .row { display: grid; gap: 5px; }
+      .row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+      button {
+        appearance: none; border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(255, 255, 255, 0.05); color: var(--text);
+        border-radius: 7px; padding: 6px 8px; font-size: 11px; font-weight: 600;
+        cursor: pointer; text-align: left; transition: all 0.15s ease;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      }
+      button:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.26); }
+      button.active {
+        background: rgba(229, 184, 105, 0.18); border-color: rgba(229, 184, 105, 0.65);
+        color: #fff6e0;
+      }
+      button.center { justify-content: center; text-align: center; }
+
+      .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .sw {
+        height: 28px; border-radius: 7px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16);
+        cursor: pointer; position: relative; justify-content: center;
+      }
+      .sw.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(229, 184, 105, 0.6); }
+
+      .presets { display: flex; flex-direction: column; gap: 4px; }
+      .presets button { padding: 5px 8px; font-size: 11px; }
+      .presets .fov { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .presets button.active .fov { color: #f7d99b; }
+
+      .foot {
+        margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 10px; color: var(--muted); line-height: 1.45;
+      }
+      #hide {
+        position: fixed; bottom: 14px; left: 16px; z-index: 12;
+        padding: 5px 10px; font-size: 10.5px; background: rgba(10, 12, 16, 0.72);
+        border: 1px solid var(--border); backdrop-filter: blur(12px);
+      }
+      #mood {
+        padding: 1px 6px; font-size: 9.5px; border-radius: 5px;
+      }
+      #loading {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: #080a0e; z-index: 50; gap: 10px; transition: opacity 0.35s ease;
+      }
+      #loading.done { opacity: 0; pointer-events: none; visibility: hidden; transition: none; }
+      .spin {
+        width: 28px; height: 28px; border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.14); border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <div id="loading">
+      <div class="spin"></div>
+      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#c9d2df;">
+        Loading CC0 HDRI &amp; Ferrari 458 Spider…
+      </div>
+    </div>
+
+    <aside id="hud">
+      <div class="hdr">
+        <div>
+          <div class="kicker">GT7 Scapes · Photoreal Benchmark</div>
+          <div class="title">Ferrari 458 Spider</div>
+          <div class="sub">CC0 HDRI IBL · Dual-Normal Flake · 1.5t Contact AO</div>
+        </div>
+      </div>
+
+      <div class="badges">
+        <span class="b gold" id="badgeBackend">WebGPU</span>
+        <span class="b" id="badgeDpr">2.0× Retina</span>
+        <span class="b" id="badgeLens">85mm · 32°</span>
+      </div>
+
+      <div class="stats">
+        <div class="st"><span>FPS</span><b id="stFps">--</b></div>
+        <div class="st"><span>Draws</span><b id="stDraws">--</b></div>
+        <div class="st"><span>Tris</span><b id="stTris">--</b></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Scapes Environment</span><button id="mood" title="Switch Environment (E)">Studio HDRI ⇄</button></div>
+        <div class="row cols-2">
+          <button id="btnEnvStudio" class="active center">Concrete Studio</button>
+          <button id="btnEnvSunset" class="center">Sunset Highway</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Ferrari OEM Paint</span><span id="swatchLabel">Rosso Corsa</span></div>
+        <div class="swatches" id="swatchBar"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Telephoto Camera Presets</span><span>Keys 1–5</span></div>
+        <div class="presets" id="presetList"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Vehicle &amp; Optics</span></div>
+        <div class="row cols-2">
+          <button id="btnLights" class="active center">DRL / Lights: On</button>
+          <button id="btnRolling" class="center">Rolling: Off</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Display &amp; Post</span></div>
+        <div class="row cols-2">
+          <button id="post" class="active center">AgX Post: On</button>
+          <button id="quality" class="center">Native 2.0×</button>
+        </div>
+      </div>
+
+      <div class="foot">
+        Drag to orbit · Scroll to zoom · <b>1–5</b> lens presets · <b>E</b> environment · <b>L</b> lights · <b>H</b> hide HUD
+      </div>
+    </aside>
+
+    <button id="hide" title="Toggle HUD (H)">HUD (H)</button>
+
+    <script type="module" src="./showcase.ts"></script>
+  </body>
+</html>

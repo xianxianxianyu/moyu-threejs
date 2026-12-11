@@ -4815,5 +4815,93 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
     }
+  },
+  "photoreal014/automotive-glass-optics": {
+    "type": "automotive-photoreal-benchmark-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "glass",
+    "file": "src/styles/photoreal-cinematic/ops/automotiveGlassOptics.ts",
+    "base": {
+      "color": "#0c1218",
+      "roughness": [0.018, 0.09],
+      "metalness": 0.12
+    },
+    "layers": [
+      "Physical Schlick Fresnel (F0=0.045, (1-N.V)^4) dynamic opacity revealing leather cockpit face-on and reflecting HDRI up to 90% grazing",
+      "Ceramic black frit-band edge darkening near windshield perimeter + clearcoat 1.0"
+    ],
+    "description": "Photorealistic laminated automotive windshield glass with Schlick Fresnel reflectance and ceramic frit border.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/cockpit-glass-studio.png"
+    }
+  },
+  "photoreal014/headlight-optics-pack": {
+    "type": "automotive-photoreal-benchmark-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "emissive",
+    "file": "src/styles/photoreal-cinematic/ops/headlightOptics.ts",
+    "base": {
+      "color": "#1c2026",
+      "roughness": [0.025, 0.14],
+      "metalness": 0.58
+    },
+    "layers": [
+      "Separated outer polycarbonate clearcoat lens + smoked-chrome anodized projector housing",
+      "Focused HDR LED DRL filaments & jewel-like deep ruby-crimson LED taillights"
+    ],
+    "description": "Multi-layered automotive headlight polycarbonate lens, focused HDR LED DRL diodes, and deep ruby taillight optics.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/closeup-headlight-paint.png"
+    }
+  },
+  "photoreal014/studio-troweled-concrete": {
+    "type": "automotive-photoreal-benchmark-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/scenes/014-automotive-photoreal-benchmark/environments.ts",
+    "base": {
+      "color": "#1e2127",
+      "roughness": [0.38, 0.78],
+      "metalness": 0.02
+    },
+    "layers": [
+      "Startup-baked 1024x1024 troweled concrete pores, saw-cut expansion joints & radial tire turn-in scuff",
+      "Single-height Mikkelsen bumpNormal + whisper-soft DirtyPlanarReflector Fresnel bounce"
+    ],
+    "description": "GT7 Scapes troweled architectural concrete gallery floor with expansion joints and matte-to-satin roughness breakup.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/studio-hero.png"
+    }
+  },
+  "photoreal014/sunset-damp-asphalt": {
+    "type": "automotive-photoreal-benchmark-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/scenes/014-automotive-photoreal-benchmark/environments.ts",
+    "base": {
+      "color": "#181a20",
+      "roughness": [0.16, 0.92],
+      "metalness": 0.02
+    },
+    "layers": [
+      "Startup-baked 1024x1024 crushed-basalt & quartz coarse stone-chip aggregate + worn highway lane stripes",
+      "Lagarde wet porosity darkening + DirtyPlanarReflector masked strictly to organic damp patches"
+    ],
+    "description": "Forza Horizon 5 coarse-aggregate coastal highway asphalt with dry stone grit and organic rain-dampened reflection patches.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/sunset-hero.png"
+    }
   }
 }

@@ -1,0 +1,60 @@
+{
+  "id": "014-automotive-photoreal-benchmark",
+  "title": "Automotive Photorealism Benchmark — GT7 Scapes Concrete Studio & Sunset Coastal Highway",
+  "styleProfile": "photoreal-cinematic",
+  "scale": "1 unit = 1 metre",
+  "heroAsset": "src/assets/hypercar12r/models/ferrari-normalized.glb",
+  "contactAoAsset": "src/assets/hypercar12r/textures/ferrari_ao.png",
+  "hdris": {
+    "studio": {
+      "id": "studio_small_09",
+      "file": "src/assets/hdri/studio_small_09_1k.hdr",
+      "author": "Sergej Majboroda (Poly Haven)",
+      "license": "CC0-1.0"
+    },
+    "sunset": {
+      "id": "qwantani_sunset_puresky",
+      "file": "src/assets/hdri/qwantani_sunset_puresky_1k.hdr",
+      "author": "Greg Zaal, Jarod Guest (Poly Haven)",
+      "license": "CC0-1.0"
+    }
+  },
+  "baselineCompare": "src/scenes/012-hypercar-track-lookdev/r7/renders/hero.png",
+  "cameras": {
+    "hero": {
+      "id": "hero",
+      "label": "1 · 85mm Hero 3/4",
+      "fov": 32,
+      "pos": [4.55, 0.94, -4.95],
+      "target": [0.04, 0.56, 0.14]
+    },
+    "rear": {
+      "id": "rear",
+      "label": "2 · Low Rear Quarter",
+      "fov": 34,
+      "pos": [-4.40, 0.90, 5.05],
+      "target": [0.02, 0.58, 0.22]
+    },
+    "headlight": {
+      "id": "headlight",
+      "label": "3 · Headlight & Flake Macro",
+      "fov": 28,
+      "pos": [1.58, 0.88, -2.96],
+      "target": [0.55, 0.62, -1.65]
+    },
+    "wheel": {
+      "id": "wheel",
+      "label": "4 · Wheel & Contact Macro",
+      "fov": 30,
+      "pos": [2.38, 0.40, -1.82],
+      "target": [0.76, 0.30, -1.14]
+    },
+    "cockpit": {
+      "id": "cockpit",
+      "label": "5 · Cockpit & Glass",
+      "fov": 36,
+      "pos": [2.22, 1.46, -0.38],
+      "target": [-0.08, 0.78, 0.08]
+    }
+  }
+}

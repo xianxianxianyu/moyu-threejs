@@ -29,6 +29,7 @@ export {
 export {
   AUTOMOTIVE_PAINT_SWATCHES,
   PAINT_SWATCH_ORDER,
+  FERRARI_OEM_SWATCH_ORDER,
   getAutomotiveFlakeTextures,
   automotiveMetallicFlake,
   type PaintSwatchId,
@@ -38,6 +39,21 @@ export {
   type AutomotiveMetallicFlakeParams,
   type AutomotiveMetallicFlakeResult,
 } from './automotiveMetallicFlake';
+
+export {
+  automotiveGlassOptics,
+  createAutomotiveGlassMaterial,
+  type AutomotiveGlassOpticsParams,
+  type AutomotiveGlassOpticsResult,
+  type CreateAutomotiveGlassMaterialOptions,
+} from './automotiveGlassOptics';
+
+export {
+  createHeadlightOpticsPack,
+  applyHeadlightOpticsToCar,
+  type HeadlightOpticsPack,
+  type HeadlightOpticsOptions,
+} from './headlightOptics';
 
 export {
   getCarbonFiberWeaveTextures,

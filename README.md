@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 8 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **175 procedural materials** (including **160 LookDev-verified R7 TSL recipes**), **106 promoted modular 3D assets**, a domain-structured **6-Family × 18-Vehicle MIT Fleet Catalog** (`src/assets/vehicles/manifest.json`), ten complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012` + `Moyu GT-01`), an interactive **18-Car Horizon Festival Playable Showroom** (`dist-site/horizon-fleet/`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`, `AutomotiveStudioIBL`, `BakedContactShadow`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 10 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **179 procedural materials** (including **164 LookDev-verified R7 TSL recipes**), **109 promoted modular 3D assets**, a domain-structured **6-Family × 18-Vehicle MIT Fleet Catalog** (`src/assets/vehicles/manifest.json`), eleven complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012`, `014` + `Moyu GT-01`), an interactive **18-Car Horizon Festival Playable Showroom** (`dist-site/horizon-fleet/`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -30,6 +30,7 @@ npm run build:showcase:wukong-pagoda       # Build dist-showcase/wukong-pagoda-r
 npm run build:showcase:battlefield-urban-ruins # Build dist-showcase/battlefield-urban-ruins-7r.html
 npm run build:showcase:hypercar-track-lookdev  # Build dist-showcase/hypercar-track-lookdev-7r.html
 npm run build:showcase:moyu-gt01               # Build dist-showcase/moyu-gt01-blender-car-7r.html
+npm run build:showcase:automotive-photoreal    # Build dist-showcase/automotive-photoreal-benchmark-7r.html
 npm run build:prop:jingubang               # Build dist-showcase/prop-wukong-jingubang.html
 npm run build:prop:wind-tamer              # Build dist-showcase/prop-wukong-wind-tamer.html
 npm run build:prop:plantain-fan            # Build dist-showcase/prop-wukong-plantain-fan.html
@@ -51,6 +52,7 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
 - **Hypercar Track LookDev — MIT Ferrari 458 + Moyu GT-01 Hot-Swap & Q1 480 Hz 6-DOF Physics (`012-hypercar-track-lookdev`, Retina `2×` `104 / 87 FPS` on WebGPU / WebGL2)**: `dist-showcase/hypercar-track-lookdev-7r.html`
 - **Moyu GT-01 Apex — 100% Original MIT Blender 5.3 SubD Hypercar + Q1 6-DOF Physics (`3.08 MB`, Retina `2×` `102 / 94 FPS` on WebGPU / WebGL2)**: `dist-showcase/moyu-gt01-blender-car-7r.html`
 - **Horizon Festival 18-Car Playable Showroom — L4 Dual-Track Multi-Asset Site (`013-horizon-fleet-showroom`, 6 Families × 18 MIT Vehicles, Lazy On-Demand GLB Loading, Retina `2×` `99 / 94 FPS` on WebGPU / WebGL2)**: `dist-site/horizon-fleet/` (run `npm run preview:horizon-fleet`; Grand Master Poster: `src/assets/vehicles/renders/horizon-18-fleet-master.png`, Live UI: `src/assets/vehicles/renders/horizon-fleet-showroom-ui.png`)
+- **GT7 Scapes / Forza Horizon 5 Automotive Photorealism Benchmark (`014-automotive-photoreal-benchmark`, Offline CC0 Poly Haven HDRIs + Dual-Normal Flake/Orange-Peel + Schlick Fresnel Glass + 1.5t Contact AO + Dual Concrete Studio / Sunset Highway, Retina `2×` `114 / 98 FPS` on WebGPU / WebGL2)**: `dist-showcase/automotive-photoreal-benchmark-7r.html` (Before-vs-After comparison: `src/scenes/014-automotive-photoreal-benchmark/r7/renders/compare-before-after-gt7.png`)
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -105,6 +107,8 @@ All pure-algorithmic, style-agnostic, zero-detail-loss rendering primitives are 
 | **`surfaceNormals`** (`src/runtime/surfaceNormals.ts`) | `004` + `005` + `006` | Universal Mikkelsen (2010) single-height surface-gradient bump (`bumpNormal`), screen-space LOD/AA fades (`pixelSize`, `lod`, `aaFactor`), and differential curvature (`surfaceCurvature`, `unsignedCurvature`). |
 | **`contactOcclusion`** (`src/runtime/contactOcclusion.ts`) | `004` | Universal CPU vertex contact-occlusion baker (`bakeOcc`, `ensureContactOcclusion`, `contactOccNode`) grounding stair risers, plinths, trunks, boulders, and curbs into `aOcc`. |
 | **`VehiclePhysics6DOF`** (`src/runtime/VehiclePhysics6DOF.ts`) | `012` | Clean-room MIT 480 Hz (`240 Hz × 2`) zero-allocation 6-DOF vehicle rigid-body, 4-wheel ARB suspension, Pacejka combined-slip friction ellipse, thermal tyre/brake & 4 handling presets (`gt3Track`, `supercarRoad`, `rallyGritty`, `arcadeAnime`). |
+| **`AutomotiveStudioIBL`** (`src/runtime/AutomotiveStudioIBL.ts`) | `014` | Offline-safe (`file://`, 0 external network requests) CC0 `.hdr` RGBE (`HalfFloatType`) -> `three/webgpu` `PMREMGenerator` environment & sky-backdrop loader (`studio_small_09`, `qwantani_sunset_puresky`) with WebGPU/WebGL2 parity. |
+| **`BakedContactShadow`** (`src/runtime/BakedContactShadow.ts`) | `014` | Physical 1.5-ton vehicle ground contact AO plane (`ferrari_ao.png` or procedural 512² fallback) + steering-aware 4-tire pitch-black contact pockets calibrated for linear-HDR/AgX pipelines. |
 
 ---
 
@@ -169,6 +173,7 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`hypercar-track-lookdev-7r.html`** | 20.5 MB | **471 / 350 FPS** | **104 / 87 FPS** | 19 / 0.41 M | 4/4 PASS (`file://`, Q1 6-DOF + Ferrari/GT-01 hot-swap) |
 | **`moyu-gt01-blender-car-7r.html`** | 3.08 MB | **526 / 382 FPS** | **102 / 94 FPS** | 19 / 0.09 M | **0.0008** (WebGPU) / **0.0019** (WebGL2) vs R7 ref |
 | **`dist-site/horizon-fleet/`** *(L4 Dual-Track 18-Car Site)* | 1.20 MB app + lazy GLBs | **521 / 398 FPS** | **99 / 94 FPS** | 19 / 0.09 M | 4/4 PASS (`127.0.0.1`, 6/6 family swaps, `0 ms` cached) |
+| **`automotive-photoreal-benchmark-7r.html`** *(GT7 Concrete Studio + Sunset Highway)* | 22.1 MB | **578 / 400 FPS** | **114 / 98 FPS** | 19 / 0.37 M | **0.0000** (WebGPU) / **0.0009** (WebGL2) vs R7 ref |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |
