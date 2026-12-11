@@ -1,0 +1,127 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "monza-62-gt",
+  "name": "Monza-62 Berlinetta",
+  "family": "classic-muscle",
+  "era": 1962,
+  "archetype": "vintage_berlinetta_gt",
+  "tagline": "Sculpted 1960s pontoon-fender alloy Berlinetta with high-revving V12, laced wire knock-offs & Kamm-tail",
+  "drivetrain": "rwd",
+  "massKg": 1080,
+  "powerHp": 300,
+  "torqueNm": 295,
+  "topSpeedKmh": 276,
+  "dimensions": {
+    "lengthM": 4.36,
+    "widthM": 1.68,
+    "heightM": 1.24,
+    "wheelbaseM": 2.46
+  },
+  "defaultPaint": {
+    "name": "Rosso Vintage",
+    "baseHex": "#9E141C",
+    "flopHex": "#420408",
+    "flakeTintHex": "#FF6A5E",
+    "metalness": 0.44,
+    "flakeIntensity": 0.62,
+    "clearcoatRoughness": 0.04
+  },
+  "alternatePaints": [
+    { "name": "Classic Vintage Silver-Blue", "baseHex": "#9FB4C8", "flopHex": "#4A6178" },
+    { "name": "Argento Nurburgring", "baseHex": "#B8C0C8", "flopHex": "#5C646E" }
+  ],
+  "wheels": {
+    "style": "Laced Chrome Wire with 3-Ear Knock-Off",
+    "frontRadiusM": 0.342,
+    "rearRadiusM": 0.348
+  },
+  "paths": {
+    "model": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/model.glb",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/rig.json",
+    "thumbs": {
+      "hero": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/hero.png",
+      "rear": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/rear.png",
+      "wheel": "src/assets/vehicles/catalog/classic-muscle/monza-62-gt/thumbs/wheel.png"
+    }
+  },
+  "license": "MIT",
+  "baseHandlingPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1080,
+    "inertiaBody": [1680, 1920, 440],
+    "cgHeightM": 0.46,
+    "wheelbaseM": 2.46,
+    "frontWeightShare": 0.49,
+    "trackFrontM": 1.43,
+    "trackRearM": 1.412,
+    "halfWidthM": 0.84,
+    "halfLengthM": 2.18,
+    "driveLayout": "rwd",
+    "lsdLockRatio": 0.45,
+    "peakTorqueNm": 310,
+    "idleRpm": 1100,
+    "redlineRpm": 8200,
+    "gearRatios": [2.94, 2.02, 1.48, 1.15, 0.92],
+    "finalDrive": 4.25,
+    "maxBrakeTorqueNm": 3200,
+    "brakeBiasFront": 0.62,
+    "absEnabled": false,
+    "tcEnabled": false,
+    "driftYawAssist": 0.08,
+    "aeroCdA": 0.72,
+    "aeroClAFront": 0.02,
+    "aeroClARear": 0.05,
+    "frontSuspension": {
+      "restLengthM": 0.25,
+      "maxTravelM": 0.15,
+      "springRateNm": 52000,
+      "bumpDamperNsM": 4100,
+      "reboundDamperNsM": 6400,
+      "bumpStopRateNm": 150000,
+      "arbStiffnessNm": 16000,
+      "staticCamberRad": -0.018,
+      "antiPitchRatio": 0.14,
+      "wheelRadiusM": 0.342,
+      "wheelInertiaKgM2": 1.02
+    },
+    "rearSuspension": {
+      "restLengthM": 0.26,
+      "maxTravelM": 0.16,
+      "springRateNm": 54000,
+      "bumpDamperNsM": 4300,
+      "reboundDamperNsM": 6800,
+      "bumpStopRateNm": 155000,
+      "arbStiffnessNm": 12000,
+      "staticCamberRad": -0.012,
+      "antiPitchRatio": 0.14,
+      "wheelRadiusM": 0.348,
+      "wheelInertiaKgM2": 1.12
+    },
+    "frontTyre": {
+      "B": 6.6,
+      "C": 1.42,
+      "E": -0.55,
+      "peakMuX": 1.04,
+      "peakMuY": 1.02,
+      "fzNominalN": 2700,
+      "loadSensitivity": 0.08,
+      "relaxationX": 0.26,
+      "relaxationY": 0.46,
+      "optTempC": [48, 78],
+      "wetGripFactor": 0.76
+    },
+    "rearTyre": {
+      "B": 6.4,
+      "C": 1.44,
+      "E": -0.58,
+      "peakMuX": 1.08,
+      "peakMuY": 1.04,
+      "fzNominalN": 2800,
+      "loadSensitivity": 0.08,
+      "relaxationX": 0.24,
+      "relaxationY": 0.44,
+      "optTempC": [48, 80],
+      "wetGripFactor": 0.74
+    }
+  }
+}

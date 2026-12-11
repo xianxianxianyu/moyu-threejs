@@ -1,0 +1,127 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "detroit-69-blower",
+  "name": "Detroit-69 Supercharged Fastback",
+  "family": "classic-muscle",
+  "era": 1969,
+  "archetype": "muscle_fastback_blower",
+  "tagline": "Supercharged big-block V8 fastback with protruding triple-butterfly chrome blower & high-profile muscle stance",
+  "drivetrain": "rwd",
+  "massKg": 1620,
+  "powerHp": 685,
+  "torqueNm": 890,
+  "topSpeedKmh": 268,
+  "dimensions": {
+    "lengthM": 4.78,
+    "widthM": 1.92,
+    "heightM": 1.31,
+    "wheelbaseM": 2.78
+  },
+  "defaultPaint": {
+    "name": "Satin Gunmetal Charcoal",
+    "baseHex": "#323842",
+    "flopHex": "#161A22",
+    "flakeTintHex": "#9AA8BC",
+    "metalness": 0.72,
+    "flakeIntensity": 0.78,
+    "clearcoatRoughness": 0.09
+  },
+  "alternatePaints": [
+    { "name": "Hemi Burnt Orange", "baseHex": "#C84B14", "flopHex": "#541804" },
+    { "name": "Highland Forest Green", "baseHex": "#1B3B2B", "flopHex": "#091810" }
+  ],
+  "wheels": {
+    "style": "Deep-Dish 5-Spoke Torq-Thrust",
+    "frontRadiusM": 0.355,
+    "rearRadiusM": 0.372
+  },
+  "paths": {
+    "model": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/model.glb",
+    "rig": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/rig.json",
+    "thumbs": {
+      "hero": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/hero.png",
+      "rear": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/rear.png",
+      "wheel": "src/assets/vehicles/catalog/classic-muscle/detroit-69-blower/thumbs/wheel.png"
+    }
+  },
+  "license": "MIT",
+  "baseHandlingPreset": "supercarRoad",
+  "physicsOverrides": {
+    "massKg": 1620,
+    "inertiaBody": [2950, 3420, 740],
+    "cgHeightM": 0.51,
+    "wheelbaseM": 2.78,
+    "frontWeightShare": 0.55,
+    "trackFrontM": 1.61,
+    "trackRearM": 1.57,
+    "halfWidthM": 0.96,
+    "halfLengthM": 2.39,
+    "driveLayout": "rwd",
+    "lsdLockRatio": 0.72,
+    "peakTorqueNm": 890,
+    "idleRpm": 850,
+    "redlineRpm": 6200,
+    "gearRatios": [2.66, 1.91, 1.39, 1.0],
+    "finalDrive": 3.55,
+    "maxBrakeTorqueNm": 3850,
+    "brakeBiasFront": 0.68,
+    "absEnabled": false,
+    "tcEnabled": false,
+    "driftYawAssist": 0.12,
+    "aeroCdA": 0.96,
+    "aeroClAFront": 0.04,
+    "aeroClARear": 0.08,
+    "frontSuspension": {
+      "restLengthM": 0.26,
+      "maxTravelM": 0.16,
+      "springRateNm": 62000,
+      "bumpDamperNsM": 4800,
+      "reboundDamperNsM": 7600,
+      "bumpStopRateNm": 180000,
+      "arbStiffnessNm": 19000,
+      "staticCamberRad": -0.015,
+      "antiPitchRatio": 0.10,
+      "wheelRadiusM": 0.355,
+      "wheelInertiaKgM2": 1.32
+    },
+    "rearSuspension": {
+      "restLengthM": 0.28,
+      "maxTravelM": 0.17,
+      "springRateNm": 58000,
+      "bumpDamperNsM": 4500,
+      "reboundDamperNsM": 7200,
+      "bumpStopRateNm": 175000,
+      "arbStiffnessNm": 15000,
+      "staticCamberRad": -0.008,
+      "antiPitchRatio": 0.12,
+      "wheelRadiusM": 0.372,
+      "wheelInertiaKgM2": 1.62
+    },
+    "frontTyre": {
+      "B": 7.2,
+      "C": 1.48,
+      "E": -0.35,
+      "peakMuX": 1.12,
+      "peakMuY": 1.08,
+      "fzNominalN": 4300,
+      "loadSensitivity": 0.095,
+      "relaxationX": 0.24,
+      "relaxationY": 0.42,
+      "optTempC": [50, 82],
+      "wetGripFactor": 0.72
+    },
+    "rearTyre": {
+      "B": 7.0,
+      "C": 1.50,
+      "E": -0.40,
+      "peakMuX": 1.18,
+      "peakMuY": 1.10,
+      "fzNominalN": 3800,
+      "loadSensitivity": 0.095,
+      "relaxationX": 0.22,
+      "relaxationY": 0.40,
+      "optTempC": [52, 85],
+      "wetGripFactor": 0.68
+    }
+  }
+}
