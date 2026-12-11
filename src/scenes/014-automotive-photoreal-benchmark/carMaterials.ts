@@ -206,6 +206,33 @@ export function createPhotorealCarMaterials(initialSwatch: PaintSwatchId = 'ross
   badgeYellow.clearcoatRoughness = 0.04;
   badgeYellow.envMapIntensity = 1.4;
 
+  // 11. Ferrari F136 Signature Crinkle-Red Powder-Coat Valve Covers & Intake Plenums (#B51616)
+  const crinkleCoarse = lutNoise(positionLocal.mul(135.0)).mul(0.5).add(0.5);
+  const crinkleFine = lutNoise(positionLocal.mul(290.0)).mul(0.5).add(0.5);
+  const crinkleMix = crinkleCoarse.mul(0.55).add(crinkleFine.mul(0.45));
+  const engineRed = new MeshPhysicalNodeMaterial();
+  engineRed.name = 'photoreal014/ferrari-f136-crinkle-red';
+  engineRed.colorNode = mix(color('#8e0d0e'), color('#c71b1c'), crinkleMix.mul(0.65).add(0.35));
+  engineRed.roughnessNode = mix(float(0.34), float(0.56), crinkleMix);
+  engineRed.metalness = 0.16;
+  engineRed.clearcoat = 0.28;
+  engineRed.clearcoatRoughness = 0.34;
+  engineRed.normalNode = bumpNormal(crinkleMix.sub(0.5).mul(0.0014).mul(aaFactor(160)));
+  engineRed.envMapIntensity = 1.32;
+
+  // 12. Brushed Cast-Aluminum & CNC-Machined Alloy (Intake Runners, Strut Braces, Double-Wishbone A-Arms)
+  const alloyCast = lutFbm(positionLocal.mul(65.0), 2).mul(0.5).add(0.5);
+  const alloyBrush = lutNoise(vec3(positionLocal.x.mul(180), positionLocal.y.mul(36), positionLocal.z.mul(180)))
+    .mul(0.5)
+    .add(0.5);
+  const engineAlloy = new MeshStandardNodeMaterial();
+  engineAlloy.name = 'photoreal014/machined-engine-alloy';
+  engineAlloy.colorNode = mix(color('#8c949f'), color('#d6dde6'), alloyCast.mul(0.5).add(alloyBrush.mul(0.5)));
+  engineAlloy.roughnessNode = mix(float(0.20), float(0.38), alloyBrush);
+  engineAlloy.metalness = 0.94;
+  engineAlloy.normalNode = bumpNormal(alloyBrush.sub(0.5).mul(0.00038).mul(aaFactor(150)));
+  engineAlloy.envMapIntensity = 1.65;
+
   const slots: CarMaterialSlots = {
     bodyPaint,
     carbonTrim,
@@ -222,6 +249,8 @@ export function createPhotorealCarMaterials(initialSwatch: PaintSwatchId = 'ross
     badgeYellow,
     interiorAccent,
     interiorCarpet,
+    engineRed,
+    engineAlloy,
   };
 
   return {

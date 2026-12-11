@@ -24,6 +24,8 @@ export interface CarMaterialSlots {
   badgeYellow?: THREE.Material;
   interiorAccent?: THREE.Material;
   interiorCarpet?: THREE.Material;
+  engineRed?: THREE.Material;
+  engineAlloy?: THREE.Material;
 }
 
 export type CarMaterialSlotName = keyof CarMaterialSlots;
@@ -106,6 +108,8 @@ const VALID_SLOTS = new Set<CarMaterialSlotName>([
   'badgeYellow',
   'interiorAccent',
   'interiorCarpet',
+  'engineRed',
+  'engineAlloy',
 ]);
 
 const bytesCache = new Map<string, ArrayBuffer>();
@@ -224,7 +228,13 @@ function classifyMeshSlot(mesh: THREE.Mesh): CarMaterialSlotName {
     return tagged;
   }
 
-  const n = mesh.name.toLowerCase().replace(/_\d+$/, '');
+  // Normalize Blender GLTF duplicate suffixes (`brake.001` / `brake001` / `brake_1`) cleanly
+  const rawName = mesh.name.toLowerCase().replace(/(?:\.\d+|_\d+|\d{3})$/, '');
+  // Strip Level 2 rigid-cluster prefixes so separated OEM meshes classify identically to main body meshes
+  const n = rawName.replace(
+    /^(?:door_l|door_r|hood|engine_deck|wing_active|engine_v8|suspension_fl|suspension_fr|suspension_rl|suspension_rr|chassis_l2_internals)_(?:int_)?/,
+    '',
+  );
   const matName = (mat?.name ?? '').toLowerCase();
 
   if (matName.startsWith('mat_') || matName.startsWith('slot:')) {
@@ -235,6 +245,8 @@ function classifyMeshSlot(mesh: THREE.Mesh): CarMaterialSlotName {
     if (key === 'underbody') return 'darkTrim';
     if (key === 'chrometrim') return 'chrome';
     if (key === 'interiortrim') return 'interiorAccent';
+    if (key === 'enginered') return 'engineRed';
+    if (key === 'enginealloy') return 'engineAlloy';
   }
 
   if (n === 'body' || n === 'body_shell' || matName === 'body_color') return 'bodyPaint';
@@ -336,6 +348,8 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
     badgeYellow: [],
     interiorAccent: [],
     interiorCarpet: [],
+    engineRed: [],
+    engineAlloy: [],
   };
 
   const builtWheels = {} as Record<'fl' | 'fr' | 'rl' | 'rr', WheelRig>;
@@ -556,6 +570,8 @@ export async function loadStandardCarRigFromUrl(opts: LoadCarRigOptions): Promis
       badgeYellow: slots.badgeYellow ?? slots.brakeCaliper,
       interiorAccent: slots.interiorAccent ?? slots.bodyPaint,
       interiorCarpet: slots.interiorCarpet ?? slots.interiorLeather,
+      engineRed: slots.engineRed ?? slots.bodyPaint,
+      engineAlloy: slots.engineAlloy ?? slots.rim,
     };
 
     for (const [slotName, meshes] of Object.entries(slotMeshes) as Array<[CarMaterialSlotName, THREE.Mesh[]]>) {

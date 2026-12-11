@@ -123,5 +123,9 @@ export {
   type ArticulatedCarRigLike,
   type ArticulatedJointId,
   type ArticulatedJointSpec,
+  type ArticulatedJointStateSnapshot,
   type ArticulatedRigSolverOptions,
+  type IndustrialJointSpecLike,
+  type IndustrialExplodableClusterLike,
+  type IndustrialAssemblyManifestLike,
 } from './ArticulatedRigSolver';

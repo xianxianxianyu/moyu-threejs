@@ -20,7 +20,7 @@ Read these two documents before starting or modifying any scene, shader, or runt
 ## Non-Negotiable Rules
 
 1. **Gate 0 — Multi-Angle Reference Pack Before R1**: Never build a scene or hero prop from memory. Fetch HD official references via `scripts/fetch-refs.ts` (`npm run fetch:refs`) — 3–5 cross-angle ≥1080p shots for environments, or 1–3 HD closeups + orthographic model sheet for hero props — visually screen every image with `read_file` to discard UI/combat-cluttered frames, record vetted paths in `brief.json` `references[]`, and generate a side-by-side `compare-ref-vs-3d.png` in Step 06 & R7.
-2. **Lookup-Before-Create**: Check `src/styles/<style>/ops/` (Q3), `src/materials/manifest.json` (179 materials, 164 LookDev-verified), `src/assets/manifest.json` (109 promoted assets), `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles), and `src/design-system/styles/` (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`) before building anything new.
+2. **Lookup-Before-Create**: Check `src/styles/<style>/ops/` (Q3), `src/materials/manifest.json` (181 materials, 166 LookDev-verified), `src/assets/manifest.json` (110 promoted assets), `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles + Level 2 Industrial Assembly contract `src/assets/vehicles/contract/industrialAssembly.ts`), and `src/design-system/styles/` (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`) before building anything new.
 3. **Q1 Purity & Performance Built In from R3/R4**: Keep `src/runtime/` 100% style-agnostic; author all TSL recipes on `VolumeNoiseLUT`, `bumpNormal`, and `bakeOcc` from `@/runtime`, and wire `StaticShadowBaker` / `StaticMergeProxy` / `AdaptivePostStack` / `DirtyPlanarReflector` early.
 4. **Lift-to-Function on Step 06 Toy/Flat Output**: When Step 06 visual critique (including `compare-ref-vs-3d.png`) detects toy-like or generic output, dispatch a focused Q3 craft pass under `src/styles/<style>/ops/` instead of burying inline shader hacks in scene code.
 5. **Zero-Detail-Loss Law**: Never cut foliage, pine needles, bamboo, props, shadows, reflections, or cinematic post to hit an FPS target. Route performance issues to Q1 (`L1`) / `L4` only.
@@ -34,8 +34,10 @@ npm run verify:skills         # Validate ARCHITECTURE.md, all 5 skills, Q3 style
 npm run promote -- --check    # Audit L2 material/asset manifests, files on disk & cross-refs
 npm run fetch:refs -- --help  # Gate 0 multi-angle reference pack downloader & resolution verifier
 npm run gen:car:gt01          # Generate & normalize 100% original Blender 5.3 SubD Moyu GT-01 Apex GLB
+npm run gen:car:ferrari-articulated # Surgically articulate MIT Ferrari 458 Spider (Level 2 rigid clusters + F136 V8 + coilovers)
 npm run ingest:car -- --help  # Generalized clean-room Car GLB normalizer & StandardCarRig validator
 npm run build:showcases            # Build standalone offline environment HTML showcases into dist-showcase/
+npm run build:showcase:ferrari-industrial # Build dist-showcase/ferrari-industrial-assembly-7r.html
 npm run build:props                # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases into dist-showcase/
 npm run build:site:horizon-fleet   # Build L4 dual-track 18-car Horizon Festival Showroom into dist-site/horizon-fleet/
 npm run verify:horizon-fleet       # Verify 18-car Horizon Fleet Showroom over local HTTP on WebGPU & WebGL2

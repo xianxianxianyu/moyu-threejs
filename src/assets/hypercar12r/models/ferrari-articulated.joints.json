@@ -1,0 +1,227 @@
+{
+  "schema": "moyu-industrial-assembly/v1",
+  "vehicleId": "ferrari-458-spider",
+  "rigLevel": 2,
+  "license": "MIT",
+  "rigidClusters": [
+    "DOOR_L",
+    "DOOR_R",
+    "HOOD",
+    "ENGINE_DECK",
+    "WING_ACTIVE",
+    "ENGINE_V8",
+    "SUSPENSION_FL",
+    "SUSPENSION_FR",
+    "SUSPENSION_RL",
+    "SUSPENSION_RR",
+    "wheel_fl",
+    "wheel_fr",
+    "wheel_rl",
+    "wheel_rr",
+    "steering_wheel"
+  ],
+  "joints": [
+    {
+      "id": "doorL",
+      "nodeName": "DOOR_L",
+      "label": "Left Door",
+      "kind": "hinge",
+      "pivotLocal": [
+        -0.892,
+        0.56,
+        -0.708
+      ],
+      "axisLocal": [
+        0,
+        -1,
+        0
+      ],
+      "minAngleRad": 0.0,
+      "maxAngleRad": 1.0821,
+      "explodeOffsetM": [
+        -0.72,
+        0.08,
+        0.04
+      ],
+      "hotspotLocal": [
+        -0.965,
+        0.76,
+        0.34
+      ],
+      "stiffness": 34.0,
+      "damping": 11.6,
+      "closeOnDrive": true
+    },
+    {
+      "id": "doorR",
+      "nodeName": "DOOR_R",
+      "label": "Right Door",
+      "kind": "hinge",
+      "pivotLocal": [
+        0.882,
+        0.56,
+        -0.708
+      ],
+      "axisLocal": [
+        0,
+        1,
+        0
+      ],
+      "minAngleRad": 0.0,
+      "maxAngleRad": 1.0821,
+      "explodeOffsetM": [
+        0.72,
+        0.08,
+        0.04
+      ],
+      "hotspotLocal": [
+        0.955,
+        0.76,
+        0.34
+      ],
+      "stiffness": 34.0,
+      "damping": 11.6,
+      "closeOnDrive": true
+    },
+    {
+      "id": "hood",
+      "nodeName": "HOOD",
+      "label": "Front Frunk",
+      "kind": "hinge",
+      "pivotLocal": [
+        0.0,
+        0.832,
+        -0.895
+      ],
+      "axisLocal": [
+        1,
+        0,
+        0
+      ],
+      "minAngleRad": 0.0,
+      "maxAngleRad": 0.733,
+      "explodeOffsetM": [
+        0.0,
+        0.44,
+        -0.58
+      ],
+      "hotspotLocal": [
+        0.0,
+        0.65,
+        -1.88
+      ],
+      "stiffness": 30.0,
+      "damping": 11.0,
+      "closeOnDrive": true
+    },
+    {
+      "id": "engineDeck",
+      "nodeName": "ENGINE_DECK",
+      "label": "V8 Engine Deck",
+      "kind": "hinge",
+      "pivotLocal": [
+        0.0,
+        1.005,
+        1.255
+      ],
+      "axisLocal": [
+        -1,
+        0,
+        0
+      ],
+      "minAngleRad": 0.0,
+      "maxAngleRad": 0.8378,
+      "explodeOffsetM": [
+        0.0,
+        0.72,
+        0.44
+      ],
+      "hotspotLocal": [
+        0.0,
+        0.99,
+        1.72
+      ],
+      "stiffness": 28.0,
+      "damping": 10.6,
+      "closeOnDrive": true
+    },
+    {
+      "id": "wingActive",
+      "nodeName": "WING_ACTIVE",
+      "label": "Active Rear Wing",
+      "kind": "aero_flap",
+      "pivotLocal": [
+        0.0,
+        0.952,
+        2.015
+      ],
+      "axisLocal": [
+        -1,
+        0,
+        0
+      ],
+      "minAngleRad": 0.0,
+      "maxAngleRad": 0.733,
+      "explodeOffsetM": [
+        0.0,
+        0.46,
+        0.78
+      ],
+      "hotspotLocal": [
+        0.0,
+        1.0,
+        2.14
+      ],
+      "stiffness": 64.0,
+      "damping": 16.0,
+      "closeOnDrive": false
+    }
+  ],
+  "explodableClusters": [
+    {
+      "nodeName": "ENGINE_V8",
+      "label": "Ferrari F136 4.5L V8",
+      "explodeOffsetM": [
+        0.0,
+        0.36,
+        0.14
+      ]
+    },
+    {
+      "nodeName": "SUSPENSION_FL",
+      "label": "FL Double-Wishbone Coilover",
+      "explodeOffsetM": [
+        -0.14,
+        -0.08,
+        0.0
+      ]
+    },
+    {
+      "nodeName": "SUSPENSION_FR",
+      "label": "FR Double-Wishbone Coilover",
+      "explodeOffsetM": [
+        0.14,
+        -0.08,
+        0.0
+      ]
+    },
+    {
+      "nodeName": "SUSPENSION_RL",
+      "label": "RL Double-Wishbone Coilover",
+      "explodeOffsetM": [
+        -0.14,
+        -0.08,
+        0.0
+      ]
+    },
+    {
+      "nodeName": "SUSPENSION_RR",
+      "label": "RR Double-Wishbone Coilover",
+      "explodeOffsetM": [
+        0.14,
+        -0.08,
+        0.0
+      ]
+    }
+  ]
+}

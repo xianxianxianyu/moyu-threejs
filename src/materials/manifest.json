@@ -4903,5 +4903,49 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/sunset-hero.png"
     }
+  },
+  "photoreal014/ferrari-f136-crinkle-red": {
+    "type": "ferrari-industrial-assembly-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/scenes/014-automotive-photoreal-benchmark/carMaterials.ts",
+    "base": {
+      "color": "#b51616",
+      "roughness": [0.34, 0.56],
+      "metalness": 0.16
+    },
+    "layers": [
+      "Dual-frequency VolumeNoiseLUT powder-coat crinkle micro-wrinkle texture",
+      "Single-height Mikkelsen bumpNormal with satin clearcoat sheen for Ferrari F136 V8 valve covers & intake plenums"
+    ],
+    "description": "Signature Ferrari F136 4.5L V8 crinkle-red powder-coated aluminum valve cover and intake plenum finish.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-v8-engine-macro.png"
+    }
+  },
+  "photoreal014/machined-engine-alloy": {
+    "type": "ferrari-industrial-assembly-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "metal",
+    "file": "src/scenes/014-automotive-photoreal-benchmark/carMaterials.ts",
+    "base": {
+      "color": "#b6bec9",
+      "roughness": [0.20, 0.38],
+      "metalness": 0.94
+    },
+    "layers": [
+      "Cast-aluminum FBM breakup blended with directional CNC-machined brushing via VolumeNoiseLUT",
+      "Single-height Mikkelsen bumpNormal for intake runners, strut-tower braces, hydraulic actuators & double-wishbone A-arms"
+    ],
+    "description": "Brushed cast-aluminum and CNC-machined billet alloy for engine bay mechanicals and double-wishbone suspension arms.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-v8-engine-macro.png"
+    }
   }
 }

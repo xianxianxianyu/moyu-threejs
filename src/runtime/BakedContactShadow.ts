@@ -388,8 +388,8 @@ export async function createBakedContactShadow(
     const liftM = Math.max(0, telemetry.heaveM);
     const explode = telemetry.explodeFactor <= 0 ? 0 : telemetry.explodeFactor >= 1 ? 1 : telemetry.explodeFactor;
     const clearanceAtten = Math.exp(-(meanClearance * 3.4 + liftM * 2.2));
-    const explodeAtten = 1 - explode * 0.78;
-    const combinedAtten = Math.max(0.05, clearanceAtten * explodeAtten);
+    const explodeAtten = Math.max(0.06, 1 - explode * 0.92);
+    const combinedAtten = Math.max(0.03, clearanceAtten * explodeAtten);
 
     uOpacity.value = baseOpacity * combinedAtten;
 
@@ -413,10 +413,10 @@ export async function createBakedContactShadow(
       const wComp = telemetry.wheelCompression[i];
       // Slight contact darkening under compression, smooth fade when wheel lifts or car explodes
       const loadBoost = Math.max(0.82, Math.min(1.12, 1 + wComp * 2.2));
-      const wAtten = Math.exp(-wClear * 5.2) * (1 - explode * 0.85);
+      const wAtten = Math.exp(-wClear * 5.2) * Math.max(0, 1 - explode * 1.15);
       u.value = basePocketOpacity * wAtten * loadBoost;
       const isLeft = i === 0 || i === 2;
-      const explodeOutX = explode > 0 ? (isLeft ? -0.45 : 0.45) * explode : 0;
+      const explodeOutX = explode > 0 ? (isLeft ? -0.54 : 0.54) * explode : 0;
       m.position.set(spec.x + explodeOutX, yOffset + 0.0006, spec.z);
     }
   };

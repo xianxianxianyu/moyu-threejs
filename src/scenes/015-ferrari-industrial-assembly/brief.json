@@ -1,0 +1,74 @@
+{
+  "id": "015-ferrari-industrial-assembly",
+  "title": "Ferrari 458 Spider · Level 2 Industrial Assembly, Exploded View & Active Aero",
+  "styleProfile": "photoreal-cinematic",
+  "scale": "1 unit = 1 metre",
+  "heroAsset": "src/assets/hypercar12r/models/ferrari-articulated.glb",
+  "jointsManifest": "src/assets/hypercar12r/models/ferrari-articulated.joints.json",
+  "contactAoAsset": "src/assets/hypercar12r/textures/ferrari_ao.png",
+  "hdris": {
+    "studio": {
+      "id": "studio_small_09",
+      "file": "src/assets/hdri/studio_small_09_1k.hdr",
+      "author": "Sergej Majboroda (Poly Haven)",
+      "license": "CC0-1.0"
+    },
+    "sunset": {
+      "id": "qwantani_sunset_puresky",
+      "file": "src/assets/hdri/qwantani_sunset_puresky_1k.hdr",
+      "author": "Greg Zaal, Jarod Guest (Poly Haven)",
+      "license": "CC0-1.0"
+    }
+  },
+  "cameras": {
+    "hero": {
+      "id": "hero",
+      "label": "1 · 85mm Hero 3/4",
+      "fov": 32,
+      "pos": [4.55, 1.16, -4.95],
+      "target": [0.02, 0.58, 0.14]
+    },
+    "engine": {
+      "id": "engine",
+      "label": "2 · V8 Engine Bay Macro",
+      "fov": 30,
+      "pos": [1.26, 1.94, 2.58],
+      "target": [0.0, 0.72, 1.56]
+    },
+    "exploded": {
+      "id": "exploded",
+      "label": "3 · Exploded Assembly View",
+      "fov": 34,
+      "pos": [5.70, 2.30, -5.40],
+      "target": [0.0, 0.78, 0.16]
+    },
+    "wheel": {
+      "id": "wheel",
+      "label": "4 · Wheel & Suspension Macro",
+      "fov": 30,
+      "pos": [2.62, 0.56, -2.02],
+      "target": [0.78, 0.36, -1.16]
+    },
+    "headlight": {
+      "id": "headlight",
+      "label": "5 · Headlight & Flake Macro",
+      "fov": 28,
+      "pos": [1.58, 0.88, -2.96],
+      "target": [0.55, 0.62, -1.65]
+    },
+    "rear": {
+      "id": "rear",
+      "label": "6 · Rear Airbrake 3/4",
+      "fov": 32,
+      "pos": [-3.48, 1.12, 4.18],
+      "target": [0.0, 0.68, 0.42]
+    },
+    "driver": {
+      "id": "driver",
+      "label": "7 · Driver Cockpit Cam",
+      "fov": 54,
+      "pos": [-0.346, 0.99, 0.14],
+      "target": [-0.346, 0.84, -4.8]
+    }
+  }
+}

@@ -418,6 +418,41 @@ function main(): void {
   if (!fs.existsSync(blenderCarGen)) {
     fail('Missing Blender SubD supercar generator: tools/blender-car-gen/generate_supercar.py');
   }
+  const blenderArticulateGen = path.join(ROOT, 'tools', 'blender-car-gen', 'articulate_ferrari.py');
+  if (!fs.existsSync(blenderArticulateGen)) {
+    fail('Missing Blender Level 2 surgical articulation generator: tools/blender-car-gen/articulate_ferrari.py');
+  }
+  const industrialContractPath = path.join(ROOT, 'src', 'assets', 'vehicles', 'contract', 'industrialAssembly.ts');
+  if (!fs.existsSync(industrialContractPath)) {
+    fail('Missing Q2 Level 2 industrial assembly contract: src/assets/vehicles/contract/industrialAssembly.ts');
+  }
+  const ferrariArticulatedGlb = path.join(ROOT, 'src', 'assets', 'hypercar12r', 'models', 'ferrari-articulated.glb');
+  if (!fs.existsSync(ferrariArticulatedGlb)) {
+    fail('Missing Level 2 articulated Ferrari GLB: src/assets/hypercar12r/models/ferrari-articulated.glb');
+  }
+  const ferrariArticulatedJoints = path.join(ROOT, 'src', 'assets', 'hypercar12r', 'models', 'ferrari-articulated.joints.json');
+  if (!fs.existsSync(ferrariArticulatedJoints)) {
+    fail('Missing Level 2 Ferrari joints manifest: src/assets/hypercar12r/models/ferrari-articulated.joints.json');
+  } else {
+    try {
+      const jm = JSON.parse(fs.readFileSync(ferrariArticulatedJoints, 'utf8')) as {
+        rigLevel?: number;
+        rigidClusters?: string[];
+        joints?: Array<{ id?: string; nodeName?: string }>;
+      };
+      if (jm.rigLevel !== 2) {
+        fail('ferrari-articulated.joints.json: expected rigLevel === 2');
+      }
+      if (!Array.isArray(jm.rigidClusters) || jm.rigidClusters.length === 0 || jm.rigidClusters.length > 16) {
+        fail(`ferrari-articulated.joints.json: expected 1..16 rigidClusters, found ${jm.rigidClusters?.length ?? 0}`);
+      }
+      if (!Array.isArray(jm.joints) || jm.joints.length < 5) {
+        fail(`ferrari-articulated.joints.json: expected >= 5 articulated joints, found ${jm.joints?.length ?? 0}`);
+      }
+    } catch (e) {
+      fail(`ferrari-articulated.joints.json: invalid JSON (${String(e)})`);
+    }
+  }
 
   // Validate L2 Vehicle Fleet Domain Catalog (6 families × 18 vehicles) & Dual-Track L4 Showroom
   const vehicleSchemaPath = path.join(ROOT, 'src', 'assets', 'vehicles', 'contract', 'vehicleSchema.ts');

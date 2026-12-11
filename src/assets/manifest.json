@@ -2646,5 +2646,31 @@
       "round": "r7",
       "evidence": "src/scenes/014-automotive-photoreal-benchmark/r7/renders/closeup-wheel-contact.png"
     }
+  },
+  "hypercar12r/ferrari-458-articulated-l2": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Ferrari 458 Spider — Level 2 Surgically Articulated Industrial Assembly (MIT)",
+    "license": "MIT",
+    "file": "src/assets/hypercar12r/models/ferrari-articulated.glb",
+    "source": "src/assets/hypercar12r/models/ferrari-articulated.joints.json",
+    "scene": "015-ferrari-industrial-assembly",
+    "triangles": 379640,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "photoreal014/ferrari-f136-crinkle-red",
+      "photoreal014/machined-engine-alloy"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-all-open-studio.png"
+    }
   }
 }

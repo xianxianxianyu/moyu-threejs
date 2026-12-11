@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>015 Ferrari 458 Spider · Level 2 Industrial Assembly, Exploded View &amp; Active Aero</title>
+    <style>
+      :root {
+        --bg: rgba(10, 12, 16, 0.76);
+        --border: rgba(255, 255, 255, 0.13);
+        --text: #f3f5f8;
+        --muted: #98a3b3;
+        --accent: #e5b869;
+        --crimson: #e0202a;
+        --amber: #ff9c24;
+      }
+      * { box-sizing: border-box; }
+      html, body, #stage {
+        margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+        background: #090b0f; color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      }
+      canvas { display: block; width: 100%; height: 100%; }
+
+      #hud {
+        position: fixed; top: 14px; left: 14px; width: 320px; max-height: calc(100vh - 58px);
+        overflow-y: auto; padding: 12px 13px; border-radius: 12px;
+        background: var(--bg); border: 1px solid var(--border);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.54);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 10; font-size: 11.5px;
+      }
+      #hud::-webkit-scrollbar { width: 4px; }
+      #hud::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+      body.hud-hidden #hud,
+      body.hud-hidden #telemetryStrip { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+      body.hud-url-hidden #hud,
+      body.hud-url-hidden #hide,
+      body.hud-url-hidden #telemetryStrip,
+      body.hud-url-hidden #hotspotTip { display: none !important; }
+
+      .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+      .kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+      .title { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-top: 2px; }
+      .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+      .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+      .b {
+        font-size: 9px; font-weight: 700; padding: 2px 6.5px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #dfe6f0; letter-spacing: 0.04em;
+      }
+      .b.gold { background: rgba(229, 184, 105, 0.14); border-color: rgba(229, 184, 105, 0.42); color: #f7d99b; }
+      .b.drive { background: rgba(224, 32, 42, 0.24); border-color: rgba(224, 32, 42, 0.68); color: #ffadb2; }
+
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+        padding: 6px 7px; border-radius: 8px; background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07); margin-bottom: 8px;
+      }
+      .st { display: flex; flex-direction: column; }
+      .st span { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+      .st b { font-size: 11px; font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+      .sec { margin-top: 9px; }
+      .sec-label {
+        font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+        color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;
+      }
+
+      .row { display: grid; gap: 4px; }
+      .row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .row + .row { margin-top: 4px; }
+
+      button {
+        appearance: none; border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(255, 255, 255, 0.05); color: var(--text);
+        border-radius: 7px; padding: 5px 7px; font-size: 10.5px; font-weight: 600;
+        cursor: pointer; text-align: left; transition: all 0.15s ease;
+        display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      }
+      button:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.26); }
+      button.active {
+        background: rgba(229, 184, 105, 0.18); border-color: rgba(229, 184, 105, 0.65);
+        color: #fff6e0;
+      }
+      button.active-red {
+        background: rgba(224, 32, 42, 0.28); border-color: rgba(255, 76, 86, 0.75);
+        color: #ffe2e4;
+      }
+      button.active-amber {
+        background: rgba(255, 156, 36, 0.24); border-color: rgba(255, 174, 66, 0.78);
+        color: #fff1d6;
+      }
+      button.center { justify-content: center; text-align: center; }
+
+      .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+      .sw {
+        height: 22px; border-radius: 6px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16);
+        cursor: pointer; position: relative; justify-content: center;
+      }
+      .sw.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(229, 184, 105, 0.6); }
+
+      .presets { display: flex; flex-direction: column; gap: 3px; }
+      .presets button { padding: 4.5px 7px; font-size: 10.5px; }
+      .presets .fov { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .presets button.active .fov { color: #f7d99b; }
+
+      .slider-wrap {
+        display: flex; align-items: center; gap: 8px;
+        padding: 5px 8px; border-radius: 7px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .slider-wrap input[type="range"] {
+        flex: 1; accent-color: #e5b869; height: 4px; cursor: pointer;
+      }
+      .slider-wrap input.thermal { accent-color: #ff6a18; }
+      .temp-val {
+        min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;
+        font-weight: 700; font-size: 10.5px; color: #dfe6f0;
+      }
+      .temp-val.hot { color: #ff8c38; text-shadow: 0 0 8px rgba(255, 92, 16, 0.55); }
+
+      .foot {
+        margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 9.5px; color: var(--muted); line-height: 1.42;
+      }
+      #hide {
+        position: fixed; bottom: 14px; left: 14px; z-index: 12;
+        padding: 5px 10px; font-size: 10px; background: rgba(10, 12, 16, 0.72);
+        border: 1px solid var(--border); backdrop-filter: blur(12px);
+      }
+      #mood { padding: 1px 6px; font-size: 9px; border-radius: 5px; }
+
+      #hotspotTip {
+        position: fixed; pointer-events: none; z-index: 25; opacity: 0;
+        padding: 5px 9px; border-radius: 7px; font-size: 10.5px; font-weight: 600;
+        background: rgba(10, 12, 16, 0.88); border: 1px solid rgba(229, 184, 105, 0.55);
+        color: #fff6e0; backdrop-filter: blur(10px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+        transition: opacity 0.12s ease; white-space: nowrap;
+      }
+
+      /* Bottom-Right Live Motorsport & Active Aero Telemetry Strip */
+      #telemetryStrip {
+        position: fixed; bottom: 14px; right: 16px; z-index: 10;
+        display: flex; align-items: center; gap: 12px;
+        padding: 9px 14px; border-radius: 12px;
+        background: rgba(10, 12, 16, 0.76); border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        font-variant-numeric: tabular-nums;
+      }
+      .tel-speed { display: flex; align-items: baseline; gap: 4px; min-width: 70px; }
+      .tel-speed b { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+      .tel-speed span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .tel-gear {
+        width: 28px; height: 28px; border-radius: 7px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(229, 184, 105, 0.16); border: 1px solid rgba(229, 184, 105, 0.45);
+        font-size: 14px; font-weight: 800; color: #f8de9d;
+      }
+      .tel-rpm { display: flex; flex-direction: column; gap: 3px; width: 102px; }
+      .tel-rpm-head { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
+      .tel-rpm-head b { color: #eef2f8; font-weight: 700; }
+      .tel-rpm-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      .tel-rpm-fill {
+        height: 100%; width: 12%; border-radius: 999px;
+        background: linear-gradient(90deg, #5ec4ff 0%, #e5b869 68%, #ff3b30 92%);
+        transition: width 0.05s linear;
+      }
+      .tel-metric { display: flex; flex-direction: column; min-width: 56px; }
+      .tel-metric span { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+      .tel-metric b { font-size: 11.5px; font-weight: 700; margin-top: 1px; }
+      .tel-pips { display: flex; gap: 4px; align-items: center; }
+      .pip {
+        font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #667080; letter-spacing: 0.04em;
+      }
+      .pip.on-white { background: rgba(235, 245, 255, 0.22); border-color: rgba(235, 245, 255, 0.65); color: #ffffff; }
+      .pip.on-red { background: rgba(224, 32, 42, 0.34); border-color: rgba(255, 76, 86, 0.8); color: #ffd4d7; }
+      .pip.on-amber { background: rgba(255, 156, 36, 0.32); border-color: rgba(255, 174, 66, 0.85); color: #ffe7bf; }
+
+      #loading {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: #080a0e; z-index: 50; gap: 10px; transition: opacity 0.35s ease;
+      }
+      #loading.done { opacity: 0; pointer-events: none; visibility: hidden; transition: none; }
+      .spin {
+        width: 28px; height: 28px; border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.14); border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="hotspotTip"></div>
+
+    <div id="loading">
+      <div class="spin"></div>
+      <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#c9d2df;">
+        Loading Level 2 Articulated Ferrari 458 Spider &amp; F136 V8 Assembly…
+      </div>
+    </div>
+
+    <aside id="hud">
+      <div class="hdr">
+        <div>
+          <div class="kicker">Level 2 Industrial Assembly · Interactive Rig</div>
+          <div class="title">Ferrari 458 Spider · F136 V8</div>
+          <div class="sub">Rigid-Cluster Joints · 3D Exploded View · Active Airbrake</div>
+        </div>
+      </div>
+
+      <div class="badges">
+        <span class="b gold" id="badgeBackend">WebGPU</span>
+        <span class="b" id="badgeDpr">2.0× DPR</span>
+        <span class="b" id="badgeLens">32° Lens</span>
+        <span class="b" id="badgeMode">Assembly Studio</span>
+      </div>
+
+      <div class="stats">
+        <div class="st"><span>FPS</span><b id="stFps">--</b></div>
+        <div class="st"><span>Draws</span><b id="stDraws">--</b></div>
+        <div class="st"><span>Clusters</span><b id="stClusters">15</b></div>
+        <div class="st"><span>Tris</span><b id="stTris">--</b></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Industrial Articulation</span><span>Click 3D Pins</span></div>
+        <div class="row cols-2">
+          <button id="btnDoorL" class="center">Left Door</button>
+          <button id="btnDoorR" class="center">Right Door</button>
+        </div>
+        <div class="row cols-2">
+          <button id="btnHood" class="center">Front Frunk</button>
+          <button id="btnEngineDeck" class="center">V8 Engine Deck</button>
+        </div>
+        <div class="row cols-3">
+          <button id="btnWing" class="center">Active Wing</button>
+          <button id="btnOpenAll" class="center">Open All</button>
+          <button id="btnCloseAll" class="center">Close All</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label">
+          <span>3D Industrial Exploded View</span>
+          <span id="explodeVal" class="temp-val">0%</span>
+        </div>
+        <div class="slider-wrap">
+          <input id="explodeSlider" type="range" min="0" max="100" step="1" value="0" />
+        </div>
+        <div class="row cols-2" style="margin-top:4px;">
+          <button id="btnExplode75" class="center">Explode 75%</button>
+          <button id="btnHotspots" class="active center">3D Pins: On</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Scapes Environment</span><button id="mood" title="Switch Environment (E)">Studio HDRI ⇄</button></div>
+        <div class="row cols-2">
+          <button id="btnEnvStudio" class="active center">Concrete Studio</button>
+          <button id="btnEnvSunset" class="center">Sunset Highway</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>480 Hz Driving &amp; Active Aero</span><span id="physLabel">Supercar Road</span></div>
+        <div class="row cols-2">
+          <button id="btnDrive" class="center">Drive Mode (M)</button>
+          <button id="btnReset" class="center">Reset Spawn (R)</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Ferrari OEM Paint</span><span id="swatchLabel">Rosso Corsa</span></div>
+        <div class="swatches" id="swatchBar"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Curated Cameras</span><span>Keys 1–7</span></div>
+        <div class="presets" id="presetList"></div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Light Console &amp; Brake Thermal</span><span id="brakeTempVal" class="temp-val">60°C</span></div>
+        <div class="row cols-3">
+          <button id="btnDrl" class="active center">DRL</button>
+          <button id="btnLowBeam" class="active center">Low Beam</button>
+          <button id="btnBrakeTest" class="center">Brake</button>
+        </div>
+        <div class="row cols-3">
+          <button id="btnTurnLeft" class="center">◄ Left</button>
+          <button id="btnHazard" class="center">Hazard (F)</button>
+          <button id="btnTurnRight" class="center">Right ►</button>
+        </div>
+        <div class="slider-wrap" style="margin-top:4px;">
+          <input id="brakeTempSlider" class="thermal" type="range" min="60" max="880" step="5" value="60" />
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Display &amp; Post</span></div>
+        <div class="row cols-2">
+          <button id="post" class="active center">AgX Post: On</button>
+          <button id="quality" class="center">Native 2.0×</button>
+        </div>
+      </div>
+
+      <div class="foot">
+        <b>Click 3D pins/panels</b> to open · <b>O</b> open/close all · <b>X</b> explode 75% · <b>WASD+Space</b> drive &amp; airbrake · <b>1–7</b> cams · <b>E</b> env · <b>H</b> HUD
+      </div>
+    </aside>
+
+    <div id="telemetryStrip">
+      <div class="tel-speed"><b id="telSpeed">0</b><span>km/h</span></div>
+      <div class="tel-gear" id="telGear">N</div>
+      <div class="tel-rpm">
+        <div class="tel-rpm-head"><span>RPM</span><b id="telRpm">1150</b></div>
+        <div class="tel-rpm-track"><div class="tel-rpm-fill" id="telRpmFill"></div></div>
+      </div>
+      <div class="tel-metric"><span>Aero Wing</span><b id="telWingDeg">0°</b></div>
+      <div class="tel-metric"><span>Brake</span><b id="telBrakeC">60°C</b></div>
+      <div class="tel-pips">
+        <span class="pip on-white" id="pipDrl">DRL</span>
+        <span class="pip on-white" id="pipLow">LOW</span>
+        <span class="pip" id="pipBrk">BRK</span>
+        <span class="pip" id="pipAero">AERO</span>
+      </div>
+    </div>
+
+    <button id="hide" title="Toggle HUD (H)">HUD (H)</button>
+
+    <script type="module" src="./showcase.ts"></script>
+  </body>
+</html>
