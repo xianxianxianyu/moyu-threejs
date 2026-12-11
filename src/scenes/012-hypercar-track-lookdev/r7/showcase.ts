@@ -22,7 +22,9 @@ import {
   type HypercarStyleMode,
 } from '@/materials/hypercar12r/styleSwitcher';
 import { BRIEF, type CameraSpec } from '../brief';
-import { buildHypercarScene } from '../scene';
+import { buildHypercarScene, createUnderbodyContactShadow, type HypercarVehicleId } from '../scene';
+import { loadMoyuGt01Rig } from '@/assets/hypercar12r/moyuGt01Rig';
+import { loadStandardFerrariRig, type StandardCarRig } from '@/assets/hypercar12r/carContract';
 import { setupHypercarLighting } from '../lighting';
 import { createTrackReflector } from '../reflector';
 import { createHypercarPost } from '../post';
@@ -63,17 +65,22 @@ export interface HypercarShowcaseApi {
   reflectPasses: number;
   mood: HypercarStyleMode;
   style: HypercarStyleMode;
+  vehicle: HypercarVehicleId;
+  physicsPreset: string;
   swatch: PaintSwatchId;
   driveMode: boolean;
   speedKmh: number;
   gear: string;
   rpm: number;
+  tyreTempC: number;
+  brakeTempC: number;
   post: boolean;
   preset: string;
   tweening: boolean;
   presets: string[];
   setMood(m: HypercarStyleMode): void;
   setStyle(s: HypercarStyleMode): void;
+  setVehicle(v: HypercarVehicleId): Promise<void>;
   setSwatch(sw: PaintSwatchId): void;
   setDriveMode(on: boolean): void;
   setPost(on: boolean): void;
@@ -161,9 +168,10 @@ async function main(): Promise<void> {
   // Collect reflective wet tarmac receivers on merged proxy (0 WebGL2 feedback draws!)
   reflector.collectReceivers(proxy.root);
 
-  // 120 Hz fixed-step Ferrari track physics + instanced drift tire smoke
-  const physics = new VehiclePhysicsController(built.car, built.circuit);
+  // 240 Hz × 2 (480 Hz) Q1 VehiclePhysics6DOF + instanced drift tire smoke
+  const physics = new VehiclePhysicsController(built.car, built.circuit, initStyle);
   scene.add(physics.smokeMesh);
+  $('presetPhysVal').textContent = physics.telemetry.presetLabel;
   // Restore charismatic static hero wheel angle on startup before driving starts
   built.car.updateKinematics({
     steerAngle: -0.14,
@@ -172,6 +180,13 @@ async function main(): Promise<void> {
     rollRad: 0,
     heaveMeters: 0,
   });
+
+  // Live Vehicle Hot-Swap cache (Ferrari 458 <-> Blender 5.3 SubD Moyu GT-01 Apex)
+  const carCache: Partial<Record<HypercarVehicleId, StandardCarRig>> = {
+    ferrari: built.car,
+  };
+  let activeCar: StandardCarRig = built.car;
+  let activeVehicle: HypercarVehicleId = 'ferrari';
 
   const post = createHypercarPost(renderer, scene, camera, { enabled: true });
 
@@ -189,8 +204,8 @@ async function main(): Promise<void> {
     ],
     [
       'Q4',
-      'MIT Ferrari 458 + Circuit',
-      `Normalized offline GLB (${(built.car.triangleCount / 1000).toFixed(0)}k tris, 0 net) · 120 Hz Ackermann + 6-gear physics · 240m×150m GP loop`,
+      'MIT Ferrari 458 + Moyu GT-01 + Circuit',
+      `Normalized offline GLBs (${(built.car.triangleCount / 1000).toFixed(0)}k tris, 0 net) · Q1 480 Hz VehiclePhysics6DOF (4 presets) · 240m×150m GP loop`,
     ],
     [
       'L4',
@@ -319,17 +334,72 @@ async function main(): Promise<void> {
 
   const setStyle = (mode: HypercarStyleMode) => {
     built.switcher.setStyle(mode);
+    // Ensure active car also receives current material pack if hot-swapped
+    if (activeCar !== built.car) {
+      const refSlots = built.car.slotMeshes;
+      activeCar.applyMaterialPack({
+        bodyPaint: refSlots.bodyPaint[0]?.material as THREE.Material ?? built.materials.carSlots.bodyPaint,
+        carbonTrim: refSlots.carbonTrim[0]?.material as THREE.Material ?? built.materials.carSlots.carbonTrim,
+        glass: refSlots.glass[0]?.material as THREE.Material ?? built.materials.carSlots.glass,
+        rim: refSlots.rim[0]?.material as THREE.Material ?? built.materials.carSlots.rim,
+        brakeRotor: refSlots.brakeRotor[0]?.material as THREE.Material ?? built.materials.carSlots.brakeRotor,
+        brakeCaliper: refSlots.brakeCaliper[0]?.material as THREE.Material ?? built.materials.carSlots.brakeCaliper,
+        tire: refSlots.tire[0]?.material as THREE.Material ?? built.materials.carSlots.tire,
+        headlight: built.materials.carSlots.headlight,
+        taillight: built.materials.carSlots.taillight,
+        interiorLeather: built.materials.carSlots.interiorLeather,
+        chrome: built.materials.carSlots.chrome,
+        darkTrim: built.materials.carSlots.darkTrim,
+        badgeYellow: built.materials.carSlots.badgeYellow,
+        interiorAccent: built.materials.carSlots.interiorAccent,
+        interiorCarpet: built.materials.carSlots.interiorCarpet,
+      });
+    }
     rig.setStyle(mode);
+    physics.setStyleMode(mode);
     built.switcher.setSunDirection(rig.getSunDirection());
     reflector.invalidate();
     api.style = mode;
     api.mood = mode;
+    api.physicsPreset = physics.telemetry.preset;
+    $('presetPhysVal').textContent = physics.telemetry.presetLabel;
     document
       .querySelectorAll<HTMLButtonElement>('[data-style]')
       .forEach((b) => b.classList.toggle('on', b.dataset.style === mode));
     const moodBtn = $('mood');
     moodBtn.textContent = HYPERCAR_STYLE_LABELS[mode];
     moodBtn.classList.toggle('on', mode === 'wetNeon');
+  };
+
+  const setVehicle = async (v: HypercarVehicleId): Promise<void> => {
+    if (v === activeVehicle) return;
+    let nextCar = carCache[v];
+    if (!nextCar) {
+      nextCar = v === 'gt01' ? await loadMoyuGt01Rig() : await loadStandardFerrariRig();
+      nextCar.root.add(createUnderbodyContactShadow());
+      carCache[v] = nextCar;
+    }
+    scene.remove(activeCar.root);
+    activeCar = nextCar;
+    activeVehicle = v;
+    api.vehicle = v;
+    scene.add(activeCar.root);
+    physics.setCarRig(activeCar);
+    setStyle(api.style);
+    if (!hasDriven) {
+      activeCar.updateKinematics({
+        steerAngle: -0.14,
+        wheelSpinRad: 0.15,
+        pitchRad: 0,
+        rollRad: 0,
+        heaveMeters: 0,
+      });
+    }
+    $('vehicleTag').textContent = v === 'gt01' ? 'Moyu GT-01 Apex' : 'Ferrari 458';
+    document
+      .querySelectorAll<HTMLButtonElement>('[data-vehicle]')
+      .forEach((b) => b.classList.toggle('on', b.dataset.vehicle === v));
+    reflector.invalidate();
   };
 
   const setSwatch = (sw: PaintSwatchId) => {
@@ -363,7 +433,7 @@ async function main(): Promise<void> {
     physics.resetToGrid();
     rig.followCarShadow(physics.pos);
     if (!driveMode) {
-      built.car.updateKinematics({
+      activeCar.updateKinematics({
         steerAngle: -0.14,
         wheelSpinRad: 0.15,
         pitchRad: 0,
@@ -392,17 +462,22 @@ async function main(): Promise<void> {
     reflectPasses: 0,
     mood: initStyle,
     style: initStyle,
+    vehicle: 'ferrari',
+    physicsPreset: physics.telemetry.preset,
     swatch: initSwatch,
     driveMode: false,
     speedKmh: 0,
     gear: 'N',
     rpm: 1150,
+    tyreTempC: 58,
+    brakeTempC: 60,
     post: true,
     preset: 'hero',
     tweening: false,
     presets: PRESETS.map((p) => p.id),
     setMood: setStyle,
     setStyle,
+    setVehicle,
     setSwatch,
     setDriveMode,
     setPost,
@@ -415,6 +490,9 @@ async function main(): Promise<void> {
   // Bind HUD buttons
   document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
     b.addEventListener('click', () => setPreset(b.dataset.preset!));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-vehicle]').forEach((b) => {
+    b.addEventListener('click', () => void setVehicle(b.dataset.vehicle as HypercarVehicleId));
   });
   document.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b) => {
     b.addEventListener('click', () => setStyle(b.dataset.style as HypercarStyleMode));
@@ -523,9 +601,14 @@ async function main(): Promise<void> {
     const dt = Math.min(0.05, (now - prevTime) / 1000);
     prevTime = now;
 
-    // 1. Update 120 Hz vehicle physics whenever in Drive Mode or rolling to a stop
+    // 1. Update Q1 480 Hz VehiclePhysics6DOF whenever in Drive Mode or rolling to a stop
     if (!isStatic && (driveMode || hasDriven)) {
-      physics.update(dt, driveMode ? keys : { throttle: false, brake: false, left: false, right: false, handbrake: false }, built.materials.brakeFlare);
+      physics.update(
+        dt,
+        driveMode ? keys : { throttle: false, brake: false, left: false, right: false, handbrake: false },
+        built.materials.brakeFlare,
+        built.materials.brakeRotorTemp,
+      );
       if (physics.telemetry.movedSinceLastFrame) {
         rig.followCarShadow(physics.pos);
         reflector.invalidate();
@@ -533,11 +616,15 @@ async function main(): Promise<void> {
       api.speedKmh = physics.telemetry.speedKmh;
       api.gear = physics.telemetry.gear;
       api.rpm = physics.telemetry.rpm;
+      api.tyreTempC = physics.telemetry.tyreTempC;
+      api.brakeTempC = physics.telemetry.brakeTempC;
       $('speedVal').textContent = String(physics.telemetry.speedKmh);
       $('gearVal').textContent = physics.telemetry.gear;
       $('rpmVal').textContent = `${physics.telemetry.rpm} RPM`;
       $('rpmFill').style.width = `${Math.min(100, Math.max(8, (physics.telemetry.rpm / physics.telemetry.maxRpm) * 100)).toFixed(1)}%`;
       $('lapVal').textContent = `LAP ${physics.telemetry.lapCount} · ${Math.round(physics.telemetry.lapProgress * 100)}%`;
+      $('thermalVal').textContent = `${physics.telemetry.tyreTempC}° / ${physics.telemetry.brakeTempC}°C`;
+      $('gMeterVal').textContent = `${physics.telemetry.longG.toFixed(1)} / ${physics.telemetry.latG.toFixed(1)}g`;
     }
 
     // 2. Camera update: Chase Drive Cam vs Eased Preset Tween vs OrbitControls

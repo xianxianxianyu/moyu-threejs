@@ -64,3 +64,21 @@ export {
   ensureContactOcclusion,
   contactOccNode,
 } from './contactOcclusion';
+
+export {
+  VehiclePhysics6DOF,
+  VEHICLE_PHYSICS_PRESETS,
+  FLAT_GROUND_QUERY,
+  type DriveLayout,
+  type HandlingPresetId,
+  type SurfaceType,
+  type WheelCornerId,
+  type GroundSurfaceHit,
+  type GroundSurfaceQuery,
+  type VehicleControlInput,
+  type PacejkaAxleSpec,
+  type AxleSuspensionSpec,
+  type VehiclePhysicsConfig,
+  type Wheel6DOFState,
+  type Vehicle6DOFTelemetry,
+} from './VehiclePhysics6DOF';

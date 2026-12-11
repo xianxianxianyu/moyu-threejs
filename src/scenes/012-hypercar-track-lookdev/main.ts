@@ -43,6 +43,7 @@ async function main(): Promise<void> {
   const view = q.get('view') ?? 'hero';
   const style = (q.get('style') ?? 'wetNeon') as HypercarStyleMode;
   const swatch = (q.get('swatch') ?? 'rossoCorsa') as PaintSwatchId;
+  const vehicle = (q.get('car') === 'gt01' ? 'gt01' : 'ferrari') as 'ferrari' | 'gt01';
   const noPost = view === 'hero-nopost' || q.get('nopost') === '1';
 
   const renderer = new WebGPURenderer({
@@ -90,6 +91,7 @@ async function main(): Promise<void> {
   const camMap: Record<string, CameraSpec> = {
     hero: BRIEF.cameras.hero,
     'hero-nopost': BRIEF.cameras.hero,
+    rear: { label: 'Rear 3/4 Aero & Diffuser', pos: [-3.95, 1.38, 4.35], target: [0.0, 0.56, 0.15], fov: 38 },
     chase: BRIEF.cameras.chase,
     wheel: BRIEF.cameras.wheel,
     closeup: BRIEF.cameras.wheel,
@@ -109,6 +111,7 @@ async function main(): Promise<void> {
     round,
     style,
     swatch,
+    vehicle,
     reflectionSource: reflector?.source ?? null,
   });
 

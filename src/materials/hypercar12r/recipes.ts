@@ -43,6 +43,8 @@ export interface HypercarCircuitMaterials {
   readonly paintUniforms: AutomotiveMetallicFlakeUniforms;
   /** Live tire wetness uniform. */
   readonly tireWetness: { value: number };
+  /** Live brake rotor thermal incandescence uniform in [0, 1] (driven by Q1 VehiclePhysics6DOF). */
+  readonly brakeRotorTemp: { value: number };
   /** Live brake-light emissive intensity (1.8 running -> 7.5 braking). */
   readonly brakeFlare: { value: number };
   /** Live headlight DRL emissive intensity. */
@@ -155,6 +157,7 @@ export function createHypercarMaterials(
   brakeRotor.roughnessNode = rotorOp.roughness;
   brakeRotor.metalnessNode = rotorOp.metalness;
   brakeRotor.normalNode = rotorOp.normal;
+  brakeRotor.emissiveNode = rotorOp.emissive;
   brakeRotor.envMapIntensity = 2.65;
 
   // 1D. Vulcanized Tire Rubber & Tread Wear (rubberTreadWear)
@@ -539,6 +542,7 @@ export function createHypercarMaterials(
     carSlots,
     paintUniforms: flakeOp.uniforms,
     tireWetness: tireOp.wetnessUniform,
+    brakeRotorTemp: rotorOp.brakeTempUniform,
     brakeFlare: uBrakeFlare,
     headlightGlow: uHeadlightGlow,
     roadWetness: uRoadWetness,

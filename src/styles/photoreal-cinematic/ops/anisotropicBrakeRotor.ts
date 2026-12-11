@@ -8,6 +8,7 @@ import {
   positionLocal,
   smoothstep,
   texture,
+  uniform,
   vec2,
   vec3,
 } from 'three/tsl';
@@ -173,6 +174,10 @@ export interface AnisotropicBrakeRotorResult {
   metalness: F;
   normal: V3;
   height: F;
+  /** Live glowing orange-cherry brake-disc thermal emission driven by `brakeTempUniform` in [0, 1]. */
+  emissive: V3;
+  /** Mutable uniform in [0, 1] (`0` = cool rotor, `>0.35` = glowing cherry-orange under heavy braking). */
+  brakeTempUniform: { value: number };
 }
 
 /**
@@ -242,11 +247,20 @@ export function anisotropicBrakeRotor(
   const height = grooveH.sub(0.5).mul(0.0042).mul(aa);
   const normal = bumpNormal(height);
 
+  // Live thermal rotor incandescence (swept friction ring glows deep cherry -> bright orange under heavy braking!)
+  const uBrakeTemp = uniform(0.0);
+  const sweptRing = smoothstep(0.47, 0.56, rNorm).mul(float(1).sub(smoothstep(0.92, 0.99, rNorm))).mul(holeHard);
+  const glowIntensity = smoothstep(0.22, 1.0, uBrakeTemp).mul(sweptRing);
+  const glowColor = mix(vec3(1.1, 0.14, 0.02), vec3(3.6, 1.05, 0.18), smoothstep(0.45, 0.95, uBrakeTemp));
+  const emissive = glowColor.mul(glowIntensity);
+
   return {
     albedo,
     roughness,
     metalness,
     normal,
     height,
+    emissive,
+    brakeTempUniform: uBrakeTemp,
   };
 }

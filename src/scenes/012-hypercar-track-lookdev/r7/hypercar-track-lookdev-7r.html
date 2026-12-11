@@ -133,6 +133,14 @@
         display: flex; justify-content: space-between; font-size: 10px; color: var(--muted);
         font-variant-numeric: tabular-nums;
       }
+      .tacho-6dof {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+        margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 10px; font-variant-numeric: tabular-nums;
+      }
+      .tacho-6dof div { display: flex; flex-direction: column; }
+      .tacho-6dof span { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+      .tacho-6dof b { font-size: 11px; color: #dbeaff; margin-top: 1px; }
       .keys-hint {
         margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.07);
         font-size: 10px; color: var(--muted); line-height: 1.35;
@@ -177,6 +185,14 @@
           <button data-preset="wheel">3: Wheel &amp; Brake</button>
           <button data-preset="hood">4: Carbon &amp; Flake</button>
           <button data-preset="overview" style="grid-column: span 2">5: Circuit Overview</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Vehicle Rig (Live Hot-Swap)</span><span id="vehicleTag">Ferrari 458</span></div>
+        <div class="grid2">
+          <button data-vehicle="ferrari" class="on center">MIT Ferrari 458</button>
+          <button data-vehicle="gt01" class="center">Moyu GT-01 (Blender)</button>
         </div>
       </div>
 
@@ -227,6 +243,11 @@
       <div class="tacho-foot">
         <span id="rpmVal">1150 RPM</span>
         <span id="lapVal">LAP 1 · 0%</span>
+      </div>
+      <div class="tacho-6dof">
+        <div><span>6-DOF Preset</span><b id="presetPhysVal">GT3 Track</b></div>
+        <div><span>Tyre / Brake</span><b id="thermalVal">58° / 60°C</b></div>
+        <div><span>G-Meter</span><b id="gMeterVal">0.0 / 0.0g</b></div>
       </div>
       <div class="keys-hint">
         <b>WASD / Arrows</b> Drive &nbsp;·&nbsp; <b>Space</b> Drift &nbsp;·&nbsp; <b>M</b> Orbit/Drive &nbsp;·&nbsp; <b>R</b> Grid

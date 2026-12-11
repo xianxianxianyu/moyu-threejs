@@ -24,7 +24,7 @@ Procedural AAA WebGPU/WebGL2 scene authoring with LLM agents fails in two predic
 
 | | **Pure Function (`Fn`)** *(Stateless · Math-Sensitive · Perf/Craft-Locked)* | **Declarative Layer** *(Ordered Composition · Weights · Aesthetic Intent)* |
 |---|---|---|
-| **Universal** *(Cross-Style Invariants)* | **Q1 · Universal Functions (`src/runtime/`)**<br/>*Agent calls — never rewrites inline*<br/>`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals` (`bumpNormal`, `lod`, `aaFactor`, `surfaceCurvature`, `unsignedCurvature`), `contactOcclusion` (`bakeOcc`, `ensureContactOcclusion`, `contactOccNode`) | **Q2 · Universal Layers**<br/>*Agent assembles & tunes*<br/>Surface Layer Stack (`Base → Macro → Seam → Weather → Wetness → SingleHeight`), Scene Stage Stack (`Terrain → Arch → Foliage → Props → Light → Atmos → Post`), `brief.json`, `src/materials/manifest.json`, `src/assets/manifest.json`, `scripts/promote.ts` |
+| **Universal** *(Cross-Style Invariants)* | **Q1 · Universal Functions (`src/runtime/`)**<br/>*Agent calls — never rewrites inline*<br/>`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals` (`bumpNormal`, `lod`, `aaFactor`, `surfaceCurvature`, `unsignedCurvature`), `contactOcclusion` (`bakeOcc`, `ensureContactOcclusion`, `contactOccNode`), `VehiclePhysics6DOF` | **Q2 · Universal Layers**<br/>*Agent assembles & tunes*<br/>Surface Layer Stack (`Base → Macro → Seam → Weather → Wetness → SingleHeight`), Scene Stage Stack (`Terrain → Arch → Foliage → Props → Light → Atmos → Post`), `brief.json`, `src/materials/manifest.json`, `src/assets/manifest.json`, `scripts/promote.ts`, `scripts/ingest-car-glb.mjs` |
 | **Style-Specific** *(Aesthetic Soul)* | **Q3 · Style-Specific Functions (`src/styles/<style>/ops/`)**<br/>*Deep-craft once via focused worker, then 1-line reuse*<br/>`photoreal-ornate/ops/`, `photoreal-cinematic/ops/`, `anime-painterly/ops/`, `photoreal-gritty/ops/` | **Q4 · Style-Specific Layers**<br/>*Agent creative & iteration zone*<br/>`src/design-system/styles/` (`photoreal-ornate.json`, `photoreal-cinematic.json`, `anime-painterly.json`, `photoreal-gritty.json`, `cross-style-transforms.json`), `src/materials/<pack>/`, `src/assets/<pack>/`, `src/scenes/<id>/` |
 
 ```mermaid
@@ -63,7 +63,8 @@ flowchart TB
 | **DirtyPlanarReflector** | `src/runtime/DirtyPlanarReflector.ts` | `DirtyPlanarReflector`, `attachDirtyPlanarReflector` | Camera-dirty planar reflection cache for single (`ReflectorNode`) and multi-receiver WebGL2-safe wet mirrors (`receiverDrawsInPass === 0`). |
 | **Surface Normals** | `src/runtime/surfaceNormals.ts` | `bumpNormal`, `pixelSize`, `lod`, `aaFactor`, `surfaceCurvature`, `unsignedCurvature` | Universal Mikkelsen (2010) single-height surface-gradient bump perturbation, screen-space LOD/AA fades, and differential curvature. |
 | **Contact Occlusion** | `src/runtime/contactOcclusion.ts` | `bakeOcc`, `ensureContactOcclusion`, `contactOccNode` | Universal CPU vertex contact-occlusion baking (`aOcc`) for plinth skirts, stair risers, boulders, trunks, and curbs. |
-| **Barrel** | `src/runtime/index.ts` | Re-exports all 7 Q1 modules | Single canonical import surface (`@/runtime`). |
+| **VehiclePhysics6DOF** | `src/runtime/VehiclePhysics6DOF.ts` | `VehiclePhysics6DOF`, `VEHICLE_PHYSICS_PRESETS`, `FLAT_GROUND_QUERY` | Clean-room MIT 480 Hz (`240 Hz × 2`) zero-allocation 6-DOF vehicle rigid-body, 4-wheel ARB suspension, Pacejka combined-slip friction ellipse, thermal tyre/brake & 4 handling presets (`gt3Track`, `supercarRoad`, `rallyGritty`, `arcadeAnime`). |
+| **Barrel** | `src/runtime/index.ts` | Re-exports all 8 Q1 modules | Single canonical import surface (`@/runtime`). |
 
 ---
 
@@ -80,8 +81,8 @@ flowchart TB
   `Terrain → Arch → Foliage → Props → Light → Atmos → Post`
 - **Universal Declarative Contracts**:
   - Scene spatial contract: `brief.json` (`1 unit = 1 m`, `flush`/`rooted` anchors, vetted Gate 0 `references[]`, canonical `cameras`)
-  - Library registries: `src/materials/manifest.json` (175 materials, 160 LookDev-verified), `src/assets/manifest.json` (89 promoted assets)
-  - Integrity, reference & ship CLIs: `scripts/fetch-refs.ts`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/render.ts`
+  - Library registries: `src/materials/manifest.json` (175 materials, 160 LookDev-verified), `src/assets/manifest.json` (90 promoted assets)
+  - Integrity, reference, car-ingest & ship CLIs: `scripts/fetch-refs.ts`, `scripts/ingest-car-glb.mjs`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/render.ts`
 
 ---
 

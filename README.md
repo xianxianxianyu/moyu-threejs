@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 8 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **175 procedural materials** (including **160 LookDev-verified R7 TSL recipes**), **89 promoted modular 3D assets**, nine complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate`, 8 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **175 procedural materials** (including **160 LookDev-verified R7 TSL recipes**), **90 promoted modular 3D assets** (including 100% MIT original Blender 5.3 SubD `Moyu GT-01 Apex`), ten complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`012` + `Moyu GT-01`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -15,6 +15,8 @@ npm run build:showcases            # Build all standalone offline R7 environment
 npm run build:props                # Build all 4 Wave 1 standalone 360° Hero Prop HTML showcases
 npm run verify:showcases           # Verify R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina)
 npm run fetch:refs -- --help       # Gate 0 multi-angle reference pack fetcher & resolution verifier
+npm run gen:car:gt01               # Generate & normalize 100% original Blender 5.3 SubD Moyu GT-01 Apex GLB
+npm run ingest:car -- --help       # Generalized clean-room Car GLB normalizer & StandardCarRig validator
 npm run build:showcase:wukong-7r           # Build dist-showcase/wukong-shrine-7r-60fps.html
 npm run build:showcase:vice-7r             # Build dist-showcase/vice-ocean-drive-7r.html
 npm run build:showcase:anime-6r            # Build dist-showcase/shinkai-coastal-anime-7r.html
@@ -24,6 +26,7 @@ npm run build:showcase:wukong-purple-cloud # Build dist-showcase/wukong-purple-c
 npm run build:showcase:wukong-pagoda       # Build dist-showcase/wukong-pagoda-realm-7r.html
 npm run build:showcase:battlefield-urban-ruins # Build dist-showcase/battlefield-urban-ruins-7r.html
 npm run build:showcase:hypercar-track-lookdev  # Build dist-showcase/hypercar-track-lookdev-7r.html
+npm run build:showcase:moyu-gt01               # Build dist-showcase/moyu-gt01-blender-car-7r.html
 npm run build:prop:jingubang               # Build dist-showcase/prop-wukong-jingubang.html
 npm run build:prop:wind-tamer              # Build dist-showcase/prop-wukong-wind-tamer.html
 npm run build:prop:plantain-fan            # Build dist-showcase/prop-wukong-plantain-fan.html
@@ -42,7 +45,8 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
   - **紫云山 · 金秋古树与古观庭院 (`009-wukong-purple-cloud-autumn`)**: `dist-showcase/wukong-purple-cloud-autumn-7r.html`
   - **浮屠界 · 深渊青铜巨塔 (`010-wukong-pagoda-realm`)**: `dist-showcase/wukong-pagoda-realm-7r.html`
 - **Battlefield 6 Photoreal-Gritty — Urban Combat Ruins (`011-battlefield-urban-ruins`, Retina `2×` `>= 60 FPS` on WebGPU + WebGL2)**: `dist-showcase/battlefield-urban-ruins-7r.html`
-- **Hypercar Track LookDev — MIT Ferrari 458 Playable 60 FPS Circuit & 4-Mode Cross-Style Switcher (`012-hypercar-track-lookdev`, Retina `2×` `104 / 89 FPS` on WebGPU / WebGL2)**: `dist-showcase/hypercar-track-lookdev-7r.html`
+- **Hypercar Track LookDev — MIT Ferrari 458 + Moyu GT-01 Hot-Swap & Q1 480 Hz 6-DOF Physics (`012-hypercar-track-lookdev`, Retina `2×` `104 / 87 FPS` on WebGPU / WebGL2)**: `dist-showcase/hypercar-track-lookdev-7r.html`
+- **Moyu GT-01 Apex — 100% Original MIT Blender 5.3 SubD Hypercar + Q1 6-DOF Physics (`3.08 MB`, Retina `2×` `102 / 94 FPS` on WebGPU / WebGL2)**: `dist-showcase/moyu-gt01-blender-car-7r.html`
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -96,6 +100,7 @@ All pure-algorithmic, style-agnostic, zero-detail-loss rendering primitives are 
 | **`DirtyPlanarReflector`** (`src/runtime/DirtyPlanarReflector.ts`) | `004` + `005` + `006` | Camera-dirty planar reflection caching for both direct TSL `ReflectorNode` (`attachDirtyPlanarReflector`) and WebGL2-safe multi-receiver planar mirrors (`DirtyPlanarReflector`). Renders live every frame during orbit/tween/resize or `invalidate()`, and skips redundant reflection passes while stationary. |
 | **`surfaceNormals`** (`src/runtime/surfaceNormals.ts`) | `004` + `005` + `006` | Universal Mikkelsen (2010) single-height surface-gradient bump (`bumpNormal`), screen-space LOD/AA fades (`pixelSize`, `lod`, `aaFactor`), and differential curvature (`surfaceCurvature`, `unsignedCurvature`). |
 | **`contactOcclusion`** (`src/runtime/contactOcclusion.ts`) | `004` | Universal CPU vertex contact-occlusion baker (`bakeOcc`, `ensureContactOcclusion`, `contactOccNode`) grounding stair risers, plinths, trunks, boulders, and curbs into `aOcc`. |
+| **`VehiclePhysics6DOF`** (`src/runtime/VehiclePhysics6DOF.ts`) | `012` | Clean-room MIT 480 Hz (`240 Hz × 2`) zero-allocation 6-DOF vehicle rigid-body, 4-wheel ARB suspension, Pacejka combined-slip friction ellipse, thermal tyre/brake & 4 handling presets (`gt3Track`, `supercarRoad`, `rallyGritty`, `arcadeAnime`). |
 
 ---
 
@@ -157,6 +162,8 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`wukong-purple-cloud-autumn-7r.html`** | 1.09 MB | **319 / 224 FPS** | **111 / 82 FPS** | 61 / 0.47 M | **0.0010** vs R7 ref |
 | **`wukong-pagoda-realm-7r.html`** | 1.07 MB | **327 / 253 FPS** | **73 / 69 FPS** | 55 / 0.23 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`battlefield-urban-ruins-7r.html`** | 1.07 MB | **413 / 313 FPS** | **89 / 77 FPS** | 19 / 0.30 M | **0.0001** (WebGPU) / **0.0029** (WebGL2) vs R7 ref |
+| **`hypercar-track-lookdev-7r.html`** | 20.5 MB | **471 / 350 FPS** | **104 / 87 FPS** | 19 / 0.41 M | 4/4 PASS (`file://`, Q1 6-DOF + Ferrari/GT-01 hot-swap) |
+| **`moyu-gt01-blender-car-7r.html`** | 3.08 MB | **526 / 382 FPS** | **102 / 94 FPS** | 19 / 0.09 M | **0.0008** (WebGPU) / **0.0019** (WebGL2) vs R7 ref |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |

@@ -86,8 +86,8 @@ function buildGrittyRallyCarPack(
   const N = normalLocal;
   const { concreteMicroTex, streetGravelTex } = getGrittyMicroTextures();
 
-  // Mud-splatter concentrated along lower doors, rockers & arches while letting scarred Rosso Corsa show richly on upper hood!
-  const lowSplatter = float(1).sub(smoothstep(0.02, 0.42, P.z.add(0.32)));
+  // Mud-splatter concentrated along lower doors, rockers & arches using world Y (consistent across Ferrari & Blender GLBs!)
+  const lowSplatter = float(1).sub(smoothstep(0.16, 0.56, positionWorld.y));
   const mudNoise = lutFbm(P.mul(5.2), 3).mul(0.5).add(0.5);
   const mudMask = smoothstep(0.46, 0.78, mudNoise.add(lowSplatter.mul(0.42)));
 

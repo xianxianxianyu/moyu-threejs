@@ -383,6 +383,18 @@ function main(): void {
   if (!fs.existsSync(fetchRefsScript)) {
     fail('Missing Gate 0 reference fetcher CLI: scripts/fetch-refs.ts');
   }
+  const ingestCarScript = path.join(ROOT, 'scripts', 'ingest-car-glb.mjs');
+  if (!fs.existsSync(ingestCarScript)) {
+    fail('Missing generalized car GLB ingestion CLI: scripts/ingest-car-glb.mjs');
+  }
+  const vehiclePhysicsMod = path.join(ROOT, 'src', 'runtime', 'VehiclePhysics6DOF.ts');
+  if (!fs.existsSync(vehiclePhysicsMod)) {
+    fail('Missing Q1 6-DOF vehicle physics module: src/runtime/VehiclePhysics6DOF.ts');
+  }
+  const blenderCarGen = path.join(ROOT, 'tools', 'blender-car-gen', 'generate_supercar.py');
+  if (!fs.existsSync(blenderCarGen)) {
+    fail('Missing Blender SubD supercar generator: tools/blender-car-gen/generate_supercar.py');
+  }
 
   const stats = validateManifests();
 

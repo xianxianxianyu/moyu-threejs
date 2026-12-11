@@ -1993,6 +1993,33 @@
       "evidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
     }
   },
+  "hypercar12r/moyuGt01Apex": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "license": "MIT (100% original procedural Blender 5.3 Catmull-Clark SubD)",
+    "file": "src/assets/hypercar12r/moyuGt01Rig.ts",
+    "source": "tools/blender-car-gen/generate_supercar.py",
+    "factory": "loadMoyuGt01Rig",
+    "scene": "012-hypercar-track-lookdev",
+    "realDims": [2.012, 1.170, 4.603],
+    "triangles": 50918,
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/compare-ferrari-vs-gt01.png"
+    }
+  },
   "hypercar12r/raceCircuit": {
     "status": "promoted",
     "version": "1.0.0",
