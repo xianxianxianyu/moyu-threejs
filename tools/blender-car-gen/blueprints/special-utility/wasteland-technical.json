@@ -1,0 +1,45 @@
+{
+  "id": "wasteland-technical",
+  "name": "Outpost-7 Armored Tactical Pickup",
+  "family": "special-utility",
+  "archetype": "armored-tactical-pickup",
+  "inspiration": "Battlefield / Horizon desert armored utility pickup",
+  "license": "MIT",
+  "dimensions": {
+    "lengthM": 5.05,
+    "widthM": 2.08,
+    "heightM": 1.88,
+    "wheelbaseM": 3.08,
+    "frontAxleY": 1.56,
+    "rearAxleY": -1.52,
+    "frontTrackM": 1.72,
+    "rearTrackM": 1.72,
+    "frontTireRadiusM": 0.43,
+    "rearTireRadiusM": 0.43,
+    "frontTireHalfWidthM": 0.155,
+    "rearTireHalfWidthM": 0.155,
+    "groundClearanceM": 0.34
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 2550,
+    "frontWeightShare": 0.52,
+    "peakTorqueNm": 760,
+    "redlineRpm": 5800
+  },
+  "livery": {
+    "defaultPaintName": "Battle-Scarred Olive Drab",
+    "defaultPaintHex": "#545E4C",
+    "flopHex": "#2A3025",
+    "flakeTintHex": "#87947C",
+    "metalness": 0.18,
+    "secondaryMaterial": "Weathered Dark Steel Armor Plates & Ballistic Window Slats"
+  },
+  "signatureFeatures": [
+    "Rugged 4-door crew-cab tactical pickup with welded angular front ram-bar & armored grille",
+    "Armored steel mesh window slat guards over side windows and windshield brow",
+    "Bolted external ballistic fender armor plates & heavy rock-slider side steps",
+    "Roof cargo rack with twin auxiliary floodlights & tactical comms whip antenna",
+    "Open pickup bed with heavy tubular rollbar, mounted ammo/supply crates, strapped jerrycans & chunky off-road beadlock wheels"
+  ]
+}

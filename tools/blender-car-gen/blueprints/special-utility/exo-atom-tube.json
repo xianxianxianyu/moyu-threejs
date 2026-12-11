@@ -1,0 +1,45 @@
+{
+  "id": "exo-atom-tube",
+  "name": "Exo-Atom Spaceframe Racer",
+  "family": "special-utility",
+  "archetype": "exoskeleton-track-racer",
+  "inspiration": "Ariel Atom / KTM X-Bow inspired naked tubular exoskeleton track car",
+  "license": "MIT",
+  "dimensions": {
+    "lengthM": 3.62,
+    "widthM": 1.82,
+    "heightM": 1.18,
+    "wheelbaseM": 2.38,
+    "frontAxleY": 1.19,
+    "rearAxleY": -1.19,
+    "frontTrackM": 1.56,
+    "rearTrackM": 1.54,
+    "frontTireRadiusM": 0.305,
+    "rearTireRadiusM": 0.32,
+    "frontTireHalfWidthM": 0.112,
+    "rearTireHalfWidthM": 0.135,
+    "groundClearanceM": 0.115
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 610,
+    "frontWeightShare": 0.40,
+    "peakTorqueNm": 420,
+    "redlineRpm": 9200
+  },
+  "livery": {
+    "defaultPaintName": "Anodized Crimson Tube Frame",
+    "defaultPaintHex": "#C91B26",
+    "flopHex": "#5E080E",
+    "flakeTintHex": "#FF565E",
+    "metalness": 0.62,
+    "secondaryMaterial": "Raw Gloss Carbon Nosecone & Aero Pods"
+  },
+  "signatureFeatures": [
+    "Full sculpted triangulated tubular steel exoskeleton chassis with zero traditional doors or body panels",
+    "Twin open carbon-shell bucket seats with exposed steering column & motorsport STEER wheel",
+    "Visible mid-mounted track engine block with 4 velocity-stack intake trumpets & swept tubular exhaust headers",
+    "Exposed front & rear double-wishbone pushrod suspension with inboard coilover springs",
+    "Compact Formula-style carbon nosecone, front splitter wing, side aero pods, smoked aero visor & rear GT wing"
+  ]
+}
