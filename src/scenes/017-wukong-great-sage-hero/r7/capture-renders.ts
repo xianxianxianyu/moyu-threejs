@@ -116,6 +116,71 @@ async function main(): Promise<void> {
       }
       await ctx.close();
     }
+
+    // Compose side-by-side compare-ref-vs-3d.png (Left = Official Game Science Reference, Right = Our R7 Hero)
+    const refPath = path.resolve(ROOT, 'src/scenes/017-wukong-great-sage-hero/refs/ref-01-great-sage-armor-full.webp');
+    const heroPath = path.join(RENDERS_DIR, 'hero.png');
+    if (fs.existsSync(refPath) && fs.existsSync(heroPath)) {
+      const refDataUrl = `data:image/webp;base64,${fs.readFileSync(refPath).toString('base64')}`;
+      const heroDataUrl = `data:image/png;base64,${fs.readFileSync(heroPath).toString('base64')}`;
+      const ctx = await browser.newContext({ viewport: { width: 2048, height: 960 }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      await page.setContent(`<!doctype html><html><body style="margin:0;background:#0a0b0f;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">
+        <canvas id="c" width="2048" height="960"></canvas>
+        <script>
+          window.__composeCompare = async function(leftUrl, rightUrl) {
+            function loadImg(src) {
+              return new Promise(function(res, rej) {
+                var i = new Image();
+                i.onload = function() { res(i); };
+                i.onerror = rej;
+                i.src = src;
+              });
+            }
+            var imgs = await Promise.all([loadImg(leftUrl), loadImg(rightUrl)]);
+            var imgL = imgs[0], imgR = imgs[1];
+            var canvas = document.getElementById('c');
+            var ctx2d = canvas.getContext('2d');
+            ctx2d.fillStyle = '#0e1016';
+            ctx2d.fillRect(0, 0, 2048, 960);
+
+            var hdrH = 42;
+            function drawFit(img, x, y, w, h, bg) {
+              ctx2d.fillStyle = bg;
+              ctx2d.fillRect(x, y, w, h);
+              var scale = Math.min(w / img.width, h / img.height);
+              var dw = img.width * scale;
+              var dh = img.height * scale;
+              ctx2d.drawImage(img, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+            }
+
+            drawFit(imgL, 0, hdrH, 780, 960 - hdrH, '#12141a');
+            drawFit(imgR, 784, hdrH, 1264, 960 - hdrH, '#050608');
+
+            ctx2d.fillStyle = '#c89b3c';
+            ctx2d.fillRect(780, 0, 4, 960);
+
+            ctx2d.fillStyle = '#090a0e';
+            ctx2d.fillRect(0, 0, 2048, hdrH);
+            ctx2d.fillStyle = '#a0a6b4';
+            ctx2d.font = '500 13px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx2d.fillText('OFFICIAL REFERENCE: Black Myth: Wukong Gold Suozi Armor (Game Science)', 18, 26);
+            ctx2d.fillText('OUR R7 WEBGPU 3D HERO: 017-wukong-great-sage-hero (Real-Time Offline WebGPU)', 804, 26);
+          };
+        </script>
+      </body></html>`);
+      await page.evaluate(
+        ({ leftUrl, rightUrl }) =>
+          (window as unknown as { __composeCompare: (a: string, b: string) => Promise<void> }).__composeCompare(
+            leftUrl,
+            rightUrl,
+          ),
+        { leftUrl: refDataUrl, rightUrl: heroDataUrl },
+      );
+      await page.screenshot({ path: path.join(RENDERS_DIR, 'compare-ref-vs-3d.png') });
+      console.log('Captured compare-ref-vs-3d.png (2048x960 side-by-side)');
+      await ctx.close();
+    }
   } finally {
     await browser.close();
   }

@@ -5,8 +5,8 @@
   "units": "1 unit = 1 m",
   "hero": {
     "assetId": "characters/wukong-great-sage",
-    "standingSkullHeightM": 1.80,
-    "totalHeightWithPlumesM": 2.925,
+    "standingSkullHeightM": 1.73,
+    "totalHeightWithPlumesM": 2.12,
     "groundedMinY": 0.0,
     "weaponAssetId": "wukong7r/jingubang"
   },

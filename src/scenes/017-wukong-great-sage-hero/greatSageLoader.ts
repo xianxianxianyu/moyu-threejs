@@ -254,8 +254,9 @@ function getChainmailTextures(): { colorTex: THREE.DataTexture; normalTex: THREE
 let cachedPlumeTex: THREE.DataTexture | null = null;
 
 /**
- * Startup-baked 512x512 Reeve's Pheasant Tail Plume (`翎子`) Texture:
- * Iconic alternating golden-amber / crimson-gold / deep espresso-black chevron bands + fine feathered barbules!
+ * Startup-baked 256x1024 Reeve's Pheasant Tail Plume (`雉鸡翎`) Texture:
+ * Authentic dark-mahogany / espresso-black / burnished antique-gold eye-bar chevron striping
+ * + delicate angled feathered barbule edge notches along the outer vane!
  */
 function getPhoenixPlumeTexture(): THREE.DataTexture {
   if (cachedPlumeTex) return cachedPlumeTex;
@@ -271,39 +272,43 @@ function getPhoenixPlumeTexture(): THREE.DataTexture {
       const distC = Math.abs(u - 0.5) * 2.0; // 0 at quill -> 1 at outer vane edge
 
       // Angled chevron feather barbules sweeping outward & up along plume
-      const chevronV = v - distC * 0.042;
-      const barbCoord = chevronV * 190.0 + Math.sin(u * 38.0) * 0.6;
+      const chevronV = v - distC * 0.048;
+      const barbCoord = chevronV * 240.0 + Math.sin(u * 42.0) * 0.5;
       const barb = 0.5 + 0.5 * Math.sin(barbCoord * Math.PI * 2);
-      const barbEdge = sstep(0.98, 0.72, distC + (1 - barb) * 0.16);
 
-      // Iconic Reeve's pheasant alternating espresso-black & crimson-gold ocelli bands (~26 bands along 1.35m plume!)
-      const bandPhase = chevronV * 25.0 + 0.25 * Math.sin(distC * Math.PI);
+      // Authentic organic V-shaped feather barb splits/notches along outer edges (~18 subtle notches per side!)
+      const sideSign = u < 0.5 ? 1.0 : -1.0;
+      const splitWave = Math.sin((chevronV * 19.0 + sideSign * 0.37) * Math.PI * 2);
+      const splitNotch = Math.pow(Math.max(0, splitWave), 14.0) * smoothstep01(0.42, 0.92, distC) * 0.48;
+      const barbEdge = sstep(0.98, 0.68, distC + (1 - barb) * 0.20 + splitNotch);
+
+      // Authentic Reeve's pheasant dark-mahogany / espresso-black & burnished antique-gold eye-bar bands (~22 bands)
+      const bandPhase = chevronV * 21.0 + 0.24 * Math.sin(distC * Math.PI);
       const bandF = bandPhase - Math.floor(bandPhase);
-      const darkBar = sstep(0.26, 0.42, bandF) * (1.0 - sstep(0.62, 0.78, bandF));
-      const goldRim = Math.exp(-Math.pow((bandF - 0.24) / 0.08, 2)) + Math.exp(-Math.pow((bandF - 0.80) / 0.08, 2));
+      const darkBar = sstep(0.24, 0.40, bandF) * (1.0 - sstep(0.64, 0.80, bandF));
+      const goldRim = Math.exp(-Math.pow((bandF - 0.22) / 0.07, 2)) + Math.exp(-Math.pow((bandF - 0.82) / 0.07, 2));
 
-      // Deep Reeve's pheasant espresso-black & burnished antique-gold eyespot chevron bands (zero neon orange!)
-      const quillMask = sstep(0.08, 0.02, distC);
-      let r = 0.54 * (1 - darkBar * 0.90) + goldRim * 0.22;
-      let g = 0.30 * (1 - darkBar * 0.92) + goldRim * 0.16;
-      let b = 0.10 * (1 - darkBar * 0.88) + goldRim * 0.04;
+      const quillMask = sstep(0.075, 0.018, distC);
+      // Rich dark mahogany-gold (NEVER bright flat orange/peach!)
+      let r = 0.38 * (1 - darkBar * 0.92) + goldRim * 0.18;
+      let g = 0.22 * (1 - darkBar * 0.94) + goldRim * 0.12;
+      let b = 0.08 * (1 - darkBar * 0.90) + goldRim * 0.03;
 
-      // Deep dark crimson-copper feather sheen near base & outer tip
-      const crimsonTint = (1 - sstep(0.0, 0.26, v)) * 0.60 + sstep(0.74, 0.98, v) * 0.50;
-      r = r * (1 - crimsonTint * 0.42) + 0.46 * crimsonTint * 0.42;
-      g = g * (1 - crimsonTint * 0.56) + 0.09 * crimsonTint * 0.56;
+      // Deep dark mahogany-oxblood root & tip fade
+      const darkFade = (1 - sstep(0.0, 0.22, v)) * 0.55 + sstep(0.76, 0.98, v) * 0.45;
+      r = r * (1 - darkFade * 0.46) + 0.26 * darkFade * 0.46;
+      g = g * (1 - darkFade * 0.60) + 0.07 * darkFade * 0.60;
 
-      // Burnished bronze-gold quill rachis
-      r = r * (1 - quillMask) + 0.68 * quillMask;
-      g = g * (1 - quillMask) + 0.50 * quillMask;
-      b = b * (1 - quillMask) + 0.18 * quillMask;
+      // Burnished dark bronze-gold quill rachis
+      r = r * (1 - quillMask) + 0.54 * quillMask;
+      g = g * (1 - quillMask) + 0.39 * quillMask;
+      b = b * (1 - quillMask) + 0.15 * quillMask;
 
-      const microShade = 0.78 + 0.26 * barb;
+      const microShade = 0.72 + 0.32 * barb;
       const o = (row + px) * 4;
       rgba[o] = Math.round(clamp01(r * microShade) * 255);
       rgba[o + 1] = Math.round(clamp01(g * microShade) * 255);
       rgba[o + 2] = Math.round(clamp01(b * microShade) * 255);
-      // Alpha preserves crisp feathered barbule fringes along outer plume borders!
       rgba[o + 3] = Math.round(clamp01(Math.max(quillMask, barbEdge)) * 255);
     }
   }
@@ -321,6 +326,10 @@ function getPhoenixPlumeTexture(): THREE.DataTexture {
   tex.needsUpdate = true;
   cachedPlumeTex = tex;
   return tex;
+}
+
+function smoothstep01(e0: number, e1: number, x: number): number {
+  return sstep(e0, e1, x);
 }
 
 let cachedTigerTex: THREE.DataTexture | null = null;
@@ -380,33 +389,33 @@ function createOrnateGoldArmorMaterial(
   const mat = new MeshPhysicalNodeMaterial();
   mat.name = purpleAlloy ? 'char017/purple-gold-crown' : `char017/great-sage-gold-${kind}`;
 
-  // Deep Game Science weathered oxidized antique bronze-gold chiaroscuro (charred dark iron-bronze cavities + burnished museum gold ridges — ZERO bright yellow tinsel!)
+  // Deep Game Science weathered battle-worn oxidized dark bronze-gold (charred iron-bronze crevices + selective burnished antique-gold highlights!)
   const res = reliefCavityGoldPolish({
     P: positionLocal,
     occ: contactOccNode(),
     curvature: surfaceCurvature(),
     bundle,
     uvRepeat: kind === 'dragonScale' ? [1.25, 1.25] : [1.0, 1.0],
-    cavityColor: purpleAlloy ? vec3(0.022, 0.011, 0.015) : vec3(0.016, 0.011, 0.006),
-    midBrassColor: purpleAlloy ? vec3(0.16, 0.08, 0.08) : vec3(0.14, 0.098, 0.042),
-    ridgeGoldColor: purpleAlloy ? vec3(0.46, 0.27, 0.18) : vec3(0.48, 0.35, 0.13),
-    crestHighlightColor: purpleAlloy ? vec3(0.74, 0.52, 0.32) : vec3(0.76, 0.59, 0.25),
-    reliefDepth: kind === 'dragonCloud' ? 0.0052 : 0.0044,
-    hammerFreq: 68,
-    hammerDepth: 0.00034,
-    geoCurvatureWeight: 0.54,
-    cavityRoughness: 0.92,
-    ridgeRoughness: 0.28,
-    ridgeMetalness: 0.94,
+    cavityColor: purpleAlloy ? vec3(0.015, 0.008, 0.010) : vec3(0.011, 0.008, 0.004),
+    midBrassColor: purpleAlloy ? vec3(0.12, 0.06, 0.06) : vec3(0.105, 0.072, 0.030),
+    ridgeGoldColor: purpleAlloy ? vec3(0.38, 0.22, 0.14) : vec3(0.40, 0.29, 0.105),
+    crestHighlightColor: purpleAlloy ? vec3(0.64, 0.44, 0.26) : vec3(0.66, 0.50, 0.20),
+    reliefDepth: kind === 'dragonCloud' ? 0.0054 : 0.0046,
+    hammerFreq: 72,
+    hammerDepth: 0.00038,
+    geoCurvatureWeight: 0.56,
+    cavityRoughness: 0.94,
+    ridgeRoughness: 0.30,
+    ridgeMetalness: 0.92,
   });
 
   mat.colorNode = res.albedo;
   mat.roughnessNode = res.roughness;
   mat.metalnessNode = res.metalness;
   mat.normalNode = bumpNormal(res.height);
-  mat.clearcoat = 0.08;
-  mat.clearcoatRoughness = 0.34;
-  mat.envMapIntensity = 0.66;
+  mat.clearcoat = 0.06;
+  mat.clearcoatRoughness = 0.38;
+  mat.envMapIntensity = 0.54;
   return mat;
 }
 
@@ -414,22 +423,22 @@ function createTurquoiseEnamelMaterial(): MeshPhysicalNodeMaterial {
   const mat = new MeshPhysicalNodeMaterial();
   mat.name = 'char017/kingfisher-turquoise-enamel';
   const P = positionLocal;
-  const vein = lutFbm(P.mul(42.0), 3).mul(0.5).add(0.5);
-  const micro = lutNoise(P.mul(140.0)).mul(0.5).add(0.5);
-  // Deep antique kingfisher cloisonné enamel / dark Ming jade (NOT bright plastic cyan!)
-  const deepTeal = color('#052a2b');
-  const kingfisher = color('#0e5e58');
-  const goldFleck = color('#b08a38');
-  let col = mix(deepTeal, kingfisher, smoothstep(0.22, 0.78, vein));
-  col = mix(col, goldFleck, smoothstep(0.82, 0.94, micro).mul(0.45));
+  const vein = lutFbm(P.mul(48.0), 3).mul(0.5).add(0.5);
+  const micro = lutNoise(P.mul(160.0)).mul(0.5).add(0.5);
+  // Deep recessed antique kingfisher-emerald cloisonne enamel (ZERO glowing mint-candy cyan!)
+  const deepTeal = color('#021a1a');
+  const kingfisher = color('#08423d');
+  const goldFleck = color('#987630');
+  let col = mix(deepTeal, kingfisher, smoothstep(0.24, 0.78, vein));
+  col = mix(col, goldFleck, smoothstep(0.84, 0.95, micro).mul(0.38));
   mat.colorNode = col;
-  mat.roughnessNode = clamp(mix(float(0.24), float(0.40), vein), 0.20, 0.46);
-  mat.metalnessNode = smoothstep(0.82, 0.94, micro).mul(0.55);
-  mat.clearcoat = 0.52;
-  mat.clearcoatRoughness = 0.18;
-  mat.ior = 1.54;
-  mat.normalNode = bumpNormal(vein.mul(0.00055).mul(aaFactor(160)));
-  mat.envMapIntensity = 0.82;
+  mat.roughnessNode = clamp(mix(float(0.28), float(0.44), vein), 0.24, 0.50);
+  mat.metalnessNode = smoothstep(0.84, 0.95, micro).mul(0.48);
+  mat.clearcoat = 0.40;
+  mat.clearcoatRoughness = 0.24;
+  mat.ior = 1.52;
+  mat.normalNode = bumpNormal(vein.mul(0.0005).mul(aaFactor(160)));
+  mat.envMapIntensity = 0.58;
   return mat;
 }
 
@@ -529,91 +538,95 @@ export async function loadWukongGreatSage(
   root.name = 'WukongGreatSage_SceneRoot';
 
   // 1. Build ALL Q3 Character & Great Sage Armor Materials
-  // Weathered dark warm bronze-russet macaque facial skin (matching ref-04 — ZERO red raccoon eye-rings or pale pink skin!)
+  // Weathered dark russet-bronze macaque facial muzzle skin (grittier pores, darker weathered tone — ZERO smooth bright peach!)
   const skin = createHumanSkinSSSMaterial({
     albedoTex: skinAlbedoTex,
     normalTex: skinNormalTex,
-    baseTintHex: '#5c3c2c',
-    sssStrength: 0.18,
-    backlightPower: 0.24,
-    oiliness: 0.22,
-    poreTile: 20.0,
-    poreNormalStrength: 0.64,
-    scanNormalStrength: 1.05,
+    baseTintHex: '#4b3022',
+    sssStrength: 0.13,
+    backlightPower: 0.18,
+    oiliness: 0.18,
+    poreTile: 24.0,
+    poreNormalStrength: 0.84,
+    scanNormalStrength: 1.18,
     useHeadUvZones: true,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
-  // Grade scanned face albedo smoothly to weathered bronze-russet macaque complexion & tame red SSS emissive so brow shadow stays natural umber!
   if (skin.material.colorNode) {
-    skin.material.colorNode = (skin.material.colorNode as Node<'vec3'>).mul(vec3(0.45, 0.36, 0.30));
+    skin.material.colorNode = (skin.material.colorNode as Node<'vec3'>).mul(vec3(0.40, 0.31, 0.25));
   }
   if (skin.material.emissiveNode) {
-    skin.material.emissiveNode = (skin.material.emissiveNode as Node<'vec3'>).mul(0.24);
+    skin.material.emissiveNode = (skin.material.emissiveNode as Node<'vec3'>).mul(0.16);
   }
-  skin.material.envMapIntensity = 0.46;
+  skin.material.envMapIntensity = 0.36;
 
-  // Dedicated clean muscular body skin (`Under_Forearm`, `Hand_Skin`, `Under_Warrior_Neck` — ZERO face-scan UV bleed!)
+  // Weathered dark bronze-brown monkey warrior hands skin (ZERO smooth orange plastic hotdog fingers!)
   const bodySkin = createHumanSkinSSSMaterial({
-    baseTintHex: '#5e3828',
-    sssStrength: 0.48,
-    backlightPower: 0.54,
-    oiliness: 0.24,
-    poreTile: 14.0,
-    poreNormalStrength: 0.50,
+    baseTintHex: '#3f261a',
+    sssStrength: 0.18,
+    backlightPower: 0.22,
+    oiliness: 0.16,
+    poreTile: 20.0,
+    poreNormalStrength: 0.78,
     useHeadUvZones: false,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
-  bodySkin.material.envMapIntensity = 0.52;
+  if (bodySkin.material.emissiveNode) {
+    bodySkin.material.emissiveNode = (bodySkin.material.emissiveNode as Node<'vec3'>).mul(0.22);
+  }
+  bodySkin.material.envMapIntensity = 0.34;
 
-  // Authentic Game Science wild grizzled macaque fur (matching ref-04: deep charcoal-brown root -> silver-taupe/ash-gold tip + blazing backlit rim!)
+  // Authentic Game Science macaque fur: rich dark espresso/chestnut-brown roots -> warm grizzled golden-ochre tips (ZERO cold pale grey cardboard!)
   const fur = createHairFurAnisotropicMaterial({
     preset: 'wukong-fur',
-    alphaTest: 0.45,
-    darkenFactor: 0.82,
+    alphaTest: 0.34,
+    darkenFactor: 0.86,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
-  fur.uniforms.uRootColor.value.set('#140d08');
-  fur.uniforms.uTipColor.value.set('#a8977d');
-  fur.uniforms.uPrimarySpecColor.value.set('#dfd2be');
-  fur.uniforms.uSecondarySpecColor.value.set('#7a5b38');
-  fur.uniforms.uBacklitRimColor.value.set('#f0bc74');
-  fur.uniforms.uPrimaryStrength.value = 0.28;
-  fur.uniforms.uSecondaryStrength.value = 0.24;
-  fur.uniforms.uBacklitStrength.value = 0.92;
+  fur.uniforms.uRootColor.value.set('#110804');
+  fur.uniforms.uTipColor.value.set('#8a683c');
+  fur.uniforms.uPrimarySpecColor.value.set('#caa46c');
+  fur.uniforms.uSecondarySpecColor.value.set('#6c421e');
+  fur.uniforms.uBacklitRimColor.value.set('#d2944a');
+  fur.uniforms.uPrimaryStrength.value = 0.18;
+  fur.uniforms.uSecondaryStrength.value = 0.18;
+  fur.uniforms.uBacklitStrength.value = 0.38;
 
-  // Deep velvety dark oxblood-crimson imperial battle brocade silk (heavy, moody & dark even under intense backlight!)
+  // Heavy weathered matte-velvet dark oxblood-crimson imperial battle cape (deep shadow folds, ZERO shiny copper!)
   const silk = createClothSilkSheenMaterial({
     preset: 'imperial-silk',
-    uvScale: 2.2,
+    uvScale: 2.4,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
-  silk.uniforms.uBaseColor.value.set('#1a0203');
-  silk.uniforms.uFoldShadowColor.value.set('#070101');
-  silk.uniforms.uSheenColor.value.set('#4c100a');
-  silk.uniforms.uBrocadeGoldColor.value.set('#74521c');
-  silk.uniforms.uBrocadeMix.value = 0.30;
-  silk.uniforms.uSheenStrength.value = 0.24;
-  silk.material.sheen = 0.38;
-  silk.material.sheenColor.set('#540e0b');
-  silk.material.envMapIntensity = 0.42;
+  silk.uniforms.uBaseColor.value.set('#140203');
+  silk.uniforms.uFoldShadowColor.value.set('#030001');
+  silk.uniforms.uSheenColor.value.set('#2b0504');
+  silk.uniforms.uBrocadeGoldColor.value.set('#4c3310');
+  silk.uniforms.uBrocadeMix.value = 0.24;
+  silk.uniforms.uSheenStrength.value = 0.10;
+  silk.uniforms.uRoughnessBase.value = 0.84;
+  silk.uniforms.uRoughnessSpread.value = 0.08;
+  silk.material.sheen = 0.16;
+  silk.material.sheenColor.set('#380807');
+  silk.material.envMapIntensity = 0.16;
 
-  // Dedicated rich Tang-crimson braided silk cord & neck scarf material (`mat_crimson_cord` — ref-01 & ref-04 signature accent!)
+  // Deep dried-crimson Tang braided silk cord material (muted antique dye — NOT bright red plastic!)
   const crimsonCordMat = new MeshPhysicalNodeMaterial();
   crimsonCordMat.name = 'char017/crimson-silk-cord';
   {
-    const braid = lutFbm(positionLocal.mul(85.0), 3).mul(0.5).add(0.5);
-    crimsonCordMat.colorNode = mix(color('#3d0707'), color('#841412'), braid);
-    crimsonCordMat.roughnessNode = mix(float(0.62), float(0.38), braid);
-    crimsonCordMat.metalness = 0.04;
-    crimsonCordMat.sheen = 0.85;
-    crimsonCordMat.sheenColor.set('#c43422');
-    crimsonCordMat.sheenRoughness = 0.44;
-    crimsonCordMat.normalNode = bumpNormal(braid.mul(0.0009).mul(aaFactor(160)));
-    crimsonCordMat.envMapIntensity = 0.56;
+    const braid = lutFbm(positionLocal.mul(95.0), 3).mul(0.5).add(0.5);
+    crimsonCordMat.colorNode = mix(color('#260404'), color('#5c0e0c'), braid);
+    crimsonCordMat.roughnessNode = mix(float(0.72), float(0.48), braid);
+    crimsonCordMat.metalness = 0.02;
+    crimsonCordMat.sheen = 0.55;
+    crimsonCordMat.sheenColor.set('#841c14');
+    crimsonCordMat.sheenRoughness = 0.54;
+    crimsonCordMat.normalNode = bumpNormal(braid.mul(0.0010).mul(aaFactor(160)));
+    crimsonCordMat.envMapIntensity = 0.36;
   }
 
   const goldReliefMat = createOrnateGoldArmorMaterial('dragonCloud', false);
@@ -627,11 +640,13 @@ export async function loadWukongGreatSage(
   const silkGoldTrimMat = new MeshPhysicalNodeMaterial();
   silkGoldTrimMat.name = 'char017/silk-gold-trim';
   {
-    const g = lutFbm(positionLocal.mul(36.0), 2).mul(0.5).add(0.5);
-    silkGoldTrimMat.colorNode = mix(color('#8f6d2a'), color('#e2be68'), g);
-    silkGoldTrimMat.roughnessNode = mix(float(0.36), float(0.22), g);
-    silkGoldTrimMat.metalness = 0.82;
-    silkGoldTrimMat.envMapIntensity = 1.18;
+    const g = lutFbm(positionLocal.mul(64.0), 3).mul(0.5).add(0.5);
+    // Weathered braided antique hemp-gold rope & cape brocade trim (NOT shiny yellow metal ring!)
+    silkGoldTrimMat.colorNode = mix(color('#3d2910'), color('#846228'), g);
+    silkGoldTrimMat.roughnessNode = mix(float(0.68), float(0.46), g);
+    silkGoldTrimMat.metalness = 0.36;
+    silkGoldTrimMat.normalNode = bumpNormal(g.mul(0.0009).mul(aaFactor(160)));
+    silkGoldTrimMat.envMapIntensity = 0.56;
   }
 
   const darkLeatherMat = new MeshStandardNodeMaterial();
@@ -647,23 +662,24 @@ export async function loadWukongGreatSage(
   const furScalpCapMat = new MeshPhysicalNodeMaterial();
   furScalpCapMat.name = 'char017/fur-scalp-cap';
   {
-    const fine = lutNoise(positionWorld.mul(140.0)).mul(0.5).add(0.5);
-    furScalpCapMat.colorNode = mix(color('#1b0e06'), color('#3d2210'), fine);
-    furScalpCapMat.roughness = 0.68;
+    const fine = lutFbm(positionLocal.mul(130.0), 3).mul(0.5).add(0.5);
+    furScalpCapMat.colorNode = mix(color('#120904'), color('#2c180b'), fine);
+    furScalpCapMat.roughness = 0.78;
     furScalpCapMat.metalness = 0.0;
-    furScalpCapMat.envMapIntensity = 0.28;
+    furScalpCapMat.normalNode = bumpNormal(fine.mul(0.0009).mul(aaFactor(160)));
+    furScalpCapMat.envMapIntensity = 0.22;
   }
 
   const eyelidMarginMat = new MeshPhysicalNodeMaterial();
   eyelidMarginMat.name = 'char017/eyelid-margin';
   {
     const wb = smoothstep(0.08, 0.78, float(1.0).sub(uv().y));
-    // Dark weathered macaque orbital eyelid margin (ZERO bright pink ring!)
-    eyelidMarginMat.colorNode = mix(color('#281610'), color('#42271c'), wb);
-    eyelidMarginMat.roughnessNode = mix(float(0.18), float(0.46), wb);
-    eyelidMarginMat.clearcoatNode = mix(float(0.70), float(0.18), wb);
-    eyelidMarginMat.clearcoatRoughness = 0.14;
-    eyelidMarginMat.envMapIntensity = 0.45;
+    // Deep dark recessed macaque eyelid rim (ZERO bright orange or pink under-eye ring!)
+    eyelidMarginMat.colorNode = mix(color('#110805'), color('#22130c'), wb);
+    eyelidMarginMat.roughnessNode = mix(float(0.36), float(0.62), wb);
+    eyelidMarginMat.clearcoatNode = mix(float(0.28), float(0.06), wb);
+    eyelidMarginMat.clearcoatRoughness = 0.22;
+    eyelidMarginMat.envMapIntensity = 0.24;
   }
 
   const lashMat = new MeshStandardNodeMaterial();
@@ -726,14 +742,14 @@ export async function loadWukongGreatSage(
     throw new Error('WukongGreatSage GLB missing core humanoid pivot nodes (Hips/Chest/Neck/Head).');
   }
 
-  const uEyeBoost = uniform(1.0);
+  const uEyeBoost = uniform(0.85);
 
   const eyeL = createThreeLayerEye({
     name: 'Eye_L',
     radius: meta.eyeRadiusM,
     preset: 'wukong-fiery-gold',
     includeTearMeniscus: true,
-    eyelidShadowStrength: 0.72,
+    eyelidShadowStrength: 0.86,
   });
   eyeL.root.position.set(...meta.landmarks.eyeL_local_to_Head);
   {
@@ -747,7 +763,7 @@ export async function loadWukongGreatSage(
     radius: meta.eyeRadiusM,
     preset: 'wukong-fiery-gold',
     includeTearMeniscus: true,
-    eyelidShadowStrength: 0.72,
+    eyelidShadowStrength: 0.86,
   });
   eyeR.root.position.set(...meta.landmarks.eyeR_local_to_Head);
   {
@@ -756,11 +772,17 @@ export async function loadWukongGreatSage(
   }
   headNode.add(eyeR.root);
 
-  // 3. Mount Our Real Wave 1 95-Score `Jingubang` (`src/assets/wukong7r/jingubang.ts`) onto `WEAPON_SOCKET`!
+  // 3. Mount Our Real Wave 1 95-Score `Jingubang` inside `weaponGripPivot` at EXACT (0,0,0) of `WEAPON_SOCKET`!
+  //    By rotating `weaponGripPivot` at the palm grip center and translating `jingubang` ONLY along its own Y axis,
+  //    the Jingubang shaft centerline is MATHEMATICALLY LOCKED inside the curled right fingers in EVERY stance!
   const weaponSocket = root.getObjectByName('WEAPON_SOCKET');
   if (!weaponSocket) {
     throw new Error('WukongGreatSage GLB missing WEAPON_SOCKET in Hand_R.');
   }
+  const weaponGripPivot = new THREE.Group();
+  weaponGripPivot.name = 'WEAPON_GRIP_PIVOT';
+  weaponSocket.add(weaponGripPivot);
+
   const jingubangMats = createJingubangMaterials();
   const jingubang = createRuyiJingubang(jingubangMats);
   jingubang.traverse((o) => {
@@ -773,7 +795,7 @@ export async function loadWukongGreatSage(
       else if (g.attributes.position) heroTris += Math.floor(g.attributes.position.count / 3);
     }
   });
-  weaponSocket.add(jingubang);
+  weaponGripPivot.add(jingubang);
 
   // 4. Construct & Validate Q2 CharacterRigManifest
   const boneIds: readonly HumanoidBoneId[] = [
@@ -832,33 +854,33 @@ export async function loadWukongGreatSage(
         id: 'phoenixPlumeL',
         kind: 'plume',
         nodeNames: meta.windChains.phoenixPlumeL,
-        stiffness: 26.0,
-        damping: 4.8,
-        gravity: 0.035,
-        windSensitivity: 1.45,
-        maxAngleRad: 0.34,
-        flutterHz: 1.55,
+        stiffness: 36.0,
+        damping: 6.4,
+        gravity: 0.012,
+        windSensitivity: 0.42,
+        maxAngleRad: 0.075,
+        flutterHz: 1.45,
       },
       {
         id: 'phoenixPlumeR',
         kind: 'plume',
         nodeNames: meta.windChains.phoenixPlumeR,
-        stiffness: 26.0,
-        damping: 4.8,
-        gravity: 0.035,
-        windSensitivity: 1.45,
-        maxAngleRad: 0.34,
-        flutterHz: 1.62,
+        stiffness: 36.0,
+        damping: 6.4,
+        gravity: 0.012,
+        windSensitivity: 0.42,
+        maxAngleRad: 0.075,
+        flutterHz: 1.52,
       },
       {
         id: 'imperialCape',
         kind: 'cape',
         nodeNames: meta.windChains.imperialCape,
-        stiffness: 22.0,
-        damping: 5.4,
-        gravity: 0.03,
-        windSensitivity: 0.95,
-        maxAngleRad: 0.30,
+        stiffness: 32.0,
+        damping: 6.4,
+        gravity: 0.015,
+        windSensitivity: 0.44,
+        maxAngleRad: 0.12,
         flutterHz: 1.15,
       },
     ],
@@ -974,8 +996,9 @@ export async function loadWukongGreatSage(
       e.node.quaternion.copy(e.restQuat).multiply(_tmpQuat);
     }
     hipsNode.position.copy(restHipsPos).add(curHipsOffset);
+    weaponGripPivot.rotation.set(curWeaponEuler.x, curWeaponEuler.y, curWeaponEuler.z, 'XYZ');
     jingubang.position.copy(curWeaponPos);
-    jingubang.rotation.set(curWeaponEuler.x, curWeaponEuler.y, curWeaponEuler.z, 'XYZ');
+    jingubang.rotation.set(0, 0, 0);
     uEyeBoost.value = curEyeBoost;
   };
 

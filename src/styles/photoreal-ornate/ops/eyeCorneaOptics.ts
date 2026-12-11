@@ -58,14 +58,14 @@ export const IRIS_PRESETS: Readonly<Record<IrisPresetId, IrisPresetSpec>> = {
   'wukong-fiery-gold': {
     id: 'wukong-fiery-gold',
     label: 'Wukong Fiery Gold',
-    outerHex: '#9e3808',
-    midHex: '#e68c12',
-    collaretteHex: '#ffe368',
-    limbalHex: '#1d0d06',
-    scleraTintHex: '#efe2d4',
-    emissiveStrength: 0.85,
-    emissiveHex: '#ff9c1a',
-    pupilRadiusNorm: 0.27,
+    outerHex: '#351304',
+    midHex: '#94440a',
+    collaretteHex: '#d48618',
+    limbalHex: '#0a0402',
+    scleraTintHex: '#9e8a7a',
+    emissiveStrength: 0.14,
+    emissiveHex: '#cc6a0e',
+    pupilRadiusNorm: 0.36,
     slitFactor: 0.0,
   },
   'tiger-amber': {
@@ -604,10 +604,10 @@ export function createThreeLayerEye(opts: ThreeLayerEyeOptions = {}): ThreeLayer
   const xNorm = positionLocal.x.div(float(radius));
   const upperLidBand = smoothstep(0.02, 0.44, yNorm).mul(float(lidShadow));
   const upperDeepRim = smoothstep(0.26, 0.62, yNorm).mul(float(lidShadow * 0.42));
-  const upperLidShadow = float(1.0).sub(clamp(upperLidBand.add(upperDeepRim), 0.0, 0.84));
-  const lowerRimSoftAO = float(1.0).sub(smoothstep(-0.32, -0.68, yNorm).mul(float(lidShadow * 0.24)));
-  const cornerShadow = float(1.0).sub(smoothstep(0.46, 0.90, xNorm.abs()).mul(float(lidShadow * 0.52)));
-  const socketAO = clamp(upperLidShadow.mul(lowerRimSoftAO).mul(cornerShadow), 0.16, 1.0);
+  const upperLidShadow = float(1.0).sub(clamp(upperLidBand.add(upperDeepRim), 0.0, 0.86));
+  const lowerRimSoftAO = float(1.0).sub(smoothstep(-0.14, -0.56, yNorm).mul(float(lidShadow * 0.48)));
+  const cornerShadow = float(1.0).sub(smoothstep(0.38, 0.86, xNorm.abs()).mul(float(lidShadow * 0.58)));
+  const socketAO = clamp(upperLidShadow.mul(lowerRimSoftAO).mul(cornerShadow), 0.14, 1.0);
 
   innerMat.colorNode = colorTexNode.rgb.mul(socketAO);
   // Iris stroma slightly velvety-matte (`0.38`) so cornea clearcoat provides ALL crisp specular catchlights;
@@ -632,26 +632,26 @@ export function createThreeLayerEye(opts: ThreeLayerEyeOptions = {}): ThreeLayer
     const N = normalize(normalWorld);
     const V = normalize(cameraPosition.sub(positionWorld));
     const ndotv = clamp(dot(N, V), 0.0, 1.0);
-    // Fresnel opacity: ultra-clear 0.032 straight-on over the pupil so iris stays razor-sharp,
-    // climbing smoothly to ~0.34 at grazing rim + crisp studio softbox catchlight reflection!
-    const fresnel = pow(float(1.0).sub(ndotv), float(3.2));
+    // Fresnel opacity: crystal-clear 0.022 straight-on over the pupil so iris & pupil stay razor-sharp,
+    // climbing smoothly to ~0.24 at grazing rim + crisp studio softbox catchlight reflection!
+    const fresnel = pow(float(1.0).sub(ndotv), float(3.4));
     // Crisp analytical softbox primary & secondary catchlight glints on the convex cornea dome!
     const keyH = normalize(vec3(-0.42, 0.56, 0.71).add(V));
     const fillH = normalize(vec3(0.55, 0.34, 0.76).add(V));
-    const catchMain = pow(clamp(dot(N, keyH), 0.0, 1.0), float(240.0)).mul(1.85);
-    const catchSub = pow(clamp(dot(N, fillH), 0.0, 1.0), float(320.0)).mul(0.55);
+    const catchMain = pow(clamp(dot(N, keyH), 0.0, 1.0), float(380.0)).mul(1.15);
+    const catchSub = pow(clamp(dot(N, fillH), 0.0, 1.0), float(460.0)).mul(0.35);
     const catchGlint = catchMain.add(catchSub);
     corneaMat.colorNode = vec3(0.96, 0.98, 1.0);
-    corneaMat.opacityNode = clamp(float(0.030).add(fresnel.mul(0.32)).add(catchGlint.mul(0.85)), 0.03, 0.96);
+    corneaMat.opacityNode = clamp(float(0.020).add(fresnel.mul(0.22)).add(catchGlint.mul(0.85)), 0.02, 0.94);
     corneaMat.emissiveNode = vec3(1.0, 0.98, 0.95).mul(catchGlint);
     corneaMat.roughness = 0.012;
     corneaMat.metalness = 0.0;
     corneaMat.ior = 1.376;
-    corneaMat.reflectivity = 0.96;
+    corneaMat.reflectivity = 0.94;
     corneaMat.clearcoat = 1.0;
     corneaMat.clearcoatRoughness = 0.010;
-    corneaMat.specularIntensity = 1.5;
-    corneaMat.envMapIntensity = 2.6;
+    corneaMat.specularIntensity = 1.25;
+    corneaMat.envMapIntensity = 1.85;
     corneaMat.transparent = true;
     corneaMat.depthWrite = false;
   }
