@@ -409,46 +409,51 @@ export function buildDualEnvironments(
   const sunsetRoot = new THREE.Group();
   sunsetRoot.name = 'env_sunset_coastal_highway';
 
-  // 2A. Coarse-Aggregate Damp-Patch Highway Asphalt (1024x1024, soft organic rain-damp sheen — NO binary cow spots!)
+  // 2A. Razor-Sharp Coarse-Aggregate Damp-Patch Highway Asphalt (1024x1024, crisp millimeter stone chips!)
   const highwayAsphaltMat = new MeshPhysicalNodeMaterial();
   highwayAsphaltMat.name = 'photoreal014/sunset-damp-highway-asphalt';
   {
     const P = positionWorld;
-    // High-density aggregate tiling (1 tile = 2.6m) -> crisp stone-chip gravel right next to tires!
-    const tileUv = vec2(P.x, P.z).mul(0.38);
+    // Balanced dual-scale aggregate tiling (1.7m + 0.65m) with 16x anisotropy stays razor-sharp at grazing camera angles!
+    const tileUv = vec2(P.x, P.z).mul(0.58);
     const s = texture(highwayAsphaltTex, tileUv);
-    const detail = texture(highwayAsphaltTex, tileUv.mul(2.7));
+    const detail = texture(highwayAsphaltTex, tileUv.mul(2.55));
+    const puddleTex = texture(highwayAsphaltTex, vec2(P.x, P.z).mul(0.24));
 
-    const stoneH = s.r.mul(0.58).add(detail.r.mul(0.42));
-    const stoneSpeck = s.g.mul(0.60).add(detail.g.mul(0.40));
+    const stoneH = s.r.mul(0.52).add(detail.r.mul(0.48));
+    const stoneSpeck = s.g.mul(0.52).add(detail.g.mul(0.48));
+    // Crisp high-frequency world-space granite/quartz stone grain that never blurs at shallow telephoto angles
+    const worldGrit = lutNoise(vec3(P.x.mul(18.0), float(0.3), P.z.mul(18.0))).mul(0.5).add(0.5);
+    const fineSparkle = lutNoise(vec3(P.x.mul(42.0), float(0.7), P.z.mul(42.0))).mul(0.5).add(0.5);
 
     // Twin darkened rubber tire tracks in both travel lanes
-    const track1 = float(1).sub(smoothstep(0.26, 0.68, abs(P.x.add(0.84))));
-    const track2 = float(1).sub(smoothstep(0.26, 0.68, abs(P.x.sub(0.84))));
-    const track3 = float(1).sub(smoothstep(0.26, 0.68, abs(P.x.sub(3.0))));
+    const track1 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.add(0.84))));
+    const track2 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.sub(0.84))));
+    const track3 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.sub(3.0))));
     const tireTracks = saturate(track1.add(track2).add(track3));
 
-    // Longitudinal damp-sheen tire tracks + restrained localized rainwater puddles (NO leopard spots!)
-    const macroPuddle = lutFbm(vec3(P.x.mul(0.22), float(0.2), P.z.mul(0.05)), 3).mul(0.5).add(0.5);
-    const puddleNoise = s.b.mul(0.40).add(macroPuddle.mul(0.60));
-    const dampTrack = tireTracks.mul(smoothstep(0.32, 0.72, macroPuddle)).mul(0.52);
-    const puddleCore = smoothstep(0.66, 0.88, puddleNoise);
+    // Longitudinal damp-sheen tire tracks + restrained localized rainwater puddles (NO blurry blotches!)
+    const macroPuddle = lutFbm(vec3(P.x.mul(0.24), float(0.2), P.z.mul(0.055)), 3).mul(0.5).add(0.5);
+    const puddleNoise = puddleTex.b.mul(0.36).add(macroPuddle.mul(0.64));
+    const dampTrack = tireTracks.mul(smoothstep(0.36, 0.74, macroPuddle)).mul(0.42);
+    const puddleCore = smoothstep(0.66, 0.86, puddleNoise);
     const dampMask = saturate(dampTrack.add(puddleCore.mul(0.85)));
 
-    const macroTone = lutFbm(vec3(P.x.mul(0.08), float(0.1), P.z.mul(0.06)), 2).mul(0.5).add(0.5);
-    const baseDark = color('#0f1014');
-    const baseMid = color('#22242a');
-    const quartzSpeck = color('#545760');
-    let col = mix(baseDark, baseMid, stoneSpeck.mul(0.78).add(macroTone.mul(0.22)));
-    col = mix(col, quartzSpeck, smoothstep(0.60, 0.94, stoneSpeck).mul(0.60));
+    const macroTone = lutFbm(vec3(P.x.mul(0.11), float(0.1), P.z.mul(0.08)), 2).mul(0.5).add(0.5);
+    const baseDark = color('#0b0d11');
+    const baseMid = color('#1e2127');
+    const quartzSpeck = color('#6a6e78');
+    const combinedSpeck = stoneSpeck.mul(0.68).add(worldGrit.mul(0.32));
+    let col = mix(baseDark, baseMid, combinedSpeck.mul(0.86).add(macroTone.mul(0.14)));
+    col = mix(col, quartzSpeck, smoothstep(0.58, 0.90, combinedSpeck.mul(0.75).add(fineSparkle.mul(0.25))).mul(0.76));
     col = col.mul(float(1).sub(tireTracks.mul(0.24)));
 
     // Authentic worn highway lane markings (stone aggregate wears through the painted stripes!)
-    const paintWear = smoothstep(0.24, 0.78, stoneSpeck.mul(0.58).add(macroTone.mul(0.42)));
+    const paintWear = smoothstep(0.22, 0.78, combinedSpeck.mul(0.70).add(macroTone.mul(0.30)));
     // Double solid amber-yellow centerline on right median side (x = +3.62 & +3.86)
     const yl1 = float(1).sub(smoothstep(0.045, 0.065, abs(P.x.sub(3.62))));
     const yl2 = float(1).sub(smoothstep(0.045, 0.065, abs(P.x.sub(3.86))));
-    const yellowMask = saturate(yl1.add(yl2)).mul(float(0.62).add(paintWear.mul(0.32)));
+    const yellowMask = saturate(yl1.add(yl2)).mul(float(0.64).add(paintWear.mul(0.32)));
 
     // Dashed white lane divider (x = -2.15, 3.2m painted / 6.8m gap)
     const dashPhase = P.z.mul(0.10).fract();
@@ -457,44 +462,49 @@ export function buildDualEnvironments(
 
     // Solid white coastal shoulder fog line (x = -4.25, right beside the galvanized W-beam guardrail!)
     const shoulderWhite = float(1).sub(smoothstep(0.065, 0.09, abs(P.x.add(4.25))));
-    const whiteMask = saturate(whiteDash.add(shoulderWhite)).mul(float(0.58).add(paintWear.mul(0.34)));
+    const whiteMask = saturate(whiteDash.add(shoulderWhite)).mul(float(0.60).add(paintWear.mul(0.34)));
 
-    col = mix(col, color('#c98e1e'), yellowMask);
-    col = mix(col, color('#bfc3c9'), whiteMask);
+    col = mix(col, color('#cf921c'), yellowMask);
+    col = mix(col, color('#c4c8ce'), whiteMask);
 
     // Lagarde porosity darkening smoothly inside damp tracks & localized puddles
-    col = col.mul(mix(float(1.0), float(0.48), dampMask));
+    col = col.mul(mix(float(1.0), float(0.46), dampMask));
 
-    // Coarse gritty dry asphalt (0.78-0.92) -> damp tire sheen (0.38-0.52) -> localized rain puddle (0.14-0.24)
-    const dryRough = clamp(mix(float(0.78), float(0.92), s.a), 0.74, 0.94);
-    const trackRough = clamp(mix(float(0.38), float(0.56), stoneH), 0.34, 0.62);
-    const rough = mix(mix(dryRough, trackRough, dampTrack), float(0.16), puddleCore.mul(0.82));
+    // Coarse gritty dry asphalt (0.76-0.92) -> damp tire sheen (0.34-0.52) -> localized rain puddle (0.12-0.22)
+    const dryRough = clamp(mix(float(0.74), float(0.92), s.a.mul(0.55).add(worldGrit.mul(0.45))), 0.70, 0.94);
+    const trackRough = clamp(mix(float(0.34), float(0.52), stoneH), 0.30, 0.58);
+    const rough = mix(mix(dryRough, trackRough, dampTrack), float(0.14), puddleCore.mul(0.84));
 
-    const aa = aaFactor(155);
-    // Crisp gritty stone-chip micro-relief across dry & damp asphalt
-    const height = stoneH.sub(0.5).mul(0.0072).mul(float(1).sub(puddleCore.mul(0.70))).mul(aa);
+    const aa = aaFactor(420);
+    // Razor-sharp crushed basalt gravel micro-relief catching grazing golden-hour sun!
+    const height = stoneH
+      .sub(0.5)
+      .mul(0.0095)
+      .add(worldGrit.sub(0.5).mul(0.0055))
+      .mul(float(1).sub(puddleCore.mul(0.76)))
+      .mul(aa);
 
     highwayAsphaltMat.colorNode = col;
     highwayAsphaltMat.roughnessNode = rough;
     highwayAsphaltMat.metalness = 0.02;
     highwayAsphaltMat.normalNode = bumpNormal(height);
-    highwayAsphaltMat.clearcoatNode = puddleCore.mul(0.55);
-    highwayAsphaltMat.clearcoatRoughnessNode = mix(float(0.45), float(0.10), puddleCore);
-    highwayAsphaltMat.envMapIntensity = 0.45;
+    highwayAsphaltMat.clearcoatNode = puddleCore.mul(0.58);
+    highwayAsphaltMat.clearcoatRoughnessNode = mix(float(0.42), float(0.08), puddleCore);
+    highwayAsphaltMat.envMapIntensity = 0.56;
 
     // Subtle organic golden-hour reflection ONLY in localized damp puddles (zero pale blotches!)
     if (reflectionSource) {
       const fres = schlickFresnel(0.04);
-      const reflWeight = puddleCore.mul(fres.mul(0.72).add(0.16)).mul(0.24);
-      const distort = vec2(stoneH.sub(0.5).mul(0.0042), detail.r.sub(0.5).mul(0.0042)).mul(
-        float(1).sub(puddleCore.mul(0.55)),
+      const reflWeight = puddleCore.mul(fres.mul(0.74).add(0.18)).mul(0.28);
+      const distort = vec2(stoneH.sub(0.5).mul(0.0036), detail.r.sub(0.5).mul(0.0036)).mul(
+        float(1).sub(puddleCore.mul(0.62)),
       );
       const baseUv = clamp(vec2(float(1).sub(screenUV.x), screenUV.y).add(distort), 0.003, 0.997);
-      const spreadY = float(0.012).mul(float(1).sub(puddleCore.mul(0.55)));
+      const spreadY = float(0.011).mul(float(1).sub(puddleCore.mul(0.60)));
       const cMid = texture(reflectionSource.texture, baseUv).rgb;
       const cUp = texture(reflectionSource.texture, clamp(baseUv.add(vec2(0, spreadY)), 0.003, 0.997)).rgb;
       const cDn = texture(reflectionSource.texture, clamp(baseUv.sub(vec2(0, spreadY)), 0.003, 0.997)).rgb;
-      const reflRgb = clamp(cMid.mul(0.48).add(cUp.mul(0.26)).add(cDn.mul(0.26)), 0.0, 0.72);
+      const reflRgb = clamp(cMid.mul(0.48).add(cUp.mul(0.26)).add(cDn.mul(0.26)), 0.0, 0.78);
       highwayAsphaltMat.emissiveNode = reflRgb.mul(reflWeight);
       highwayAsphaltMat.userData.reflective = true;
     }
@@ -657,64 +667,94 @@ export function buildDualEnvironments(
     sunsetRoot.add(g);
   }
 
-  // 2E. Distant Coastal Ocean Plane (-X horizon!) + Hazy Multi-Layered Sunset Headlands
+  // 2E. Shimmering Golden Sunset Ocean Horizon + Multi-Layered Hazy Coastal Mountain Silhouettes
   const oceanMat = new MeshPhysicalNodeMaterial();
   oceanMat.name = 'photoreal014/sunset-coastal-ocean';
   {
     const P = positionWorld;
     const wave1 = lutFbm(vec3(P.x.mul(0.05), float(0.1), P.z.mul(0.11)), 2);
-    const wave2 = lutNoise(vec3(P.x.mul(0.24), float(0.5), P.z.mul(0.32)));
-    oceanMat.color = new THREE.Color('#0d1c2e');
-    oceanMat.roughnessNode = clamp(mix(float(0.07), float(0.22), wave1.mul(0.5).add(0.5)), 0.05, 0.26);
-    oceanMat.metalness = 0.08;
-    oceanMat.normalNode = bumpNormal(wave1.mul(0.048).add(wave2.mul(0.015)).mul(aaFactor(45)));
-    oceanMat.envMapIntensity = 1.65;
+    const wave2 = lutNoise(vec3(P.x.mul(0.26), float(0.5), P.z.mul(0.34)));
+    // Golden sunset sun-path shimmer across the distant coastal water strip behind the guardrail
+    const sunBand = float(1).sub(smoothstep(18.0, 260.0, abs(P.z.sub(110.0))));
+    const sparkle = smoothstep(0.35, 0.85, wave2.mul(0.5).add(0.5)).mul(sunBand);
+    oceanMat.colorNode = mix(color('#0f1d30'), color('#2c3342'), sunBand.mul(0.45));
+    oceanMat.roughnessNode = clamp(mix(float(0.06), float(0.20), wave1.mul(0.5).add(0.5)), 0.04, 0.24);
+    oceanMat.metalness = 0.10;
+    oceanMat.normalNode = bumpNormal(wave1.mul(0.052).add(wave2.mul(0.018)).mul(aaFactor(48)));
+    oceanMat.emissiveNode = color('#ffb266').mul(sparkle.mul(0.42));
+    oceanMat.envMapIntensity = 2.05;
   }
-  const oceanGeo = new THREE.PlaneGeometry(1100, 1100);
+  const oceanGeo = new THREE.PlaneGeometry(1200, 1400);
   oceanGeo.rotateX(-Math.PI / 2);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
-  ocean.position.set(-280, -14, 0);
+  ocean.position.set(-340, -6.5, 0);
   sunsetRoot.add(ocean);
 
-  // Soft hazy coastal headland silhouettes on the distant ocean horizon (-X & far +Z/-Z, zero boxy towers!)
-  const headlandMat = new MeshStandardNodeMaterial();
-  headlandMat.name = 'photoreal014/sunset-coastal-headlands';
-  {
-    const P = positionWorld;
-    const heightFade = smoothstep(-14.0, 38.0, P.y);
-    headlandMat.colorNode = mix(color('#1d1e2e'), color('#47333f'), heightFade);
-    headlandMat.roughness = 0.94;
-    headlandMat.metalness = 0.0;
-    headlandMat.envMapIntensity = 0.48;
-  }
+  // Layered hazy Pacific Coast / Amalfi mountain ridge curtains (true aerial perspective, zero brown lumps!)
+  const buildCoastalRidge = (
+    name: string,
+    xPos: number,
+    zCenter: number,
+    spanZ: number,
+    baseY: number,
+    maxH: number,
+    seed: number,
+    lowHex: string,
+    highHex: string,
+  ) => {
+    const segs = 120;
+    const positions: number[] = [];
+    const indices: number[] = [];
 
-  const buildHeadland = (radiusX: number, radiusZ: number, peakH: number, px: number, pz: number, seed: number) => {
-    const g = new THREE.PlaneGeometry(radiusX * 2, radiusZ * 2, 36, 18);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i) / radiusX;
-      const vz = pos.getZ(i) / radiusZ;
-      const r2 = vx * vx + vz * vz;
-      const env = Math.max(0, 1 - r2);
-      const ridge =
-        0.55 +
-        0.25 * Math.sin(vx * 4.2 + seed) * Math.cos(vz * 3.1 + seed * 1.7) +
-        0.20 * Math.cos(vx * 7.8 - vz * 5.2 + seed);
-      pos.setY(i, env * env * peakH * Math.max(0.2, ridge));
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs; // [0, 1]
+      const z = zCenter + (t - 0.5) * spanZ;
+      // Smooth taper to sea level at far ends + crisp multi-octave alpine/coastal ridge silhouette
+      const endFade = Math.sin(t * Math.PI);
+      const e2 = Math.pow(endFade, 0.65);
+      const r1 = 1.0 - Math.abs(Math.sin(t * 7.2 + seed));
+      const r2 = 1.0 - Math.abs(Math.sin(t * 15.8 + seed * 2.1));
+      const r3 = 0.5 + 0.5 * Math.cos(t * 29.0 - seed * 1.4);
+      const profile = Math.max(0.04, (r1 * 0.54 + r2 * 0.30 + r3 * 0.16) * e2);
+      const yTop = baseY + profile * maxH;
+
+      // Bottom vertex at sea level, top vertex along craggy ridge crest
+      positions.push(xPos, baseY - 2.0, z);
+      positions.push(xPos, yTop, z);
     }
+
+    for (let i = 0; i < segs; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, c, b, b, c, d);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setIndex(indices);
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, headlandMat);
-    m.position.set(px, -14.5, pz);
-    sunsetRoot.add(m);
+
+    const mat = new MeshStandardNodeMaterial();
+    mat.name = name;
+    const hFade = smoothstep(baseY, baseY + maxH * 0.9, positionWorld.y);
+    mat.colorNode = mix(color(lowHex), color(highHex), hFade);
+    mat.roughness = 0.96;
+    mat.metalness = 0.0;
+    mat.side = THREE.DoubleSide;
+    mat.envMapIntensity = 0.35;
+
+    const mesh = new THREE.Mesh(g, mat);
+    sunsetRoot.add(mesh);
   };
 
-  // Wide atmospheric Malibu/Amalfi distant coastal headlands framing the ocean horizon cleanly
-  buildHeadland(220, 210, 34, -390, 240, 1.2);
-  buildHeadland(240, 220, 42, -430, -195, 2.7);
-  buildHeadland(210, 190, 28, -360, 420, 3.9);
-  buildHeadland(220, 180, 44, 340, 190, 4.1);
-  buildHeadland(210, 175, 40, 355, -185, 5.4);
+  // 3 receding ocean-horizon coastal mountain silhouettes (-X ocean view: soft hazy violet-gold aerial depth!)
+  buildCoastalRidge('photoreal014/ridge-near', -390, 220, 480, -6.5, 19, 1.4, '#362f3e', '#654c54');
+  buildCoastalRidge('photoreal014/ridge-mid', -520, 110, 820, -6.5, 34, 3.1, '#584452', '#8e675d');
+  buildCoastalRidge('photoreal014/ridge-far', -660, 15, 1150, -6.5, 50, 5.2, '#7d5d5b', '#ba886e');
+  // Subtle inland mountain silhouettes (+X side for Rear Quarter & 360 orbit views)
+  buildCoastalRidge('photoreal014/ridge-inland', 380, 40, 880, -6.5, 38, 2.5, '#342c3c', '#684e54');
 
   // Default active environment: GT7 Concrete Studio
   studioRoot.visible = true;

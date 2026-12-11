@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { clamp, float, pow, texture, uniform, uv, vec3 } from 'three/tsl';
+import { clamp, float, length as tslLength, pow, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 
 export interface WheelContactSpec {
   readonly id: 'fl' | 'fr' | 'rl' | 'rr';
@@ -280,9 +280,14 @@ export async function createBakedContactShadow(
   const mainMat = new MeshBasicNodeMaterial();
   mainMat.name = 'runtime/baked-contact-shadow-mat';
   const rawDark = texture(mainTex, uv()).r;
-  // Deep shadow-core black; linear-HDR alpha curve reaches ~0.97 under chassis so AgX stays truly dark!
+  // Zero-slope S-curve feather at the outer AO rim eliminates any grey halo ring on bright concrete
+  // while driving the underbody & wheel-well core smoothly into pitch-black linear-HDR shadow!
+  const edgeSmooth = smoothstep(0.07, 0.72, rawDark);
+  const coreBoost = pow(edgeSmooth, float(Math.max(0.75, gamma + 0.36)));
+  const rEdge = tslLength(uv().sub(0.5).mul(vec2(2.08, 2.06)));
+  const radialFeather = float(1).sub(smoothstep(0.68, 0.96, rEdge));
   mainMat.colorNode = vec3(0.001, 0.0012, 0.0016);
-  mainMat.opacityNode = clamp(pow(rawDark, float(gamma)).mul(uOpacity), 0.0, 0.988);
+  mainMat.opacityNode = clamp(coreBoost.mul(uOpacity).mul(radialFeather), 0.0, 0.988);
   mainMat.transparent = true;
   mainMat.depthWrite = false;
   mainMat.polygonOffset = true;

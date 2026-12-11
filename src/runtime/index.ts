@@ -89,6 +89,7 @@ export {
   loadOfflineArrayBuffer,
   parseHdrBufferToDataTexture,
   type LoadedHdriEntry,
+  type HdriLoadOptions,
   type ApplyHdriOptions,
 } from './AutomotiveStudioIBL';
 

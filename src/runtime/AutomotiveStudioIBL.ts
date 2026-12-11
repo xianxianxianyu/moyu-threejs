@@ -15,6 +15,20 @@ export interface LoadedHdriEntry {
   readonly loadMs: number;
 }
 
+export interface HdriLoadOptions {
+  /**
+   * Optional lower-hemisphere (`y < 0` below horizon) radiance multiplier applied to the PMREM
+   * environment copy (e.g. `0.15` for dark outdoor asphalt ground bounce when using a pure-sky HDRI).
+   * Keeps the raw `equirectTexture` intact for `scene.background`.
+   */
+  groundBounceAttenuation?: number;
+  /**
+   * Optional subtle warm horizon highlight ribbon boost around `y ≈ 0` on the PMREM environment copy
+   * (e.g. `0.35`) so vertical car doors show crisp dark-road-below / glowing-horizon-above contrast.
+   */
+  horizonRibbonBoost?: number;
+}
+
 export interface ApplyHdriOptions {
   /** Scalar multiplier for `scene.environmentIntensity` (default `1.0`). */
   environmentIntensity?: number;
@@ -91,6 +105,67 @@ export function parseHdrBufferToDataTexture(buffer: ArrayBuffer, name = 'hdri-eq
 }
 
 /**
+ * Build a ground-bounce attenuated copy of an equirectangular HDR `DataTexture` for PMREM generation.
+ * Darkens the lower hemisphere (`elev < 0`, dark asphalt/ground bounce) while optionally adding a
+ * subtle warm horizon highlight ribbon so vertical glossy automotive panels read with crisp contrast.
+ */
+function buildGroundAttenuatedEquirect(
+  src: THREE.DataTexture,
+  groundAtten: number,
+  horizonBoost: number,
+): THREE.DataTexture {
+  const w = src.image.width as number;
+  const h = src.image.height as number;
+  const srcData = src.image.data as Uint16Array;
+  const out = new Uint16Array(srcData.length);
+
+  const smoothstepJs = (e0: number, e1: number, x: number): number => {
+    const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  for (let y = 0; y < h; y++) {
+    // HDRLoader scanlines: row 0 = +Y zenith, row h/2 = horizon (0), row h-1 = -Y nadir
+    const elev = (0.5 - (y + 0.5) / h) * Math.PI;
+    // Crisp transition right across horizon from dark asphalt lower bounce to full upper sky
+    const skyMix = smoothstepJs(-0.09, 0.035, elev);
+    const baseGain = groundAtten + (1 - groundAtten) * skyMix;
+
+    // Subtle warm golden horizon reflection band right along the car shoulder line
+    const horizonBell = horizonBoost > 0 ? Math.exp(-Math.pow((elev - 0.03) / 0.055, 2)) * horizonBoost : 0;
+    // Cool-charcoal asphalt bounce below horizon; warm golden tint on horizon band
+    const rScale = baseGain * (0.94 + 0.06 * skyMix) + horizonBell * 1.28;
+    const gScale = baseGain * (0.96 + 0.04 * skyMix) + horizonBell * 0.96;
+    const bScale = baseGain * (1.02 - 0.02 * skyMix) + horizonBell * 0.62;
+
+    const rowOff = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      const o = rowOff + x * 4;
+      const r = THREE.DataUtils.fromHalfFloat(srcData[o]) * rScale;
+      const g = THREE.DataUtils.fromHalfFloat(srcData[o + 1]) * gScale;
+      const b = THREE.DataUtils.fromHalfFloat(srcData[o + 2]) * bScale;
+      out[o] = THREE.DataUtils.toHalfFloat(Math.min(65000, r));
+      out[o + 1] = THREE.DataUtils.toHalfFloat(Math.min(65000, g));
+      out[o + 2] = THREE.DataUtils.toHalfFloat(Math.min(65000, b));
+      out[o + 3] = srcData[o + 3];
+    }
+  }
+
+  const tex = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+  tex.name = `${src.name}-pmrem-src`;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.flipY = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Q1 Universal Runtime Primitive (`src/runtime/AutomotiveStudioIBL.ts`):
  *
  * Offline-safe real photography HDRI -> PMREM environment loader & manager for WebGPU & WebGL2.
@@ -108,14 +183,27 @@ export class AutomotiveStudioIBL {
   }
 
   /** Load, parse, and PMREM-prefilter a `.hdr` asset (cached by `id`). */
-  async load(id: string, hdrUrl: string): Promise<LoadedHdriEntry> {
+  async load(id: string, hdrUrl: string, opts: HdriLoadOptions = {}): Promise<LoadedHdriEntry> {
     const existing = this.entries.get(id);
     if (existing) return existing;
 
     const t0 = performance.now();
     const buffer = await loadOfflineArrayBuffer(hdrUrl);
     const equirectTexture = parseHdrBufferToDataTexture(buffer, `hdri/${id}`);
-    const pmremTarget = this.pmrem.fromEquirectangular(equirectTexture);
+
+    const useAtten = opts.groundBounceAttenuation !== undefined || opts.horizonRibbonBoost !== undefined;
+    const pmremSrc = useAtten
+      ? buildGroundAttenuatedEquirect(
+          equirectTexture,
+          opts.groundBounceAttenuation ?? 1.0,
+          opts.horizonRibbonBoost ?? 0.0,
+        )
+      : equirectTexture;
+
+    const pmremTarget = this.pmrem.fromEquirectangular(pmremSrc);
+    if (pmremSrc !== equirectTexture) {
+      pmremSrc.dispose();
+    }
     const envMap = pmremTarget.texture;
     envMap.name = `pmrem/${id}`;
 

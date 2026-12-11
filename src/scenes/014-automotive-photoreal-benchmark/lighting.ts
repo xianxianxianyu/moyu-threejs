@@ -44,7 +44,11 @@ export async function setupPhotorealLighting(
   const ibl = new AutomotiveStudioIBL(renderer);
   const [studioHdri, sunsetHdri] = await Promise.all([
     ibl.load('studio_small_09', studioHdriUrl),
-    ibl.load('qwantani_sunset_puresky', sunsetHdriUrl),
+    // Dark asphalt lower-hemisphere bounce (0.16x) + warm golden horizon ribbon (0.32) kills dusty-pink door washout!
+    ibl.load('qwantani_sunset_puresky', sunsetHdriUrl, {
+      groundBounceAttenuation: 0.16,
+      horizonRibbonBoost: 0.32,
+    }),
   ]);
 
   // Primary shadow-casting directional key (tight frustum [-4.2, 4.2]m -> razor-sharp 4mm texels!)
@@ -118,34 +122,34 @@ export async function setupPhotorealLighting(
       renderer.toneMappingExposure = 1.02;
     } else {
       // Sunset Coastal Highway: genuine CC0 `qwantani_sunset_puresky` 22 EV pure golden-hour sky!
-      // rotationY = -1.16 frames the rich golden sunset horizon behind the coastal guardrail & ocean.
+      // Lower hemisphere attenuated to 0.16x asphalt bounce -> deep rich Rosso Corsa door + golden shoulder ribbon!
       ibl.apply(scene, sunsetHdri, {
-        environmentIntensity: 0.74,
+        environmentIntensity: 1.04,
         rotationY: -1.16,
         asBackground: true,
         backgroundBlurriness: 0.0,
-        backgroundIntensity: 0.76,
+        backgroundIntensity: 0.78,
       });
-      // Warm golden-twilight atmospheric haze blending distant ocean headlands into sunset horizon
-      scene.fog = new THREE.FogExp2('#6a4538', 0.0016);
+      // Warm golden-twilight atmospheric haze blending distant coastal ridges smoothly into sunset horizon
+      scene.fog = new THREE.FogExp2('#6e483a', 0.0015);
 
       // Low 3/4 golden-hour raking sun skimming across hood, front fender & door -> deep glowing Rosso Corsa!
-      keyLight.color.set('#ff9d44');
-      keyLight.intensity = 3.15;
-      keyLight.position.set(11.8, 3.1, -3.2);
+      keyLight.color.set('#ff993d');
+      keyLight.intensity = 3.45;
+      keyLight.position.set(11.8, 3.0, -3.2);
 
-      hemiLight.color.set('#6f84b0');
-      hemiLight.groundColor.set('#1f1512');
-      hemiLight.intensity = 0.20;
+      hemiLight.color.set('#6b7fa8');
+      hemiLight.groundColor.set('#140f0d');
+      hemiLight.intensity = 0.16;
 
       studioCoveLight1.visible = false;
       studioCoveLight2.visible = false;
       studioRimLight.visible = false;
-      sunsetSkyFill.color.set('#ffa466');
-      sunsetSkyFill.position.set(-10.5, 2.4, 8.0);
-      sunsetSkyFill.intensity = 0.65;
+      sunsetSkyFill.color.set('#ff9d54');
+      sunsetSkyFill.position.set(-11.0, 2.2, 8.2);
+      sunsetSkyFill.intensity = 0.72;
       sunsetSkyFill.visible = true;
-      renderer.toneMappingExposure = 0.96;
+      renderer.toneMappingExposure = 0.98;
     }
 
     shadowBaker.rebakeAll();

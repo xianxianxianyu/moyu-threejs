@@ -239,9 +239,9 @@ export function createPhotorealCarMaterials(initialSwatch: PaintSwatchId = 'ross
         opticsPack.setIntensities({ drl: 5.2, projector: 1.55, taillight: 1.15 });
       } else {
         tireOp.wetnessUniform.value = 0.14;
-        bodyPaint.envMapIntensity = 0.96;
-        glass.envMapIntensity = 2.05;
-        rim.envMapIntensity = 1.15;
+        bodyPaint.envMapIntensity = 1.28;
+        glass.envMapIntensity = 2.25;
+        rim.envMapIntensity = 1.38;
         opticsPack.setIntensities({ drl: 6.4, projector: 1.85, taillight: 1.55 });
       }
     },
