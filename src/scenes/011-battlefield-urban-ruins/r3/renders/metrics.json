@@ -5,7 +5,7 @@
       "round": "r3",
       "view": "hero",
       "backend": "WebGPU",
-      "lutBakeMs": 39,
+      "lutBakeMs": 40,
       "drawCalls": 115,
       "triangles": 0,
       "gates": {
@@ -32,7 +32,7 @@
       }
     },
     "luma": {
-      "mean": 0.4796,
+      "mean": 0.5007,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },

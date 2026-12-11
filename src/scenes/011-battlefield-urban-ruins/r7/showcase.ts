@@ -8,6 +8,7 @@ import {
   QUALITY_PRESET_LABELS,
   type QualityPreset,
 } from '@/runtime';
+import { getGrittyMicroTextures } from '@/styles/photoreal-gritty/ops';
 import { BATTLEFIELD_TIME } from '@/materials/battlefield11r/recipes';
 import { BRIEF, type CameraSpec } from '../brief';
 import { buildScene, ground, integrateMaterials } from '../scene';
@@ -91,8 +92,9 @@ async function main(): Promise<void> {
   const backend: 'WebGPU' | 'WebGL2' =
     'isWebGLBackend' in renderer.backend && renderer.backend.isWebGLBackend ? 'WebGL2' : 'WebGPU';
 
-  // Pre-warm Q1 64^3 3D VolumeNoiseLUT
+  // Pre-warm Q1 64^3 3D VolumeNoiseLUT + Q3 1024^2 procedural gritty micro-detail DataTextures
   const lutBakeMs = getVolumeNoiseLUT().bakeMs;
+  const microBakeMs = getGrittyMicroTextures().bakeMs;
 
   // Build R7 scene -> integrate 15 photoreal-gritty TSL recipes -> lighting + atmosphere -> lossless StaticMergeProxy
   const scene = new THREE.Scene();
@@ -118,12 +120,12 @@ async function main(): Promise<void> {
     [
       'Q3',
       'Photoreal-Gritty Ops',
-      'spalledConcreteRebar · rubbleDustAccumulation · battlefieldSmokeFireSky (zero sphere clouds, 100% LUT volumetric plumes)',
+      `1024² procedural micro-maps (${microBakeMs} ms) · spalledConcreteRebar · rubbleDustAccumulation · battlefieldSmokeFireSky (lit volumetric smoke + dust shafts)`,
     ],
     [
       'Q4',
       'Materials & Assets',
-      `${matStats.recipeCount} TSL recipes · ${built.placed.length} modular assets · 2,422 instanced rubble chunks, slabs, bricks, rebar & scrap`,
+      `${matStats.recipeCount} TSL recipes · ${built.placed.length} modular assets · 3,090+ instanced slabs, hollow cinderblocks, bricks, gravel & rebar`,
     ],
     [
       'L3/L4',

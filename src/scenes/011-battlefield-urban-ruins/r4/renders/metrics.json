@@ -18,8 +18,8 @@
             "id": "battlefield11r/spalled-stucco-ochre",
             "class": "dielectric",
             "roughnessRange": [
-              0.74,
-              0.96
+              0.76,
+              0.98
             ],
             "lutBacked": true
           },
@@ -27,8 +27,8 @@
             "id": "battlefield11r/spalled-stucco-slate",
             "class": "dielectric",
             "roughnessRange": [
-              0.72,
-              0.96
+              0.76,
+              0.98
             ],
             "lutBacked": true
           },
@@ -36,8 +36,8 @@
             "id": "battlefield11r/exposed-concrete-core",
             "class": "dielectric",
             "roughnessRange": [
-              0.75,
-              0.98
+              0.78,
+              0.99
             ],
             "lutBacked": true
           },
@@ -45,8 +45,8 @@
             "id": "battlefield11r/concrete-coping-cap",
             "class": "dielectric",
             "roughnessRange": [
-              0.7,
-              0.95
+              0.74,
+              0.97
             ],
             "lutBacked": true
           },
@@ -54,8 +54,8 @@
             "id": "battlefield11r/exposed-brick-masonry",
             "class": "dielectric",
             "roughnessRange": [
-              0.78,
-              0.98
+              0.8,
+              0.99
             ],
             "lutBacked": true
           },
@@ -63,8 +63,8 @@
             "id": "battlefield11r/dusty-rubble-streetbed",
             "class": "dielectric",
             "roughnessRange": [
-              0.72,
-              0.98
+              0.78,
+              0.99
             ],
             "lutBacked": true
           },
@@ -72,8 +72,8 @@
             "id": "battlefield11r/rubble-concrete-chunk",
             "class": "dielectric",
             "roughnessRange": [
-              0.76,
-              0.98
+              0.8,
+              0.99
             ],
             "lutBacked": true
           },
@@ -90,8 +90,8 @@
             "id": "battlefield11r/charred-vehicle-hull",
             "class": "metal",
             "roughnessRange": [
-              0.3,
-              0.86
+              0.28,
+              0.9
             ],
             "lutBacked": true
           },
@@ -108,8 +108,8 @@
             "id": "battlefield11r/tactical-sandbag-burlap",
             "class": "dielectric",
             "roughnessRange": [
-              0.82,
-              0.98
+              0.84,
+              0.99
             ],
             "lutBacked": true
           },
@@ -117,7 +117,7 @@
             "id": "battlefield11r/dark-interior-void",
             "class": "dielectric",
             "roughnessRange": [
-              0.86,
+              0.88,
               0.99
             ],
             "lutBacked": true
@@ -126,7 +126,7 @@
             "id": "battlefield11r/charred-timber-shutter",
             "class": "dielectric",
             "roughnessRange": [
-              0.74,
+              0.76,
               0.96
             ],
             "lutBacked": true
@@ -135,8 +135,8 @@
             "id": "battlefield11r/utility-cable-rubber",
             "class": "dielectric",
             "roughnessRange": [
-              0.64,
-              0.88
+              0.68,
+              0.92
             ],
             "lutBacked": true
           },
@@ -153,8 +153,8 @@
       }
     },
     "luma": {
-      "mean": 0.2279,
-      "nearBlackFrac": 0.0133,
+      "mean": 0.224,
+      "nearBlackFrac": 0.0176,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -167,12 +167,12 @@
       "round": "r4",
       "view": "lookdev",
       "backend": "WebGL2",
-      "lutBakeMs": 39,
+      "lutBakeMs": 40,
       "drawCalls": 2,
       "triangles": 37203,
       "lookdev": {
         "recipeCount": 15,
-        "lutBakeMs": 39,
+        "lutBakeMs": 40,
         "normalWritesMax": 1,
         "allNonUniformRoughness": true,
         "recipes": [
@@ -180,8 +180,8 @@
             "id": "battlefield11r/spalled-stucco-ochre",
             "class": "dielectric",
             "roughnessRange": [
-              0.74,
-              0.96
+              0.76,
+              0.98
             ],
             "lutBacked": true
           },
@@ -189,8 +189,8 @@
             "id": "battlefield11r/spalled-stucco-slate",
             "class": "dielectric",
             "roughnessRange": [
-              0.72,
-              0.96
+              0.76,
+              0.98
             ],
             "lutBacked": true
           },
@@ -198,8 +198,8 @@
             "id": "battlefield11r/exposed-concrete-core",
             "class": "dielectric",
             "roughnessRange": [
-              0.75,
-              0.98
+              0.78,
+              0.99
             ],
             "lutBacked": true
           },
@@ -207,8 +207,8 @@
             "id": "battlefield11r/concrete-coping-cap",
             "class": "dielectric",
             "roughnessRange": [
-              0.7,
-              0.95
+              0.74,
+              0.97
             ],
             "lutBacked": true
           },
@@ -216,8 +216,8 @@
             "id": "battlefield11r/exposed-brick-masonry",
             "class": "dielectric",
             "roughnessRange": [
-              0.78,
-              0.98
+              0.8,
+              0.99
             ],
             "lutBacked": true
           },
@@ -225,8 +225,8 @@
             "id": "battlefield11r/dusty-rubble-streetbed",
             "class": "dielectric",
             "roughnessRange": [
-              0.72,
-              0.98
+              0.78,
+              0.99
             ],
             "lutBacked": true
           },
@@ -234,8 +234,8 @@
             "id": "battlefield11r/rubble-concrete-chunk",
             "class": "dielectric",
             "roughnessRange": [
-              0.76,
-              0.98
+              0.8,
+              0.99
             ],
             "lutBacked": true
           },
@@ -252,8 +252,8 @@
             "id": "battlefield11r/charred-vehicle-hull",
             "class": "metal",
             "roughnessRange": [
-              0.3,
-              0.86
+              0.28,
+              0.9
             ],
             "lutBacked": true
           },
@@ -270,8 +270,8 @@
             "id": "battlefield11r/tactical-sandbag-burlap",
             "class": "dielectric",
             "roughnessRange": [
-              0.82,
-              0.98
+              0.84,
+              0.99
             ],
             "lutBacked": true
           },
@@ -279,7 +279,7 @@
             "id": "battlefield11r/dark-interior-void",
             "class": "dielectric",
             "roughnessRange": [
-              0.86,
+              0.88,
               0.99
             ],
             "lutBacked": true
@@ -288,7 +288,7 @@
             "id": "battlefield11r/charred-timber-shutter",
             "class": "dielectric",
             "roughnessRange": [
-              0.74,
+              0.76,
               0.96
             ],
             "lutBacked": true
@@ -297,8 +297,8 @@
             "id": "battlefield11r/utility-cable-rubber",
             "class": "dielectric",
             "roughnessRange": [
-              0.64,
-              0.88
+              0.68,
+              0.92
             ],
             "lutBacked": true
           },
@@ -315,8 +315,8 @@
       }
     },
     "luma": {
-      "mean": 0.2279,
-      "nearBlackFrac": 0.0133,
+      "mean": 0.224,
+      "nearBlackFrac": 0.0176,
       "clipFrac": 0
     },
     "consoleErrors": [],

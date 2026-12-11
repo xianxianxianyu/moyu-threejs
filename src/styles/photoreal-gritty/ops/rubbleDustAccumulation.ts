@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
-import { clamp, float, max, mix, smoothstep, vec3 } from 'three/tsl';
-import { lod, lutFbm, lutNoise, lutWarpVec3 } from '@/runtime';
+import { abs, clamp, float, max, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+import { lutFbm, lutWarpVec3 } from '@/runtime';
+import { getGrittyMicroTextures } from './grittyMicroTextures';
 import type { RubbleScatterInstance, RubbleScatterParams } from './index';
 
 type F = Node<'float'>;
@@ -31,7 +32,7 @@ export interface RubbleDustAccumulationOptions {
   baseMetalness?: F;
   /** Warm khaki/ash battlefield dust color (default `#bba98e`). */
   dustColor?: V3;
-  /** Deep road oil/soot/crevice grime color (default `#302c28`). */
+  /** Deep road oil/soot/crevice grime color (default `#2b2724`). */
   grimeColor?: V3;
   /** Upward-normal dust coverage intensity in [0, 1] (default 0.68). */
   dustStrength?: number;
@@ -41,6 +42,8 @@ export interface RubbleDustAccumulationOptions {
   oilGrimeStrength?: number;
   /** Surface-up threshold below which dust slides off (default 0.32). */
   upThreshold?: number;
+  /** World scale multiplier for 1024px granular dust/gravel micro-texture (default 0.65). */
+  gravelScale?: number;
 }
 
 export interface RubbleDustAccumulationResult {
@@ -50,7 +53,7 @@ export interface RubbleDustAccumulationResult {
   roughness: F;
   /** Updated physical metalness (dust blanket masks metallic reflection on burned vehicles). */
   metalness: F;
-  /** Scalar height delta (metres) for powdery dust drifts & gravel grit. */
+  /** Scalar height delta (metres) for pulverized gravel grit & powdery dust ripples. */
   heightDelta: F;
   /** Dust blanket coverage mask in [0, 1]. */
   dustMask: F;
@@ -60,76 +63,85 @@ export interface RubbleDustAccumulationResult {
 
 /**
  * Q3 `photoreal-gritty` Pure TSL Operator: World-normal upward khaki/ash dust accumulation,
- * deep crevice occlusion, and vertical soot/oil/water-streak grime.
- *
- * Built exclusively on Q1 `VolumeNoiseLUT` (`lutFbm`, `lutNoise`, `lutWarpVec3`) — zero
- * cartoonish polygonal tile cracks and zero runtime Perlin/Worley ALU loops.
+ * deep crevice occlusion, and vertical soot/oil/water-streak grime backed by startup-baked
+ * **1024×1024 `streetGravelTex`** + Q1 `VolumeNoiseLUT` — eliminates smooth beige plastic surfaces!
  */
 export function rubbleDustAccumulation(opts: RubbleDustAccumulationOptions): RubbleDustAccumulationResult {
   const { P, N, occ, curvature, baseAlbedo, baseRoughness } = opts;
   const baseMetalness = opts.baseMetalness ?? float(0);
   const dustCol = opts.dustColor ?? hex('#bba98e');
-  const grimeCol = opts.grimeColor ?? hex('#302c28');
+  const grimeCol = opts.grimeColor ?? hex('#2b2724');
   const dustStr = opts.dustStrength ?? 0.68;
   const streakStr = opts.streakStrength ?? 0.34;
   const oilStr = opts.oilGrimeStrength ?? 0.36;
   const upThresh = opts.upThreshold ?? 0.32;
+  const gScale = opts.gravelScale ?? 0.65;
+
+  const { streetGravelTex } = getGrittyMicroTextures();
+
+  // Dual-projection 1024px pulverized gravel & dust micro-detail
+  const topUv = vec2(P.x, P.z).mul(gScale);
+  const sideUv = vec2(P.x.add(P.z), P.y).mul(gScale);
+  const topBlend = smoothstep(0.42, 0.78, abs(N.y));
+  const grav = mix(texture(streetGravelTex, sideUv), texture(streetGravelTex, topUv), topBlend);
+  const gravH = grav.r; // millimeter-to-centimeter crushed gravel height
+  const gravTone = grav.g; // pebble light/dark variation
+  const gravBrickDust = grav.b; // pulverized brick dust warmth
+  const gravAo = grav.a; // micro-crevice AO & matte roughness
 
   const warp = lutWarpVec3(P.mul(0.32)).mul(0.32);
   const Pw = P.add(warp);
-
-  // Macro dust drift banks + micro powdery ash grain
   const driftNoise = n01(lutFbm(Pw.mul(0.28), 3));
   const powderNoise = n01(lutFbm(P.mul(2.2), 3));
-  const fineAsh = lutNoise(P.mul(18.0)).mul(lod(18.0));
 
-  // Upward-normal accumulation: dust settles heavily on flat tops & sloped debris aprons
-  const upMask = smoothstep(upThresh, upThresh + 0.46, N.y.add(driftNoise.sub(0.5).mul(0.26)));
+  // Upward-normal accumulation: pulverized dust & crushed plaster settle heavily on tops & slopes
+  const upMask = smoothstep(upThresh, upThresh + 0.44, N.y.add(driftNoise.sub(0.5).mul(0.26)));
   const cavityCatch = sat(curvature.negate().mul(0.28));
   const dustMask = sat(
     upMask
       .mul(float(0.68).add(driftNoise.mul(0.36)))
-      .add(cavityCatch.mul(0.20))
+      .add(cavityCatch.mul(0.22))
       .mul(float(dustStr)),
   );
 
-  // Vertical soot / water-runoff streaks on steep faces (walls, barriers, car doors)
+  // Vertical soot / water-runoff streaks on steep side faces
   const sideMask = float(1).sub(smoothstep(0.45, 0.85, max(N.y, float(0))));
-  const streakCoord = vec3(P.x.mul(2.6), P.y.mul(0.26), P.z.mul(2.6));
+  const streakCoord = vec3(P.x.mul(2.8), P.y.mul(0.24), P.z.mul(2.8));
   const streakFbm = n01(lutFbm(streakCoord.add(warp.mul(0.22)), 3));
-  const streakMask = smoothstep(0.54, 0.86, streakFbm).mul(sideMask).mul(float(streakStr));
+  const streakMask = smoothstep(0.50, 0.84, streakFbm).mul(sideMask).mul(float(streakStr));
 
   // Contact occlusion + subtle oil/soot road grime pooling near bases
   const oilPatch = smoothstep(0.62, 0.88, n01(lutFbm(Pw.mul(0.45).add(vec3(4.2, 0.0, 2.7)), 2)));
   const contactDark = sat(float(1).sub(occ));
   const grimeMask = sat(
     contactDark
-      .mul(0.58)
-      .add(cavityCatch.mul(0.36))
+      .mul(0.62)
+      .add(cavityCatch.mul(0.38))
       .add(oilPatch.mul(0.40).mul(upMask))
       .mul(float(oilStr))
-      .add(streakMask.mul(0.55)),
+      .add(streakMask.mul(0.58)),
   );
 
-  // Dust color variation: slightly warmer sunlit sand pockets vs cool grey cement ash
-  const dustVaried = dustCol.mul(float(0.88).add(powderNoise.mul(0.22)).add(fineAsh.mul(0.06)));
+  // High-frequency granular dust color: limestone grit + subtle warm crushed terracotta brick dust
+  const brickTint = mix(dustCol, hex('#9f8069'), gravBrickDust.mul(0.38));
+  const dustVaried = brickTint.mul(float(0.72).add(gravTone.mul(0.48)).add(powderNoise.mul(0.08)));
 
-  let albedo: V3 = mix(baseAlbedo, grimeCol, sat(grimeMask.mul(0.64)));
+  let albedo: V3 = mix(baseAlbedo, grimeCol, sat(grimeMask.mul(0.68)));
   albedo = mix(albedo, dustVaried, dustMask);
-  albedo = albedo.mul(float(1).sub(contactDark.mul(0.28)));
+  albedo = albedo.mul(float(1).sub(contactDark.mul(0.32)));
 
-  // Roughness: powdery dust is ultra-matte (0.86–0.98); oil patches slightly lower roughness (0.50–0.62)
+  // Roughness: pulverized dry dust & gravel is ultra-matte (0.86–0.99); oil patches slightly lower roughness
   const oilSheen = oilPatch.mul(upMask).mul(float(oilStr)).mul(float(1).sub(dustMask));
-  const dustRough = mix(float(0.86), float(0.98), powderNoise);
-  let roughness = mix(baseRoughness, float(0.56), sat(oilSheen.mul(0.6)));
+  const dustRough = clamp(mix(float(0.86), float(0.99), gravAo.mul(0.65).add(powderNoise.mul(0.35))), 0.84, 0.99);
+  let roughness = mix(baseRoughness, float(0.56), sat(oilSheen.mul(0.58)));
   roughness = mix(roughness, dustRough, dustMask);
   roughness = clamp(roughness.add(streakMask.mul(0.05)), 0.24, 0.99);
 
   // Metalness suppressed underneath opaque powdery dust & heavy grime
-  const metalness = clamp(baseMetalness.mul(float(1).sub(sat(dustMask.mul(0.88).add(grimeMask.mul(0.45))))), 0, 1);
+  const metalness = clamp(baseMetalness.mul(float(1).sub(sat(dustMask.mul(0.90).add(grimeMask.mul(0.48))))), 0, 1);
 
-  // Fine powdery dust drift ripples & gravel grit height delta (metres)
-  const heightDelta = dustMask.mul(powderNoise.mul(0.0055).add(fineAsh.mul(0.0014)));
+  // Crisp millimeter-to-centimeter crushed gravel micro-bump relief
+  const heightDelta = dustMask.mul(gravH.sub(0.5).mul(0.015).add(powderNoise.mul(0.003)));
 
   return {
     albedo,

@@ -5,7 +5,7 @@
       "round": "r7",
       "view": "hero",
       "backend": "WebGPU",
-      "lutBakeMs": 42,
+      "lutBakeMs": 40,
       "drawCalls": 166,
       "triangles": 0,
       "gates": {
@@ -31,7 +31,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -41,34 +41,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -95,8 +95,8 @@
       }
     },
     "luma": {
-      "mean": 0.3193,
-      "nearBlackFrac": 0.0077,
+      "mean": 0.3424,
+      "nearBlackFrac": 0.0069,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -135,7 +135,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -145,34 +145,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -199,8 +199,8 @@
       }
     },
     "luma": {
-      "mean": 0.2855,
-      "nearBlackFrac": 0.0385,
+      "mean": 0.3074,
+      "nearBlackFrac": 0.0246,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -239,7 +239,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -249,34 +249,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -303,8 +303,8 @@
       }
     },
     "luma": {
-      "mean": 0.3684,
-      "nearBlackFrac": 0.0018,
+      "mean": 0.4314,
+      "nearBlackFrac": 0.0085,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -317,7 +317,7 @@
       "round": "r7",
       "view": "overlook",
       "backend": "WebGPU",
-      "lutBakeMs": 41,
+      "lutBakeMs": 42,
       "drawCalls": 166,
       "triangles": 0,
       "gates": {
@@ -343,7 +343,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -353,34 +353,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -407,8 +407,8 @@
       }
     },
     "luma": {
-      "mean": 0.305,
-      "nearBlackFrac": 0.0164,
+      "mean": 0.3513,
+      "nearBlackFrac": 0.002,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -421,7 +421,7 @@
       "round": "r7",
       "view": "overview",
       "backend": "WebGPU",
-      "lutBakeMs": 40,
+      "lutBakeMs": 38,
       "drawCalls": 166,
       "triangles": 0,
       "gates": {
@@ -447,7 +447,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -457,34 +457,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -511,7 +511,7 @@
       }
     },
     "luma": {
-      "mean": 0.4411,
+      "mean": 0.4921,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },
@@ -525,7 +525,7 @@
       "round": "r7",
       "view": "hero-nopost",
       "backend": "WebGPU",
-      "lutBakeMs": 42,
+      "lutBakeMs": 38,
       "drawCalls": 115,
       "triangles": 0,
       "gates": {
@@ -551,7 +551,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -561,34 +561,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -615,7 +615,7 @@
       }
     },
     "luma": {
-      "mean": 0.4273,
+      "mean": 0.4508,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },
@@ -655,7 +655,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -665,34 +665,34 @@
           {
             "id": "proxyLossless",
             "pass": true,
-            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+            "detail": "tris 288440 -> 288440 (717 -> 54 draws)"
           }
         ]
       },
       "proxy": {
-        "sourceDrawables": 524,
-        "sourceTriangles": 218196,
-        "proxyDrawables": 44,
-        "proxyTriangles": 218196,
+        "sourceDrawables": 717,
+        "sourceTriangles": 288440,
+        "proxyDrawables": 54,
+        "proxyTriangles": 288440,
         "merged": {
-          "meshes": 518,
-          "into": 38
+          "meshes": 710,
+          "into": 47
         },
         "kept": {
-          "instanced": 6,
+          "instanced": 7,
           "sprites": 0
         },
         "categories": {
           "streetTerrain": 2,
-          "rubbleDebris": 6,
-          "fgCoverWall": 17,
-          "ruinedBlockR1": 74,
+          "rubbleDebris": 7,
+          "fgCoverWall": 42,
+          "ruinedBlockR1": 87,
           "ruinedBlockR2": 56,
-          "ruinedFacadeL1": 45,
-          "burningBlockL2": 37,
-          "wreckedCar1": 21,
-          "wreckedCar2": 21,
-          "wreckedCar3": 21,
+          "ruinedFacadeL1": 119,
+          "burningBlockL2": 36,
+          "wreckedCar1": 48,
+          "wreckedCar2": 48,
+          "wreckedCar3": 48,
           "jerseyBarrierMain": 24,
           "jerseyBarrierMid": 24,
           "utilityLineL": 21,
@@ -719,9 +719,9 @@
       }
     },
     "luma": {
-      "mean": 0.2759,
-      "nearBlackFrac": 0.1687,
-      "clipFrac": 0.0005
+      "mean": 0.2111,
+      "nearBlackFrac": 0.0788,
+      "clipFrac": 0
     },
     "consoleErrors": [],
     "pageErrors": [],

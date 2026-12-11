@@ -93,59 +93,63 @@ export interface BattlefieldSkyPalette {
   fireGlowRim: string;
 }
 
-/** Daylight Dust Siege palette anchored to Battlefield 6 Siege of Cairo hero reference. */
+/**
+ * Daylight Dust Siege palette anchored to Battlefield 6 Siege of Cairo hero reference:
+ * Bright golden-khaki backlit Mie dust horizon + sculpted cauliflower smoke with luminous
+ * sunlit cream-ochre upper-right crests and cool slate-taupe shadowed bellies (NOT flat dark grey!).
+ */
 export const BATTLEFIELD_DAY_PALETTE: Readonly<BattlefieldSkyPalette> = {
-  zenith: '#726d64',
-  midSky: '#a89c8a',
-  horizonHaze: '#e2d4bc',
-  belowHorizon: '#5f574c',
-  sunDiscGlow: '#fff2d8',
-  dustShaftTint: '#ebd9bc',
-  smokeLitRim: '#d7c8b0',
-  smokeMidBody: '#5b534b',
-  smokeShadowCore: '#221f1d',
+  zenith: '#7d786f',
+  midSky: '#b7ab98',
+  horizonHaze: '#eadec8',
+  belowHorizon: '#686055',
+  sunDiscGlow: '#fff6e0',
+  dustShaftTint: '#f4e5c8',
+  smokeLitRim: '#e6d9c4',
+  smokeMidBody: '#7e766d',
+  smokeShadowCore: '#32373e',
   fireGlowCore: '#ff9630',
-  fireGlowRim: '#c84b14',
+  fireGlowRim: '#c94c14',
 };
 
-/** Dusk Firestorm palette — rich slate-indigo twilight sky lit violently from below by amber-orange conflagration. */
+/** Dusk Firestorm palette — luminous twilight slate-indigo zenith lit dramatically by amber conflagration below. */
 export const BATTLEFIELD_DUSK_PALETTE: Readonly<BattlefieldSkyPalette> = {
-  zenith: '#1a2740',
-  midSky: '#314260',
-  horizonHaze: '#85533e',
-  belowHorizon: '#231b1b',
-  sunDiscGlow: '#ffa452',
-  dustShaftTint: '#db7c42',
-  smokeLitRim: '#b86234',
-  smokeMidBody: '#383038',
-  smokeShadowCore: '#151620',
+  zenith: '#1e2f4d',
+  midSky: '#35496c',
+  horizonHaze: '#8c5a44',
+  belowHorizon: '#252028',
+  sunDiscGlow: '#ffa858',
+  dustShaftTint: '#de8146',
+  smokeLitRim: '#c27042',
+  smokeMidBody: '#433b4a',
+  smokeShadowCore: '#1c2233',
   fireGlowCore: '#ffc050',
   fireGlowRim: '#e84612',
 };
 
 /**
- * Default billowing combat smoke plumes matching the Battlefield 6 hero corridor composition:
- * - Sculpted towering cauliflower smoke columns rising cleanly in upper-left (-23° to -6° azimuth, 10°–29° elev)
- * - Right side left open & luminous for the blinding diagonal Mie sun-haze shaft!
- * - Distant perimeter smoke banks around 360° horizon for orbit completeness
+ * Sculpted towering cauliflower combat smoke plumes matching Battlefield 6 Siege of Cairo:
+ * - Multi-lobe billowing cauliflower towers rising cleanly behind the left burning block (-24° to -8° az)
+ * - Luminous golden-khaki Mie dust sun-haze breach pouring diagonally from center-left (-2° to +10° az)
+ * - Distant 360° perimeter smoke banks for orbit completeness
  */
 export const DEFAULT_BATTLEFIELD_PLUMES: ReadonlyArray<CombatSmokePlumeSpec> = [
-  // 1. Primary hero upper-left cauliflower smoke head (bold silhouette directly in upper-left of hero frame!)
-  { dir: battleSkyDir(-18.5, 22.5), size: [0.135, 0.140], lean: 0.22, weight: 1.28, fireUnderGlow: 0.72 },
-  // 2. Lower billowing base lobe erupting directly above the burning left roofline
-  { dir: battleSkyDir(-21.5, 12.5), size: [0.125, 0.105], lean: 0.18, weight: 1.25, fireUnderGlow: 1.0 },
-  // 3. Mid-left secondary cauliflower turret curling right toward the sun-haze gap
-  { dir: battleSkyDir(-10.5, 16.5), size: [0.118, 0.110], lean: 0.26, weight: 1.08, fireUnderGlow: 0.65 },
-  // 4. High upper-left drifting crown puff
-  { dir: battleSkyDir(-15.5, 31.0), size: [0.145, 0.105], lean: 0.28, weight: 0.92, fireUnderGlow: 0.22 },
-  // 5. Lower-center hazy smoke collar behind the blasted right shoulder
-  { dir: battleSkyDir(-4.5, 11.5), size: [0.105, 0.082], lean: 0.20, weight: 0.72, fireUnderGlow: 0.58 },
-  // 6. Far-left flank continuation plume (visible when panning left / flank preset)
-  { dir: battleSkyDir(-42.0, 17.0), size: [0.165, 0.135], lean: 0.20, weight: 0.96, fireUnderGlow: 0.45 },
-  // 7. Distant right-side city fire smoke plume (visible on right pan / overview)
-  { dir: battleSkyDir(44.0, 15.0), size: [0.155, 0.115], lean: 0.18, weight: 0.78, fireUnderGlow: 0.35 },
+  // 1. Hero upper-left cauliflower head (iconic billowing turret catching sunlit warm rim!)
+  { dir: battleSkyDir(-19.5, 22.0), size: [0.125, 0.132], lean: 0.20, weight: 1.24, fireUnderGlow: 0.62 },
+  // 2. Lower base lobe erupting right behind the left burning roofline
+  { dir: battleSkyDir(-22.5, 11.8), size: [0.118, 0.098], lean: 0.16, weight: 1.22, fireUnderGlow: 0.95 },
+  // 3. Mid-left curling secondary cauliflower crest catching bright upper-right sun edge
+  { dir: battleSkyDir(-11.8, 16.0), size: [0.108, 0.102], lean: 0.24, weight: 1.05, fireUnderGlow: 0.55 },
+  // 4. High upper-left crown puff dissolving into smoky sky
+  { dir: battleSkyDir(-16.0, 30.5), size: [0.138, 0.098], lean: 0.28, weight: 0.88, fireUnderGlow: 0.18 },
+  // 5. Subtle lower-center smoke drift softening the horizon gap without blocking the sun-haze shaft
+  { dir: battleSkyDir(-5.5, 10.5), size: [0.095, 0.075], lean: 0.22, weight: 0.64, fireUnderGlow: 0.50 },
+  // 6. Far-left flank continuation plume (Flank & Overview presets)
+  { dir: battleSkyDir(-42.0, 17.0), size: [0.165, 0.135], lean: 0.20, weight: 0.96, fireUnderGlow: 0.42 },
+  // 7. Distant right-side city smoke plume
+  { dir: battleSkyDir(44.0, 15.0), size: [0.155, 0.115], lean: 0.18, weight: 0.78, fireUnderGlow: 0.30 },
   // 8. Rear 360° perimeter horizon smoke column
-  { dir: battleSkyDir(155.0, 14.5), size: [0.185, 0.120], lean: 0.15, weight: 0.72, fireUnderGlow: 0.30 },
+  { dir: battleSkyDir(155.0, 14.5), size: [0.185, 0.120], lean: 0.15, weight: 0.72, fireUnderGlow: 0.25 },
 ];
 
 export interface BattlefieldSkyDomeOptions {
@@ -175,12 +179,12 @@ export interface BattlefieldSkyDomeHandle {
 
 /**
  * Q3 `photoreal-gritty` Procedural Combat Sky Dome (`battlefieldSmokeFireSky`):
- * Renders a 360° war-torn hazy sky with:
- * - Choked desert-urban dust gradient + intense diagonal Mie sun-haze shaft
- * - Multi-layered cauliflower combat smoke plumes sculpted via Q1 `VolumeNoiseLUT`
- *   (domain-warped FBM + Worley billow lobes — STRICTLY ZERO 3D sphere-ball clouds!)
- * - Bottom-up fiery amber-orange under-lighting where plumes rise above burning city blocks
- * - Seamless Day Dust Siege <-> Dusk Firestorm mood crossfade
+ * Renders a 360° Frostbite war-torn hazy sky with:
+ * - Luminous golden-khaki backlit dust horizon & diagonal crepuscular god-ray shafts
+ * - Directionally-lit sculpted cauliflower combat smoke plumes via Q1 `VolumeNoiseLUT`
+ *   (bright warm sunlit cream-grey upper-right edges vs cool slate-grey undersides — ZERO spheres!)
+ * - Warm amber-orange under-lighting where plumes rise above distant burning rooftops
+ * - Seamless Daylight Dust Siege <-> Dusk Firestorm mood crossfade
  */
 export function createBattlefieldSkyDome(opts: BattlefieldSkyDomeOptions = {}): BattlefieldSkyDomeHandle {
   getVolumeNoiseLUT();
@@ -188,8 +192,7 @@ export function createBattlefieldSkyDome(opts: BattlefieldSkyDomeOptions = {}): 
   const radius = opts.radius ?? 420;
   const timeU = opts.timeUniform ?? makeFloatUniform(0);
   const moodU = opts.moodMixUniform ?? makeFloatUniform(opts.moodMix ?? 0);
-  // Default sun cutting diagonally from upper-center-left through the dust corridor
-  const defaultSun = new THREE.Vector3(...battleSkyDir(-4.0, 24.0)).normalize();
+  const defaultSun = new THREE.Vector3(...battleSkyDir(-2.5, 22.0)).normalize();
   const sunDirU = opts.sunDirUniform ?? makeVec3Uniform(defaultSun);
 
   const dayPal: BattlefieldSkyPalette = { ...BATTLEFIELD_DAY_PALETTE, ...opts.dayPalette };
@@ -214,44 +217,48 @@ export function createBattlefieldSkyDome(opts: BattlefieldSkyDomeOptions = {}): 
   const sunDir = normalize(sunDirU);
   const sunDot = dot(dir, sunDir);
 
-  // 1. Dusty sky backdrop gradient + subtle stratified high smoke veil
-  const tLow = smoothstep(-0.04, 0.22, elev);
-  const tHigh = smoothstep(0.16, 0.72, elev);
+  // 1. Dusty sky backdrop gradient + stratified high atmospheric dust veil
+  const tLow = smoothstep(-0.04, 0.24, elev);
+  const tHigh = smoothstep(0.18, 0.72, elev);
   let sky: V3 = mix(colHorizon, colMid, tLow);
   sky = mix(sky, colZenith, tHigh);
   sky = mix(colBelow, sky, smoothstep(-0.14, 0.01, elev));
 
-  const driftVec = vec3(timeU.mul(0.012), timeU.mul(-0.018), timeU.mul(0.008));
+  const driftVec = vec3(timeU.mul(0.010), timeU.mul(-0.016), timeU.mul(0.006));
   const veilCoord = dir.mul(vec3(3.4, 5.2, 3.4)).add(driftVec.mul(0.45));
   const veilFbm = lutFbm(veilCoord, 3).mul(0.5).add(0.5);
-  const veilMask = smoothstep(0.04, 0.35, elev).mul(float(1).sub(smoothstep(0.45, 0.85, elev)));
-  sky = mix(sky, colHorizon.mul(1.06), veilFbm.mul(veilMask).mul(0.24));
+  const veilMask = smoothstep(0.04, 0.36, elev).mul(float(1).sub(smoothstep(0.48, 0.85, elev)));
+  sky = mix(sky, colHorizon.mul(1.08), veilFbm.mul(veilMask).mul(0.26));
 
-  // 2. Intense backlit Mie forward-scattered sun-haze & diagonal dusty god-ray shafts
-  const sunHaloWide = pow(max(sunDot, float(0)), float(4.0));
-  const sunHaloMid = pow(max(sunDot, float(0)), float(16.0));
-  const sunCore = pow(max(sunDot, float(0)), float(80.0));
-  const horizonBoost = float(1).sub(smoothstep(0.0, 0.52, max(elev, float(0))));
+  // 2. Luminous backlit Mie forward-scattered sun-haze & diagonal crepuscular dust shafts
+  const sunHaloWide = pow(max(sunDot, float(0)), float(3.4));
+  const sunHaloMid = pow(max(sunDot, float(0)), float(14.0));
+  const sunCore = pow(max(sunDot, float(0)), float(64.0));
+  const horizonBoost = float(1).sub(smoothstep(0.0, 0.56, max(elev, float(0))));
 
   const sunRight = normalize(vec3(sunDir.z.negate(), float(0), sunDir.x));
   const sunUp = normalize(vec3(float(0), float(1), float(0)).sub(sunDir.mul(sunDir.y)));
   const relX = dot(dir, sunRight);
   const relY = dot(dir, sunUp);
-  const rayCoord = relX.mul(0.84).add(relY.mul(0.54));
-  const rayNoise = lutFbm(vec3(rayCoord.mul(9.5), elev.mul(1.2), timeU.mul(0.02)), 2).mul(0.5).add(0.5);
-  const rayCone = smoothstep(0.55, 0.96, sunDot).mul(smoothstep(-0.02, 0.38, elev));
-  const dustShaft = pow(saturate(rayNoise.mul(1.15).sub(0.15)), float(1.5)).mul(rayCone);
+  // Diagonal rays slanting down-right across the corridor (~34°)
+  const rayCoord = relX.mul(0.83).add(relY.mul(0.56));
+  const rayNoise = lutFbm(vec3(rayCoord.mul(8.5), elev.mul(1.1), timeU.mul(0.018)), 2).mul(0.5).add(0.5);
+  const rayCone = smoothstep(0.48, 0.94, sunDot).mul(smoothstep(-0.02, 0.42, elev));
+  const dustShaft = pow(saturate(rayNoise.mul(1.2).sub(0.14)), float(1.45)).mul(rayCone);
 
   sky = sky
-    .add(colShaft.mul(sunHaloWide.mul(0.46).mul(float(0.55).add(horizonBoost.mul(0.45)))))
-    .add(colSunGlow.mul(sunHaloMid.mul(0.52).add(sunCore.mul(0.58))))
-    .add(colShaft.mul(dustShaft.mul(0.32)));
+    .add(colShaft.mul(sunHaloWide.mul(0.56).mul(float(0.52).add(horizonBoost.mul(0.48)))))
+    .add(colSunGlow.mul(sunHaloMid.mul(0.62).add(sunCore.mul(0.68))))
+    .add(colShaft.mul(dustShaft.mul(0.42)));
 
-  // 3. Sculpted billowing cauliflower combat smoke plumes (domain-warped LUT FBM + Worley cells)
-  const smokeWarp = lutWarpVec3(dir.mul(6.2).add(driftVec)).mul(0.14);
-  const billowCell = float(1).sub(clamp(lutCellDist(dir.mul(15.0).add(smokeWarp.mul(2.4)).add(driftVec.mul(1.6))), 0, 1));
-  const fineBillow = lutFbm(dir.mul(24.0).add(smokeWarp.mul(3.0)).add(driftVec.mul(2.2)), 3).mul(0.5).add(0.5);
-  const cauliflower = saturate(billowCell.mul(0.62).add(fineBillow.mul(0.38)));
+  // 3. Sculpted directionally-lit cauliflower combat smoke plumes (domain-warped LUT FBM + soft Worley billows)
+  const smokeWarp = lutWarpVec3(dir.mul(5.8).add(driftVec)).mul(0.16);
+  const billowA = float(1).sub(clamp(lutCellDist(dir.mul(12.5).add(smokeWarp.mul(2.4)).add(driftVec.mul(1.4))), 0, 1));
+  const fineBillow = lutFbm(dir.mul(18.0).add(smokeWarp.mul(3.2)).add(driftVec.mul(1.8)), 3).mul(0.5).add(0.5);
+  const fineBillowSun = lutFbm(dir.add(sunDir.mul(0.038)).mul(18.0).add(smokeWarp.mul(3.2)).add(driftVec.mul(1.8)), 3).mul(0.5).add(0.5);
+  const billowRidge = clamp(fineBillow.sub(fineBillowSun).mul(1.45).add(0.52), 0, 1);
+
+  const cauliflower = saturate(fineBillow.mul(0.64).add(billowA.mul(0.36)));
 
   let totalDensity: F = float(0);
   let weightedLit: F = float(0);
@@ -278,20 +285,21 @@ export function createBattlefieldSkyDome(opts: BattlefieldSkyDomeOptions = {}): 
     const nx = dx.div(float(plume.size[0]).mul(widthProfile));
     const ny = dy.div(float(plume.size[1]));
     const r2 = nx.mul(nx).add(ny.mul(ny));
-    const warpR = r2.add(smokeWarp.x.mul(0.58)).add(cauliflower.sub(0.5).mul(0.55));
-    const env = smoothstep(1.22, 0.14, warpR).mul(frontGate);
+    const warpR = r2.add(smokeWarp.x.mul(0.55)).add(cauliflower.sub(0.5).mul(0.58));
+    const env = smoothstep(1.20, 0.16, warpR).mul(frontGate);
 
-    const dPlume = saturate(env.mul(float(0.65).add(cauliflower.mul(0.65))).sub(0.12).mul(1.52)).mul(float(weight));
+    const dPlume = saturate(env.mul(float(0.66).add(cauliflower.mul(0.64))).sub(0.14).mul(1.56)).mul(float(weight));
 
-    // High-contrast cauliflower lighting: bright sunlit upper-right crests vs deep charcoal bellies
+    // Directional volumetric lighting: bright sunlit upper-right crests + self-shadowed cool slate undersides!
     const litGrad = saturate(
-      ny.mul(0.48)
-        .add(nx.mul(0.42))
-        .add(cauliflower.mul(0.52))
-        .add(0.18),
+      ny.mul(0.42)
+        .add(nx.mul(0.46))
+        .add(billowRidge.mul(0.44))
+        .add(cauliflower.mul(0.32))
+        .add(0.08),
     );
-    const fireBase = smoothstep(0.32, -0.85, ny)
-      .mul(smoothstep(1.1, 0.0, abs(nx)))
+    const fireBase = smoothstep(0.28, -0.85, ny)
+      .mul(smoothstep(1.05, 0.0, abs(nx)))
       .mul(float(fireW));
 
     totalDensity = max(totalDensity, dPlume);
@@ -303,21 +311,25 @@ export function createBattlefieldSkyDome(opts: BattlefieldSkyDomeOptions = {}): 
   const litNorm = saturate(weightedLit.div(max(totalDensity, float(0.001))));
   const fireNorm = saturate(weightedFire.div(max(totalDensity, float(0.001))));
 
-  // Three-tone volumetric smoke shading: deep shadow core -> taupe mid-body -> bright sunlit rim
-  let smokeCol: V3 = mix(colSmokeDeep, colSmokeMid, smoothstep(0.16, 0.56, litNorm));
-  smokeCol = mix(smokeCol, colSmokeRim, smoothstep(0.56, 0.90, litNorm));
-  const silverRim = pow(max(sunDot, float(0)), float(5.0)).mul(float(1).sub(smokeAlpha.mul(0.45)));
-  smokeCol = smokeCol.add(colShaft.mul(silverRim.mul(0.42)));
-  const fireBoost = mix(float(0.95), float(1.85), moodU);
+  // Sculpted 3-stop directional smoke shading (cool slate shadow -> dusty taupe mid -> luminous sunlit cream rim)
+  let smokeCol: V3 = mix(colSmokeDeep, colSmokeMid, smoothstep(0.18, 0.56, litNorm));
+  smokeCol = mix(smokeCol, colSmokeRim, smoothstep(0.52, 0.86, litNorm));
+  // Sunlit silver-lining edge scatter where sun hits thin outer cauliflower billows
+  const silverRim = pow(max(sunDot, float(0)), float(4.0))
+    .mul(smoothstep(0.15, 0.65, smokeAlpha))
+    .mul(float(1).sub(smokeAlpha.mul(0.52)));
+  smokeCol = smokeCol.add(colSunGlow.mul(silverRim.mul(0.58)));
+  // Naturalistic warm amber-orange under-lighting from distant rooftop fires
+  const fireBoost = mix(float(0.88), float(1.75), moodU);
   const underGlow = mix(colFireRim, colFireCore, smoothstep(0.25, 0.82, fireNorm));
-  smokeCol = smokeCol.add(underGlow.mul(fireNorm.mul(fireBoost).mul(0.75)));
+  smokeCol = smokeCol.add(underGlow.mul(fireNorm.mul(fireBoost).mul(0.62)));
 
-  const leftBurnAz = smoothstep(-0.68, -0.32, dir.x).mul(smoothstep(0.18, -0.18, dir.x)).mul(smoothstep(0.1, -0.4, dir.z));
+  const leftBurnAz = smoothstep(-0.68, -0.32, dir.x).mul(smoothstep(0.16, -0.18, dir.x)).mul(smoothstep(0.1, -0.4, dir.z));
   const burnFlicker = sin(timeU.mul(4.5).add(dir.x.mul(22.0))).mul(0.12).add(0.88);
-  const burnHorizonBand = smoothstep(0.14, 0.015, elev).mul(smoothstep(-0.04, 0.015, elev)).mul(leftBurnAz).mul(burnFlicker);
+  const burnHorizonBand = smoothstep(0.13, 0.015, elev).mul(smoothstep(-0.04, 0.015, elev)).mul(leftBurnAz).mul(burnFlicker);
 
-  let finalSky: V3 = mix(sky, smokeCol, smokeAlpha.mul(0.96));
-  finalSky = finalSky.add(colFireCore.mul(burnHorizonBand.mul(mix(float(0.42), float(1.05), moodU))));
+  let finalSky: V3 = mix(sky, smokeCol, smokeAlpha.mul(0.95));
+  finalSky = finalSky.add(colFireCore.mul(burnHorizonBand.mul(mix(float(0.38), float(0.98), moodU))));
 
   const material = new THREE.MeshBasicNodeMaterial({
     side: THREE.BackSide,
@@ -364,75 +376,78 @@ export interface SmokeCurtainMaterialOptions {
   fireGlow?: number;
   /** Unique noise phase offset so layered curtains never repeat identically. */
   phaseOffset?: [number, number, number];
-  /** Whether scene fog affects this curtain (default false so tall combat plumes keep strong contrast!). */
+  /** Whether scene fog affects this curtain (default false so tall combat plumes keep crisp contrast). */
   useFog?: boolean;
 }
 
 /**
- * Q3 `photoreal-gritty` Volumetric 3D Smoke Plume Curtain Material (Billboard / Crossed-Card):
- * Replaces primitive sphere clouds with LUT-warped cauliflower smoke curtains featuring
- * crisp sunlit upper rims, deep smoky undersides, upward drift animation, and bottom-up fire bounce glow.
+ * Q3 `photoreal-gritty` Directionally-Lit Volumetric 3D Smoke Plume Curtain Material:
+ * Uses directional finite-difference cauliflower puff normals via Q1 `VolumeNoiseLUT` so every
+ * billowing smoke lobe catches bright sunlit cream-ochre highlights on its upper-right crest and
+ * cool slate-grey shadows on its underside (replacing flat grey smudges, zero sphere balls!).
  */
 export function createSmokePlumeCurtainMaterial(opts: SmokeCurtainMaterialOptions): THREE.MeshBasicNodeMaterial {
   getVolumeNoiseLUT();
   const { timeUniform: timeU, moodMixUniform: moodU, sunDirUniform: sunDirU } = opts;
-  const baseOp = opts.opacity ?? 0.72;
-  const fireGlow = opts.fireGlow ?? 0.48;
+  const baseOp = opts.opacity ?? 0.76;
+  const fireGlow = opts.fireGlow ?? 0.45;
   const off = opts.phaseOffset ?? [0, 0, 0];
 
   const vUv = uv();
   const centered = vUv.sub(vec2(0.5, 0.5));
-  const radial = centered.x.mul(centered.x).mul(3.1).add(centered.y.mul(centered.y).mul(2.9));
+  const radial = centered.x.mul(centered.x).mul(3.0).add(centered.y.mul(centered.y).mul(2.8));
 
-  // Rising turbulent cauliflower smoke coordinates via Q1 VolumeNoiseLUT
   const pSmoke = vec3(
-    vUv.x.mul(2.8).add(off[0]).sub(timeU.mul(0.04)),
-    vUv.y.mul(2.9).add(off[1]).sub(timeU.mul(0.10)),
+    vUv.x.mul(2.4).add(off[0]).sub(timeU.mul(0.035)),
+    vUv.y.mul(2.5).add(off[1]).sub(timeU.mul(0.09)),
     float(off[2]).add(timeU.mul(0.02)),
   );
-  const warp = lutWarpVec3(pSmoke.mul(0.55)).mul(0.38);
-  const cellPuff = float(1).sub(clamp(lutCellDist(pSmoke.mul(1.65).add(warp)), 0, 1));
-  const fbmDetail = lutFbm(pSmoke.mul(2.4).add(warp.mul(1.2)), 3).mul(0.5).add(0.5);
-  const cauliflower = saturate(cellPuff.mul(0.68).add(fbmDetail.mul(0.32)));
+  const warp = lutWarpVec3(pSmoke.mul(0.58)).mul(0.42);
+  const pW = pSmoke.mul(1.45).add(warp);
+  const cellPuff = float(1).sub(clamp(lutCellDist(pW), 0, 1));
+  const fbmDetail = lutFbm(pSmoke.mul(2.1).add(warp.mul(1.35)), 3).mul(0.5).add(0.5);
+  const fbmSun = lutFbm(pSmoke.add(vec3(0.22, 0.20, 0.0)).mul(2.1).add(warp.mul(1.35)), 3).mul(0.5).add(0.5);
+  const puffRidge = clamp(fbmDetail.sub(fbmSun).mul(1.45).add(0.54), 0, 1);
+
+  const cauliflower = saturate(fbmDetail.mul(0.66).add(cellPuff.mul(0.34)));
 
   const edgeFade = smoothstep(0.0, 0.24, vUv.x)
     .mul(smoothstep(1.0, 0.76, vUv.x))
-    .mul(smoothstep(0.0, 0.22, vUv.y))
+    .mul(smoothstep(0.0, 0.20, vUv.y))
     .mul(smoothstep(1.0, 0.74, vUv.y));
-  const shape = smoothstep(1.06, 0.14, radial.add(cauliflower.sub(0.5).mul(0.75))).mul(edgeFade);
-  const alpha = saturate(shape.mul(float(0.64).add(cauliflower.mul(0.72))).mul(float(baseOp)));
+  const shape = smoothstep(1.08, 0.14, radial.add(cauliflower.sub(0.5).mul(0.76))).mul(edgeFade);
+  const alpha = saturate(shape.mul(float(0.62).add(cauliflower.mul(0.72))).mul(float(baseOp)));
 
-  // High-contrast sunlit upper-right rim vs deep charcoal-brown shadowed belly
-  const lit = saturate(vUv.y.mul(0.46).add(vUv.x.mul(0.34)).add(cauliflower.mul(0.62)).sub(0.16));
-  const dayLit = c3(BATTLEFIELD_DAY_PALETTE.smokeLitRim);
-  const dayMid = c3(BATTLEFIELD_DAY_PALETTE.smokeMidBody);
-  const dayDeep = c3(BATTLEFIELD_DAY_PALETTE.smokeShadowCore);
-  const duskLit = c3(BATTLEFIELD_DUSK_PALETTE.smokeLitRim);
-  const duskMid = c3(BATTLEFIELD_DUSK_PALETTE.smokeMidBody);
-  const duskDeep = c3(BATTLEFIELD_DUSK_PALETTE.smokeShadowCore);
+  // Sculpted directional sunlight on upper-right cauliflower crests vs cool slate-grey undersides
+  const lit = saturate(
+    vUv.y.mul(0.38)
+      .add(vUv.x.mul(0.38))
+      .add(puffRidge.mul(0.46))
+      .add(cauliflower.mul(0.28))
+      .sub(0.24),
+  );
+  const cLit = mix(c3(BATTLEFIELD_DAY_PALETTE.smokeLitRim), c3(BATTLEFIELD_DUSK_PALETTE.smokeLitRim), moodU);
+  const cMid = mix(c3(BATTLEFIELD_DAY_PALETTE.smokeMidBody), c3(BATTLEFIELD_DUSK_PALETTE.smokeMidBody), moodU);
+  const cDeep = mix(c3(BATTLEFIELD_DAY_PALETTE.smokeShadowCore), c3(BATTLEFIELD_DUSK_PALETTE.smokeShadowCore), moodU);
 
-  const cLit = mix(dayLit, duskLit, moodU);
-  const cMid = mix(dayMid, duskMid, moodU);
-  const cDeep = mix(dayDeep, duskDeep, moodU);
-
-  let col: V3 = mix(cDeep, cMid, smoothstep(0.16, 0.56, lit));
-  col = mix(col, cLit, smoothstep(0.56, 0.90, lit));
+  let col: V3 = mix(cDeep, cMid, smoothstep(0.18, 0.54, lit));
+  col = mix(col, cLit, smoothstep(0.50, 0.84, lit));
 
   const mie = smokeMieScatter({
     worldPos: positionWorld,
     cameraPos: vec3(float(0), float(1.7), float(14)),
     sunDir: sunDirU,
-    anisotropyG: 0.55,
+    anisotropyG: 0.58,
     smokeDensity: alpha,
     ashTint: col,
-    sunScatterTint: mix(c3('#e8d9bf'), c3('#d97a40'), moodU),
+    sunScatterTint: mix(c3('#f0e2c8'), c3('#dc7f44'), moodU),
   });
-  col = mix(col, mie.color, 0.22);
+  col = mix(col, mie.color, 0.26);
 
-  // Fiery amber-orange under-lighting at the bottom of smoke plumes
-  const underMask = smoothstep(0.55, 0.04, vUv.y).mul(cauliflower).mul(float(fireGlow));
+  // Warm amber-orange fire bounce lighting the bottom belly of plumes directly over burning blocks
+  const underMask = smoothstep(0.50, 0.04, vUv.y).mul(cauliflower).mul(float(fireGlow));
   const fireCol = mix(c3('#ff7a20'), c3('#ffb23e'), moodU);
-  col = col.add(fireCol.mul(underMask.mul(mix(float(0.62), float(1.48), moodU))));
+  col = col.add(fireCol.mul(underMask.mul(mix(float(0.58), float(1.42), moodU))));
 
   const mat = new THREE.MeshBasicNodeMaterial({
     transparent: true,
@@ -455,8 +470,8 @@ export interface CombatFireCurtainOptions {
 
 /**
  * Q3 `photoreal-gritty` Animated Rooftop Fire Tongue Curtain Material:
- * Layered turbulent flames rising behind burning building parapets with selective MRT `emissiveNode`
- * so `AdaptivePostStack` bloom adds natural hot amber-orange halation without washing out daylight concrete.
+ * Layered turbulent flames rising organically behind burning building parapets with selective MRT
+ * `emissiveNode` so `AdaptivePostStack` bloom adds hot amber-orange halation through rising smoke.
  */
 export function createCombatFireCurtainMaterial(opts: CombatFireCurtainOptions): THREE.MeshBasicNodeMaterial {
   getVolumeNoiseLUT();
@@ -466,28 +481,28 @@ export function createCombatFireCurtainMaterial(opts: CombatFireCurtainOptions):
 
   const vUv = uv();
   const xDist = abs(vUv.x.sub(0.5)).mul(2.0);
-  const taper = float(1).sub(vUv.y.mul(0.55));
+  const taper = float(1).sub(vUv.y.mul(0.58));
   const pFlame = vec3(
-    vUv.x.mul(4.5).add(float(phase)),
-    vUv.y.mul(3.4).sub(timeU.mul(1.85)),
+    vUv.x.mul(4.8).add(float(phase)),
+    vUv.y.mul(3.6).sub(timeU.mul(1.85)),
     float(phase * 0.7).add(timeU.mul(0.35)),
   );
   const n1 = lutFbm(pFlame, 3).mul(0.5).add(0.5);
   const n2 = lutNoise(pFlame.mul(2.4)).mul(0.5).add(0.5);
   const turb = n1.mul(0.68).add(n2.mul(0.32));
 
-  const body = smoothstep(taper.add(0.05), float(0.0), xDist.add(turb.sub(0.5).mul(0.62)));
-  const vert = smoothstep(0.0, 0.14, vUv.y).mul(smoothstep(1.0, 0.15, vUv.y.add(turb.sub(0.5).mul(0.52))));
-  const mask = saturate(body.mul(vert).mul(1.55).sub(0.18));
+  const body = smoothstep(taper.add(0.04), float(0.0), xDist.add(turb.sub(0.5).mul(0.64)));
+  const vert = smoothstep(0.0, 0.14, vUv.y).mul(smoothstep(1.0, 0.16, vUv.y.add(turb.sub(0.5).mul(0.54))));
+  const mask = saturate(body.mul(vert).mul(1.52).sub(0.20));
 
-  const coreHeat = saturate(mask.mul(float(1.15).sub(vUv.y.mul(0.65))));
-  const colOuter = c3('#c82a08');
-  const colMid = c3('#ff6e14');
-  const colHot = c3('#ffe284');
-  let flameCol: V3 = mix(colOuter, colMid, smoothstep(0.15, 0.55, coreHeat));
-  flameCol = mix(flameCol, colHot, smoothstep(0.58, 0.92, coreHeat));
+  const coreHeat = saturate(mask.mul(float(1.12).sub(vUv.y.mul(0.68))));
+  const colOuter = c3('#b82808');
+  const colMid = c3('#ff6814');
+  const colHot = c3('#ffdc7a');
+  let flameCol: V3 = mix(colOuter, colMid, smoothstep(0.16, 0.56, coreHeat));
+  flameCol = mix(flameCol, colHot, smoothstep(0.62, 0.94, coreHeat));
 
-  const moodBoost = mix(float(1.0), float(1.45), moodU);
+  const moodBoost = mix(float(0.95), float(1.42), moodU);
   const emissive = flameCol.mul(float(intensity)).mul(moodBoost).mul(mask);
 
   const mat = new THREE.MeshBasicNodeMaterial({
@@ -497,8 +512,52 @@ export function createCombatFireCurtainMaterial(opts: CombatFireCurtainOptions):
     blending: THREE.NormalBlending,
     fog: false,
   });
-  mat.colorNode = flameCol.mul(1.4);
+  mat.colorNode = flameCol.mul(1.35);
   mat.emissiveNode = emissive;
-  mat.opacityNode = saturate(mask.mul(0.95));
+  mat.opacityNode = saturate(mask.mul(0.92));
+  return mat;
+}
+
+export interface DustShaftCurtainOptions {
+  timeUniform: BattlefieldFloatUniform;
+  moodMixUniform: BattlefieldFloatUniform;
+  /** Subtle dust haze shaft opacity (default 0.16 — never opaque geometric cones!). */
+  opacity?: number;
+  phaseOffset?: number;
+}
+
+/**
+ * Q3 `photoreal-gritty` Soft Backlit Diagonal Sun-Haze Dust Veil Curtain Material:
+ * Creates luminous golden-khaki atmospheric depth shafts pouring diagonally across midground ruins
+ * with soft feathered edges and drifting VolumeNoiseLUT dust wisps (zero hard geometric cones).
+ */
+export function createDustHazeShaftMaterial(opts: DustShaftCurtainOptions): THREE.MeshBasicNodeMaterial {
+  getVolumeNoiseLUT();
+  const { timeUniform: timeU, moodMixUniform: moodU } = opts;
+  const baseOp = opts.opacity ?? 0.16;
+  const phase = opts.phaseOffset ?? 0;
+
+  const vUv = uv();
+  // Diagonal slanting beam coordinates (~34 deg from upper-left down-right)
+  const diag = vUv.x.mul(0.82).sub(vUv.y.mul(0.56));
+  const rayBands = lutFbm(vec3(diag.mul(5.2).add(phase), vUv.y.mul(0.8), timeU.mul(0.025)), 2).mul(0.5).add(0.5);
+  const wisp = lutFbm(vec3(vUv.x.mul(2.4).sub(timeU.mul(0.03)), vUv.y.mul(2.2), float(phase)), 3).mul(0.5).add(0.5);
+
+  const edgeX = smoothstep(0.0, 0.30, vUv.x).mul(smoothstep(1.0, 0.70, vUv.x));
+  const edgeY = smoothstep(0.0, 0.25, vUv.y).mul(smoothstep(1.0, 0.65, vUv.y));
+  const alpha = saturate(edgeX.mul(edgeY).mul(float(0.45).add(rayBands.mul(0.55))).mul(float(0.55).add(wisp.mul(0.45))).mul(float(baseOp)));
+
+  const dayTint = c3('#efe0c2');
+  const duskTint = c3('#c77442');
+  const col = mix(dayTint, duskTint, moodU);
+
+  const mat = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+  mat.colorNode = col;
+  mat.opacityNode = alpha.mul(mix(float(1.0), float(0.65), moodU));
   return mat;
 }

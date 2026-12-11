@@ -38,9 +38,9 @@ function createProceduralEnvMap(renderer: WebGPURenderer, mood: BattlefieldMood)
   const dir = normalize(positionLocal);
   const elev = dir.y;
 
-  const colTop = c3(isDusk ? '#263858' : '#a89f90');
-  const colMid = c3(isDusk ? '#68453c' : '#e2d5be');
-  const colBot = c3(isDusk ? '#30211c' : '#5e564c');
+  const colTop = c3(isDusk ? '#324c78' : '#b2a898');
+  const colMid = c3(isDusk ? '#6a4b44' : '#eadec8');
+  const colBot = c3(isDusk ? '#2d2834' : '#5c544a');
   const colFire = c3(isDusk ? '#ff8428' : '#f49a40');
 
   const upBlend = pow(clamp(elev, 0, 1), float(0.6));
@@ -50,7 +50,7 @@ function createProceduralEnvMap(renderer: WebGPURenderer, mood: BattlefieldMood)
 
   const fireDir = normalize(vec3(-0.42, 0.12, -0.9));
   const fireGlow = pow(max(dot(dir, fireDir), float(0)), float(4.0));
-  envCol = envCol.add(colFire.mul(fireGlow.mul(isDusk ? 0.95 : 0.35)));
+  envCol = envCol.add(colFire.mul(fireGlow.mul(isDusk ? 0.85 : 0.32)));
 
   const skyGeo = new THREE.SphereGeometry(20, 24, 16);
   const skyMat = new MeshBasicNodeMaterial({ side: THREE.BackSide });
@@ -66,11 +66,11 @@ function createProceduralEnvMap(renderer: WebGPURenderer, mood: BattlefieldMood)
 
 /**
  * R3/R7 Physical Lighting Rig for `011-battlefield-urban-ruins`:
- * - Directional sun from upper-left-front casting crisp building shadows across the left street curb
- *   while bathing the center-right rubble carpet & ochre ruined facades in warm dusty sunlight
- * - Cool slate alley fill + hemisphere sky/ground bounce keeping shadows rich & legible (0 crushed black)
- * - Physically decaying (decay = 2) practical fire lights along the burning left roofline + warm
- *   corridor fire-bounce point lights (intensified during Dusk Firestorm!)
+ * - Daylight Dust Siege: Warm golden-khaki directional sun casting crisp building shadows across the left curb
+ *   while bathing the granular rubble bed & ochre facades in bright dusty sunlight; cool slate bounce fill
+ *   preserves architectural detail on all shaded right-rear & left walls (zero pitch-black holes!)
+ * - Dusk Firestorm: Cool twilight-indigo sky hemisphere + right-side cool bounce eliminating pure-black voids,
+ *   contrasted against focused raking amber-orange conflagration firelight across rubble edges!
  * - Q1 `StaticShadowBaker` freezes shadows after startup/mood switch (`0` shadow passes/frame steady state!)
  */
 export async function setupLighting(
@@ -81,7 +81,7 @@ export async function setupLighting(
 ): Promise<BattlefieldLightRig> {
   renderer.toneMapping = THREE.AgXToneMapping;
 
-  const sun = new THREE.DirectionalLight('#fff1d8', 3.85);
+  const sun = new THREE.DirectionalLight('#ffeed2', 3.65);
   sun.name = 'battlefieldSunKey';
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -97,27 +97,27 @@ export async function setupLighting(
   scene.add(sun);
   scene.add(sun.target);
 
-  // Cool atmospheric sky fill from upper-right-rear so shadowed walls read cool slate-grey, never black
-  const fill = new THREE.DirectionalLight('#8fa5ba', 0.96);
+  // Cool atmospheric sky fill angled to lift both left & right shaded facades cleanly (kills black right void!)
+  const fill = new THREE.DirectionalLight('#869eb5', 0.56);
   fill.name = 'battlefieldCoolFill';
-  fill.position.set(24, 18, 22);
+  fill.position.set(-16, 20, 26);
   scene.add(fill);
 
-  const hemi = new THREE.HemisphereLight('#dcd2c0', '#524c44', 1.38);
+  const hemi = new THREE.HemisphereLight('#ddd1bc', '#423c35', 0.78);
   hemi.name = 'battlefieldHemi';
   scene.add(hemi);
 
-  // Practical blazing fire lights along the burning left roofline + mid-corridor conflagration bounce (decay = 2)
+  // Practical burning roofline lights + focused raking corridor fire-rim (NO flat uniform orange wash!)
   const fireSpecs: Array<{ pos: [number, number, number]; dayW: number; duskW: number; dist: number }> = [
-    { pos: [-11.8, 10.8, -21.2], dayW: 1.0, duskW: 1.15, dist: 48 },
-    { pos: [-6.2, 10.0, -21.0], dayW: 0.78, duskW: 0.95, dist: 46 },
-    { pos: [-2.4, 7.8, -22.5], dayW: 0.62, duskW: 0.85, dist: 44 },
-    // Mid-corridor & foreground warm firelight bounce off smoke canopy (subtle in Day, dramatic in Dusk!)
-    { pos: [-0.8, 5.4, -6.5], dayW: 0.12, duskW: 0.62, dist: 34 },
-    { pos: [0.4, 4.2, 6.2], dayW: 0.06, duskW: 0.42, dist: 28 },
+    { pos: [-12.4, 11.2, -23.5], dayW: 1.0, duskW: 1.25, dist: 50 },
+    { pos: [-7.2, 10.2, -23.8], dayW: 0.72, duskW: 0.92, dist: 46 },
+    { pos: [-2.6, 8.0, -24.5], dayW: 0.52, duskW: 0.72, dist: 42 },
+    // Raking low-angle fire bounce from mid-left alley (creates warm amber rim vs cool indigo shadow on rubble!)
+    { pos: [-3.4, 3.8, -8.5], dayW: 0.08, duskW: 0.42, dist: 32 },
+    { pos: [-2.2, 2.8, 3.8], dayW: 0.04, duskW: 0.22, dist: 24 },
   ];
   const fireLights: THREE.PointLight[] = fireSpecs.map((fs, idx) => {
-    const pl = new THREE.PointLight('#ff7a1e', 180 * fs.dayW, fs.dist, 2);
+    const pl = new THREE.PointLight('#ff761a', 165 * fs.dayW, fs.dist, 2);
     pl.name = `rooftopFireLight_${idx}`;
     pl.position.set(...fs.pos);
     pl.userData.dayW = fs.dayW;
@@ -127,15 +127,13 @@ export async function setupLighting(
     return pl;
   });
 
-  // Pre-bake offline WebGPU/WebGL2 PMREM IBL for both moods (0 console errors!)
   const envDay = createProceduralEnvMap(renderer, 'daylightDustSiege');
   const envDusk = createProceduralEnvMap(renderer, 'duskFirestorm');
-
   const shadows = createStaticShadowBaker(scene);
 
   const sunDir = new THREE.Vector3();
   let currentMood: BattlefieldMood = initialMood;
-  let baseFireIntensity = 185;
+  let baseFireIntensity = 165;
 
   const applyMood = (m: BattlefieldMood) => {
     currentMood = m;
@@ -162,7 +160,7 @@ export async function setupLighting(
 
     scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
     scene.environment = isDusk ? envDusk : envDay;
-    scene.environmentIntensity = isDusk ? 0.56 : 0.58;
+    scene.environmentIntensity = isDusk ? 0.72 : 0.62;
     BATTLEFIELD_MOOD_MIX.value = isDusk ? 1.0 : 0.0;
     shadows.rebakeAll();
   };

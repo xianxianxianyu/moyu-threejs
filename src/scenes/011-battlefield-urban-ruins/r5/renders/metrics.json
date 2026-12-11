@@ -5,7 +5,7 @@
       "round": "r5",
       "view": "hero",
       "backend": "WebGPU",
-      "lutBakeMs": 40,
+      "lutBakeMs": 41,
       "drawCalls": 115,
       "triangles": 0,
       "gates": {
@@ -31,7 +31,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -42,7 +42,7 @@
       }
     },
     "luma": {
-      "mean": 0.4252,
+      "mean": 0.4405,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },

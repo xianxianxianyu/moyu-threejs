@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
-import { clamp, float, max, mix, pow, smoothstep, vec3 } from 'three/tsl';
-import { lod, lutCellDist, lutCellEdge, lutFbm, lutNoise, lutWarpVec3 } from '@/runtime';
+import { abs, clamp, float, max, mix, pow, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+import { lod, lutCellDist, lutFbm, lutNoise, lutWarpVec3 } from '@/runtime';
+import { getGrittyMicroTextures } from './grittyMicroTextures';
 import type { ConcreteSpallFractureParams, ConcreteSpallFractureResult } from './index';
 
 type F = Node<'float'>;
@@ -37,18 +38,20 @@ export interface SpalledConcreteRebarOptions {
   sootIntensity?: number;
   /** Bullet-pockmark density/depth in [0, 1] (default 0.45). */
   bulletPockIntensity?: number;
+  /** Exposed underlying brick/masonry core blend inside deep spall cavities [0, 1] (default 0.45). */
+  brickCoreExposure?: number;
   /** Lower-wall contact splash grime height in metres (default 1.35). */
   splashGrimeHeight?: number;
   /** World ground Y baseline for splash grime (default 0). */
   groundY?: number;
-  /** Base roughness bounds [min, max] for plaster/concrete (default [0.70, 0.96]). */
+  /** Base roughness bounds [min, max] for plaster/concrete (default [0.74, 0.98]). */
   roughnessRange?: [number, number];
 }
 
 export interface SpalledConcreteRebarResult {
   /** Final multi-layer weathered linear albedo. */
   albedo: V3;
-  /** Spatially varied physical roughness (stucco vs raw concrete vs rough aggregate vs soot). */
+  /** Spatially varied physical roughness (dry pitted stucco vs raw concrete vs rough aggregate vs soot). */
   roughness: F;
   /** Metalness (0 on masonry, slightly lifted only on exposed spall rebar flecks). */
   metalness: F;
@@ -56,7 +59,7 @@ export interface SpalledConcreteRebarResult {
   height: F;
   /** Spall mask (0 = intact exterior plaster, 1 = flaked/chipped structural concrete & aggregate). */
   spallMask: F;
-  /** Deep coarse aggregate exposure mask. */
+  /** Deep coarse aggregate / brickwork exposure mask. */
   aggregateMask: F;
   /** Blast soot scorch mask. */
   sootMask: F;
@@ -67,74 +70,88 @@ export interface SpalledConcreteRebarResult {
 /**
  * Q3 `photoreal-gritty` Pure TSL Operator: Frostbite-grade multi-layer battlefield concrete/stucco breakdown.
  *
- * Composes 5 physically grounded destruction strata strictly on Q1 `VolumeNoiseLUT` (0 runtime Perlin/Worley ALU loops):
- *  1. Flaking exterior ochre/slate plaster/stucco with organic domain-warped peeling patches & raised rims
- *  2. Chipped grey reinforced structural concrete underneath spalled zones
- *  3. Fine granular coarse dark gravel/basalt aggregate exposed at edges, corners, and blast pockets
- *  4. Blast soot scorch clouds & vertical thermal smoke/rain runoff streaks
- *  5. Subtle shrapnel/bullet pockmarks + lower-wall splash/dust contact grime
- *
- * Returns a single scalar `height` delta so calling recipes perform exactly one `bumpNormal(height)` write.
+ * Combines Q1 `VolumeNoiseLUT` macro weathering with startup-baked **1024×1024 procedural `DataTexture`s**
+ * (`concreteMicroTex` dry concrete pores & aggregate + `brickCoreTex` damaged brickwork core) via fast
+ * dual-projection world-space sampling (0 external files, 0 runtime Perlin/Worley loops, zero waxy blobs):
+ *  1. Dry pitted stucco/plaster with razor-sharp millimeter pores & sharp flaking plaster rims
+ *  2. Chipped grey reinforced structural concrete underneath spalled patches
+ *  3. Deep exposed fractured brick/masonry & coarse dark gravel aggregate inside heavy spall craters
+ *  4. Blast soot scorch clouds & dark vertical rain/smoke runoff streaks
+ *  5. Crisp bullet-pockmark craters + lower-wall splash/dust contact grime
  */
 export function spalledConcreteRebar(opts: SpalledConcreteRebarOptions): SpalledConcreteRebarResult {
   const { P, N, occ, curvature, stuccoColor } = opts;
-  const concreteCol = opts.concreteColor ?? hex('#757068');
-  const aggregateCol = opts.aggregateColor ?? hex('#43403b');
+  const concreteCol = opts.concreteColor ?? hex('#706b63');
+  const aggregateCol = opts.aggregateColor ?? hex('#3c3935');
   const rebarCol = opts.rebarColor ?? hex('#523223');
-  const dmg = opts.damageIntensity ?? 0.56;
-  const sootAmt = opts.sootIntensity ?? 0.34;
-  const pockAmt = opts.bulletPockIntensity ?? 0.42;
-  const splashH = opts.splashGrimeHeight ?? 1.35;
+  const dmg = opts.damageIntensity ?? 0.58;
+  const sootAmt = opts.sootIntensity ?? 0.38;
+  const pockAmt = opts.bulletPockIntensity ?? 0.48;
+  const brickExp = opts.brickCoreExposure ?? 0.48;
+  const splashH = opts.splashGrimeHeight ?? 1.45;
   const groundY = opts.groundY ?? 0.0;
-  const [rLo, rHi] = opts.roughnessRange ?? [0.72, 0.96];
+  const [rLo, rHi] = opts.roughnessRange ?? [0.74, 0.98];
 
-  // Multi-scale domain-warped world coordinates via Q1 VolumeNoiseLUT (zero ALU noise loops)
-  const warp = lutWarpVec3(P.mul(0.32)).mul(0.45);
+  const { concreteMicroTex, brickCoreTex } = getGrittyMicroTextures();
+
+  // Fast world-space dual-projection UVs (vertical facades + horizontal tops, blended smoothly by |N.y|)
+  const wallUv = vec2(P.x.add(P.z), P.y);
+  const topUv = vec2(P.x, P.z);
+  const topBlend = smoothstep(0.45, 0.80, abs(N.y));
+
+  // Sample 1024x1024 dry pitted concrete micro-detail (1 tile = 1.75 m -> ~1.7 mm texel resolution!)
+  const microWall = texture(concreteMicroTex, wallUv.mul(0.58));
+  const microTop = texture(concreteMicroTex, topUv.mul(0.58));
+  const micro = mix(microWall, microTop, topBlend);
+  const microHeight = micro.r; // millimeter concrete pores & troweled grit
+  const microAgg = micro.g; // sharp coarse gravel aggregate stones
+  const microSpeck = micro.b; // mineral salt-and-pepper + dark pore micro-AO
+  const microRough = micro.a;
+
+  // Sample 1024x1024 damaged brickwork & mortar core (1 tile = 2.0 m -> 250mm bricks!)
+  const brickWall = texture(brickCoreTex, wallUv.mul(0.50));
+  const brickH = brickWall.r;
+  const brickFace = brickWall.g;
+  const brickTone = brickWall.b;
+  const brickRough = brickWall.a;
+
+  // Macro & mid-scale domain-warped world weathering via Q1 VolumeNoiseLUT
+  const warp = lutWarpVec3(P.mul(0.32)).mul(0.42);
   const Pw = P.add(warp);
-
   const macroFbm = lutFbm(Pw.mul(0.26), 3);
   const midFbm = lutFbm(Pw.mul(1.15), 3);
-  const detailFbm = lutFbm(P.mul(4.2), 3).mul(lod(4.2));
-  const fineGrit = lutNoise(P.mul(16.0)).mul(lod(16.0));
-  const microSand = lutNoise(P.mul(34.0)).mul(lod(34.0));
 
-  // Convex architectural corner chipping + concave crevice occlusion
-  const convexEdge = sat(curvature.mul(0.24));
-  const concaveCrevice = sat(curvature.negate().mul(0.30));
+  const convexEdge = sat(curvature.mul(0.26));
+  const concaveCrevice = sat(curvature.negate().mul(0.32));
 
-  // 1. Organic multi-scale plaster flaking (NO cartoonish regular Voronoi polygon webs!)
+  // 1. Multi-layer organic plaster flaking sharpened by high-res microAgg edge breakup
   const spallField = n01(macroFbm)
-    .mul(0.55)
-    .add(n01(midFbm).mul(0.32))
-    .add(n01(detailFbm).mul(0.13))
+    .mul(0.52)
+    .add(n01(midFbm).mul(0.28))
+    .add(microAgg.mul(0.20))
     .add(convexEdge.mul(0.38));
-  const spallThresh = clamp(float(0.86 - dmg * 0.44), 0.32, 0.84);
-  const spallMask = smoothstep(spallThresh.sub(0.065), spallThresh.add(0.055), spallField);
-  // Crisp thin peeling plaster lip right along the spall boundary
-  const peelRim = smoothstep(spallThresh.sub(0.095), spallThresh.sub(0.035), spallField)
+  const spallThresh = clamp(float(0.84 - dmg * 0.44), 0.30, 0.82);
+  // Crisp sharp spall transition (narrow smoothstep kills blobby clay transitions!)
+  const spallMask = smoothstep(spallThresh.sub(0.032), spallThresh.add(0.028), spallField);
+  const peelRim = smoothstep(spallThresh.sub(0.062), spallThresh.sub(0.018), spallField)
     .mul(float(1).sub(spallMask));
 
-  // Subtle localized fine stress fracture ONLY inside damaged zones (high-freq, whisper-thin)
-  const microCrackDist = lutCellEdge(Pw.mul(2.4));
-  const fineFracture = float(1)
-    .sub(smoothstep(0.008, 0.032, microCrackDist))
-    .mul(spallMask)
-    .mul(lod(5.0));
+  // 2. Deep coarse aggregate & exposed damaged brick core inside deepest spall pockets
+  const aggThreshold = clamp(float(0.92 - dmg * 0.36), 0.44, 0.88);
+  const aggregateMask = smoothstep(aggThreshold.sub(0.035), aggThreshold.add(0.045), spallField).mul(spallMask);
+  // Exposed brick appears predominantly on vertical walls (not flat floors) inside deep spalls
+  const wallVertical = float(1).sub(topBlend);
+  const brickPatchNoise = smoothstep(0.42, 0.72, n01(lutFbm(Pw.mul(0.55).add(vec3(2.3, 1.1, 4.7)), 2)));
+  const brickMask = aggregateMask.mul(wallVertical).mul(brickPatchNoise).mul(float(brickExp));
 
-  // 2. Fine granular coarse concrete aggregate exposed in deepest spalls & fractured corners
-  const aggGrain = n01(lutFbm(P.mul(9.5), 3)).mul(lod(9.5));
-  const aggSpeck = smoothstep(0.55, 0.85, n01(lutNoise(P.mul(22.0)))).mul(lod(22.0));
-  const aggThreshold = clamp(float(0.95 - dmg * 0.38), 0.45, 0.90);
-  const aggregateMask = smoothstep(aggThreshold.sub(0.06), aggThreshold.add(0.08), spallField).mul(spallMask);
-
-  // Subtle exposed dark rusted steel rebar flecks deep in fractured concrete edges
+  // Subtle exposed dark rusted steel rebar flecks deep in fractured corners
   const rebarVein = smoothstep(0.80, 0.94, n01(lutNoise(vec3(P.x.mul(3.5), P.y.mul(0.75), P.z.mul(3.5)))))
     .mul(aggregateMask)
     .mul(convexEdge);
 
-  // 3. Subtle localized bullet pockmarks & shrapnel pits (sparse clusters, small scale)
+  // 3. Sharp bullet pockmarks & shrapnel craters (sparse clusters)
   const pockDist = lutCellDist(P.mul(4.2).add(vec3(3.1, 1.7, 5.4)));
-  const pockCluster = smoothstep(0.64, 0.88, n01(lutNoise(P.mul(0.72).add(vec3(7.3, 2.1, 1.9)))));
+  const pockCluster = smoothstep(0.60, 0.86, n01(lutNoise(P.mul(0.72).add(vec3(7.3, 2.1, 1.9)))));
   const pockMask = smoothstep(0.11, 0.03, pockDist).mul(pockCluster).mul(float(pockAmt)).mul(lod(6.0));
   const pockRim = smoothstep(0.17, 0.10, pockDist)
     .mul(float(1).sub(smoothstep(0.10, 0.04, pockDist)))
@@ -142,78 +159,83 @@ export function spalledConcreteRebar(opts: SpalledConcreteRebarOptions): Spalled
     .mul(float(pockAmt))
     .mul(lod(6.0));
 
-  // 4. Blast soot scorch & vertical rain/dust runoff streaks
-  const sootCoord = vec3(P.x.mul(0.55), P.y.mul(0.22), P.z.mul(0.55));
+  // 4. Blast soot scorch & heavy dark vertical rain/smoke runoff streaks
+  const sootCoord = vec3(P.x.mul(0.55), P.y.mul(0.20), P.z.mul(0.55));
   const sootField = n01(lutFbm(sootCoord.add(warp.mul(0.35)), 3));
-  const vertStreak = n01(lutFbm(vec3(P.x.mul(2.6), P.y.mul(0.25), P.z.mul(2.6)), 3));
-  const sootMask = smoothstep(0.52, 0.84, sootField.mul(0.65).add(vertStreak.mul(0.35))).mul(float(sootAmt));
+  const vertStreak = n01(lutFbm(vec3(P.x.mul(3.2), P.y.mul(0.22), P.z.mul(3.2)), 3));
+  const sootMask = smoothstep(0.48, 0.82, sootField.mul(0.60).add(vertStreak.mul(0.40))).mul(float(sootAmt));
 
-  // 5. Lower-wall contact splash grime & dust banding
+  // 5. Lower-wall contact splash grime + damp dust banding
   const hAbove = max(P.y.sub(float(groundY)), float(0));
   const splashBand = float(1).sub(smoothstep(0.0, splashH, hAbove.add(midFbm.mul(0.32))));
-  const splashGrime = sat(splashBand.mul(0.58).add(float(1).sub(occ).mul(0.45)));
-  const creviceDark = sat(concaveCrevice.mul(0.45).add(fineFracture.mul(0.35)).add(float(1).sub(occ).mul(0.35)));
+  const splashGrime = sat(splashBand.mul(0.62).add(float(1).sub(occ).mul(0.48)));
+  const creviceDark = sat(concaveCrevice.mul(0.48).add(float(1).sub(occ).mul(0.38)));
 
-  // Compose multi-layer linear albedo with rich micro-mineral tonal variation & Frostbite grit
-  const stuccoMottled = stuccoColor.mul(
-    float(0.86)
-      .add(macroFbm.mul(0.18))
-      .add(midFbm.mul(0.12))
-      .add(detailFbm.mul(0.10))
-      .add(fineGrit.mul(0.08)),
-  );
-  const concreteMottled = concreteCol.mul(
-    float(0.84).add(midFbm.mul(0.20)).add(detailFbm.mul(0.14)).add(fineGrit.mul(0.10)),
-  );
-  const aggMottled = aggregateCol.mul(float(0.72).add(aggGrain.mul(0.42)).add(aggSpeck.mul(0.32)));
+  // Compose sharp multi-layer dry concrete / stucco / brick-core linear albedo
+  const gritContrast = float(0.76).add(microSpeck.mul(0.46));
+  const stuccoMottled = stuccoColor
+    .mul(float(0.88).add(macroFbm.mul(0.16)).add(midFbm.mul(0.09)))
+    .mul(gritContrast);
+  const concreteMottled = concreteCol
+    .mul(float(0.84).add(midFbm.mul(0.16)).add(microAgg.mul(0.22)))
+    .mul(gritContrast);
+  const aggMottled = aggregateCol.mul(float(0.68).add(microAgg.mul(0.48)).add(microSpeck.mul(0.22)));
+
+  // Dusty fired terracotta brickwork core inside chipped cavities
+  const clayBrickCol = mix(hex('#5f4335'), hex('#805947'), brickTone);
+  const mortarCol = hex('#8f8474').mul(float(0.84).add(microSpeck.mul(0.24)));
+  const brickCoreCol = mix(mortarCol, clayBrickCol, brickFace).mul(float(0.82).add(microSpeck.mul(0.28)));
 
   let albedo: V3 = mix(stuccoMottled, concreteMottled, spallMask);
-  // Bright dusty chalky edge on chipped plaster rim & bullet impact halo
-  albedo = mix(albedo, stuccoColor.mul(1.22), sat(peelRim.mul(0.65).add(pockRim.mul(0.68))));
-  // Coarse aggregate pocket inside deepest spall & pocks
-  albedo = mix(albedo, aggMottled, sat(aggregateMask.mul(0.84).add(pockMask.mul(0.76))));
-  // Rust streaks / micro-rebar exposure
-  albedo = mix(albedo, rebarCol, sat(rebarVein.mul(0.68)));
-  // Blast soot scorch & vertical weathering streaks
-  albedo = mix(albedo, hex('#242220'), sat(sootMask.mul(0.64)));
+  // Crisp bright chalky exposed plaster edge around flakes & bullet craters
+  albedo = mix(albedo, stuccoColor.mul(1.26), sat(peelRim.mul(0.68).add(pockRim.mul(0.72))));
+  // Deep coarse aggregate core & exposed damaged brick masonry
+  albedo = mix(albedo, aggMottled, sat(aggregateMask.mul(0.82).add(pockMask.mul(0.78))));
+  albedo = mix(albedo, brickCoreCol, sat(brickMask));
+  // Rust flecks
+  albedo = mix(albedo, rebarCol, sat(rebarVein.mul(0.72)));
+  // Blast soot scorch & vertical runoff grime
+  albedo = mix(albedo, hex('#1f1e1d'), sat(sootMask.mul(0.66)));
   // Lower-wall dusty splash grime + crevice darkening
-  albedo = mix(albedo, hex('#64594a'), sat(splashGrime.mul(0.42)));
+  albedo = mix(albedo, hex('#5d5244'), sat(splashGrime.mul(0.44)));
   albedo = albedo.mul(float(1).sub(creviceDark.mul(0.42)));
 
-  // Upward-facing dusty khaki silt film on ledges, sills, and copings
-  const ledgeDust = smoothstep(0.45, 0.86, N.y).mul(n01(midFbm).mul(0.45).add(0.55));
-  albedo = mix(albedo, hex('#b6a68d'), sat(ledgeDust.mul(0.55)));
+  // Upward-facing dusty khaki silt film on ledges, sills & copings
+  const ledgeDust = smoothstep(0.45, 0.85, N.y).mul(n01(midFbm).mul(0.45).add(0.55));
+  albedo = mix(albedo, hex('#b8a88e'), sat(ledgeDust.mul(0.56)));
 
-  // Non-uniform physical roughness (plaster -> raw concrete -> gritty aggregate -> dusty top)
+  // Dry chalky matte roughness driven by 1024px microRough (kills waxy specular sheen completely!)
   const roughBase = mix(
     float(rLo),
     float(rHi),
-    sat(n01(midFbm).mul(0.45).add(spallMask.mul(0.28)).add(aggregateMask.mul(0.22)).add(n01(detailFbm).mul(0.12))),
+    sat(microRough.mul(0.55).add(spallMask.mul(0.22)).add(aggregateMask.mul(0.20)).add(n01(midFbm).mul(0.18))),
   );
   const roughness = clamp(
-    roughBase
-      .add(sootMask.mul(0.06))
+    mix(roughBase, clamp(brickRough.add(0.16), 0.78, 0.99), brickMask)
+      .add(sootMask.mul(0.05))
       .add(ledgeDust.mul(0.05))
-      .sub(peelRim.mul(0.04))
-      .sub(rebarVein.mul(0.22)),
-    0.48,
+      .sub(rebarVein.mul(0.24)),
+    0.58,
     0.99,
   );
   const metalness = clamp(rebarVein.mul(0.45), 0.0, 0.5);
 
-  // Single scalar height field (metres) for Mikkelsen bumpNormal() — crunchy Frostbite plaster/aggregate relief!
-  const hPlasterStep = float(1).sub(spallMask).mul(0.015);
-  const hPeelLip = peelRim.mul(0.005);
-  const hAggregate = aggregateMask.mul(aggGrain.sub(0.5).mul(0.012).add(aggSpeck.mul(0.006)));
-  const hCrack = fineFracture.mul(-0.0055);
-  const hPock = pockMask.mul(-0.013).add(pockRim.mul(0.0038));
-  const hMicro = macroFbm
-    .mul(0.0065)
-    .add(midFbm.mul(0.0052))
-    .add(detailFbm.mul(0.0040))
-    .add(fineGrit.mul(0.0026))
-    .add(microSand.mul(0.0014));
-  const height = hPlasterStep.add(hPeelLip).add(hAggregate).add(hCrack).add(hPock).add(hMicro);
+  // Single scalar height field (metres) dominated by razor-sharp 1024px pores, aggregate & brick relief!
+  // Zero blobby medium-frequency sine-like bulges!
+  const hPlasterStep = float(1).sub(spallMask).mul(0.011);
+  const hPeelLip = peelRim.mul(0.0035);
+  const hMicroPores = microHeight.sub(0.5).mul(0.014);
+  const hAggregate = aggregateMask.mul(microAgg.sub(0.5)).mul(0.012);
+  const hBrick = brickMask.mul(brickH.sub(0.5)).mul(0.016);
+  const hPock = pockMask.mul(-0.012).add(pockRim.mul(0.0035));
+  const hMacro = macroFbm.mul(0.0022).add(midFbm.mul(0.0018));
+  const height = hPlasterStep
+    .add(hPeelLip)
+    .add(hMicroPores)
+    .add(hAggregate)
+    .add(hBrick)
+    .add(hPock)
+    .add(hMacro);
 
   return {
     albedo,

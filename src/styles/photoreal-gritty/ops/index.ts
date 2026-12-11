@@ -106,11 +106,17 @@ export {
 } from './rubbleDustAccumulation';
 
 export {
+  getGrittyMicroTextures,
+  type GrittyMicroTexturesBundle,
+} from './grittyMicroTextures';
+
+export {
   battleSkyDir,
   smokeMieScatter,
   createBattlefieldSkyDome,
   createSmokePlumeCurtainMaterial,
   createCombatFireCurtainMaterial,
+  createDustHazeShaftMaterial,
   BATTLEFIELD_DAY_PALETTE,
   BATTLEFIELD_DUSK_PALETTE,
   DEFAULT_BATTLEFIELD_PLUMES,
@@ -122,4 +128,5 @@ export {
   type BattlefieldSkyDomeHandle,
   type SmokeCurtainMaterialOptions,
   type CombatFireCurtainOptions,
+  type DustShaftCurtainOptions,
 } from './battlefieldSmokeFireSky';

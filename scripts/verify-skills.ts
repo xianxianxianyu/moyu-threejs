@@ -34,6 +34,7 @@ const REQUIRED_PHOTOREAL_ORNATE_OPS = [
 ] as const;
 
 const REQUIRED_PHOTOREAL_GRITTY_OPS = [
+  'grittyMicroTextures.ts',
   'spalledConcreteRebar.ts',
   'rubbleDustAccumulation.ts',
   'battlefieldSmokeFireSky.ts',

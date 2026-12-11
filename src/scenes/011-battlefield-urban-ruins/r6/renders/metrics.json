@@ -5,7 +5,7 @@
       "round": "r6",
       "view": "hero",
       "backend": "WebGPU",
-      "lutBakeMs": 42,
+      "lutBakeMs": 41,
       "drawCalls": 166,
       "triangles": 0,
       "gates": {
@@ -31,7 +31,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -42,8 +42,8 @@
       }
     },
     "luma": {
-      "mean": 0.3193,
-      "nearBlackFrac": 0.0077,
+      "mean": 0.3424,
+      "nearBlackFrac": 0.0069,
       "clipFrac": 0
     },
     "consoleErrors": [],
@@ -56,7 +56,7 @@
       "round": "r6",
       "view": "hero-nopost",
       "backend": "WebGPU",
-      "lutBakeMs": 40,
+      "lutBakeMs": 39,
       "drawCalls": 115,
       "triangles": 0,
       "gates": {
@@ -82,7 +82,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -93,7 +93,7 @@
       }
     },
     "luma": {
-      "mean": 0.4273,
+      "mean": 0.4508,
       "nearBlackFrac": 0,
       "clipFrac": 0
     },
@@ -133,7 +133,7 @@
           {
             "id": "pbrCoverage",
             "pass": true,
-            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+            "detail": "717/717 meshes using VolumeNoiseLUT TSL recipes"
           },
           {
             "id": "singleHeightBump",
@@ -144,8 +144,8 @@
       }
     },
     "luma": {
-      "mean": 0.2855,
-      "nearBlackFrac": 0.0384,
+      "mean": 0.3074,
+      "nearBlackFrac": 0.0246,
       "clipFrac": 0
     },
     "consoleErrors": [],
