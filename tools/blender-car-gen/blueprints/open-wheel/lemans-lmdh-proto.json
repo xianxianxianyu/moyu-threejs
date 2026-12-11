@@ -1,0 +1,47 @@
+{
+  "id": "lemans-lmdh-proto",
+  "name": "Sarthe-963 LMDh Prototype",
+  "family": "open-wheel",
+  "archetype": "lmdh",
+  "subdiv": 2,
+  "dimensions": {
+    "lengthM": 5.04,
+    "widthM": 1.99,
+    "heightM": 1.07,
+    "wheelbaseM": 3.14,
+    "frontAxleY": 1.56,
+    "rearAxleY": -1.58,
+    "noseTipY": 2.54,
+    "tailTipY": -2.50,
+    "floorZ": 0.064,
+    "peakZ": 1.07
+  },
+  "wheels": {
+    "frontTrackHalfM": 0.815,
+    "rearTrackHalfM": 0.800,
+    "frontTireRadiusM": 0.345,
+    "rearTireRadiusM": 0.355,
+    "frontTireHalfWidthM": 0.148,
+    "rearTireHalfWidthM": 0.170,
+    "frontRimRadiusM": 0.235,
+    "rearRimRadiusM": 0.235,
+    "frontRotorRadiusM": 0.190,
+    "rearRotorRadiusM": 0.184,
+    "rimStyle": "lmdh_forged_10spoke"
+  },
+  "palette": {
+    "paintName": "Motorsport Racing White",
+    "bodyPaintHex": "#EAEFF5",
+    "flopHex": "#96A8BC",
+    "flakeTintHex": "#FFFFFF",
+    "paintMetalness": 0.34,
+    "caliperHex": "#D61B2A",
+    "accentHex": "#C81628",
+    "rimHex": "#B0B8C4"
+  },
+  "drivetrain": {
+    "layout": "awd",
+    "massKg": 1040,
+    "powerHp": 680
+  }
+}

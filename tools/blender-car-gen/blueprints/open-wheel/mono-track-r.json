@@ -1,0 +1,47 @@
+{
+  "id": "mono-track-r",
+  "name": "Mono-R Single-Seat Track Missile",
+  "family": "open-wheel",
+  "archetype": "mono",
+  "subdiv": 2,
+  "dimensions": {
+    "lengthM": 3.98,
+    "widthM": 1.84,
+    "heightM": 1.08,
+    "wheelbaseM": 2.56,
+    "frontAxleY": 1.30,
+    "rearAxleY": -1.26,
+    "noseTipY": 2.06,
+    "tailTipY": -1.92,
+    "floorZ": 0.088,
+    "peakZ": 1.08
+  },
+  "wheels": {
+    "frontTrackHalfM": 0.805,
+    "rearTrackHalfM": 0.785,
+    "frontTireRadiusM": 0.312,
+    "rearTireRadiusM": 0.328,
+    "frontTireHalfWidthM": 0.108,
+    "rearTireHalfWidthM": 0.130,
+    "frontRimRadiusM": 0.215,
+    "rearRimRadiusM": 0.220,
+    "frontRotorRadiusM": 0.168,
+    "rearRotorRadiusM": 0.162,
+    "rimStyle": "mono_split_5spoke"
+  },
+  "palette": {
+    "paintName": "Liquid Titanium Silver",
+    "bodyPaintHex": "#B6C0CC",
+    "flopHex": "#525C6A",
+    "flakeTintHex": "#EFF6FF",
+    "paintMetalness": 0.82,
+    "caliperHex": "#D91A22",
+    "accentHex": "#C91A24",
+    "rimHex": "#C8D0DC"
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 580,
+    "powerHp": 332
+  }
+}

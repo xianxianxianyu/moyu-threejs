@@ -1,0 +1,103 @@
+{
+  "schema": "moyu-vehicle-spec/v1",
+  "id": "mono-track-r",
+  "name": "Mono-R Single-Seat Track Missile",
+  "family": "open-wheel",
+  "archetype": "mono",
+  "license": "MIT",
+  "author": "moyu-threejs/tools/blender-car-gen/families/open_wheel.py",
+  "description": "Ultra-lightweight street-legal single-seat track missile featuring an arrow-like open-cockpit fuselage, exposed carbon double-wishbone & pushrod front suspension, sculpted hub-mounted hovering cycle-wing front half-fenders, polycarbonate wind deflector, twin side air intakes behind the headrest roll-hoop, low-profile carbon rear deck wing, and ultra-lightweight split-5-spoke racing wheels with red calipers.",
+  "dimensions": {
+    "lengthM": 3.98,
+    "widthM": 1.84,
+    "heightM": 1.08,
+    "wheelbaseM": 2.56
+  },
+  "drivetrain": {
+    "layout": "rwd",
+    "massKg": 580,
+    "powerHp": 332,
+    "redlineRpm": 8800
+  },
+  "defaultPaint": {
+    "name": "Liquid Titanium Silver",
+    "baseHex": "#B6C0CC",
+    "flopHex": "#525C6A",
+    "flakeTintHex": "#EFF6FF",
+    "metalness": 0.82,
+    "caliperHex": "#D91A22",
+    "accentHex": "#C91A24",
+    "rimHex": "#C8D0DC"
+  },
+  "files": {
+    "model": "model.glb",
+    "rig": "rig.json",
+    "thumbs": {
+      "hero": "thumbs/hero.png",
+      "rear": "thumbs/rear.png",
+      "wheel": "thumbs/wheel.png"
+    }
+  },
+  "handlingPreset": "gt3Track",
+  "physicsOverrides": {
+    "massKg": 580,
+    "inertiaBody": [820, 990, 240],
+    "cgHeightM": 0.34,
+    "wheelbaseM": 2.56,
+    "frontWeightShare": 0.44,
+    "trackFrontM": 1.61,
+    "trackRearM": 1.57,
+    "halfWidthM": 0.92,
+    "halfLengthM": 1.99,
+    "driveLayout": "rwd",
+    "peakTorqueNm": 330,
+    "idleRpm": 1600,
+    "redlineRpm": 8800,
+    "finalDrive": 4.10,
+    "gearRatios": [2.75, 2.08, 1.64, 1.34, 1.12, 0.96],
+    "maxBrakeTorqueNm": 3400,
+    "brakeBiasFront": 0.62,
+    "downforceCoeff": 1.65,
+    "aeroCdA": 0.64,
+    "aeroClAFront": 0.68,
+    "aeroClARear": 0.97,
+    "frontSuspension": {
+      "restLengthM": 0.16,
+      "maxTravelM": 0.085,
+      "springRateNm": 86000,
+      "bumpDamperNsM": 5200,
+      "reboundDamperNsM": 8400,
+      "arbStiffnessNm": 22000,
+      "staticCamberRad": -0.042,
+      "wheelRadiusM": 0.312
+    },
+    "rearSuspension": {
+      "restLengthM": 0.17,
+      "maxTravelM": 0.092,
+      "springRateNm": 82000,
+      "bumpDamperNsM": 4900,
+      "reboundDamperNsM": 7900,
+      "arbStiffnessNm": 19500,
+      "staticCamberRad": -0.032,
+      "wheelRadiusM": 0.328
+    },
+    "frontTyre": {
+      "B": 11.2,
+      "C": 1.56,
+      "E": -0.28,
+      "peakMuX": 1.72,
+      "peakMuY": 1.82,
+      "optTempC": [68, 92],
+      "wetGripFactor": 0.66
+    },
+    "rearTyre": {
+      "B": 11.5,
+      "C": 1.58,
+      "E": -0.26,
+      "peakMuX": 1.78,
+      "peakMuY": 1.86,
+      "optTempC": [68, 92],
+      "wetGripFactor": 0.66
+    }
+  }
+}
