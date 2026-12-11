@@ -2692,5 +2692,42 @@
       "round": "r7",
       "evidence": "src/scenes/016-character-optics-lab/r7/renders/portrait-hero.png"
     }
+  },
+  "characters/wukong-great-sage": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Black Myth: Wukong — Great Sage Armor Destined One (大圣套装 · 天命人)",
+    "license": "CC-BY-3.0",
+    "file": "src/assets/characters/wukong-great-sage/wukong-great-sage.glb",
+    "source": "tools/blender-char-gen/generate_great_sage.py",
+    "scene": "017-wukong-great-sage-hero",
+    "realDims": [
+      0.68,
+      1.80,
+      0.56
+    ],
+    "triangles": 115562,
+    "materials": [
+      "char016/human-skin-sss",
+      "char016/eye-cornea-optics",
+      "char016/hair-fur-anisotropic",
+      "char016/cloth-silk-sheen",
+      "char017/great-sage-gold-dragonCloud",
+      "char017/great-sage-gold-dragonScale",
+      "char017/purple-gold-crown",
+      "char017/kingfisher-turquoise-enamel",
+      "char017/under-chainmail-hauberk",
+      "char017/phoenix-tail-plume",
+      "char017/tiger-pelt-skirt",
+      "wukong7r/jingubang-sleeve-relief",
+      "wukong7r/jingubang-coiled-dragon",
+      "wukong7r/jingubang-sculpted-trim",
+      "wukong7r/jingubang-dark-bronze-core",
+      "wukong7r/jingubang-iron-shaft"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/compare-ref-vs-3d.png"
+    }
   }
 }

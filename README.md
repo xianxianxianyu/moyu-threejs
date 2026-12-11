@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`, `CharacterRigSolver`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 16 `photoreal-ornate`, 10 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **185 procedural materials** (including **170 LookDev-verified R7 TSL recipes**), **111 promoted modular 3D assets**, a standardized **Q2 Character Rig Contract** (`src/assets/characters/contract/characterRig.ts`), a domain-structured **6-Family × 18-Vehicle MIT Fleet Catalog** (`src/assets/vehicles/manifest.json`) + **Q2 Level 2 Industrial Assembly Contract** (`src/assets/vehicles/contract/industrialAssembly.ts`), thirteen complete **7-Round Gated Pipeline (R7)** environment & lookdev showcases (`004`–`012`, `014`–`016` + `Moyu GT-01`), an interactive **18-Car Horizon Festival Playable Showroom** (`dist-site/horizon-fleet/`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`, incl. `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`, `CharacterRigSolver`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 16 `photoreal-ornate`, 10 `photoreal-cinematic`, 5 `anime-painterly`, and 4 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **192 procedural materials** (including **177 LookDev-verified R7 TSL recipes**), **112 promoted modular 3D assets**, a standardized **Q2 Character Rig Contract** (`src/assets/characters/contract/characterRig.ts`), a domain-structured **6-Family × 18-Vehicle MIT Fleet Catalog** (`src/assets/vehicles/manifest.json`) + **Q2 Level 2 Industrial Assembly Contract** (`src/assets/vehicles/contract/industrialAssembly.ts`), fourteen complete **7-Round Gated Pipeline (R7)** environment, lookdev & hero character showcases (`004`–`012`, `014`–`017` + `Moyu GT-01`), an interactive **18-Car Horizon Festival Playable Showroom** (`dist-site/horizon-fleet/`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -34,6 +34,7 @@ npm run build:showcase:moyu-gt01               # Build dist-showcase/moyu-gt01-b
 npm run build:showcase:automotive-photoreal    # Build dist-showcase/automotive-photoreal-benchmark-7r.html
 npm run build:showcase:ferrari-industrial      # Build dist-showcase/ferrari-industrial-assembly-7r.html
 npm run build:showcase:character-optics-lab    # Build dist-showcase/character-optics-lab-7r.html
+npm run build:showcase:wukong-great-sage       # Build dist-showcase/wukong-great-sage-hero-7r.html
 npm run build:prop:jingubang               # Build dist-showcase/prop-wukong-jingubang.html
 npm run build:prop:wind-tamer              # Build dist-showcase/prop-wukong-wind-tamer.html
 npm run build:prop:plantain-fan            # Build dist-showcase/prop-wukong-plantain-fan.html
@@ -58,6 +59,7 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
 - **GT7 Scapes / Forza Horizon 5 Automotive Photorealism Benchmark (`014-automotive-photoreal-benchmark`, Offline CC0 Poly Haven HDRIs + Dual-Normal Flake/Orange-Peel + Schlick Fresnel Glass + 1.5t Contact AO + Dual Concrete Studio / Sunset Highway, Retina `2×` `114 / 98 FPS` on WebGPU / WebGL2)**: `dist-showcase/automotive-photoreal-benchmark-7r.html` (Before-vs-After comparison: `src/scenes/014-automotive-photoreal-benchmark/r7/renders/compare-before-after-gt7.png`)
 - **Level 2 Industrial Assembly Ferrari 458 Spider (`015-ferrari-industrial-assembly`, Q2 `joints.json` Rigid-Cluster Contract + Opening Doors/Frunk/V8 Engine Deck + Sculpted Crinkle-Red F136 4.5L V8 + CNC Double-Wishbone Coilovers + 3D Raycast Hotspots + 3D Industrial Exploded View + 42° Active Airbrake, Retina `2×` `115 / 97 FPS` on WebGPU / WebGL2)**: `dist-showcase/ferrari-industrial-assembly-7r.html` (Audit renders: `src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-all-open-studio.png`, `level2-v8-engine-macro.png`, `level2-exploded-view.png`, `level2-airbrake-driving.png`)
 - **Character Optics Lab — Anti-Uncanny-Valley Q3 Photoreal Character Optical Stack (`016-character-optics-lab`, CC-BY 3.0 Lee Perry-Smith Surgical Bust + Pre-Integrated Skin SSS & 1024² Pores + 3-Layer Concave-Iris Cornea Optics + Kajiya-Kay Anisotropic Hair Cards + Imperial Silk/Hemp/Velvet Sheen + Ornate Wukong Gold Pauldron + Q1 `CharacterRigSolver` Live Eye Look-At + 4-Specimen Calibration Bench, Retina `2×` `116 / 103 FPS` on WebGPU / WebGL2)**: `dist-showcase/character-optics-lab-7r.html` (Audit renders: `src/scenes/016-character-optics-lab/r7/renders/portrait-hero.png`, `macro-eye-skin.png`, `macro-sss-hair-rim.png`, `macro-cloth-armor.png`, `optics-bench-4panel.png`)
+- **Black Myth: Wukong Hero #1 — Great Sage Armor · Destined One (`017-wukong-great-sage-hero`, `1.80 m` Blender 5.3 Layered Hero + Sculpted Macaque Anatomy & Alpha Fur Cards + 3-Layer Fiery Golden Eyes (*火眼金睛*) + 7 Layered Industrial Armor Rigid Clusters & 3D Armor Exploded View + 1.35 m Wind-Driven Phoenix Plumes & Imperial Brocade Cape + Mounted Wave 1 95-Score `Jingubang` + 4 Iconic Stances + Live Mouse Eye/Head Look-At + Dual Shrine Studio / Thunderclap Dawn HDRIs, Retina `2×` `192 / 140 FPS` on WebGPU / WebGL2)**: `dist-showcase/wukong-great-sage-hero-7r.html` (Audit renders: `src/scenes/017-wukong-great-sage-hero/r7/renders/compare-ref-vs-3d.png`, `macro-face-crown.png`, `macro-armor-jingubang.png`, `armor-exploded-view.png`, `stance-shoulder-staff.png`, `rear-cape-plumes.png`)
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -182,6 +184,7 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`moyu-gt01-blender-car-7r.html`** | 3.08 MB | **526 / 382 FPS** | **102 / 94 FPS** | 19 / 0.09 M | **0.0008** (WebGPU) / **0.0019** (WebGL2) vs R7 ref |
 | **`dist-site/horizon-fleet/`** *(L4 Dual-Track 18-Car Site)* | 1.20 MB app + lazy GLBs | **521 / 398 FPS** | **99 / 94 FPS** | 19 / 0.09 M | 4/4 PASS (`127.0.0.1`, 6/6 family swaps, `0 ms` cached) |
 | **`automotive-photoreal-benchmark-7r.html`** *(GT7 Concrete Studio + Sunset Highway)* | 22.1 MB | **578 / 400 FPS** | **114 / 98 FPS** | 19 / 0.37 M | **0.0000** (WebGPU) / **0.0009** (WebGL2) vs R7 ref |
+| **`wukong-great-sage-hero-7r.html`** *(Black Myth: Wukong Great Sage Armor Hero)* | 9.38 MB | **796 / 498 FPS** | **192 / 140 FPS** | 19 / 0.20 M | **0.0034** (WebGPU) / **0.0044** (WebGL2) vs R7 ref |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |
@@ -411,6 +414,8 @@ src/
     ├── 011-battlefield-urban-ruins/# Battlefield 6 Photoreal-Gritty R7: Urban Combat Ruins
     ├── 012-hypercar-track-lookdev/ # Hypercar Track LookDev + Q1 6-DOF Physics + Moyu GT-01 Apex
     ├── 013-horizon-fleet-showroom/ # L4 Dual-Track 18-Car Horizon Festival Playable Showroom
+    ├── 016-character-optics-lab/   # Q3 Character Optics Lab & Q1 CharacterRigSolver Calibration Bench
+    ├── 017-wukong-great-sage-hero/ # Black Myth: Wukong Hero #1 Great Sage Armor · Destined One (Tier 1+2)
     └── props/                      # Wave 1 360° Hero Prop museum showcases, gate reports & compare-ref-vs-3d renders
 dist-site/
 └── horizon-fleet/                  # L4 Dual-Track multi-asset local site (1.20 MB app + 18 lazy-loaded MIT GLBs)
@@ -424,6 +429,7 @@ dist-showcase/
 ├── wukong-purple-cloud-autumn-7r.html # Standalone offline Wukong 009 R7 HTML
 ├── wukong-pagoda-realm-7r.html     # Standalone offline Wukong 010 R7 HTML
 ├── battlefield-urban-ruins-7r.html # Standalone offline Battlefield 011 R7 HTML
+├── wukong-great-sage-hero-7r.html  # Standalone offline Black Myth: Wukong Great Sage Hero 017 R7 HTML
 ├── prop-wukong-jingubang.html      # Standalone 360° Hero Prop: 如意金箍棒
 ├── prop-wukong-wind-tamer.html     # Standalone 360° Hero Prop: 定风珠
 ├── prop-wukong-plantain-fan.html   # Standalone 360° Hero Prop: 芭蕉扇

@@ -5041,5 +5041,165 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-cloth-armor.png"
     }
+  },
+  "char017/great-sage-gold-dragonCloud": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#a88030",
+      "roughness": [0.26, 0.88],
+      "metalness": 0.94
+    },
+    "layers": [
+      "Smoked museum-forged antique bronze-gold cloud relief backed by Q3 reliefCavityGoldPolish + dragonCloud atlas",
+      "Oxidized espresso-bronze cavity darkening (contactOccNode + surfaceCurvature) & burnished crest highlights",
+      "Single-height Mikkelsen bumpNormal with subtle museum lacquer clearcoat"
+    ],
+    "description": "Smoked antique gold dragon-cloud relief cuirass, beast pauldron, and greave armor metal for the Great Sage Armor.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/macro-armor-jingubang.png"
+    }
+  },
+  "char017/great-sage-gold-dragonScale": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#9e772b",
+      "roughness": [0.26, 0.88],
+      "metalness": 0.94
+    },
+    "layers": [
+      "Imbricated dragon-scale lamellar relief backed by Q3 reliefCavityGoldPolish + dragonScale atlas",
+      "Hammered micro-dimple patina, oxidized under-scale cavities & champagne-gold ridge polish",
+      "Single-height Mikkelsen bumpNormal"
+    ],
+    "description": "Imbricated golden dragon-scale lamellar plating for Great Sage pauldrons, cuirass lames, and waist tassets.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/macro-armor-jingubang.png"
+    }
+  },
+  "char017/purple-gold-crown": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "q3Op": "reliefCavityGoldPolish",
+    "base": {
+      "color": "#9e613d",
+      "roughness": [0.26, 0.88],
+      "metalness": 0.94
+    },
+    "layers": [
+      "Purple-gold alloy (紫金) lotus-cloud relief backed by Q3 reliefCavityGoldPolish + lotusCloud atlas",
+      "Deep plum-bronze oxidized crevices transitioning to rose-gold phoenix-wing ridges",
+      "Single-height Mikkelsen bumpNormal"
+    ],
+    "description": "Burnished purple-gold (紫金) alloy for the Phoenix-Wing Crown (凤翅紫金冠) with deep plum-bronze cavity relief.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/macro-face-crown.png"
+    }
+  },
+  "char017/kingfisher-turquoise-enamel": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "base": {
+      "color": "#0e5e58",
+      "roughness": [0.20, 0.46],
+      "metalness": 0.25
+    },
+    "layers": [
+      "Deep antique Ming cloisonné kingfisher-turquoise enamel (点翠) with VolumeNoiseLUT mineral veining & gold micro-flecks",
+      "Glazed clearcoat (0.52, IOR 1.54) with single-height bumpNormal"
+    ],
+    "description": "Antique kingfisher-turquoise cloisonné enamel inlays (点翠飞龙釬) for Great Sage bracers and armor accents.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/macro-armor-jingubang.png"
+    }
+  },
+  "char017/under-chainmail-hauberk": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "metal",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "base": {
+      "color": "#645a4a",
+      "roughness": [0.22, 0.74],
+      "metalness": 0.85
+    },
+    "layers": [
+      "Startup-baked 512x512 seamless interlocking 4-in-1 gunmetal-brass chainmail ring albedo & tangent normal atlas",
+      "VolumeNoiseLUT battle-wear patina & cavity AO darkening revealed cleanly during 3D Armor Exploded View"
+    ],
+    "description": "Interlocking 4-in-1 steel-brass chainmail under-hauberk (底层锁子甲内衬) revealed beneath armor plates and in 3D Exploded View.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/armor-exploded-view.png"
+    }
+  },
+  "char017/phoenix-tail-plume": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "base": {
+      "color": "#c27024",
+      "roughness": [0.30, 0.40],
+      "metalness": 0.14
+    },
+    "layers": [
+      "Startup-baked 256x1024 Reeve's pheasant tail plume (翎子) alpha-cutout feather vane with alternating espresso-black & crimson-gold chevron bands",
+      "Golden quill rachis, warm amber sheen & view/rim-aligned backlit translucent feather rim glow"
+    ],
+    "description": "Reeve's pheasant tail plume (1.35m 翎子) banded crimson-gold feather shader with crisp alpha-cutout barbules and backlit translucency.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/rear-cape-plumes.png"
+    }
+  },
+  "char017/tiger-pelt-skirt": {
+    "type": "wukong-great-sage-hero-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/scenes/017-wukong-great-sage-hero/greatSageLoader.ts",
+    "base": {
+      "color": "#c27024",
+      "roughness": [0.72, 0.84],
+      "metalness": 0.0
+    },
+    "layers": [
+      "Startup-baked 512x512 organic undulating striped tiger-pelt fur texture with pale underbelly hem fade",
+      "Grazing velvety fur sheen, subtle warm backlit fuzz & VolumeNoiseLUT micro-strand bumpNormal"
+    ],
+    "description": "Textured striped tiger-pelt warrior under-skirt (虎皮衬摆) worn beneath the Golden Suozi scale tassets.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-wukong-great-sage-hero/r7/renders/hero.png"
+    }
   }
 }

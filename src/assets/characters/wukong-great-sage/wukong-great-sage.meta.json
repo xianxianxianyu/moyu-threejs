@@ -1,0 +1,68 @@
+{
+  "characterId": "wukong-great-sage-017",
+  "license": "CC-BY-3.0 (macaque face base topology from Lee Perry-Smith scan) + MIT (all armor, body, crown, plumes, fur & cape procedural Blender geometry)",
+  "standingSkullHeightM": 1.799,
+  "totalHeightWithPlumesM": 2.8206,
+  "groundedMinY": -0.0,
+  "meshCount": 80,
+  "triangles": 115562,
+  "glbBytes": 3188560,
+  "eyeRadiusM": 0.0119,
+  "landmarks": {
+    "eyeL_local_to_Head": [
+      0.03415,
+      0.11449,
+      0.08966
+    ],
+    "eyeR_local_to_Head": [
+      -0.03525,
+      0.11449,
+      0.08966
+    ],
+    "eyeL_world": [
+      0.03415,
+      1.67949,
+      0.08966
+    ],
+    "eyeR_world": [
+      -0.03525,
+      1.67949,
+      0.08966
+    ]
+  },
+  "windChains": {
+    "phoenixPlumeL": [
+      "PLUME_L_0",
+      "PLUME_L_1",
+      "PLUME_L_2",
+      "PLUME_L_3",
+      "PLUME_L_4"
+    ],
+    "phoenixPlumeR": [
+      "PLUME_R_0",
+      "PLUME_R_1",
+      "PLUME_R_2",
+      "PLUME_R_3",
+      "PLUME_R_4"
+    ],
+    "imperialCape": [
+      "Cape_Seg_0",
+      "Cape_Seg_1",
+      "Cape_Seg_2",
+      "Cape_Seg_3",
+      "Cape_Seg_4"
+    ]
+  },
+  "armorClusters": [
+    "CROWN_PHOENIX",
+    "CUIRASS_DRAGON",
+    "PAULDRON_L",
+    "PAULDRON_R",
+    "TASSETS_WAIST",
+    "Bracer_L",
+    "Bracer_R",
+    "Greave_L",
+    "Greave_R",
+    "CAPE_IMPERIAL"
+  ]
+}
