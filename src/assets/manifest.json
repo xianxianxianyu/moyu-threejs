@@ -2681,7 +2681,7 @@
     "file": "src/assets/characters/reference-head/optics-bust.glb",
     "source": "src/assets/characters/reference-head/LICENSE-LEE-PERRY-SMITH.md",
     "scene": "016-character-optics-lab",
-    "triangles": 52207,
+    "triangles": 89674,
     "materials": [
       "char016/human-skin-sss",
       "char016/eye-cornea-optics",

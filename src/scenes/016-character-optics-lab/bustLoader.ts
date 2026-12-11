@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clamp, color, float, mix, positionLocal, positionWorld, vec3 } from 'three/tsl';
+import { clamp, color, float, mix, positionLocal, positionWorld, smoothstep, uv, vec3 } from 'three/tsl';
 import {
   aaFactor,
   bumpNormal,
@@ -191,7 +191,7 @@ export async function loadPortraitOpticsBust(
 
   const hairPrimary = createHairFurAnisotropicMaterial({
     preset: opts.hairPreset ?? 'human-silk',
-    alphaTest: 0.34,
+    alphaTest: 0.28,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
@@ -201,19 +201,61 @@ export async function loadPortraitOpticsBust(
     rimColor: initLights.rimColor,
   });
 
-  // Delicate dark eyelashes (slightly tighter alphaTest & deep rich dark melanin so lash lines pop cleanly!)
+  // Soft feathered hair-base scalp under-cap (tucked inside hair locks with wide soft feather!)
+  const scalpCapMat = new MeshPhysicalNodeMaterial();
+  scalpCapMat.name = 'char016/hair-scalp-cap';
+  {
+    const P = positionWorld;
+    const fine = lutNoise(P.mul(160.0)).mul(0.5).add(0.5);
+    const edgeFeather = smoothstep(0.0, 0.46, float(1.0).sub(uv().y));
+    scalpCapMat.colorNode = mix(color('#100906'), color('#22140c'), fine);
+    scalpCapMat.roughness = 0.68;
+    scalpCapMat.metalness = 0.0;
+    scalpCapMat.opacityNode = clamp(edgeFeather.mul(0.76), 0.0, 0.78);
+    scalpCapMat.transparent = true;
+    scalpCapMat.depthWrite = false;
+    scalpCapMat.envMapIntensity = 0.25;
+  }
+
+  // Smooth solid 3D curved warm dark-brown eyebrow hairs (ZERO grey polygons, ZERO stippling!)
+  const hairBrowsMat = new MeshPhysicalNodeMaterial();
+  hairBrowsMat.name = 'char016/hair-brows-3d';
+  hairBrowsMat.colorNode = mix(color('#1c100a'), color('#3d2518'), uv().y);
+  hairBrowsMat.roughness = 0.48;
+  hairBrowsMat.metalness = 0.0;
+  hairBrowsMat.envMapIntensity = 0.32;
+
+  // Smooth solid 3D curved tapering eyelashes (ZERO alpha-test pixel dots at 20cm macro!)
   const hairLashes = createHairFurAnisotropicMaterial({
     preset: 'human-silk',
-    alphaTest: 0.28,
-    darkenFactor: 0.48,
+    alphaTest: 0.01,
+    darkenFactor: 0.52,
     keyLightDir: initLights.keyDir,
     rimLightDir: initLights.rimDir,
   });
-  hairLashes.uniforms.setLights({
-    keyDir: initLights.keyDir,
-    rimDir: initLights.rimDir,
-    rimColor: initLights.rimColor,
-  });
+  const lashSolidMat = new MeshPhysicalNodeMaterial();
+  lashSolidMat.name = 'char016/hair-lashes-3d';
+  lashSolidMat.colorNode = mix(color('#120a07'), color('#291910'), uv().y);
+  lashSolidMat.roughness = 0.38;
+  lashSolidMat.metalness = 0.02;
+  lashSolidMat.envMapIntensity = 0.55;
+
+  // Smooth inward-rolled pink-flesh almond eyelid margin collar + medial tear caruncle!
+  const eyelidMarginMat = new MeshPhysicalNodeMaterial();
+  eyelidMarginMat.name = 'char016/eyelid-margin-mucosa';
+  {
+    // Blender glTF flips v -> uv().y = 1.0 at inner wet pink waterline & caruncle, 0.0 at outer warm eyelid skin lip
+    const waterlineBlend = smoothstep(0.08, 0.78, float(1.0).sub(uv().y));
+    const wetPink = color('#9e4e44');
+    const lidFlesh = color('#b5755d');
+    eyelidMarginMat.colorNode = mix(wetPink, lidFlesh, waterlineBlend);
+    eyelidMarginMat.roughnessNode = mix(float(0.14), float(0.36), waterlineBlend);
+    eyelidMarginMat.clearcoatNode = mix(float(0.85), float(0.24), waterlineBlend);
+    eyelidMarginMat.clearcoatRoughnessNode = mix(float(0.08), float(0.28), waterlineBlend);
+    eyelidMarginMat.metalness = 0.0;
+    eyelidMarginMat.ior = 1.38;
+    eyelidMarginMat.envMapIntensity = 0.85;
+  }
 
   const cloth = createClothSilkSheenMaterial({
     preset: opts.clothPreset ?? 'imperial-silk',
@@ -278,14 +320,28 @@ export async function loadPortraitOpticsBust(
     if (m.name === 'Head_Skin') {
       m.material = skin.material;
       headPivot.add(m);
-    } else if (m.name === 'Hair_Scalp' || m.name === 'Hair_Brows' || m.name === 'Hair_Beard') {
+    } else if (m.name === 'Hair_Scalp') {
       m.material = hairPrimary.material;
-      // Fine hair cards cast soft shadows on forehead/brow while keeping clean alpha cutout
-      m.castShadow = m.name === 'Hair_Scalp';
+      m.castShadow = true;
+      headPivot.add(m);
+    } else if (m.name === 'Hair_Scalp_Cap') {
+      m.material = scalpCapMat;
+      m.castShadow = false;
+      m.renderOrder = 1;
+      headPivot.add(m);
+    } else if (m.name === 'Hair_Brows') {
+      m.material = hairBrowsMat;
+      m.castShadow = false;
+      m.renderOrder = 2;
       headPivot.add(m);
     } else if (m.name === 'Hair_Lashes') {
-      m.material = hairLashes.material;
+      m.material = lashSolidMat;
       m.castShadow = false;
+      headPivot.add(m);
+    } else if (m.name === 'Eyelid_Margins') {
+      m.material = eyelidMarginMat;
+      m.castShadow = true;
+      m.receiveShadow = true;
       headPivot.add(m);
     } else if (m.name === 'Cloth_Silk_Collar') {
       m.material = cloth.material;
@@ -316,7 +372,7 @@ export async function loadPortraitOpticsBust(
     radius: eyeRadius,
     preset: opts.irisPreset ?? 'human-hazel',
     includeTearMeniscus: true,
-    eyelidShadowStrength: 0.64,
+    eyelidShadowStrength: 0.78,
   });
   eyeL.root.position.set(...meta.landmarks.eyeL);
   headPivot.add(eyeL.root);
@@ -326,7 +382,7 @@ export async function loadPortraitOpticsBust(
     radius: eyeRadius,
     preset: opts.irisPreset ?? 'human-hazel',
     includeTearMeniscus: true,
-    eyelidShadowStrength: 0.64,
+    eyelidShadowStrength: 0.78,
   });
   eyeR.root.position.set(...meta.landmarks.eyeR);
   headPivot.add(eyeR.root);
@@ -422,6 +478,10 @@ export async function loadPortraitOpticsBust(
       skin.material.dispose();
       hairPrimary.material.dispose();
       hairLashes.material.dispose();
+      scalpCapMat.dispose();
+      hairBrowsMat.dispose();
+      lashSolidMat.dispose();
+      eyelidMarginMat.dispose();
       cloth.material.dispose();
       armorMainMat.dispose();
       armorLamesMat.dispose();

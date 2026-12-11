@@ -150,41 +150,78 @@ def prepare_head_mesh() -> tuple[bpy.types.Object, bmesh.types.BMesh, dict]:
     ).co.copy()
 
     # Exact biological eyeball radius (24.4mm diameter = real adult human!)
-    # Seated 1.8mm behind closed upper lid apex so outer lateral canthus wraps snugly in profile!
+    # Seated 1.9mm behind closed lid apex so smooth almond lids wrap tightly around the sclera!
     eye_radius = 0.0122
     eye_r_center = Vector((
         0.5 * (eye_r_in.x + eye_r_out.x) + 0.0014,
-        eye_r_front.y + eye_radius + 0.0018,
-        0.5 * (eye_r_in.z + eye_r_out.z) + 0.0004,
+        eye_r_front.y + eye_radius + 0.0019,
+        0.5 * (eye_r_in.z + eye_r_out.z) + 0.0002,
     ))
     eye_l_center = Vector((
         0.5 * (eye_l_in.x + eye_l_out.x) - 0.0014,
-        eye_l_front.y + eye_radius + 0.0018,
-        0.5 * (eye_l_in.z + eye_l_out.z) + 0.0004,
+        eye_l_front.y + eye_radius + 0.0019,
+        0.5 * (eye_l_in.z + eye_l_out.z) + 0.0002,
     ))
 
-    # Subdivide ONLY the tight orbital eye-slit region (1 level) for crisp smooth almond eyelids
-    eye_edges = set()
-    for f in bm.faces:
-        fc = f.calc_center_median()
-        near_r = abs(fc.x - eye_r_center.x) < 0.022 and abs(fc.z - eye_r_center.z) < 0.016 and fc.y < eye_r_center.y + 0.006
-        near_l = abs(fc.x - eye_l_center.x) < 0.022 and abs(fc.z - eye_l_center.z) < 0.016 and fc.y < eye_l_center.y + 0.006
-        if near_r or near_l:
-            for e in f.edges:
-                eye_edges.add(e)
-    if eye_edges:
-        bmesh.ops.subdivide_edges(bm, edges=list(eye_edges), cuts=1, use_grid_fill=True, smooth=0.25)
+    # 2 levels of smooth local orbital subdivision for buttery-smooth almond eyelid rims (zero jagged stairsteps!)
+    for sub_pass, (rad_x, rad_z) in enumerate([(0.022, 0.016), (0.017, 0.012)]):
+        eye_edges = set()
+        for f in bm.faces:
+            fc = f.calc_center_median()
+            near_r = abs(fc.x - eye_r_center.x) < rad_x and abs(fc.z - eye_r_center.z) < rad_z and fc.y < eye_r_center.y + 0.005
+            near_l = abs(fc.x - eye_l_center.x) < rad_x and abs(fc.z - eye_l_center.z) < rad_z and fc.y < eye_l_center.y + 0.005
+            if near_r or near_l:
+                for e in f.edges:
+                    eye_edges.add(e)
+        if eye_edges:
+            bmesh.ops.subdivide_edges(bm, edges=list(eye_edges), cuts=1, use_grid_fill=True, smooth=0.35)
 
     eye_configs = [
         ("R", eye_r_center, eye_r_in, eye_r_out, 0.398, 0.453, -1.0),
         ("L", eye_l_center, eye_l_in, eye_l_out, 0.547, 0.602, +1.0),
     ]
 
-    # Store upper & lower eyelid margin points directly from deformed mesh for 100% flush eyelashes!
-    lid_margins: dict[str, dict[str, list[Vector]]] = {"R": {"upper": [], "lower": []}, "L": {"upper": [], "lower": []}}
+    # Exact symmetrical almond aperture curves shared by Head_Skin opening, rolled Eyelid_Margins, and 3D Eyelashes!
+    # Upper peak rests at +3.5mm above eyeball center -> naturally covers top ~18% of iris (calm MetaHuman gaze!).
+    # Lower rim rests at -5.0mm below eyeball center -> kisses bottom of iris cleanly (zero white sclera below iris!).
+    def eval_almond_rim(center: Vector, half_w: float, side_sgn: float, t_norm: float, is_upper: bool) -> Vector:
+        # t_norm in [-1, +1]: -1 = inner medial corner (toward X=0), +1 = outer lateral canthus
+        # Map into world X: inner is toward X=0, outer is toward side_sgn * (+X)
+        x = center.x + side_sgn * t_norm * half_w
+        # Smooth anatomical almond curve tapering gracefully to exact inner/outer canthi
+        arch_base = math.cos(clamp(t_norm, -1.0, 1.0) * math.pi * 0.5)
+        if is_upper:
+            # Slight medial peak shift (-0.12 toward inner corner) like real human upper eyelids!
+            t_shift = clamp((t_norm + 0.12) / 1.12 if t_norm > -0.12 else (t_norm + 0.12) / 0.88, -1.0, 1.0)
+            arch = (math.cos(t_shift * math.pi * 0.5) ** 1.12)
+            # Outer corner rises slightly (+0.8mm) vs inner caruncle (-0.7mm) for natural alert almond tilt
+            corner_tilt = -0.0006 + 0.0014 * (0.5 * (t_norm + 1.0))
+            # Relaxed commanding portrait gaze: upper lid rests across top ~16% of iris!
+            z = center.z + corner_tilt + 0.0052 * arch
+        else:
+            # Lower lid dips gently, kissing bottom edge of iris cleanly (zero white sclera below iris!)
+            arch = arch_base ** 1.18
+            corner_tilt = -0.0006 + 0.0014 * (0.5 * (t_norm + 1.0))
+            z = center.z + corner_tilt - 0.0048 * arch
+
+        # Wrap snugly along eyeball front hemisphere (radius = eye_radius + 0.9mm)
+        dx = x - center.x
+        dz = z - center.z
+        r_surf = eye_radius + 0.0009
+        sq = max(0.00001, r_surf * r_surf - dx * dx - dz * dz)
+        y = center.y - math.sqrt(sq)
+        return Vector((x, y, z))
+
+    almond_curves: dict[str, dict[str, list[Vector]]] = {"R": {"upper": [], "lower": []}, "L": {"upper": [], "lower": []}}
+    for side, center, inner_c, outer_c, _umin, _umax, side_sgn in eye_configs:
+        half_w = min(0.0132, 0.48 * abs(outer_c.x - inner_c.x))
+        for k in range(25):
+            tn = -1.0 + (k / 24.0) * 2.0
+            almond_curves[side]["upper"].append(eval_almond_rim(center, half_w, side_sgn, tn, True))
+            almond_curves[side]["lower"].append(eval_almond_rim(center, half_w, side_sgn, tn, False))
 
     for side, center, inner_c, outer_c, u_min, u_max, side_sgn in eye_configs:
-        half_w = 0.5 * abs(outer_c.x - inner_c.x)
+        half_w = min(0.0132, 0.48 * abs(outer_c.x - inner_c.x))
         slit_v = 0.2965
 
         for v in bm.verts:
@@ -194,29 +231,28 @@ def prepare_head_mesh() -> tuple[bpy.types.Object, bmesh.types.BMesh, dict]:
                 continue
 
             u, vv = get_vert_uv(v)
-            if u < u_min - 0.018 or u > u_max + 0.018 or vv < 0.256 or vv > 0.336:
+            if u < u_min - 0.020 or u > u_max + 0.020 or vv < 0.256 or vv > 0.336:
                 continue
 
-            # Strictly taper to ZERO at both inner & outer canthi (eliminates any lateral step artifact!)
-            t_x = dx / max(half_w * 0.96, 0.011)
-            if abs(t_x) >= 1.15:
+            # Signed horizontal coordinate in [-1, +1] (-1 = inner corner, +1 = outer corner)
+            t_signed = (dx * side_sgn) / max(half_w * 1.02, 0.011)
+            if abs(t_signed) >= 1.25:
                 continue
-            horiz_env = math.cos(clamp(abs(t_x), 0.0, 1.0) * math.pi * 0.5) ** 1.35
+            horiz_env = math.cos(clamp(abs(t_signed), 0.0, 1.0) * math.pi * 0.5) ** 1.35
 
-            # Medial-shifted anatomical upper eyelid arch (alert, commanding gaze kissing top 15% of iris!)
-            nasal_shift = -0.10 * side_sgn
-            t_upper = clamp((dx - nasal_shift * half_w) / max(half_w * 0.98, 0.011), -1.0, 1.0)
-            upper_arch = math.cos(t_upper * math.pi * 0.5) ** 1.10
+            # Exact target upper & lower almond Z at this X
+            p_up_target = eval_almond_rim(center, half_w, side_sgn, clamp(t_signed, -1.0, 1.0), True)
+            p_lo_target = eval_almond_rim(center, half_w, side_sgn, clamp(t_signed, -1.0, 1.0), False)
 
-            # 1) Recessed inner socket/closed-seam vertices ONLY strictly inside inner aperture (|t_x| < 0.86)
-            in_slit_band = abs(vv - slit_v) < 0.0042 and abs(t_x) < 0.86
-            is_deep_socket = v.co.y > center.y - eye_radius * 0.38 and abs(t_x) < 0.90 and abs(dz) < eye_radius * 0.95
+            # 1) Recessed inner socket / closed-seam core strictly inside the almond opening
+            in_slit_band = abs(vv - slit_v) < 0.0044 and abs(t_signed) < 0.90
+            is_deep_socket = v.co.y > center.y - eye_radius * 0.38 and abs(t_signed) < 0.92 and abs(dz) < eye_radius * 0.95
 
             if in_slit_band or is_deep_socket:
-                recess_w = smoothstep(0.92, 0.45, abs(t_x))
-                target_y = center.y + 0.0040
+                recess_w = smoothstep(0.94, 0.45, abs(t_signed))
+                target_y = center.y + 0.0042
                 if v.co.y < target_y:
-                    v.co.y = v.co.y + (target_y - v.co.y) * max(0.70, recess_w)
+                    v.co.y = v.co.y + (target_y - v.co.y) * max(0.75, recess_w)
                 rel = v.co - center
                 r = rel.length
                 min_r = eye_radius + 0.0020
@@ -224,99 +260,67 @@ def prepare_head_mesh() -> tuple[bpy.types.Object, bmesh.types.BMesh, dict]:
                     v.co = center + rel * (min_r / r)
                 continue
 
-            # 2) Upper eyelid skin (vv < slit_v): lift upward cleanly into alert almond arch!
+            # 2) Upper eyelid skin (vv < slit_v): smoothly guide lid margin to EXACT calm almond curve (+3.5mm peak!)
             if vv < slit_v:
                 dv_up = slit_v - vv
-                vert_env = smoothstep(0.034, 0.003, dv_up)
-                # Alert 9.0mm upper lid lift at peak -> exposes full pupil & top 85% of iris cleanly!
-                v.co.z += 0.0090 * upper_arch * vert_env
+                vert_env = smoothstep(0.032, 0.003, dv_up)
+                # Blend smoothly upward to natural upper almond rim (covers top ~18% of iris cleanly!)
+                desired_lift = max(0.0012, (p_up_target.z - (center.z - 0.0018)))
+                v.co.z += desired_lift * vert_env * horiz_env
 
-                # Subtle natural upper eyelid crease fold
-                crease_bell = math.exp(-((dv_up - 0.014) / 0.0055) ** 2) * horiz_env
-                v.co.y += 0.0014 * crease_bell
+                # Soft natural supra-tarsal eyelid fold tuck
+                crease_bell = math.exp(-((dv_up - 0.015) / 0.0055) ** 2) * horiz_env
+                v.co.y += 0.0013 * crease_bell
 
-                # Hug the eyeball sphere tightly with 1.2mm anatomical lid thickness
+                rel = v.co - center
+                r = rel.length
+                target_r = eye_radius + 0.0014
+                if r < target_r and r > 1e-5:
+                    v.co = center + rel * (target_r / r)
+
+            # 3) Lower eyelid skin (vv > slit_v): smooth cradle kissing bottom of iris
+            else:
+                dv_dn = vv - slit_v
+                vert_env = smoothstep(0.026, 0.003, dv_dn)
+                desired_drop = max(0.0008, ((center.z - 0.0016) - p_lo_target.z))
+                v.co.z -= desired_drop * vert_env * horiz_env
                 rel = v.co - center
                 r = rel.length
                 target_r = eye_radius + 0.0013
                 if r < target_r and r > 1e-5:
                     v.co = center + rel * (target_r / r)
 
-            # 3) Lower eyelid skin (vv > slit_v): gentle anatomical cradle under lower iris edge
-            else:
-                dv_dn = vv - slit_v
-                vert_env = smoothstep(0.026, 0.003, dv_dn)
-                v.co.z -= 0.0024 * horiz_env * vert_env
-                rel = v.co - center
-                r = rel.length
-                target_r = eye_radius + 0.0012
-                if r < target_r and r > 1e-5:
-                    v.co = center + rel * (target_r / r)
-
-    # Guarantee zero skin vertices poke inside the cornea/sclera + smooth lid contour gently
+    # Multi-pass gentle Laplacian smoothing on orbital rims (4 passes!) -> eliminates EVERY jagged notch & corner step!
     lid_smooth_verts = []
-    for side, center, inner_c, outer_c, *_ in eye_configs:
-        safe_r = eye_radius + 0.0009
+    for _side, center, *_ in eye_configs:
         for v in bm.verts:
             rel = v.co - center
-            if abs(rel.x) < 0.018 and abs(rel.z) < 0.014 and rel.y < -0.002:
+            if abs(rel.x) < 0.019 and abs(rel.z) < 0.014 and rel.y < -0.001:
                 lid_smooth_verts.append(v)
-            r = rel.length
-            if r < safe_r and r > 1e-5:
-                if rel.y < -eye_radius * 0.22 and math.hypot(rel.x, rel.z) < eye_radius * 0.62:
-                    v.co.y = center.y + 0.0035
-                else:
-                    v.co = center + rel * (safe_r / r)
 
-    if lid_smooth_verts:
-        bmesh.ops.smooth_vert(bm, verts=lid_smooth_verts, factor=0.25, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    for _ in range(4):
+        if lid_smooth_verts:
+            bmesh.ops.smooth_vert(bm, verts=lid_smooth_verts, factor=0.32, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         for _side, center, *_ in eye_configs:
-            safe_r = eye_radius + 0.0009
-            for v in lid_smooth_verts:
+            safe_r = eye_radius + 0.0011
+            for v in bm.verts:
                 rel = v.co - center
                 r = rel.length
                 if r < safe_r and r > 1e-5:
-                    if rel.y < -eye_radius * 0.22 and math.hypot(rel.x, rel.z) < eye_radius * 0.62:
-                        v.co.y = center.y + 0.0035
+                    if rel.y < -eye_radius * 0.20 and math.hypot(rel.x, rel.z) < eye_radius * 0.62:
+                        v.co.y = center.y + 0.0038
                     else:
                         v.co = center + rel * (safe_r / r)
 
-    # Sample EXACT deformed upper & lower lid margin curves directly from Head_Skin for flush eyelashes!
-    for side, center, inner_c, outer_c, u_min, u_max, _sgn in eye_configs:
-        for k in range(11):
-            t = 0.08 + (k / 10.0) * 0.84
-            tx = inner_c.x + (outer_c.x - inner_c.x) * t
-            # Find frontmost upper eyelid rim vertex (z > center.z + 0.001, closest to eyeball front)
-            up_cands = [
-                v.co for v in bm.verts
-                if abs(v.co.x - tx) < 0.0024
-                and center.z + 0.0008 < v.co.z < center.z + 0.0115
-                and v.co.y < center.y - eye_radius * 0.45
-            ]
-            if up_cands:
-                # Lowest front upper-lid rim vertex at this X = exact eyelash root margin!
-                rim_u = min(up_cands, key=lambda p: p.z)
-                lid_margins[side]["upper"].append(rim_u.copy())
-            lo_cands = [
-                v.co for v in bm.verts
-                if abs(v.co.x - tx) < 0.0024
-                and center.z - 0.0105 < v.co.z < center.z - 0.0008
-                and v.co.y < center.y - eye_radius * 0.45
-            ]
-            if lo_cands:
-                # Highest front lower-lid rim vertex at this X = exact lower eyelash root margin!
-                rim_l = max(lo_cands, key=lambda p: p.z)
-                lid_margins[side]["lower"].append(rim_l.copy())
-
-    # Collect exact scanned brow curves directly from Head_Skin UV coordinates (aligned flush on Map-COL.jpg brows!)
+    # Collect EXACT scanned eyebrow curves measured directly from Map-COL.jpg pixel luminance (`v_bl = 0.252..0.260`)!
     brow_curves: dict[str, list[tuple[Vector, Vector]]] = {"R": [], "L": []}
     bm.normal_update()
-    for side, u0, u1 in [("R", 0.458, 0.386), ("L", 0.542, 0.614)]:
-        for k in range(22):
-            t = k / 21.0
+    for side, u0, u1 in [("R", 0.464, 0.392), ("L", 0.536, 0.608)]:
+        for k in range(24):
+            t = k / 23.0
             tu = u0 + (u1 - u0) * t
-            # Exact center of LeePerrySmith scanned eyebrows in Map-COL.jpg (v_bl ~ 0.270 -> 0.264 -> 0.271)
-            tv = 0.271 - 0.006 * math.sin(t * math.pi * 0.85) + 0.002 * t
+            # Exact pixel-measured dark brow ridge centerline in Map-COL.jpg (ZERO double-brow offset!)
+            tv = 0.259 - 0.0055 * math.sin(t * math.pi * 0.82) + 0.004 * (t ** 2)
             best_v = min(
                 bm.verts,
                 key=lambda v: (get_vert_uv(v)[0] - tu) ** 2 + (get_vert_uv(v)[1] - tv) ** 2,
@@ -349,7 +353,7 @@ def prepare_head_mesh() -> tuple[bpy.types.Object, bmesh.types.BMesh, dict]:
         "eyeR_out_bl": eye_r_out,
         "eyeL_in_bl": eye_l_in,
         "eyeL_out_bl": eye_l_out,
-        "lid_margins": lid_margins,
+        "almond_curves": almond_curves,
         "brow_curves": brow_curves,
         "nose_bl": nose_tip,
         "crown_bl": crown_pt,
@@ -597,106 +601,309 @@ def build_hair_cards(head_bm: bmesh.types.BMesh, lm: dict) -> list[bpy.types.Obj
             curl_amp=0.0048,
         )
 
+    # Natural continuous temple-to-sideburn hair locks connecting smoothly from upper temple down in front of ears!
+    for side_sgn in [-1.0, 1.0]:
+        # Two staggered columns (front temple sweep + pre-auricular tapered sideburn) so ZERO bare triangle gap!
+        for col_idx, (az_start, az_end, len_scale) in enumerate([(44.0, 68.0, 1.05), (54.0, 74.0, 0.85)]):
+            for k in range(11):
+                t = k / 10.0
+                az_deg = side_sgn * (az_start + t * (az_end - az_start))
+                el_deg = 28.0 - t * 28.0  # flows smoothly from upper temple (28°) down to ear tragus level (0°)!
+                az = math.radians(az_deg)
+                el = math.radians(el_deg)
+                dir0 = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+                hit, nrm, _, _ = bvh.ray_cast(skull_c + dir0 * 0.22, -dir0, 0.30)
+                if hit is None:
+                    continue
+                if hit.y > -0.026 or hit.z < 0.410:
+                    continue
+                nrm = nrm.normalized()
+                # Upper temple sweeps gracefully back-and-down; lower sideburn tapers cleanly downward in front of ear!
+                flow = Vector((side_sgn * 0.04, 0.42 * (1.0 - t * 0.80), -0.88 - 0.12 * t)).normalized()
+                tang = (flow - nrm * flow.dot(nrm)).normalized()
+                lock_len = (0.046 - t * 0.024) * len_scale
+                lock_w = (0.020 - t * 0.010) * len_scale
+                pts, nrms, ws = [], [], []
+                cur = hit.copy()
+                for s in range(6):
+                    st = s / 5.0
+                    sp, sn = project(cur)
+                    if sp.y > -0.025:
+                        sp.y = -0.025
+                    loft = 0.0004 + (0.0038 - t * 0.0026) * math.sin(st * math.pi * 0.85)
+                    pts.append(sp + sn * loft)
+                    nrms.append(sn)
+                    ws.append(lock_w * (0.90 - 0.56 * (st ** 1.35)))
+                    cur = sp + tang * (lock_len / 5.0)
+                add_hair_ribbon(bm_scalp, uv_scalp, pts, ws, nrms, camber=0.16)
+
     mat_hair_scalp = make_material("mat_hair_scalp", (0.06, 0.045, 0.038, 1.0), metallic=0.0, roughness=0.38)
     obj_scalp = create_mesh_object("Hair_Scalp", bm_scalp, mat_hair_scalp)
 
     # -------------------------------------------------------------------------
-    # B. Exact UV-Conformed Layered Eyebrow Feather Cards (`Hair_Brows`)
+    # A2. Soft Recessed Hair-Base Scalp Under-Cap (`Hair_Scalp_Cap`)
+    # Strictly tucked inside hair-card coverage so ZERO dark polygon silhouette ever pokes out!
+    # -------------------------------------------------------------------------
+    bm_cap = bmesh.new()
+    uv_cap = bm_cap.loops.layers.uv.new("UVMap")
+    cap_u = 64
+    cap_v = 18
+
+    def hairline_el_deg(az_deg: float) -> float:
+        a = abs(az_deg)
+        if a < 38.0:
+            return 28.5 + 2.5 * math.sin((a / 38.0) * math.pi * 0.5)
+        elif a < 70.0:
+            t = (a - 38.0) / 32.0
+            return 31.0 - 22.0 * (t ** 1.15)
+        elif a < 100.0:
+            t = (a - 70.0) / 30.0
+            return 9.0 + 14.0 * math.sin(t * math.pi)
+        else:
+            t = (a - 100.0) / 80.0
+            return 9.0 - 20.0 * (t ** 0.85)
+
+    cap_rows: list[list[bmesh.types.BMVert]] = []
+    for j in range(cap_v + 1):
+        vt = j / cap_v
+        row = []
+        for i in range(cap_u):
+            az_deg = -180.0 + (i / cap_u) * 360.0
+            el0 = hairline_el_deg(az_deg)
+            el_deg = el0 + (88.0 - el0) * vt
+            az = math.radians(az_deg)
+            el = math.radians(el_deg)
+            dir0 = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+            hit, nrm, _, _ = bvh.ray_cast(skull_c + dir0 * 0.22, -dir0, 0.30)
+            if hit is None:
+                hit, nrm = project(skull_c + dir0 * 0.12)
+            else:
+                nrm = nrm.normalized()
+            loft = 0.0003 + 0.0011 * smoothstep(0.0, 0.40, vt)
+            row.append(bm_cap.verts.new(hit + nrm * loft))
+        cap_rows.append(row)
+
+    for j in range(cap_v):
+        v0 = j / cap_v
+        v1 = (j + 1) / cap_v
+        for i in range(cap_u):
+            inext = (i + 1) % cap_u
+            u0 = i / cap_u
+            u1 = (i + 1) / cap_u
+            f = bm_cap.faces.new((cap_rows[j][i], cap_rows[j][inext], cap_rows[j + 1][inext], cap_rows[j + 1][i]))
+            for l, uv_v in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+                l[uv_cap].uv = uv_v
+
+    bmesh.ops.recalc_face_normals(bm_cap, faces=bm_cap.faces)
+    mat_cap = make_material("mat_hair_scalp_cap", (0.09, 0.06, 0.045, 1.0), metallic=0.0, roughness=0.65)
+    obj_cap = create_mesh_object("Hair_Scalp_Cap", bm_cap, mat_cap)
+
+    # -------------------------------------------------------------------------
+    # B. Silky 3D Individual Curved Eyebrow Hair Filaments (`Hair_Brows`)
+    # 120 fine tapered curved 3D brow hairs per brow nestled strictly INSIDE the scanned brow band!
+    # ZERO grey transparent polygon triangles, ZERO binary stippling, ZERO double-brow offset!
     # -------------------------------------------------------------------------
     bm_brows = bmesh.new()
     uv_brows = bm_brows.loops.layers.uv.new("UVMap")
 
-    for side_key, side_sgn in [("R", -1.0), ("L", +1.0)]:
-        curve = lm["brow_curves"][side_key]
-        for i, (p0, n0) in enumerate(curve):
-            t = i / max(1, len(curve) - 1)
-            # Flow follows real human eyebrow anatomy: inner medial tufts upward, outer tail sweeping laterally!
-            up_w = 0.45 * (1.0 - t) + 0.02
-            out_w = 0.65 + 0.72 * t
-            flow = Vector((side_sgn * out_w, 0.18, up_w - 0.28 * (t ** 2))).normalized()
-            tang = (flow - n0 * flow.dot(n0)).normalized()
-
-            card_len = (0.0085 + 0.0032 * math.sin(t * math.pi)) * (1.0 - 0.22 * t)
-            card_w = (0.0052 + 0.0020 * math.sin(t * math.pi)) * (1.0 - 0.35 * (t ** 1.4))
-
-            pts, nrms, ws = [], [], []
-            for s in range(5):
-                st = s / 4.0
-                sp, sn = project(p0 + tang * (card_len * st))
-                loft = 0.00012 + 0.00055 * math.sin(st * math.pi * 0.85)
-                pts.append(sp + sn * loft)
-                nrms.append(sn)
-                ws.append(card_w * (0.86 + 0.18 * math.sin(st * math.pi) - 0.34 * st))
-            add_hair_ribbon(bm_brows, uv_brows, pts, ws, nrms, camber=0.10)
-
-    mat_hair_brows = make_material("mat_hair_brows", (0.055, 0.042, 0.035, 1.0), metallic=0.0, roughness=0.40)
-    obj_brows = create_mesh_object("Hair_Brows", bm_brows, mat_hair_brows)
-
-    # -------------------------------------------------------------------------
-    # C. Continuous Silky Curved Upper & Lower Eyelash Fringes (`Hair_Lashes`)
-    # -------------------------------------------------------------------------
-    bm_lashes = bmesh.new()
-    uv_lashes = bm_lashes.loops.layers.uv.new("UVMap")
-
-    def build_continuous_lash_curtain(rim_pts: list[Vector], side_sgn: float, is_upper: bool) -> None:
-        if len(rim_pts) < 3:
-            return
-        # Smooth rim curve gently
-        smooth_pts = [rim_pts[0].copy()]
-        for i in range(1, len(rim_pts) - 1):
-            smooth_pts.append(rim_pts[i - 1] * 0.25 + rim_pts[i] * 0.50 + rim_pts[i + 1] * 0.25)
-        smooth_pts.append(rim_pts[-1].copy())
-
-        n_u = len(smooth_pts)
-        n_v = 5
-        grid = []
-        for j in range(n_v):
-            st = j / (n_v - 1)  # 0 = root on eyelid rim, 1 = curled lash tip
-            row = []
-            for i, rp in enumerate(smooth_pts):
-                t = i / (n_u - 1)
-                arch = math.sin(t * math.pi)
-                if is_upper:
-                    lash_len = 0.0022 + 0.0020 * arch + 0.0007 * t
-                    offset = Vector((
-                        side_sgn * (0.14 + 0.28 * t) * st * lash_len,
-                        -(0.86 * st + 0.14 * st * st) * lash_len,
-                        (-0.16 * st + 0.58 * (st ** 1.75)) * lash_len,
-                    ))
-                    base = rp + Vector((0.0, 0.0004, -0.0004))
-                else:
-                    lash_len = 0.0010 + 0.0008 * arch
-                    offset = Vector((
-                        side_sgn * 0.15 * t * st * lash_len,
-                        -0.82 * st * lash_len,
-                        (-0.55 * st - 0.20 * st * st) * lash_len,
-                    ))
-                    base = rp + Vector((0.0, 0.0004, 0.0002))
-                row.append(bm_lashes.verts.new(base + offset))
-            grid.append(row)
-
-        u_repeats = 3.0 if is_upper else 2.5
-        for j in range(n_v - 1):
-            v0 = j / (n_v - 1)
-            v1 = (j + 1) / (n_v - 1)
-            for i in range(n_u - 1):
-                u0 = (i / (n_u - 1)) * u_repeats
-                u1 = ((i + 1) / (n_u - 1)) * u_repeats
+    def add_3d_strand(bm_t: bmesh.types.BMesh, uv_t: bmesh.types.BMLayerItem, dir_pts: list[Vector], base_r: float) -> None:
+        n = len(dir_pts)
+        rings = []
+        for idx in range(n):
+            t = idx / (n - 1)
+            p = dir_pts[idx]
+            tang = (dir_pts[1] - dir_pts[0]) if idx == 0 else (dir_pts[-1] - dir_pts[-2]) if idx == n - 1 else (dir_pts[idx + 1] - dir_pts[idx - 1])
+            tang.normalize()
+            ref = Vector((0.0, 0.0, 1.0)) if abs(tang.z) < 0.9 else Vector((1.0, 0.0, 0.0))
+            u_ax = tang.cross(ref).normalized()
+            v_ax = tang.cross(u_ax).normalized()
+            r = max(0.000030, base_r * ((1.0 - t) ** 0.85))
+            ring = [bm_t.verts.new(p + (u_ax * math.cos((k / 3.0) * math.tau) + v_ax * math.sin((k / 3.0) * math.tau)) * r) for k in range(3)]
+            rings.append(ring)
+        for idx in range(n - 1):
+            v0 = idx / (n - 1)
+            v1 = (idx + 1) / (n - 1)
+            for k in range(3):
+                kn = (k + 1) % 3
                 try:
-                    f = bm_lashes.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
-                    for l, uv_v in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
-                        l[uv_lashes].uv = uv_v
+                    f = bm_t.faces.new((rings[idx][k], rings[idx][kn], rings[idx + 1][kn], rings[idx + 1][k]))
+                    for l, uv_v in zip(f.loops, [(0.5, 1.0 - v0), (0.5, 1.0 - v0), (0.5, 1.0 - v1), (0.5, 1.0 - v1)]):
+                        l[uv_t].uv = uv_v
                 except ValueError:
                     pass
 
     for side_key, side_sgn in [("R", -1.0), ("L", +1.0)]:
-        build_continuous_lash_curtain(lm["lid_margins"][side_key]["upper"], side_sgn, is_upper=True)
-        build_continuous_lash_curtain(lm["lid_margins"][side_key]["lower"], side_sgn, is_upper=False)
+        curve = lm["brow_curves"][side_key]
+        n_c = len(curve)
+        # 120 fine organic 3D curved hairs distributed tightly inside the natural scanned brow band!
+        for h_i in range(120):
+            t = (h_i + rng.uniform(0.0, 1.0)) / 120.0
+            f_idx = clamp(t, 0.0, 0.999) * (n_c - 1)
+            i0 = int(f_idx)
+            i1 = min(n_c - 1, i0 + 1)
+            frac = f_idx - i0
+            base_p = curve[i0][0].lerp(curve[i1][0], frac)
+            base_n = curve[i0][1].lerp(curve[i1][1], frac).normalized()
 
-    mat_hair_lashes = make_material("mat_hair_lashes", (0.035, 0.025, 0.020, 1.0), metallic=0.0, roughness=0.35)
+            # Narrow anatomical vertical brow band (+/-2.6mm at inner/mid tapering to +/-1.1mm at outer tail!)
+            band_h = (0.0026 * (1.0 - 0.55 * (t ** 1.4)))
+            row_off = rng.uniform(-1.0, 1.0)  # -1 = lower brow border, +1 = upper brow border
+            root_probe = base_p + Vector((0.0, 0.0, row_off * band_h))
+            p0, n0 = project(root_probe)
+
+            # Natural convergent human eyebrow hair flow:
+            # Lower hairs sweep slightly upward-outward; upper hairs sweep slightly downward-outward -> crisp cohesive brow!
+            up_bias = (0.32 * (1.0 - t) - 0.22 * row_off - 0.22 * (t ** 1.6))
+            flow = Vector((side_sgn * (0.82 + 0.35 * t), 0.14, up_bias)).normalized()
+            tang = (flow - n0 * flow.dot(n0)).normalized()
+
+            hair_len = (0.0052 + 0.0020 * math.sin(t * math.pi)) * (1.0 - 0.25 * t) * rng.uniform(0.75, 1.18)
+            pts = []
+            for s in range(4):
+                st = s / 3.0
+                sp, sn = project(p0 + tang * (hair_len * st))
+                # Hug brow skin ultra-tightly (0.12mm..0.48mm) so hairs sit natively in the scanned brow!
+                loft = 0.00010 + 0.00042 * math.sin(st * math.pi * 0.85)
+                pts.append(sp + sn * loft)
+            add_3d_strand(bm_brows, uv_brows, pts, base_r=0.000145)
+
+    bmesh.ops.recalc_face_normals(bm_brows, faces=bm_brows.faces)
+    mat_hair_brows = make_material("mat_hair_brows", (0.12, 0.075, 0.052, 1.0), metallic=0.0, roughness=0.46)
+    obj_brows = create_mesh_object("Hair_Brows", bm_brows, mat_hair_brows)
+
+    # -------------------------------------------------------------------------
+    # C. True Smooth 3D Curved Tapering Eyelashes (`Hair_Lashes`) — ZERO Pixel Stippling!
+    # -------------------------------------------------------------------------
+    bm_lashes = bmesh.new()
+    uv_lashes = bm_lashes.loops.layers.uv.new("UVMap")
+
+    def sample_curve(curve: list[Vector], t01: float) -> Vector:
+        f = clamp(t01, 0.0, 1.0) * (len(curve) - 1)
+        i0 = int(f)
+        i1 = min(len(curve) - 1, i0 + 1)
+        return curve[i0].lerp(curve[i1], f - i0)
+
+    for side_key, side_sgn in [("R", -1.0), ("L", +1.0)]:
+        up_curve = lm["almond_curves"][side_key]["upper"]
+        lo_curve = lm["almond_curves"][side_key]["lower"]
+
+        # 38 silky curved upper eyelashes per eye (graceful outward curl, longer laterally!)
+        num_up = 38
+        for i in range(num_up):
+            t = 0.08 + (i / (num_up - 1)) * 0.86
+            rp = sample_curve(up_curve, t) + Vector((0.0, -0.0003, 0.00005))
+            arch = math.sin(t * math.pi)
+            lash_len = (0.0022 + 0.0022 * arch + 0.0010 * t) * rng.uniform(0.88, 1.12)
+            fan_x = side_sgn * (-0.22 + 0.65 * t + rng.uniform(-0.07, 0.07))
+            pts = []
+            for s in range(5):
+                st = s / 4.0
+                curl = Vector((
+                    fan_x * st * lash_len,
+                    -(0.82 * st + 0.14 * st * st) * lash_len,
+                    (-0.18 * st + 0.70 * (st ** 1.65)) * lash_len,
+                ))
+                pts.append(rp + curl)
+            add_3d_strand(bm_lashes, uv_lashes, pts, base_r=0.000155)
+
+        # 14 ultra-delicate subtle lower lashes per eye
+        num_lo = 14
+        for i in range(num_lo):
+            t = 0.16 + (i / (num_lo - 1)) * 0.72
+            rp = sample_curve(lo_curve, t) + Vector((0.0, -0.0001, -0.0001))
+            lash_len = (0.0011 + 0.0007 * math.sin(t * math.pi)) * rng.uniform(0.85, 1.15)
+            fan_x = side_sgn * (-0.15 + 0.45 * t)
+            pts = []
+            for s in range(4):
+                st = s / 3.0
+                curl = Vector((
+                    fan_x * st * lash_len,
+                    -0.78 * st * lash_len,
+                    (-0.56 * st - 0.18 * st * st) * lash_len,
+                ))
+                pts.append(rp + curl)
+            add_3d_strand(bm_lashes, uv_lashes, pts, base_r=0.000095)
+
+    bmesh.ops.recalc_face_normals(bm_lashes, faces=bm_lashes.faces)
+    mat_hair_lashes = make_material("mat_hair_lashes", (0.055, 0.036, 0.026, 1.0), metallic=0.0, roughness=0.38)
     obj_lashes = create_mesh_object("Hair_Lashes", bm_lashes, mat_hair_lashes)
 
-    return [obj_scalp, obj_brows, obj_lashes]
+    # -------------------------------------------------------------------------
+    # D. Slim Recessed Pink-Flesh Inner Waterline Margin + Medial Caruncles (`Eyelid_Margins`)
+    # Tucked flush INSIDE the almond eyelid skin opening (ZERO protruding pipe/ring seam!)
+    # -------------------------------------------------------------------------
+    bm_lids = bmesh.new()
+    uv_lids = bm_lids.loops.layers.uv.new("UVMap")
+
+    for side_key, center, side_sgn in [("R", lm["eyeR_bl"], -1.0), ("L", lm["eyeL_bl"], +1.0)]:
+        up_c = lm["almond_curves"][side_key]["upper"]
+        lo_c = lm["almond_curves"][side_key]["lower"]
+        loop_pts = list(up_c) + list(reversed(lo_c[1:-1]))
+        n_loop = len(loop_pts)
+        tube_segs = 10
+        rings = []
+
+        for idx in range(n_loop):
+            p = loop_pts[idx]
+            p_prev = loop_pts[(idx - 1) % n_loop]
+            p_next = loop_pts[(idx + 1) % n_loop]
+            tang = (p_next - p_prev).normalized()
+            out_eye = (p - center).normalized()
+            to_skin = tang.cross(out_eye)
+            xz_out = Vector((p.x - center.x, 0.0, p.z - center.z))
+            if xz_out.length > 1e-5 and to_skin.dot(xz_out) < 0:
+                to_skin = -to_skin
+            to_skin.normalize()
+            fwd_n = (out_eye - to_skin * out_eye.dot(to_skin)).normalized()
+
+            # Slim flush waterline tucked +0.55mm deeper inward so skin eyelid wraps smoothly over it!
+            is_upper = idx < len(up_c)
+            corner_t = min(idx, abs(idx - (len(up_c) - 1)), n_loop - idx) / max(1.0, len(up_c) * 0.45)
+            corner_t = clamp(corner_t, 0.0, 1.0)
+            thick_skin = (0.00080 if is_upper else 0.00068) * (0.55 + 0.45 * math.sin(corner_t * math.pi * 0.5))
+            thick_fwd = 0.00055 * (0.55 + 0.45 * math.sin(corner_t * math.pi * 0.5))
+
+            ring = []
+            for s in range(tube_segs):
+                a = (s / tube_segs) * math.tau
+                c_pos = p + to_skin * (thick_skin * 0.45) - fwd_n * 0.00045
+                v_pos = c_pos + to_skin * (math.cos(a) * thick_skin) + fwd_n * (math.sin(a) * thick_fwd)
+                ring.append(bm_lids.verts.new(v_pos))
+            rings.append(ring)
+
+        for idx in range(n_loop):
+            inext = (idx + 1) % n_loop
+            u0 = idx / n_loop
+            u1 = (idx + 1) / n_loop
+            for s in range(tube_segs):
+                sn = (s + 1) % tube_segs
+                v0 = 0.5 + 0.5 * math.cos((s / tube_segs) * math.tau)
+                v1 = 0.5 + 0.5 * math.cos((sn / tube_segs) * math.tau)
+                f = bm_lids.faces.new((rings[idx][s], rings[inext][s], rings[inext][sn], rings[idx][sn]))
+                for l, uv_v in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+                    l[uv_lids].uv = uv_v
+
+        # Delicate anatomical pink medial tear caruncle tucked snugly in the inner nasal corner!
+        car_c = up_c[0] + Vector((side_sgn * 0.0010, 0.0009, -0.0002))
+        tmp_bm = bmesh.new()
+        bmesh.ops.create_uvsphere(tmp_bm, u_segments=10, v_segments=8, radius=0.0016)
+        for tv in tmp_bm.verts:
+            tv.co.x *= 1.12
+            tv.co.y *= 0.68
+            tv.co.z *= 0.80
+            tv.co += car_c
+        v_map = [bm_lids.verts.new(tv.co) for tv in tmp_bm.verts]
+        for tf in tmp_bm.faces:
+            nf = bm_lids.faces.new([v_map[tv.index] for tv in tf.verts])
+            for l in nf.loops:
+                l[uv_lids].uv = (0.5, 0.0)
+        tmp_bm.free()
+
+    bmesh.ops.recalc_face_normals(bm_lids, faces=bm_lids.faces)
+    mat_lids = make_material("mat_eyelid_margin", (0.72, 0.44, 0.38, 1.0), metallic=0.0, roughness=0.28)
+    obj_lids = create_mesh_object("Eyelid_Margins", bm_lids, mat_lids)
+
+    return [obj_scalp, obj_cap, obj_brows, obj_lashes, obj_lids]
 
 
 # ---------------------------------------------------------------------------

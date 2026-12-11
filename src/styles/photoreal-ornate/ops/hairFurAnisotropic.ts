@@ -54,17 +54,17 @@ export const HAIR_FUR_PRESETS: Readonly<Record<HairFurPresetId, HairFurPresetSpe
   'human-silk': {
     id: 'human-silk',
     label: 'Human Silk',
-    rootHex: '#0d0907',
-    tipHex: '#2a1c14',
-    primarySpecHex: '#dfd0c2',
-    secondarySpecHex: '#8a502c',
-    backlitRimHex: '#c8804a',
-    primaryPower: 66.0,
-    secondaryPower: 20.0,
-    primaryStrength: 0.34,
-    secondaryStrength: 0.30,
-    backlitStrength: 0.88,
-    roughness: 0.36,
+    rootHex: '#0d0705',
+    tipHex: '#28170e',
+    primarySpecHex: '#a88c76',
+    secondarySpecHex: '#6e3f22',
+    backlitRimHex: '#a86634',
+    primaryPower: 28.0,
+    secondaryPower: 10.0,
+    primaryStrength: 0.18,
+    secondaryStrength: 0.22,
+    backlitStrength: 0.65,
+    roughness: 0.46,
     stripeContrast: 0.0,
   },
   'wukong-fur': {
@@ -228,35 +228,54 @@ export function getHairStrandAtlas(): HairStrandAtlasBundle {
   }
 
   const strands: StrandSpec[] = [];
-  // 88 overlapping individual hair fibers arranged into 3 organic sub-clumps with wispy edge flyaways!
-  const strandCount = 88;
+  // Soft cohesive silky lock body base + 96 organically blended strands (ZERO wirey comb-tooth gaps!)
+  for (let py = 0; py < size; py++) {
+    const t = 1.0 - py / (size - 1); // 0 = root, 1 = tip
+    const rowOff = py * size;
+    // Cohesive silky under-lock core fading gracefully into individual feathered hair tips past t > 0.62
+    const longCore = sstep(0.0, 0.06, t) * sstep(0.84, 0.46, t);
+    for (let px = 0; px < size; px++) {
+      const u = (px + 0.5) / size;
+      const distU = Math.abs(u - 0.5) * 2.0; // 0 at center, 1 at edges
+      const widthEnv = sstep(0.88 - t * 0.24, 0.16, distU);
+      const fineFlow = 0.5 + 0.5 * Math.sin(u * Math.PI * 52.0 + Math.sin(t * 7.5 + u * 9.0) * 0.8);
+      const baseA = widthEnv * longCore * (0.64 + 0.28 * fineFlow);
+      if (baseA > 0.01) {
+        const idx = rowOff + px;
+        alphaBuf[idx] = baseA;
+        valBuf[idx] = 0.42 + 0.24 * fineFlow;
+        shiftBuf[idx] = 0.45 + 0.14 * Math.cos(u * Math.PI * 24.0);
+        depthBuf[idx] = clamp01((0.36 + 0.52 * t) * (0.72 + 0.28 * fineFlow));
+      }
+    }
+  }
+
+  // 96 overlapping silky hair fibers feathering smoothly past the lock core into natural wispy tips!
+  const strandCount = 96;
   for (let i = 0; i < strandCount; i++) {
     const frac = (i + 0.5) / strandCount;
-    // Concentrate core density in center u ∈ [0.16..0.84], with delicate sparse edge flyaways in [0.06..0.94]
-    const centered = (frac - 0.5) * 2.0; // [-1, 1]
+    const centered = (frac - 0.5) * 2.0;
     const edgeDist = Math.abs(centered);
-    const u0 = clamp01(0.5 + centered * 0.41 + (rand() - 0.5) * 0.055);
-    // Slight natural convergence toward 2-3 tapered lock tips
-    const clumpCenter = u0 < 0.38 ? 0.30 : u0 > 0.62 ? 0.70 : 0.50;
-    const converge = 0.24 + rand() * 0.28;
-    const uTip = clamp01(u0 * (1 - converge) + clumpCenter * converge + (rand() - 0.5) * 0.08);
-    // Center fibers extend furthest (0.86..0.98), outer edge flyaways taper shorter (0.52..0.84)
-    const tipLen = clamp01((0.97 - edgeDist * 0.34) - rand() * 0.20);
-    const rootStart = rand() * 0.06 + edgeDist * 0.05;
-    const isFineFlyaway = i % 5 === 0 || edgeDist > 0.76;
-    const halfWidth = isFineFlyaway ? 0.0045 + rand() * 0.0045 : 0.0085 + rand() * 0.0085;
+    const u0 = clamp01(0.5 + centered * 0.40 + (rand() - 0.5) * 0.05);
+    const clumpCenter = u0 < 0.38 ? 0.32 : u0 > 0.62 ? 0.68 : 0.50;
+    const converge = 0.22 + rand() * 0.26;
+    const uTip = clamp01(u0 * (1 - converge) + clumpCenter * converge + (rand() - 0.5) * 0.07);
+    const tipLen = clamp01((0.98 - edgeDist * 0.30) - rand() * 0.18);
+    const rootStart = rand() * 0.05 + edgeDist * 0.04;
+    const isFineFlyaway = i % 5 === 0 || edgeDist > 0.78;
+    const halfWidth = isFineFlyaway ? 0.0055 + rand() * 0.0045 : 0.0115 + rand() * 0.0095;
     strands.push({
       u0,
       uTip,
       tipLen,
       rootStart,
       halfWidth,
-      waveAmp: (0.006 + rand() * 0.016) * (isFineFlyaway ? 1.45 : 1.0),
-      waveFreq: 1.2 + rand() * 2.1,
+      waveAmp: (0.005 + rand() * 0.012) * (isFineFlyaway ? 1.35 : 1.0),
+      waveFreq: 1.1 + rand() * 1.8,
       wavePhase: rand() * Math.PI * 2,
-      melanin: 0.20 + rand() * 0.80,
-      tanShift: 0.15 + rand() * 0.70,
-      depth: 0.32 + rand() * 0.68,
+      melanin: 0.36 + rand() * 0.54,
+      tanShift: 0.28 + rand() * 0.44,
+      depth: 0.42 + rand() * 0.58,
     });
   }
 
@@ -389,9 +408,10 @@ export function createHairFurAnisotropicMaterial(opts: HairFurAnisotropicOptions
   const bandShade = mix(float(1.0), mix(float(0.32), float(1.18), smoothstep(0.28, 0.72, bandWave)), uStripeContrast);
 
   const darken = float(opts.darkenFactor ?? 1.0);
-  const melaninGrade = mix(float(0.62), float(1.28), strandMelanin);
+  // Subtle natural strand-to-strand melanin range (avoids harsh metallic salt-and-pepper wire look!)
+  const melaninGrade = mix(float(0.78), float(1.16), strandMelanin);
   const rootToTipCol = mix(uRootColor, uTipColor, smoothstep(0.08, 0.92, tipGrad));
-  const hairAlbedo = rootToTipCol.mul(melaninGrade).mul(bandShade).mul(mix(float(0.45), float(1.05), strandDepth)).mul(darken);
+  const hairAlbedo = rootToTipCol.mul(melaninGrade).mul(bandShade).mul(mix(float(0.56), float(1.04), strandDepth)).mul(darken);
 
   // Compute screen-space strand flow tangent along card V direction (from dP/dy projected perpendicular to N)
   const P = positionWorld;
@@ -441,18 +461,18 @@ export function createHairFurAnisotropicMaterial(opts: HairFurAnisotropicOptions
     .mul(mix(float(0.42), float(1.0), strandDepth))
     .mul(darken);
 
-  // Subtle strand-ridge micro-normal via Q1 single-height bumpNormal
-  const strandH = strandDepth.mul(0.0018).mul(aaFactor(220));
+  // Subtle silky strand-ridge micro-normal (gentle amplitude -> silky hair, zero metallic wire noise!)
+  const strandH = strandDepth.mul(0.00075).mul(aaFactor(220));
 
   mat.colorNode = hairAlbedo;
-  mat.roughnessNode = clamp(uRoughness.add(float(1.0).sub(strandMelanin).mul(0.09)), 0.22, 0.78);
-  mat.metalness = 0.04;
+  mat.roughnessNode = clamp(uRoughness.add(float(1.0).sub(strandMelanin).mul(0.08)), 0.28, 0.80);
+  mat.metalness = 0.02;
   mat.normalNode = bumpNormal(strandH, 1.0);
   mat.opacityNode = strandAlpha;
-  mat.alphaTest = opts.alphaTest ?? 0.36;
+  mat.alphaTest = opts.alphaTest ?? 0.30;
   mat.side = THREE.DoubleSide;
   mat.emissiveNode = anisoLobes.add(rimGlow);
-  mat.envMapIntensity = 0.68;
+  mat.envMapIntensity = 0.28;
 
   const applyPreset = (id: HairFurPresetId): void => {
     const spec = HAIR_FUR_PRESETS[id];

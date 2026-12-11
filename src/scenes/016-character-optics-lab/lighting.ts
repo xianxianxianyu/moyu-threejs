@@ -51,26 +51,26 @@ interface RigRecipe {
 }
 
 const RIG_RECIPES: Readonly<Record<LightingRigId, RigRecipe>> = {
-  // Classic 3-point Leica 85mm Rembrandt portrait: dramatic warm key + restrained cool fill + glowing backlit rim!
+  // Classic Leica 85mm 45° Rembrandt 3/4 portrait: sculpted side-high warm key + deep cool shadow fill + golden rim!
   rembrandt: {
-    envIntensity: 0.48,
-    envRotY: 0.55,
-    exposure: 0.96,
-    keyPos: [-1.25, 1.25, 1.05],
-    keyColor: '#ffecd2',
-    keyIntensity: 2.95,
-    fillPos: [1.55, 0.55, 0.85],
-    fillColor: '#7a98c4',
-    fillIntensity: 0.34,
-    rimPos: [1.15, 0.85, -1.25],
-    rimColor: '#ffb86c',
-    rimIntensity: 4.4,
-    hairKickerPos: [-1.15, 1.15, -1.15],
-    hairKickerColor: '#ffdcb2',
-    hairKickerIntensity: 1.95,
-    hemiSky: '#6a7c96',
-    hemiGround: '#100c0b',
-    hemiIntensity: 0.12,
+    envIntensity: 0.34,
+    envRotY: 0.58,
+    exposure: 0.94,
+    keyPos: [-1.58, 1.32, 0.72],
+    keyColor: '#ffe7c8',
+    keyIntensity: 2.75,
+    fillPos: [1.65, 0.48, 0.78],
+    fillColor: '#6c8ab8',
+    fillIntensity: 0.22,
+    rimPos: [1.22, 0.86, -1.22],
+    rimColor: '#ffb464',
+    rimIntensity: 4.6,
+    hairKickerPos: [-1.18, 1.18, -1.16],
+    hairKickerColor: '#ffd4a6',
+    hairKickerIntensity: 1.85,
+    hemiSky: '#586a84',
+    hemiGround: '#0e0a09',
+    hemiIntensity: 0.08,
   },
   // Backlit SSS Stress: strong rear-flank warm rim drives ear/nostril blood-orange translucency & glowing hair halo!
   backlit: {

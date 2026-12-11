@@ -598,13 +598,16 @@ export function createThreeLayerEye(opts: ThreeLayerEyeOptions = {}): ThreeLayer
   const innerMat = new MeshStandardNodeMaterial();
   innerMat.name = `ornate/eye-inner-iris-${root.name}`;
 
-  // Authentic upper-eyelid cast ambient shadow across top 22% of eyeball + subtle recessed corner AO
-  // (The #1 Anti-Uncanny-Valley optical cue separating living human eyes from staring glass dolls!)
+  // MetaHuman-grade upper-eyelid cast ambient shadow across top ~28% of sclera/iris + soft orbital corner AO
+  // (Eliminates glass-marble stare and grounds the eyeball naturally under the upper eyelid hood!)
   const yNorm = positionLocal.y.div(float(radius));
   const xNorm = positionLocal.x.div(float(radius));
-  const upperLidShadow = float(1.0).sub(smoothstep(0.08, 0.62, yNorm).mul(float(lidShadow)));
-  const cornerShadow = float(1.0).sub(smoothstep(0.58, 0.96, xNorm.abs()).mul(float(lidShadow * 0.45)));
-  const socketAO = clamp(upperLidShadow.mul(cornerShadow), 0.28, 1.0);
+  const upperLidBand = smoothstep(0.02, 0.44, yNorm).mul(float(lidShadow));
+  const upperDeepRim = smoothstep(0.26, 0.62, yNorm).mul(float(lidShadow * 0.42));
+  const upperLidShadow = float(1.0).sub(clamp(upperLidBand.add(upperDeepRim), 0.0, 0.84));
+  const lowerRimSoftAO = float(1.0).sub(smoothstep(-0.32, -0.68, yNorm).mul(float(lidShadow * 0.24)));
+  const cornerShadow = float(1.0).sub(smoothstep(0.46, 0.90, xNorm.abs()).mul(float(lidShadow * 0.52)));
+  const socketAO = clamp(upperLidShadow.mul(lowerRimSoftAO).mul(cornerShadow), 0.16, 1.0);
 
   innerMat.colorNode = colorTexNode.rgb.mul(socketAO);
   // Iris stroma slightly velvety-matte (`0.38`) so cornea clearcoat provides ALL crisp specular catchlights;

@@ -315,11 +315,10 @@ export function createHumanSkinSSSMaterial(opts: HumanSkinSSSOptions = {}): Huma
   let skinAlbedo: V3;
   if (opts.albedoTex) {
     const scanCol = texture(opts.albedoTex, uvNode).rgb;
-    // Slight living warmth lift + subtle dermal pore micro-shadowing (keeps scanned freckles/stubble/blush crisp!)
-    const warmLift = vec3(1.03, 0.99, 0.96);
-    skinAlbedo = scanCol
-      .mul(warmLift)
-      .mul(float(1.0).sub(poreCavity.mul(0.085)))
+    // Rich living UE5 MetaHuman complexion grade (prevents pale/washed-out forehead while keeping freckles & blush vivid!)
+    const richSkin = pow(max(scanCol, vec3(0.001, 0.001, 0.001)), vec3(1.14, 1.16, 1.18)).mul(vec3(0.95, 0.88, 0.84));
+    skinAlbedo = richSkin
+      .mul(float(1.0).sub(poreCavity.mul(0.095)))
       .mul(mix(float(0.96), float(1.04), macroMottle));
   } else {
     const baseVec = vec3(baseTint.r, baseTint.g, baseTint.b);

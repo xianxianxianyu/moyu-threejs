@@ -8,13 +8,13 @@
   "landmarks": {
     "eyeR": [
       -0.0332,
-      0.43913,
-      0.08998
+      0.43893,
+      0.08988
     ],
     "eyeL": [
       0.03207,
-      0.43857,
-      0.08979
+      0.43837,
+      0.08969
     ],
     "eyeRInner": [
       -0.02057,
@@ -74,20 +74,28 @@
   },
   "meshes": {
     "Head_Skin": {
-      "verts": 13374,
-      "tris": 25699
+      "verts": 26721,
+      "tris": 52158
     },
     "Hair_Scalp": {
-      "verts": 7578,
-      "tris": 8992
+      "verts": 8370,
+      "tris": 9872
+    },
+    "Hair_Scalp_Cap": {
+      "verts": 1216,
+      "tris": 2304
     },
     "Hair_Brows": {
-      "verts": 660,
-      "tris": 704
+      "verts": 2880,
+      "tris": 4320
     },
     "Hair_Lashes": {
-      "verts": 220,
-      "tris": 320
+      "verts": 1476,
+      "tris": 2328
+    },
+    "Eyelid_Margins": {
+      "verts": 1104,
+      "tris": 2200
     },
     "Cloth_Silk_Collar": {
       "verts": 4640,
@@ -110,5 +118,5 @@
       "tris": 512
     }
   },
-  "totalTris": 52207
+  "totalTris": 89674
 }
