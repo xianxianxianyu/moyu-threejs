@@ -1,0 +1,45 @@
+{
+  "id": "dakar-crawler-4x4",
+  "name": "Atlas-4x4 Expedition Crawler",
+  "family": "rally-offroad",
+  "archetype": "dakar_crawler",
+  "dimensions": {
+    "length": 4.68,
+    "width": 2.02,
+    "height": 2.04,
+    "wheelbase": 2.82,
+    "frontAxleY": 1.41,
+    "rearAxleY": -1.41,
+    "frontTrackHalf": 0.85,
+    "rearTrackHalf": 0.85,
+    "floorZ": 0.36,
+    "roofZ": 1.88
+  },
+  "wheels": {
+    "style": "dakar_beadlock",
+    "frontRadius": 0.430,
+    "rearRadius": 0.430,
+    "frontHalfWidth": 0.155,
+    "rearHalfWidth": 0.155,
+    "rimRadius": 0.228,
+    "rotorRadius": 0.178,
+    "treadBlocks": 26,
+    "treadDepth": 0.021,
+    "spokes": 5
+  },
+  "colors": {
+    "bodyPaint": "#8B8263",
+    "rim": "#252930",
+    "brakeCaliper": "#CC381B",
+    "accent": "#C93018",
+    "badgeYellow": "#E8A81A"
+  },
+  "features": {
+    "boxyHardtop": true,
+    "steelBullbarWinch": true,
+    "sideSnorkel": true,
+    "roofExpeditionRack": true,
+    "tailgateSpareTire": true,
+    "solidAxlesCoils": true
+  }
+}
