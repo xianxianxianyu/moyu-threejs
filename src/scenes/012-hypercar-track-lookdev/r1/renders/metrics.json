@@ -1,0 +1,41 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r1",
+      "view": "hero",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r1",
+        "pass": false,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": false,
+            "detail": "rr:-0.0494m (max|dy|=0.0494m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          }
+        ]
+      },
+      "carTriangles": 360404
+    },
+    "luma": {
+      "mean": 0.6015,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

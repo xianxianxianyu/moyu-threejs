@@ -1,0 +1,36 @@
+{
+  "webgpu": {
+    "state": {
+      "ready": true,
+      "round": "r4",
+      "view": "lookdev",
+      "style": "wetNeon",
+      "backend": "WebGPU"
+    },
+    "luma": {
+      "mean": 0.2161,
+      "nearBlackFrac": 0.009,
+      "clipFrac": 0.0001
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "webgl2": {
+    "state": {
+      "ready": true,
+      "round": "r4",
+      "view": "lookdev",
+      "style": "wetNeon",
+      "backend": "WebGL2"
+    },
+    "luma": {
+      "mean": 0.2161,
+      "nearBlackFrac": 0.009,
+      "clipFrac": 0.0001
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

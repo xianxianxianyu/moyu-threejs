@@ -1968,5 +1968,45 @@
       "round": "r7",
       "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
     }
+  },
+  "hypercar12r/ferrari458Rig": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/hypercar12r/carContract.ts",
+    "factory": "loadStandardFerrariRig",
+    "scene": "012-hypercar-track-lookdev",
+    "realDims": [2.257, 1.236, 4.534],
+    "materials": [
+      "hypercar12r/automotive-metallic-flake",
+      "hypercar12r/carbon-fiber-weave",
+      "hypercar12r/anisotropic-brake-rotor",
+      "hypercar12r/rubber-tread-wear",
+      "hypercar12r/brembo-brake-caliper",
+      "hypercar12r/forged-alloy-rim",
+      "hypercar12r/laminated-windshield-glass",
+      "hypercar12r/interior-leather",
+      "hypercar12r/led-headlight",
+      "hypercar12r/led-taillight"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/raceCircuit": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/hypercar12r/raceCircuit.ts",
+    "factory": "createRaceCircuit",
+    "scene": "012-hypercar-track-lookdev",
+    "realDims": [240.0, 22.0, 232.0],
+    "materials": [
+      "hypercar12r/wet-racing-asphalt",
+      "hypercar12r/safer-concrete-barrier"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
   }
 }

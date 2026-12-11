@@ -1,0 +1,43 @@
+{
+  "scene": "012-hypercar-track-lookdev",
+  "round": "r7",
+  "styleProfile": "photoreal-cinematic (plus orthogonal photoreal-gritty & anime-painterly cross-style switcher)",
+  "rubric": {
+    "composition_framing": {
+      "score": 9.1,
+      "evidence": "Hero 3/4 grid pose matches Gate 0 ref-01-threejs-ferrari-458.jpg silhouette and stance while framing illuminated Pit-Lane LookDev garage softboxes, cyan/amber LED gantry, and distant coastal skyline; Chase cam frames twin taillights through Start/Finish F1 lights straight into illuminated tunnel.",
+      "weakness": "Distant coastal skyline towers use rhythmic procedural grid boxes rather than individually sculpted bespoke landmarks."
+    },
+    "lighting_value": {
+      "score": 9.0,
+      "evidence": "Custom 4-mode procedural studio+circuit PMREM IBL gives clearcoat metallic paint and windshield glass crisp longitudinal softbox reflections; R7 hero luma=0.4148, nearBlack=0.0012, clip=0.0004; selective emissive bloom (threshold 1.45) preserves rich dark tarmac contrast without washing out shadows.",
+      "weakness": "In Daylight GP and Anime Cel modes, pit-garage structural columns cast slightly uniform shadow bands across the pit apron."
+    },
+    "materials_detail": {
+      "score": 9.3,
+      "evidence": "All 4 new Q3 automotive TSL operators (automotiveMetallicFlake, carbonFiberWeave, anisotropicBrakeRotor, rubberTreadWear) verified in R4 LookDev (WebGPU & WebGL2 identical luma=0.2161, 0 shader warnings) and closeup-wheel.png macro (sparkling aluminum flakes, cross-drilled brushed steel rotor, 6-piston Brembo caliper, vulcanized tire tread). Same GLB morphs cleanly across 4 styles in compare-3-styles.png.",
+      "weakness": "Brembo caliper typography is represented as a raised machined badge plate rather than a high-res decal font."
+    },
+    "atmosphere_depth": {
+      "score": 8.8,
+      "evidence": "DirtyPlanarReflector wet tarmac mirrors car underbody, neon gantries, and garage softboxes with 0 receiver feedback draws; fog & sky dome transform authentically across Wet Neon, Daylight GP, Gritty Rally, and Anime Cel.",
+      "weakness": "Drift tire-smoke uses lightweight instanced translucent icosahedrons rather than raymarched volumetric fluid smoke to guarantee 60+ FPS Native Retina."
+    },
+    "technical": {
+      "score": 9.7,
+      "evidence": "Normalized MIT Ferrari 458 GLB decompressed at ingest time (0 external requests, 0 Draco WASM fetches); all 4 wheels grounded at 0.0000m vertex contact; lossless StaticMergeProxy (36,372 === 36,372 circuit tris); 120 Hz fixed-step Ackermann + 6-gear vehicle physics verified live.",
+      "weakness": "Uncompressed normalized GLB brings standalone HTML bundle to 18.5 MB (fast ~485 ms local load, larger than pure-procedural scenes)."
+    },
+    "performance": {
+      "score": 9.8,
+      "evidence": "WebGPU: 490 FPS at 1280x720@1x, 104 FPS at Native Retina 1440x900@2x (2880x1800); WebGL2: 356 FPS at 720p@1x, 89 FPS at Native Retina 2x; 19 draws / 0.41M tris; idle reflector delta = 0 passes, drag delta > 0.",
+      "weakness": "WebGL2 cold-cache shader compilation takes ~2.2s on first load before reaching 356/89 FPS steady state."
+    },
+    "delivery": {
+      "score": 9.7,
+      "evidence": "dist-showcase/hypercar-track-lookdev-7r.html passes 4/4 dual-backend file:// verification runs (0 external requests, 0 console/page/shader warnings), pixel parity mean|ΔRGB|=0.0008 vs R7 hero, live WASD Chase Drive + 4-mode style switcher + 5 paint swatches.",
+      "weakness": "Mobile touch steering controls are not included (desktop keyboard WASD/Arrows + OrbitControls focus)."
+    }
+  },
+  "overall": 9.3
+}

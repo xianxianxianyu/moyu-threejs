@@ -1,0 +1,95 @@
+{
+  "id": "hypercar-track-lookdev",
+  "scene": "012-hypercar-track-lookdev",
+  "styleProfile": "photoreal-cinematic",
+  "palette": {
+    "dominant60": ["#0c101a", "#182030", "#222938", "#353d4a"],
+    "secondary30": ["#c80e16", "#2a313e", "#8f98a6", "#131720"],
+    "accent10": ["#22e8ff", "#ff9d2e", "#ff2640", "#ffd52e"]
+  },
+  "pbrClassBounds": {
+    "paint": { "roughness": [0.10, 0.38], "clearcoat": [0.85, 1.0], "metalness": [0.30, 0.90] },
+    "carbon": { "roughness": [0.14, 0.46], "clearcoat": [0.80, 1.0], "metalness": [0.08, 0.42] },
+    "metal": { "roughness": [0.12, 0.62], "metalness": [0.72, 0.98] },
+    "rubber": { "roughness": [0.18, 0.90], "metalness": [0.0, 0.05] },
+    "glass": { "roughness": [0.02, 0.12], "opacity": [0.22, 0.45] },
+    "asphalt": { "roughness": [0.04, 0.88], "metalness": [0.0, 0.04] },
+    "concrete": { "roughness": [0.62, 0.94], "metalness": [0.0, 0.04] }
+  },
+  "lighting": {
+    "wetNeon": {
+      "exposure": 0.96,
+      "keyColor": "#b8d6ff",
+      "keyIntensity": 2.35,
+      "hemiSky": "#274470",
+      "hemiGround": "#0b0e14",
+      "hemiIntensity": 0.62,
+      "envIntensity": 1.38,
+      "fogColor": "#060b16",
+      "fogDensity": 0.0018
+    },
+    "daylightGp": {
+      "exposure": 0.98,
+      "keyColor": "#fff1d6",
+      "keyIntensity": 4.4,
+      "hemiSky": "#7eb8f5",
+      "hemiGround": "#4c4a44",
+      "hemiIntensity": 1.25,
+      "envIntensity": 1.22,
+      "fogColor": "#9cc4e8",
+      "fogDensity": 0.0011
+    },
+    "grittyRally": {
+      "exposure": 0.98,
+      "keyColor": "#f4d199",
+      "keyIntensity": 3.5,
+      "hemiSky": "#9e8f77",
+      "hemiGround": "#382f24",
+      "hemiIntensity": 0.95,
+      "envIntensity": 0.88,
+      "fogColor": "#8b7c65",
+      "fogDensity": 0.0032
+    },
+    "animeCel": {
+      "exposure": 1.00,
+      "keyColor": "#fff4dc",
+      "keyIntensity": 3.8,
+      "hemiSky": "#56c0ff",
+      "hemiGround": "#454275",
+      "hemiIntensity": 1.30,
+      "envIntensity": 1.05,
+      "fogColor": "#7bc5ff",
+      "fogDensity": 0.0010
+    }
+  },
+  "reflector": {
+    "planeY": 0.0,
+    "resolutionScale": 0.42,
+    "streakSpread": 0.0045,
+    "streakTaps": 3,
+    "strength": 0.92
+  },
+  "post": {
+    "ao": { "enabled": true, "resolutionScale": 0.5, "samples": 8, "radius": 0.55, "strength": 0.52, "thickness": 1.0, "scale": 1.0, "litOnly": true },
+    "bloom": { "enabled": true, "resolutionScale": 0.35, "strength": 0.24, "radius": 0.38, "threshold": 1.45 },
+    "grade": { "shadowTint": "#091324", "highlightTint": "#fff0dc", "mode": "weighted", "amount": 0.10, "shadowBoost": 1.15, "highlightBoost": 1.22, "lumaRange": [0.03, 0.58], "saturation": 1.12, "contrast": 1.08 },
+    "vignette": { "strength": 0.30, "shape": "widescreen", "inner": 0.54, "outer": 1.38, "scale": 1.18 },
+    "aa": "smaa"
+  },
+  "gates": {
+    "contactTol": 0.02,
+    "heroMeanLumaRange": [0.16, 0.44],
+    "nearBlackMaxFrac": 0.18,
+    "clipMaxFrac": 0.03,
+    "minFps720": 60,
+    "minFpsRetina": 60
+  },
+  "antiPatterns": [
+    "opaque-grey-windshield-glass",
+    "plastic-unreflective-car-paint",
+    "floating-wheels-above-tarmac",
+    "external-draco-wasm-fetch",
+    "webgl2-reflector-feedback-loop",
+    "runtime-mx-noise-float-loop"
+  ]
+}

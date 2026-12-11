@@ -1,0 +1,47 @@
+{
+  "scene": "012-hypercar-track-lookdev",
+  "gate": "Gate 0 — Multi-Angle Reference Pack",
+  "screenedBy": "read_file visual inspection (0 UI/HUD clutter, 0 watermarks)",
+  "references": [
+    {
+      "id": "ref-01-threejs-ferrari-458",
+      "file": "src/scenes/012-hypercar-track-lookdev/refs/ref-01-threejs-ferrari-458.jpg",
+      "source": "mrdoob/three.js webgl_materials_car screenshot",
+      "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/screenshots/webgl_materials_car.jpg",
+      "angle": "Front-right 3/4 hero (exact Spider GLB silhouette & clearcoat paint anchor)",
+      "notes": "Primary reference for compare-ref-vs-3d.png: exact Ferrari 458 Spider geometry, Rosso Corsa metallic clearcoat reflections, dark tinted translucent windshield with visible cockpit interior, 5-spoke forged wheels with yellow center caps."
+    },
+    {
+      "id": "ref-02-ferrari-458-exterior",
+      "file": "src/scenes/012-hypercar-track-lookdev/refs/ref-02-ferrari-458-exterior.jpg",
+      "source": "Wikimedia Commons (1920x766)",
+      "url": "https://commons.wikimedia.org/wiki/File:2011_Ferrari_458_Italia_DCT_S-A_4.5_Front.jpg",
+      "angle": "Front-right 3/4 daylight paint & glazing reflections",
+      "notes": "Anchors crisp environment reflections on hood/fender curves, dark-tinted windshield transparency, swept LED headlamp lens clarity, and wheel-well stance."
+    },
+    {
+      "id": "ref-03-ferrari-brake-macro",
+      "file": "src/scenes/012-hypercar-track-lookdev/refs/ref-03-ferrari-brake-macro.jpg",
+      "source": "Wikimedia Commons (1920x1440)",
+      "url": "https://commons.wikimedia.org/wiki/File:Ferrari_F430_Challenge_Brake.JPG",
+      "angle": "Wheel hub & brake assembly macro",
+      "notes": "Anchors anisotropicBrakeRotor radial concentric brushing, cross-drilled ventilation pattern, anodized aluminum hat, and sculpted 6-piston Brembo caliper silhouette."
+    },
+    {
+      "id": "ref-04-night-circuit-skyline",
+      "file": "src/scenes/012-hypercar-track-lookdev/refs/ref-04-night-circuit-skyline.jpg",
+      "source": "Wikimedia Commons (1920x1282)",
+      "url": "https://commons.wikimedia.org/wiki/File:1_singapore_f1_night_race_2012_city_skyline.jpg",
+      "angle": "Night Grand Prix circuit & neon coastal skyline",
+      "notes": "Anchors Wet Neon night circuit lighting contrast: bright cool-white/amber gantry-lit tarmac ribbon against deep navy twilight sky and cyan/magenta illuminated skyline towers."
+    },
+    {
+      "id": "ref-05-ferrari-458-track",
+      "file": "src/scenes/012-hypercar-track-lookdev/refs/ref-05-ferrari-458-track.jpg",
+      "source": "Wikimedia Commons (1920x1280)",
+      "url": "https://commons.wikimedia.org/wiki/File:Ferrari_458_Italia_-_Flickr_-_Supermac1961_(1).jpg",
+      "angle": "Rear 3/4 pit-lane stance & wheel/caliper detail",
+      "notes": "Anchors rear circular taillight housing, triple exhausts, diffuser contrast, yellow Brembo caliper visibility behind 5-spoke rims, and dark macro-aggregate track tarmac."
+    }
+  ]
+}

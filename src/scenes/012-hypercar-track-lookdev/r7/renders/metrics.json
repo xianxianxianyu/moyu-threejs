@@ -1,0 +1,803 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4148,
+      "nearBlackFrac": 0.0012,
+      "clipFrac": 0.0004
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hero-nopost": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero-nopost",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4292,
+      "nearBlackFrac": 0.0004,
+      "clipFrac": 0.0001
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "closeup-wheel": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "wheel",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3236,
+      "nearBlackFrac": 0.0048,
+      "clipFrac": 0.0009
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hood": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hood",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0000m, fr:0.0000m, rl:0.0000m, rr:0.0000m (max|dy|=0.0000m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3211,
+      "nearBlackFrac": 0.0081,
+      "clipFrac": 0.0005
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "chase": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "chase",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0000m, fr:0.0000m, rl:0.0000m, rr:0.0000m (max|dy|=0.0000m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3968,
+      "nearBlackFrac": 0.0022,
+      "clipFrac": 0.0027
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "overview": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "overview",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0000m, fr:0.0000m, rl:0.0000m, rr:0.0000m (max|dy|=0.0000m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.2917,
+      "nearBlackFrac": 0.0868,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "style-daylightGp": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero",
+      "style": "daylightGp",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4448,
+      "nearBlackFrac": 0.0003,
+      "clipFrac": 0.0002
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "style-grittyRally": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero",
+      "style": "grittyRally",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3046,
+      "nearBlackFrac": 0.0152,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "style-animeCel": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero",
+      "style": "animeCel",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r7",
+        "pass": true,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": true,
+            "detail": "fl:0.0001m, fr:0.0001m, rl:0.0001m, rr:0.0001m (max|dy|=0.0001m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          },
+          {
+            "id": "lossless-merge-proxy",
+            "pass": true,
+            "detail": "draws 19->18, tris 36372===36372"
+          }
+        ]
+      },
+      "carTriangles": 362500,
+      "proxyStats": {
+        "sourceDrawables": 19,
+        "sourceTriangles": 36372,
+        "proxyDrawables": 18,
+        "proxyTriangles": 36372,
+        "merged": {
+          "meshes": 19,
+          "into": 18
+        },
+        "kept": {
+          "instanced": 0,
+          "sprites": 0
+        },
+        "categories": {
+          "track": 2,
+          "pit": 4,
+          "trackEdge": 4,
+          "tunnel": 1,
+          "gantry": 5,
+          "skyline": 3
+        },
+        "bounds": {
+          "source": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ],
+          "proxy": [
+            -495,
+            -0.5,
+            -560,
+            605,
+            106.927,
+            540
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4949,
+      "nearBlackFrac": 0.0005,
+      "clipFrac": 0.0002
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

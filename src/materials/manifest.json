@@ -4524,5 +4524,296 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
     }
+  },
+  "hypercar12r/automotive-metallic-flake": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#c80e16",
+      "roughness": [0.10, 0.38],
+      "metalness": 0.52
+    },
+    "layers": [
+      "512x512 Voronoi metallic micro-flake platelet DataTexture (local triplanar)",
+      "Fresnel viewing-angle pearlescent flop (baseColor -> flopColor)",
+      "dual-layer physical clearcoat (1.0) with factory orange-peel bumpNormal",
+      "5 live uniform paint swatches (Rosso Corsa, Midnight Sapphire, Gunmetal Titanium, Solar Gold, Glacier Pearl)"
+    ],
+    "description": "Dual-layer automotive metallic micro-flake clearcoat paint powered by Q3 automotiveMetallicFlake.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/carbon-fiber-weave": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#181c24",
+      "roughness": [0.14, 0.46],
+      "metalness": 0.24
+    },
+    "layers": [
+      "512x512 2x2 diagonal twill carbon-fiber DataTexture",
+      "warp/weft anisotropic viewing-angle sheen flip",
+      "gloss clearcoat epoxy resin (0.96) + single-height bumpNormal"
+    ],
+    "description": "Woven 2x2 twill carbon fiber under high-gloss clearcoat resin powered by Q3 carbonFiberWeave.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/anisotropic-brake-rotor": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "metal",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#cfd6df",
+      "roughness": [0.20, 0.92],
+      "metalness": 0.62
+    },
+    "layers": [
+      "512x512 polar brushed-steel concentric scoring DataTexture",
+      "curved Brembo cross-drilled ventilation bores + gold anodized bell hat",
+      "amber/violet brake-heat tempering halo + radial bumpNormal"
+    ],
+    "description": "Cross-drilled radial brushed-steel brake rotor with anodized hat and heat tempering powered by Q3 anisotropicBrakeRotor.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/rubber-tread-wear": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#1a1c20",
+      "roughness": [0.18, 0.90],
+      "metalness": 0.02
+    },
+    "layers": [
+      "512x512 cylindrical rain-channel & chevron sipe tread DataTexture",
+      "micro-porous vulcanized rubber grain + shoulder abrasion scuff",
+      "wet-track tire sheen modulation + single-height bumpNormal"
+    ],
+    "description": "Cylindrically mapped performance tire tread and vulcanized sidewall rubber powered by Q3 rubberTreadWear.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/brembo-brake-caliper": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#f4be08",
+      "roughness": [0.18, 0.28],
+      "metalness": 0.25
+    },
+    "layers": [
+      "Giallo Modena high-temp ceramic enamel",
+      "VolumeNoiseLUT micro-cast speckle + gloss clearcoat (1.0)"
+    ],
+    "description": "High-temperature gloss Giallo Modena 6-piston Brembo brake caliper enamel.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/forged-alloy-rim": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "metal",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#bfc7d4",
+      "roughness": [0.16, 0.30],
+      "metalness": 0.94
+    },
+    "layers": [
+      "machined forged aluminum grain (VolumeNoiseLUT)",
+      "satin protective clearcoat (0.55) + micro bumpNormal"
+    ],
+    "description": "Forged 5-spoke satin brushed aluminum Ferrari wheel alloy.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/laminated-windshield-glass": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "glass",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#0d1b28",
+      "roughness": [0.02, 0.06],
+      "metalness": 0.12
+    },
+    "layers": [
+      "Fresnel viewing-angle opacity ramp (0.24 face-on -> 0.84 grazing)",
+      "mirror clearcoat (1.0) preserving translucent cockpit visibility"
+    ],
+    "description": "Translucent smoked laminated automotive windshield glazing with crisp environment reflections.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/interior-leather": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#1a1c24",
+      "roughness": [0.56, 0.82],
+      "metalness": 0.02
+    },
+    "layers": [
+      "VolumeNoiseLUT stitched leather grain + micro bumpNormal"
+    ],
+    "description": "Dark charcoal stitched Alcantara and Italian cockpit leather.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/led-headlight": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "emissive",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#eef7ff",
+      "roughness": [0.06, 0.12],
+      "metalness": 0.15
+    },
+    "layers": [
+      "ice-white LED DRL selective MRT emissiveNode + glossy lens clearcoat"
+    ],
+    "description": "Swept Ferrari 458 ice-white LED DRL and xenon projector lenses.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/led-taillight": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "emissive",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#7a050b",
+      "roughness": [0.08, 0.14],
+      "metalness": 0.1
+    },
+    "layers": [
+      "dynamic brake-flare neon-crimson selective MRT emissiveNode"
+    ],
+    "description": "Twin circular Ferrari taillights with physics-driven braking emissive flare.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/wet-racing-asphalt": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#141821",
+      "roughness": [0.025, 0.90],
+      "metalness": 0.02
+    },
+    "layers": [
+      "1024px fine mineral asphalt grain + racing-line rubber groove + grid/edge paint",
+      "Lagarde porosity darkening + organic puddle basins",
+      "Q1 DirtyPlanarReflector 3-tap streaked wet mirror (userData.reflective=true)"
+    ],
+    "description": "Rain-soaked Grand Prix racing asphalt with continuous rubbered racing line and WebGL2-safe planar reflections.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
+  },
+  "hypercar12r/safer-concrete-barrier": {
+    "type": "hypercar-track-lookdev-7r",
+    "styleProfile": "photoreal-cinematic",
+    "class": "dielectric",
+    "file": "src/materials/hypercar12r/recipes.ts",
+    "base": {
+      "color": "#6e7580",
+      "roughness": [0.68, 0.92],
+      "metalness": 0.02
+    },
+    "layers": [
+      "VolumeNoiseLUT concrete macro/micro breakup + lower tire-scuff marks",
+      "Q1 contactOccNode base darkening + single-height bumpNormal"
+    ],
+    "description": "Motorsport SAFER concrete barrier wall with lower rubber scuff marks and contact occlusion.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/012-hypercar-track-lookdev/r4/renders/metrics.json",
+      "sheet": "src/scenes/012-hypercar-track-lookdev/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/012-hypercar-track-lookdev/r7/renders/metrics.json"
+    }
   }
 }

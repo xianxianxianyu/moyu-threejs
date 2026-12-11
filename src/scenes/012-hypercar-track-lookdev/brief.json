@@ -1,0 +1,83 @@
+{
+  "id": "012-hypercar-track-lookdev",
+  "title": "Hypercar Track LookDev — Ferrari 458 Circuit & Cross-Style Showcase",
+  "units": "1 unit = 1 m (right-handed Y-up; Ferrari front = -Z; tires flush at y = 0.000 m)",
+  "styleProfile": "photoreal-cinematic",
+  "references": [
+    {
+      "id": "ref-01-threejs-ferrari-458",
+      "path": "src/scenes/012-hypercar-track-lookdev/refs/ref-01-threejs-ferrari-458.jpg",
+      "angle": "Front-right 3/4 hero (primary compare-ref-vs-3d anchor)"
+    },
+    {
+      "id": "ref-02-ferrari-458-exterior",
+      "path": "src/scenes/012-hypercar-track-lookdev/refs/ref-02-ferrari-458-exterior.jpg",
+      "angle": "Front-right 3/4 daylight clearcoat & glazing reflections"
+    },
+    {
+      "id": "ref-03-ferrari-brake-macro",
+      "path": "src/scenes/012-hypercar-track-lookdev/refs/ref-03-ferrari-brake-macro.jpg",
+      "angle": "Cross-drilled brake rotor & Brembo caliper macro"
+    },
+    {
+      "id": "ref-04-night-circuit-skyline",
+      "path": "src/scenes/012-hypercar-track-lookdev/refs/ref-04-night-circuit-skyline.jpg",
+      "angle": "Night Grand Prix circuit & neon coastal skyline"
+    },
+    {
+      "id": "ref-05-ferrari-458-track",
+      "path": "src/scenes/012-hypercar-track-lookdev/refs/ref-05-ferrari-458-track.jpg",
+      "angle": "Rear 3/4 pit-lane stance & wheel/caliper detail"
+    }
+  ],
+  "inventory": [
+    {
+      "id": "hero_ferrari_458",
+      "asset": "hypercar12r/ferrari458Rig",
+      "realDims": [2.257, 1.236, 4.534],
+      "contact": "flush",
+      "support": "circuit_tarmac_ribbon",
+      "anchor": [0, 0, 0]
+    },
+    {
+      "id": "circuit_loop",
+      "asset": "hypercar12r/raceCircuit",
+      "realDims": [240.0, 22.0, 232.0],
+      "contact": "rooted",
+      "support": "ground_plane",
+      "anchor": [0, 0, 0]
+    }
+  ],
+  "cameras": {
+    "hero": {
+      "label": "1: Hero 3/4 (Grid)",
+      "pos": [4.35, 1.48, -4.45],
+      "target": [-0.18, 0.64, 0.25],
+      "fov": 38
+    },
+    "chase": {
+      "label": "2: Chase Drive Cam",
+      "pos": [0.0, 1.85, 5.65],
+      "target": [0.0, 0.85, -14.0],
+      "fov": 52
+    },
+    "wheel": {
+      "label": "3: Wheel & Brake Macro",
+      "pos": [2.24, 0.48, -1.56],
+      "target": [0.76, 0.39, -1.06],
+      "fov": 34
+    },
+    "hood": {
+      "label": "4: Carbon & Flake Hood",
+      "pos": [1.85, 1.44, -2.98],
+      "target": [-0.08, 0.68, -0.75],
+      "fov": 36
+    },
+    "overview": {
+      "label": "5: Circuit Overview",
+      "pos": [-28.0, 36.0, 44.0],
+      "target": [44.0, 0.0, -24.0],
+      "fov": 46
+    }
+  }
+}

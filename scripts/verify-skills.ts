@@ -40,6 +40,17 @@ const REQUIRED_PHOTOREAL_GRITTY_OPS = [
   'battlefieldSmokeFireSky.ts',
 ] as const;
 
+const REQUIRED_PHOTOREAL_CINEMATIC_OPS = [
+  'stuccoWaterStreak.ts',
+  'bentTubeNeonGlow.ts',
+  'metallicClearcoatPaint.ts',
+  'wetAsphaltReflect.ts',
+  'automotiveMetallicFlake.ts',
+  'carbonFiberWeave.ts',
+  'anisotropicBrakeRotor.ts',
+  'rubberTreadWear.ts',
+] as const;
+
 const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
@@ -354,6 +365,20 @@ function main(): void {
     }
   }
 
+  const cinematicBarrelPath = path.join(ROOT, 'src', 'styles', 'photoreal-cinematic', 'ops', 'index.ts');
+  const cinematicBarrel = fs.existsSync(cinematicBarrelPath) ? fs.readFileSync(cinematicBarrelPath, 'utf8') : '';
+  for (const opFile of REQUIRED_PHOTOREAL_CINEMATIC_OPS) {
+    const absOp = path.join(ROOT, 'src', 'styles', 'photoreal-cinematic', 'ops', opFile);
+    if (!fs.existsSync(absOp)) {
+      fail(`Missing Q3 photoreal-cinematic operator: src/styles/photoreal-cinematic/ops/${opFile}`);
+    } else {
+      const modName = opFile.replace(/\.ts$/, '');
+      if (!cinematicBarrel.includes(`./${modName}`)) {
+        fail(`src/styles/photoreal-cinematic/ops/index.ts must re-export ./${modName}`);
+      }
+    }
+  }
+
   const fetchRefsScript = path.join(ROOT, 'scripts', 'fetch-refs.ts');
   if (!fs.existsSync(fetchRefsScript)) {
     fail('Missing Gate 0 reference fetcher CLI: scripts/fetch-refs.ts');
@@ -369,7 +394,7 @@ function main(): void {
 
   console.log(
     `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels ` +
-      `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
+      `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_CINEMATIC_OPS.length} photoreal-cinematic ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
       `${stats.assets} assets [${stats.promoted} promoted]).`,

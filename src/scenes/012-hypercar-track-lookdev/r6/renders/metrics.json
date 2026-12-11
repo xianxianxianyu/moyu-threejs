@@ -1,0 +1,134 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r6",
+        "pass": false,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": false,
+            "detail": "rr:-0.0494m (max|dy|=0.0494m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          }
+        ]
+      },
+      "carTriangles": 362500
+    },
+    "luma": {
+      "mean": 0.4123,
+      "nearBlackFrac": 0.0013,
+      "clipFrac": 0.0004
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hero-nopost": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero-nopost",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r6",
+        "pass": false,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": false,
+            "detail": "rr:-0.0494m (max|dy|=0.0494m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          }
+        ]
+      },
+      "carTriangles": 362500
+    },
+    "luma": {
+      "mean": 0.4268,
+      "nearBlackFrac": 0.0004,
+      "clipFrac": 0.0001
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "wheel": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "wheel",
+      "style": "wetNeon",
+      "backend": "WebGPU",
+      "gates": {
+        "round": "r6",
+        "pass": false,
+        "checks": [
+          {
+            "id": "car-real-dims",
+            "pass": true,
+            "detail": "actual=[2.257,1.236,4.534]m vs brief=[2.257,1.236,4.534]m (err=0.00%)"
+          },
+          {
+            "id": "four-wheel-contact",
+            "pass": false,
+            "detail": "rr:-0.1008m (max|dy|=0.1008m)"
+          },
+          {
+            "id": "car-slot-coverage",
+            "pass": true,
+            "detail": "10/10 core car material slots bound"
+          },
+          {
+            "id": "reflector-no-feedback",
+            "pass": true,
+            "detail": "receivers=2, receiverDrawsInPass=0"
+          }
+        ]
+      },
+      "carTriangles": 362500
+    },
+    "luma": {
+      "mean": 0.2781,
+      "nearBlackFrac": 0.0088,
+      "clipFrac": 0.0003
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}
