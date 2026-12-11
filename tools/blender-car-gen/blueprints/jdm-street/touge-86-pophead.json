@@ -1,0 +1,49 @@
+{
+  "id": "touge-86-pophead",
+  "name": "Touge-86 Apex Hatch",
+  "family": "jdm-street",
+  "archetype": "touge_hatch",
+  "inspiration": "1985 Toyota Sprinter Trueno AE86 GT-Apex / Mazda Savanna RX-7 FC3S lightweight mountain drift hatchback",
+  "dimensionsM": {
+    "length": 4.22,
+    "width": 1.70,
+    "height": 1.32,
+    "wheelbase": 2.40,
+    "frontAxleY": 1.22,
+    "rearAxleY": -1.18,
+    "frontTrackHalf": 0.742,
+    "rearTrackHalf": 0.748,
+    "floorZ": 0.132
+  },
+  "wheels": {
+    "style": "watanabe8",
+    "frontTireR": 0.302,
+    "rearTireR": 0.302,
+    "frontTireHw": 0.098,
+    "rearTireHw": 0.104,
+    "frontRimR": 0.198,
+    "rearRimR": 0.198,
+    "frontRotorR": 0.146,
+    "rearRotorR": 0.138,
+    "archClearance": 0.030
+  },
+  "paint": {
+    "name": "Panda Glacier Pearl",
+    "baseHex": "#EEF2F6",
+    "flopHex": "#A6B5C6",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.34,
+    "twoToneLower": "darkTrim"
+  },
+  "signatureFeatures": [
+    "crisp 3-door wedge liftback coupe",
+    "semi-popped wedge pop-up headlights",
+    "panda glacier pearl upper with matte-black lower bumpers, skirts & side rub strip",
+    "yellow recessed front bumper fog lamps",
+    "rear hatch ducktail spoiler",
+    "twin left-exit chrome exhaust tips",
+    "8-spoke deep-dish Watanabe banana-spoke alloy rims",
+    "visible 6-point red rollcage, bucket seats & RHD steering wheel"
+  ],
+  "subdiv": 2
+}

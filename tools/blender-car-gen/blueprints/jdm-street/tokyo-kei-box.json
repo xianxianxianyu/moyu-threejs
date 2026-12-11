@@ -1,0 +1,49 @@
+{
+  "id": "tokyo-kei-box",
+  "name": "Tokyo-Kei Micro Custom",
+  "family": "jdm-street",
+  "archetype": "tokyo_kei",
+  "inspiration": "Honda N-Van / Suzuki Every / Acty Street Custom tall micro Japanese Kei-van",
+  "dimensionsM": {
+    "length": 3.40,
+    "width": 1.48,
+    "height": 1.74,
+    "wheelbase": 2.38,
+    "frontAxleY": 1.18,
+    "rearAxleY": -1.20,
+    "frontTrackHalf": 0.635,
+    "rearTrackHalf": 0.635,
+    "floorZ": 0.134
+  },
+  "wheels": {
+    "style": "kei_dish4",
+    "frontTireR": 0.272,
+    "rearTireR": 0.272,
+    "frontTireHw": 0.084,
+    "rearTireHw": 0.084,
+    "frontRimR": 0.176,
+    "rearRimR": 0.176,
+    "frontRotorR": 0.124,
+    "rearRotorR": 0.118,
+    "archClearance": 0.032
+  },
+  "paint": {
+    "name": "Shinkai Mint-Cream",
+    "baseHex": "#D9EFE4",
+    "flopHex": "#8EB4A3",
+    "flakeTintHex": "#FFFFFF",
+    "metalness": 0.28,
+    "roofHex": "#F5F8FA"
+  },
+  "signatureFeatures": [
+    "tall ultra-compact Japanese micro box Kei-van with snub nose",
+    "two-tone Shinkai Mint-Cream body with crisp white roof cap",
+    "huge panoramic upright windshield with twin wipers",
+    "sliding-door recessed track groove & horizontal character crease",
+    "cute round retro LED headlights with chrome bezels & amber indicators",
+    "chunky 14-inch deep-dish 4-spoke steelie wheels in squared wheel arches",
+    "tubular roof luggage rack loaded with strapped spare gear",
+    "cheeky subtle front chin spoiler"
+  ],
+  "subdiv": 2
+}

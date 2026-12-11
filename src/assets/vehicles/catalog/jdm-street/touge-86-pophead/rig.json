@@ -1,0 +1,186 @@
+{
+  "schema": "moyu-car-rig/v1",
+  "forwardAxis": "-Z",
+  "upAxis": "+Y",
+  "realDims": [
+    1.86,
+    1.33,
+    4.32
+  ],
+  "bounds": {
+    "min": [
+      -0.93,
+      0,
+      -2.135
+    ],
+    "max": [
+      0.93,
+      1.3303,
+      2.185
+    ]
+  },
+  "wheelbaseM": 2.4,
+  "trackFrontM": 1.484,
+  "trackRearM": 1.496,
+  "wheels": {
+    "fl": {
+      "node": "WHEEL_FL",
+      "hubCenter": [
+        -0.742,
+        0.304,
+        -1.22
+      ],
+      "radius": 0.304,
+      "halfWidth": 0.1039,
+      "minY": 0
+    },
+    "fr": {
+      "node": "WHEEL_FR",
+      "hubCenter": [
+        0.742,
+        0.304,
+        -1.22
+      ],
+      "radius": 0.304,
+      "halfWidth": 0.1039,
+      "minY": 0
+    },
+    "rl": {
+      "node": "WHEEL_RL",
+      "hubCenter": [
+        -0.748,
+        0.304,
+        1.18
+      ],
+      "radius": 0.304,
+      "halfWidth": 0.1102,
+      "minY": 0
+    },
+    "rr": {
+      "node": "WHEEL_RR",
+      "hubCenter": [
+        0.748,
+        0.304,
+        1.18
+      ],
+      "radius": 0.304,
+      "halfWidth": 0.1102,
+      "minY": 0
+    }
+  },
+  "calipers": {
+    "fl": "CALIPER_FL",
+    "fr": "CALIPER_FR",
+    "rl": "CALIPER_RL",
+    "rr": "CALIPER_RR"
+  },
+  "steeringNode": "STEER",
+  "vertices": 27281,
+  "triangles": 36040,
+  "slots": {
+    "brakeCaliper": 4,
+    "chrome": 9,
+    "carbonTrim": 1,
+    "bodyPaint": 3,
+    "glass": 1,
+    "interiorCarpet": 1,
+    "interiorLeather": 2,
+    "interiorAccent": 1,
+    "badgeYellow": 5,
+    "darkTrim": 2,
+    "headlight": 1,
+    "taillight": 1,
+    "rim": 4,
+    "brakeRotor": 4,
+    "tire": 4
+  },
+  "bodyPlan": [
+    [
+      0.646,
+      -2.131
+    ],
+    [
+      0.819,
+      -2.05
+    ],
+    [
+      0.917,
+      -0.436
+    ],
+    [
+      0.811,
+      2.052
+    ],
+    [
+      0.551,
+      2.185
+    ]
+  ],
+  "cameras": {
+    "hero": {
+      "pos": [
+        3.85,
+        1.32,
+        -4.15
+      ],
+      "target": [
+        0,
+        0.52,
+        -0.05
+      ],
+      "fov": 38
+    },
+    "rear": {
+      "pos": [
+        -3.95,
+        1.38,
+        4.25
+      ],
+      "target": [
+        0,
+        0.56,
+        0.15
+      ],
+      "fov": 38
+    },
+    "chase": {
+      "pos": [
+        0,
+        1.88,
+        5.55
+      ],
+      "target": [
+        0,
+        0.72,
+        -1.2
+      ],
+      "fov": 50
+    },
+    "wheel": {
+      "pos": [
+        1.792,
+        0.364,
+        -1.58
+      ],
+      "target": [
+        0.742,
+        0.304,
+        -1.22
+      ],
+      "fov": 32
+    },
+    "hood": {
+      "pos": [
+        1.35,
+        1.16,
+        -2.55
+      ],
+      "target": [
+        -0.08,
+        0.64,
+        -0.35
+      ],
+      "fov": 36
+    }
+  }
+}
