@@ -4947,5 +4947,99 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-v8-engine-macro.png"
     }
+  },
+  "char016/human-skin-sss": {
+    "type": "character-optics-lab-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-ornate/ops/humanSkinSSS.ts",
+    "q3Op": "humanSkinSSS",
+    "base": {
+      "color": "#d49a7e",
+      "roughness": [0.33, 0.54],
+      "metalness": 0.0
+    },
+    "layers": [
+      "Pre-integrated wrapped diffuse hemoglobin terminator scatter shifting shadows warm oxygenated red/amber",
+      "View-dependent backlit rim translucency illuminating ears, nostrils, and thin contours",
+      "Dual-lobe specular/sebum clearcoat roughness + startup-baked 1024x1024 dermal micro-pore normal DataTexture blended with scanned facial normal map"
+    ],
+    "description": "Photorealistic human skin Subsurface Scattering & dual-lobe sebum specular TSL operator for 20-25cm portrait macro lookdev.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-eye-skin.png"
+    }
+  },
+  "char016/eye-cornea-optics": {
+    "type": "character-optics-lab-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-ornate/ops/eyeCorneaOptics.ts",
+    "q3Op": "eyeCorneaOptics",
+    "base": {
+      "color": "#6c5a34",
+      "roughness": [0.012, 0.36],
+      "metalness": 0.0
+    },
+    "layers": [
+      "Layer 1: Inner sclera with subtle pink corner capillaries + physically recessed concave fibrous 512x512 iris stroma, dark limbal ring & deep pupil (4 presets: human-hazel, wukong-fiery-gold, tiger-amber, immortal-jade)",
+      "Layer 2: Outer convex transparent cornea dome (ior 1.376, clearcoat 1.0, roughness 0.012) casting razor-sharp HDRI & softbox catchlights",
+      "Layer 3: Lower-lid wet tear-line meniscus catching crisp liquid-glint highlights"
+    ],
+    "description": "Three-layer biological human/mythic eye & cornea optics factory with concave iris parallax and wet tear meniscus.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-eye-skin.png"
+    }
+  },
+  "char016/hair-fur-anisotropic": {
+    "type": "character-optics-lab-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-ornate/ops/hairFurAnisotropic.ts",
+    "q3Op": "hairFurAnisotropic",
+    "base": {
+      "color": "#2a1c14",
+      "roughness": [0.30, 0.50],
+      "metalness": 0.04
+    },
+    "layers": [
+      "Startup-baked 512x512 multi-strand feathered alpha-cutout hair/fur card atlas (88 wavy tapered filaments, zero rectangular borders)",
+      "Dual-backend TSL Kajiya-Kay / Marschner-inspired primary & colored secondary anisotropic specular ribbons + grazing backlit rim scatter (4 presets: human-silk, wukong-fur, tiger-mane, phoenix-plume)"
+    ],
+    "description": "Multi-strand alpha-cutout hair & fur card operator with Kajiya-Kay anisotropic ribbons and backlit silhouette scatter.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-sss-hair-rim.png"
+    }
+  },
+  "char016/cloth-silk-sheen": {
+    "type": "character-optics-lab-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-ornate/ops/clothSilkSheen.ts",
+    "q3Op": "clothSilkSheen",
+    "base": {
+      "color": "#5e0e0f",
+      "roughness": [0.36, 0.82],
+      "metalness": 0.18
+    },
+    "layers": [
+      "Startup-baked 512x512 seamless satin-twill woven textile & Tang lotus damask brocade height/anisotropy/normal DataTextures",
+      "Grazing-angle Charlie-inspired fabric sheen + core absorption across 3 live presets (imperial-silk, coarse-hemp, velvet-cape)"
+    ],
+    "description": "Woven imperial silk brocade, slubbed coarse hemp, and plush velvet cape grazing-sheen textile operator.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-cloth-armor.png"
+    }
   }
 }

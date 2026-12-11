@@ -2672,5 +2672,25 @@
       "round": "r7",
       "evidence": "src/scenes/015-ferrari-industrial-assembly/r7/renders/level2-all-open-studio.png"
     }
+  },
+  "characters/lee-perry-smith-optics-bust": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "name": "Lee Perry-Smith Surgical Photoreal Character Optics Calibration Bust (CC-BY 3.0)",
+    "license": "CC-BY-3.0",
+    "file": "src/assets/characters/reference-head/optics-bust.glb",
+    "source": "src/assets/characters/reference-head/LICENSE-LEE-PERRY-SMITH.md",
+    "scene": "016-character-optics-lab",
+    "triangles": 52207,
+    "materials": [
+      "char016/human-skin-sss",
+      "char016/eye-cornea-optics",
+      "char016/hair-fur-anisotropic",
+      "char016/cloth-silk-sheen"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/016-character-optics-lab/r7/renders/portrait-hero.png"
+    }
   }
 }

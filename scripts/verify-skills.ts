@@ -31,6 +31,10 @@ const REQUIRED_PHOTOREAL_ORNATE_OPS = [
   'windErodedSandstone.ts',
   'autumnSubsurfaceFoliage.ts',
   'carvedScriptRelief.ts',
+  'humanSkinSSS.ts',
+  'eyeCorneaOptics.ts',
+  'hairFurAnisotropic.ts',
+  'clothSilkSheen.ts',
 ] as const;
 
 const REQUIRED_PHOTOREAL_GRITTY_OPS = [
@@ -409,6 +413,26 @@ function main(): void {
   const contactShadowMod = path.join(ROOT, 'src', 'runtime', 'BakedContactShadow.ts');
   if (!fs.existsSync(contactShadowMod)) {
     fail('Missing Q1 baked contact shadow module: src/runtime/BakedContactShadow.ts');
+  }
+  const charRigSolverMod = path.join(ROOT, 'src', 'runtime', 'CharacterRigSolver.ts');
+  if (!fs.existsSync(charRigSolverMod)) {
+    fail('Missing Q1 character rig solver module: src/runtime/CharacterRigSolver.ts');
+  }
+  const charRigContractMod = path.join(ROOT, 'src', 'assets', 'characters', 'contract', 'characterRig.ts');
+  if (!fs.existsSync(charRigContractMod)) {
+    fail('Missing Q2 character rig contract: src/assets/characters/contract/characterRig.ts');
+  }
+  const charOpticsBustGlb = path.join(ROOT, 'src', 'assets', 'characters', 'reference-head', 'optics-bust.glb');
+  if (!fs.existsSync(charOpticsBustGlb)) {
+    fail('Missing surgical character optics bust GLB: src/assets/characters/reference-head/optics-bust.glb');
+  }
+  const charHeadLicense = path.join(ROOT, 'src', 'assets', 'characters', 'reference-head', 'LICENSE-LEE-PERRY-SMITH.md');
+  if (!fs.existsSync(charHeadLicense)) {
+    fail('Missing CC-BY 3.0 Lee Perry-Smith license attribution: src/assets/characters/reference-head/LICENSE-LEE-PERRY-SMITH.md');
+  }
+  const blenderCharPrep = path.join(ROOT, 'tools', 'blender-char-gen', 'prep_optics_bust.py');
+  if (!fs.existsSync(blenderCharPrep)) {
+    fail('Missing Blender surgical character bust prep script: tools/blender-char-gen/prep_optics_bust.py');
   }
   const hdriLicense = path.join(ROOT, 'src', 'assets', 'hdri', 'LICENSE-CC0-POLYHAVEN.md');
   if (!fs.existsSync(hdriLicense)) {

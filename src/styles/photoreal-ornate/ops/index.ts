@@ -99,3 +99,49 @@ export {
   type CarvedScriptReliefParams,
   type CarvedScriptReliefResult,
 } from './carvedScriptRelief';
+
+export {
+  getSkinMicroPoreTexture,
+  createHumanSkinSSSMaterial,
+  type SkinMicroPoreBundle,
+  type HumanSkinUniforms,
+  type HumanSkinSSSOptions,
+  type HumanSkinMaterialHandle,
+} from './humanSkinSSS';
+
+export {
+  IRIS_PRESET_ORDER,
+  IRIS_PRESETS,
+  getIrisAtlasTextures,
+  createThreeLayerEye,
+  type IrisPresetId,
+  type IrisPresetSpec,
+  type ThreeLayerEyeOptions,
+  type ThreeLayerEyeHandle,
+} from './eyeCorneaOptics';
+
+export {
+  HAIR_FUR_PRESET_ORDER,
+  HAIR_FUR_PRESETS,
+  getHairStrandAtlas,
+  createHairFurAnisotropicMaterial,
+  type HairFurPresetId,
+  type HairFurPresetSpec,
+  type HairStrandAtlasBundle,
+  type HairFurUniforms,
+  type HairFurAnisotropicOptions,
+  type HairFurMaterialHandle,
+} from './hairFurAnisotropic';
+
+export {
+  CLOTH_PRESET_ORDER,
+  CLOTH_PRESETS,
+  getClothWeaveTextures,
+  createClothSilkSheenMaterial,
+  type ClothPresetId,
+  type ClothPresetSpec,
+  type ClothWeaveTextureBundle,
+  type ClothSilkSheenUniforms,
+  type ClothSilkSheenOptions,
+  type ClothSilkSheenHandle,
+} from './clothSilkSheen';

@@ -1,0 +1,114 @@
+{
+  "schema": "moyu-character-optics-bust/v1",
+  "source": "LeePerrySmith.glb (CC-BY 3.0)",
+  "bustHeightM": 0.42,
+  "plinthHeightM": 0.14,
+  "totalHeightM": 0.56,
+  "eyeRadiusM": 0.0122,
+  "landmarks": {
+    "eyeR": [
+      -0.0332,
+      0.43913,
+      0.08998
+    ],
+    "eyeL": [
+      0.03207,
+      0.43857,
+      0.08979
+    ],
+    "eyeRInner": [
+      -0.02057,
+      0.44128,
+      0.0947
+    ],
+    "eyeROuter": [
+      -0.04863,
+      0.43618,
+      0.08931
+    ],
+    "eyeLInner": [
+      0.01967,
+      0.4405,
+      0.09496
+    ],
+    "eyeLOuter": [
+      0.04727,
+      0.43584,
+      0.08803
+    ],
+    "noseTip": [
+      -0.00031,
+      0.40802,
+      0.13693
+    ],
+    "lipsCenter": [
+      -0.00037,
+      0.37357,
+      0.11401
+    ],
+    "chin": [
+      0.00487,
+      0.32907,
+      0.11687
+    ],
+    "crown": [
+      0.0008,
+      0.56,
+      -0.00472
+    ],
+    "earR": [
+      -0.07669,
+      0.41707,
+      0.01083
+    ],
+    "earL": [
+      0.0751,
+      0.41438,
+      0.01103
+    ],
+    "headPivot": [
+      0.0,
+      0.34,
+      -0.012
+    ]
+  },
+  "meshes": {
+    "Head_Skin": {
+      "verts": 13374,
+      "tris": 25699
+    },
+    "Hair_Scalp": {
+      "verts": 7578,
+      "tris": 8992
+    },
+    "Hair_Brows": {
+      "verts": 660,
+      "tris": 704
+    },
+    "Hair_Lashes": {
+      "verts": 220,
+      "tris": 320
+    },
+    "Cloth_Silk_Collar": {
+      "verts": 4640,
+      "tris": 9280
+    },
+    "Armor_Gold_Pauldron": {
+      "verts": 1707,
+      "tris": 3300
+    },
+    "Armor_Gold_Lames": {
+      "verts": 1000,
+      "tris": 1992
+    },
+    "Plinth_Obsidian": {
+      "verts": 706,
+      "tris": 1408
+    },
+    "Plinth_Brass_Ring": {
+      "verts": 258,
+      "tris": 512
+    }
+  },
+  "totalTris": 52207
+}

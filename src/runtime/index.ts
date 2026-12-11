@@ -129,3 +129,13 @@ export {
   type IndustrialExplodableClusterLike,
   type IndustrialAssemblyManifestLike,
 } from './ArticulatedRigSolver';
+
+export {
+  CharacterRigSolver,
+  createCharacterRigSolver,
+  type CharacterLookAtLimits,
+  type WindChainConfig,
+  type ArmorExplodeBinding,
+  type CharacterRigSolverOptions,
+  type CharacterRigStateSnapshot,
+} from './CharacterRigSolver';
