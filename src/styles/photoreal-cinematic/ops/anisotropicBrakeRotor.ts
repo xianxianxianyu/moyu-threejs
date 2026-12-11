@@ -174,10 +174,14 @@ export interface AnisotropicBrakeRotorResult {
   metalness: F;
   normal: V3;
   height: F;
-  /** Live glowing orange-cherry brake-disc thermal emission driven by `brakeTempUniform` in [0, 1]. */
+  /** Live physical blackbody thermal emission driven by `uBrakeTemp` in `[0, 1]` (`60°C..900°C`). */
   emissive: V3;
-  /** Mutable uniform in [0, 1] (`0` = cool rotor, `>0.35` = glowing cherry-orange under heavy braking). */
+  /** Mutable uniform in `[0, 1]` (`0..0.38` cold iron, `0.40..0.70` cherry-red, `0.72..1.0` incandescent orange-amber). */
   brakeTempUniform: { value: number };
+  /** Alias matching the canonical Q3 thermal uniform handle (`uBrakeTemp`). */
+  uBrakeTemp: { value: number };
+  /** Clean zero-GC setter clamping normalized brake temperature to `[0, 1]`. */
+  setBrakeTemp(norm01: number): void;
 }
 
 /**
@@ -246,12 +250,50 @@ export function anisotropicBrakeRotor(
   const height = grooveH.sub(0.5).mul(0.0052).mul(aa);
   const normal = bumpNormal(height);
 
-  // Live thermal rotor incandescence (swept friction ring glows deep cherry -> bright orange under heavy braking!)
+  // Live physical blackbody thermal incandescence focused strictly on the annular swept friction track
+  // (`rNorm ∈ [0.54, 0.94]`), keeping the central anodized mounting hat and outer cooling rim cooler while
+  // preserving razor-sharp dark cross-drilled vent holes!
+  // AgX-calibrated deeply saturated fiery iron-blackbody stops (keeps blue ~0 so high HDR radiance stays
+  // molten cherry-red -> incandescent racing orange-amber instead of desaturating to pale peach!):
+  //   - 0.00..0.38: cold brushed iron (exact 0 emissive -> zero static lookdev regression!)
+  //   - 0.40..0.70: deep glowing cherry-red iron (#8B0D02 -> #D92B04)
+  //   - 0.72..1.00: incandescent orange-amber race brake glow (#FF5508 -> #FF9B24)
   const uBrakeTemp = uniform(0.0);
-  const sweptRing = smoothstep(0.47, 0.56, rNorm).mul(float(1).sub(smoothstep(0.92, 0.99, rNorm))).mul(holeHard);
-  const glowIntensity = smoothstep(0.22, 1.0, uBrakeTemp).mul(sweptRing);
-  const glowColor = mix(vec3(1.1, 0.14, 0.02), vec3(3.6, 1.05, 0.18), smoothstep(0.45, 0.95, uBrakeTemp));
-  const emissive = glowColor.mul(glowIntensity);
+
+  // Annular friction-track mask: rises sharply at r=0.54 (outside bell hat), fades cleanly at r=0.94 (outer edge)
+  const innerSwept = smoothstep(0.51, 0.57, rNorm);
+  const outerSwept = float(1).sub(smoothstep(0.90, 0.96, rNorm));
+  // Radial pad-contact thermal profile: hottest glowing incandescent core around r=0.73, cooler cherry inner/outer rims!
+  const coreBell = smoothstep(0.53, 0.73, rNorm).mul(float(1).sub(smoothstep(0.75, 0.95, rNorm)));
+  // Concentric lathe/pad-wear groove modulation keeps glowing iron authentically metallic & streaky
+  const grooveThermal = float(0.72).add(grooveH.mul(0.52));
+  const sweptMask = innerSwept.mul(outerSwept).mul(holeHard);
+
+  // Strict zero below 0.38; smooth physical blackbody ramp 0.38 -> 0.70 -> 1.00
+  const thermalGate = smoothstep(0.38, 0.45, uBrakeTemp);
+  // Effective local temperature is hottest in the middle of the swept track and slightly cooler at inner/outer edges
+  const localTemp = clamp(uBrakeTemp.mul(float(0.78).add(coreBell.mul(0.28))), 0.0, 1.0);
+  const tCherry = smoothstep(0.40, 0.70, localTemp);
+  const tOrange = smoothstep(0.68, 0.88, localTemp);
+  const tAmber = smoothstep(0.86, 1.00, localTemp);
+
+  // Linear-sRGB AgX-calibrated blackbody chromaticities (deep crimson -> cherry -> fiery orange -> incandescent amber)
+  const colDeepCherry = vec3(0.48, 0.008, 0.001);
+  const colBrightCherry = vec3(1.15, 0.032, 0.002);
+  const colFieryOrange = vec3(2.35, 0.24, 0.006);
+  const colHotAmber = vec3(3.60, 0.62, 0.028);
+
+  const c1 = mix(colDeepCherry, colBrightCherry, tCherry);
+  const c2 = mix(c1, colFieryOrange, tOrange);
+  const blackbodyCol = mix(c2, colHotAmber, tAmber);
+
+  // Intensity modulated by pad-wear grooves & core profile so drilled holes stay razor-sharp dark!
+  const hdrScale = thermalGate.mul(float(0.45).add(tCherry.mul(0.55)).add(tOrange.mul(0.62)).add(tAmber.mul(0.45)));
+  const emissive = blackbodyCol.mul(hdrScale).mul(sweptMask).mul(grooveThermal);
+
+  const setBrakeTemp = (norm01: number): void => {
+    uBrakeTemp.value = norm01 <= 0 ? 0 : norm01 >= 1 ? 1 : norm01;
+  };
 
   return {
     albedo,
@@ -261,5 +303,7 @@ export function anisotropicBrakeRotor(
     height,
     emissive,
     brakeTempUniform: uBrakeTemp,
+    uBrakeTemp,
+    setBrakeTemp,
   };
 }

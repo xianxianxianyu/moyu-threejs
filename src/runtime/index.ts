@@ -100,3 +100,28 @@ export {
   type BakedContactShadowOptions,
   type BakedContactShadowHandle,
 } from './BakedContactShadow';
+
+export {
+  WHEEL_INDEX,
+  BRAKE_TEMP_MIN_C,
+  BRAKE_TEMP_MAX_C,
+  createVehicleTelemetry,
+  brakeTempNormToCelsius,
+  celsiusToBrakeTempNorm,
+  advanceLightsBlinkPhase,
+  syncVehicleTelemetryFrom6DOF,
+  getPeakBrakeTemp,
+  getMeanWheelClearance,
+  type VehicleLightsTelemetry,
+  type VehicleTelemetry,
+} from './VehicleTelemetry';
+
+export {
+  ArticulatedRigSolver,
+  createArticulatedRigSolver,
+  type ArticulatedWheelRigLike,
+  type ArticulatedCarRigLike,
+  type ArticulatedJointId,
+  type ArticulatedJointSpec,
+  type ArticulatedRigSolverOptions,
+} from './ArticulatedRigSolver';

@@ -18,6 +18,8 @@ export interface PhotorealLightingHandle {
   readonly shadowBaker: StaticShadowBakerHandle;
   /** Switch complete HDRI + directional key + cove accent + exposure lighting for Studio vs Sunset. */
   setEnvironment(env: PhotorealEnvId): void;
+  /** Keep the tight 2048² key shadow frustum centered on the moving Ferrari along the coastal loop. */
+  followCar(carPos: Readonly<THREE.Vector3>, env: PhotorealEnvId): void;
   /** Rebake the static directional shadow (e.g. if car rotates). */
   rebakeShadow(): void;
   dispose(): void;
@@ -155,6 +157,16 @@ export async function setupPhotorealLighting(
     shadowBaker.rebakeAll();
   };
 
+  const followCar = (carPos: Readonly<THREE.Vector3>, env: PhotorealEnvId): void => {
+    const ox = env === 'studio' ? 4.5 : 11.8;
+    const oy = env === 'studio' ? 6.8 : 3.0;
+    const oz = env === 'studio' ? -4.4 : -3.2;
+    keyLight.target.position.set(carPos.x, carPos.y + 0.45, carPos.z + 0.15);
+    keyLight.position.set(carPos.x + ox, carPos.y + oy, carPos.z + oz);
+    keyLight.target.updateMatrixWorld();
+    shadowBaker.rebakeKey();
+  };
+
   applyEnvironment(initialEnv);
 
   return {
@@ -164,6 +176,7 @@ export async function setupPhotorealLighting(
     keyLight,
     shadowBaker,
     setEnvironment: applyEnvironment,
+    followCar,
     rebakeShadow() {
       shadowBaker.rebakeKey();
     },

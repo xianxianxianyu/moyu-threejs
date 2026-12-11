@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
+  brakeTempNormToCelsius,
   buildStaticMergeProxy,
+  celsiusToBrakeTempNorm,
   createAdaptivePostStack,
   createBakedContactShadow,
   DirtyPlanarReflector,
@@ -10,7 +12,11 @@ import {
   getVolumeNoiseLUT,
   nextQualityPreset,
   QUALITY_PRESET_LABELS,
+  type HandlingPresetId,
   type QualityPreset,
+  type VehicleControlInput,
+  type VehicleLightsTelemetry,
+  type VehicleTelemetry,
 } from '@/runtime';
 import {
   AUTOMOTIVE_PAINT_SWATCHES,
@@ -33,6 +39,7 @@ import { getPhotorealSurfaceTextures } from '../surfaceTextures';
 import { createPhotorealCarMaterials } from '../carMaterials';
 import { buildDualEnvironments } from '../environments';
 import { setupPhotorealLighting } from '../lighting';
+import { PhotorealDrivingController, type DriveKeyState } from '../drivingController';
 
 const TWEEN_MS = 1150;
 const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
@@ -71,11 +78,23 @@ export interface PhotorealShowcaseApi {
   post: boolean;
   preset: PhotorealCameraId;
   presets: PhotorealCameraId[];
+  driveMode: boolean;
+  driveCam: 'chase' | 'driver';
+  handlingPreset: HandlingPresetId;
+  readonly telemetry: VehicleTelemetry;
   setMood(env: PhotorealEnvId): void;
   setEnvironment(env: PhotorealEnvId): void;
   setSwatch(id: PaintSwatchId): void;
   setLights(on: boolean): void;
+  setLightState(patch: Partial<VehicleLightsTelemetry>): void;
+  setBrakeTemp(norm01: number | null): void;
+  triggerBounce(): void;
   setRolling(on: boolean): void;
+  setDriveMode(on: boolean): void;
+  setDriveCam(mode: 'chase' | 'driver'): void;
+  setHandlingPreset(preset: HandlingPresetId): void;
+  resetCar(): void;
+  stepScriptedDrive(durationSec: number, input: Readonly<VehicleControlInput>, opts?: { forceSmoke?: boolean }): void;
   setPost(on: boolean): void;
   setQuality(q: QualityPreset): void;
   jumpPreset(id: string): void;
@@ -123,7 +142,7 @@ async function main(): Promise<void> {
 
   const scene = new THREE.Scene();
   const initCam = PHOTOREAL_CAMERAS[initPreset];
-  const camera = new THREE.PerspectiveCamera(initCam.fov, innerWidth / innerHeight, 0.08, 950);
+  const camera = new THREE.PerspectiveCamera(initCam.fov, innerWidth / innerHeight, 0.08, 1200);
   camera.position.set(...initCam.pos);
   camera.lookAt(...initCam.target);
   camera.updateMatrixWorld(true);
@@ -137,25 +156,14 @@ async function main(): Promise<void> {
     motionStride: 1,
   });
 
-  // Load 359K-tri MIT Ferrari 458 Spider + bind upgraded Q3 automotive optics materials
+  // Load 359K-tri MIT Ferrari 458 Spider + bind upgraded Q3 automotive optics & thermal brake materials
   const car = await loadStandardFerrariRig();
   const carMats = createPhotorealCarMaterials(initSwatch);
   carMats.bindToCar(car);
   carMats.setEnvironmentTuning(initEnv);
-
-  // Authentic GT7 photography stance: front wheels turned slightly -13.5 deg toward the Hero 3/4 lens!
-  const heroSteerRad = -0.235;
-  car.updateKinematics({
-    steerAngle: heroSteerRad,
-    wheelSpinRad: 0.12,
-    pitchRad: 0,
-    rollRad: 0,
-    heaveMeters: 0,
-  });
   scene.add(car.root);
 
   // Q1 BakedContactShadow: MIT ferrari_ao.png + 4 precision steering-aware pitch-black tire contact pockets!
-  // Linear-HDR tuned curve (gamma 0.44, opacity 1.12) keeps contact shadows genuinely pitch-black under AgX!
   const contactShadow = await createBakedContactShadow({
     aoTextureUrl: ferrariAoUrl,
     width: 2.66,
@@ -172,13 +180,13 @@ async function main(): Promise<void> {
       { id: 'rr', x: car.wheels.rr.mount.position.x, z: car.wheels.rr.mount.position.z, width: 0.33, patchLength: 0.31 },
     ],
   });
-  contactShadow.updateWheelSteer(
-    car.wheels.fl.steerPivot.rotation.y,
-    car.wheels.fr.steerPivot.rotation.y,
-  );
   scene.add(contactShadow.root);
 
-  // Build Dual Zero-Roblox Environments (GT7 Concrete Studio + Sunset Coastal Highway) & batch via StaticMergeProxy
+  // Level 1 Unified Q1 VehiclePhysics6DOF (480 Hz) + VehicleTelemetry + ArticulatedRigSolver + Dynamic Contact AO
+  const driver = new PhotorealDrivingController(car, contactShadow, 'supercarRoad');
+  scene.add(driver.smokeMesh);
+
+  // Build Dual Zero-Roblox Environments (GT7 Concrete Studio + Drivable 1,031m Sunset Coastal Highway Loop)
   const envs = buildDualEnvironments({
     texture: reflector.texture,
     spread: 0.01,
@@ -186,7 +194,6 @@ async function main(): Promise<void> {
     strength: 1.0,
   });
 
-  // Make both visible during StaticMergeProxy baking, then toggle merged proxies cleanly
   envs.studioRoot.visible = true;
   envs.sunsetRoot.visible = true;
   const studioProxy = buildStaticMergeProxy(envs.studioRoot);
@@ -249,14 +256,14 @@ async function main(): Promise<void> {
     aa: 'smaa',
   });
 
-  // Smooth 360° OrbitControls clamped cleanly above ground (maxPolarAngle = 87.5 deg)
+  // Smooth 360° OrbitControls clamped cleanly above ground
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
   controls.maxPolarAngle = THREE.MathUtils.degToRad(87.5);
-  controls.minPolarAngle = THREE.MathUtils.degToRad(12);
-  controls.minDistance = 1.35;
-  controls.maxDistance = 11.2;
+  controls.minPolarAngle = THREE.MathUtils.degToRad(10);
+  controls.minDistance = 0.45;
+  controls.maxDistance = 18.0;
   controls.target.set(...initCam.target);
   controls.update();
 
@@ -265,9 +272,9 @@ async function main(): Promise<void> {
   let activeSwatch: PaintSwatchId = initSwatch;
   let activePreset: PhotorealCameraId = initPreset;
   let activeQuality: QualityPreset = initQuality;
-  let lightsOn = true;
   let rolling = false;
-  let wheelSpin = 0.12;
+  let driveMode = false;
+  let driveCam: 'chase' | 'driver' = 'chase';
   let tween: {
     startMs: number;
     fromPos: THREE.Vector3;
@@ -277,6 +284,17 @@ async function main(): Promise<void> {
     fromFov: number;
     toFov: number;
   } | null = null;
+
+  const keys: DriveKeyState = {
+    throttle: false,
+    brake: false,
+    left: false,
+    right: false,
+    handbrake: false,
+  };
+
+  const tmpCamPos = new THREE.Vector3();
+  const tmpCamTarget = new THREE.Vector3();
 
   controls.addEventListener('start', () => {
     tween = null;
@@ -296,7 +314,7 @@ async function main(): Promise<void> {
     swatchBtns.set(swId, btn);
   }
 
-  // Build Camera Preset Buttons
+  // Build 6 Curated Camera Preset Buttons
   const presetList = $('presetList');
   const presetBtns = new Map<PhotorealCameraId, HTMLButtonElement>();
   for (const pId of PHOTOREAL_CAMERA_ORDER) {
@@ -313,17 +331,163 @@ async function main(): Promise<void> {
     $('badgeBackend').textContent = backend;
     const dpr = renderer.getPixelRatio();
     $('badgeDpr').textContent = `${dpr.toFixed(1)}× DPR`;
-    $('badgeLens').textContent = `${Math.round(camera.fov)}° Telephoto`;
+    $('badgeLens').textContent = driveMode
+      ? driveCam === 'driver'
+        ? 'Cockpit 54°'
+        : `Chase ${Math.round(camera.fov)}°`
+      : `${Math.round(camera.fov)}° Lens`;
+    const modeBadge = $('badgeMode');
+    modeBadge.textContent = driveMode ? '480 Hz Drive' : activeEnv === 'studio' ? 'Studio Scapes' : 'Sunset Scapes';
+    modeBadge.classList.toggle('drive', driveMode);
     $('quality').textContent = QUALITY_PRESET_LABELS[activeQuality].replace('Native Retina ', 'Native ');
   };
 
+  const syncLightConsoleUi = () => {
+    const l = driver.telemetry.lights;
+    const masterOn = l.drl || l.lowBeam;
+    api.lightsOn = masterOn;
+
+    $('btnLights').classList.toggle('active', masterOn);
+    $('btnLights').textContent = `Master: ${masterOn ? 'On' : 'Off'}`;
+    $('btnDrl').classList.toggle('active', l.drl);
+    $('btnLowBeam').classList.toggle('active', l.lowBeam);
+    $('btnBrakeTest').classList.toggle('active-red', l.brake);
+    $('btnHazard').classList.toggle('active-amber', l.hazard);
+    $('btnTurnLeft').classList.toggle('active-amber', l.leftTurn && !l.hazard);
+    $('btnTurnRight').classList.toggle('active-amber', l.rightTurn && !l.hazard);
+
+    const blinkOn = l.blinkPhase < 0.52;
+    $('pipDrl').className = `pip${l.drl ? ' on-white' : ''}`;
+    $('pipLow').className = `pip${l.lowBeam ? ' on-white' : ''}`;
+    $('pipBrk').className = `pip${l.brake ? ' on-red' : ''}`;
+    $('pipL').className = `pip${(l.hazard || l.leftTurn) && blinkOn ? ' on-amber' : ''}`;
+    $('pipR').className = `pip${(l.hazard || l.rightTurn) && blinkOn ? ' on-amber' : ''}`;
+  };
+
+  const syncTelemetryStripUi = (peakBrakeNorm: number) => {
+    const t = driver.telemetry;
+    $('telSpeed').textContent = String(Math.round(t.speedKmh));
+    $('telGear').textContent = t.gear;
+    $('telRpm').textContent = String(Math.round(t.rpm));
+    const maxRpm = driver.sim.getConfig().redlineRpm;
+    const rpmPct = Math.max(8, Math.min(100, (t.rpm / maxRpm) * 100));
+    $('telRpmFill').style.width = `${rpmPct.toFixed(1)}%`;
+
+    const brakeC = Math.round(brakeTempNormToCelsius(peakBrakeNorm));
+    const telBrakeEl = $('telBrakeC');
+    telBrakeEl.textContent = `${brakeC}°C`;
+    telBrakeEl.style.color = brakeC >= 400 ? '#ff7c28' : '#eef2f8';
+
+    $('telG').textContent = `${t.longG >= 0 ? '+' : ''}${t.longG.toFixed(1)} / ${t.latG >= 0 ? '+' : ''}${t.latG.toFixed(1)}`;
+    syncLightConsoleUi();
+  };
+
+  const setBrakeTempUi = (norm01: number | null) => {
+    driver.setManualBrakeTemp(norm01);
+    const activeNorm = norm01 ?? 0;
+    const tempC = Math.round(brakeTempNormToCelsius(activeNorm));
+    carMats.setBrakeTemp(activeNorm);
+    const slider = $<HTMLInputElement>('brakeTempSlider');
+    slider.value = String(Math.min(880, Math.max(60, tempC)));
+    const lbl = $('brakeTempVal');
+    lbl.textContent = norm01 === null ? 'Auto' : `${tempC}°C`;
+    lbl.classList.toggle('hot', tempC >= 400);
+    syncTelemetryStripUi(activeNorm);
+    reflector.invalidate();
+  };
+
+  const setDriveMode = (on: boolean) => {
+    if (on && activeEnv !== 'sunset') {
+      setEnvironment('sunset');
+    }
+    driveMode = on;
+    api.driveMode = on;
+    controls.enabled = !on;
+    tween = null;
+    $('btnDrive').classList.toggle('active-red', on);
+    $('btnDrive').textContent = on ? 'Exit Drive (M)' : 'Drive Mode (M)';
+    if (on) {
+      if (driveCam === 'chase') {
+        driver.updateChaseCamera(camera, 0.016, true);
+      } else {
+        applyDriverCockpitCamera();
+      }
+      reflector.invalidate();
+    } else {
+      controls.update();
+    }
+    updateBadges();
+  };
+
+  const setDriveCam = (mode: 'chase' | 'driver') => {
+    driveCam = mode;
+    api.driveCam = mode;
+    $('btnDriveCam').textContent = mode === 'chase' ? 'Cam: Chase (C)' : 'Cam: Cockpit (C)';
+    $('btnDriveCam').classList.toggle('active', mode === 'driver');
+    if (driveMode) {
+      if (mode === 'chase') driver.updateChaseCamera(camera, 0.016, true);
+      else applyDriverCockpitCamera();
+      reflector.invalidate();
+    }
+    updateBadges();
+  };
+
+  const setHandlingPreset = (preset: HandlingPresetId) => {
+    driver.setHandlingPreset(preset);
+    api.handlingPreset = preset;
+    $('physLabel').textContent = preset === 'gt3Track' ? 'GT3 Track' : 'Supercar Road';
+    $('btnPhysTune').classList.toggle('active', preset === 'gt3Track');
+  };
+
+  const applyDriverCockpitCamera = () => {
+    const spec = PHOTOREAL_CAMERAS.driver;
+    driver.resolveLocalCamera(spec.pos, spec.target, tmpCamPos, tmpCamTarget, true);
+    camera.fov = spec.fov;
+    camera.updateProjectionMatrix();
+    camera.position.copy(tmpCamPos);
+    camera.lookAt(tmpCamTarget);
+    controls.target.copy(tmpCamTarget);
+    camera.updateMatrixWorld(true);
+  };
+
+  const resetCar = () => {
+    driver.resetToHeroSpawn();
+    carMats.updateLights(driver.telemetry.lights);
+    carMats.setBrakeTemp(driver.getManualBrakeTemp() ?? 0);
+    lighting.followCar(driver.carPos, activeEnv);
+    if (driveMode) {
+      if (driveCam === 'chase') driver.updateChaseCamera(camera, 0.016, true);
+      else applyDriverCockpitCamera();
+    } else {
+      jumpPreset(activePreset);
+    }
+    syncTelemetryStripUi(driver.getManualBrakeTemp() ?? 0);
+    reflector.invalidate();
+  };
+
   const setEnvironment = (env: PhotorealEnvId) => {
+    const prevEnv = activeEnv;
     activeEnv = env;
+    if (env === 'studio' && driveMode) {
+      driveMode = false;
+      api.driveMode = false;
+      controls.enabled = true;
+      $('btnDrive').classList.remove('active-red');
+      $('btnDrive').textContent = 'Drive Mode (M)';
+    }
+    if (env === 'studio' && prevEnv === 'sunset' && driver.isDrivingActive) {
+      driver.resetToHeroSpawn();
+      jumpPreset('hero');
+    }
+
     studioProxy.root.visible = env === 'studio';
     sunsetProxy.root.visible = env === 'sunset';
     carMats.setEnvironmentTuning(env);
+    carMats.updateLights(driver.telemetry.lights);
     lighting.setEnvironment(env);
+    lighting.followCar(driver.carPos, env);
     contactShadow.setOpacity(env === 'studio' ? 1.12 : 1.05);
+    contactShadow.updateFromTelemetry(driver.telemetry, driver.carPos, driver.carYaw);
     reflector.invalidate();
 
     $('btnEnvStudio').classList.toggle('active', env === 'studio');
@@ -331,6 +495,7 @@ async function main(): Promise<void> {
     $('mood').textContent = env === 'studio' ? 'Studio HDRI ⇄' : 'Sunset HDRI ⇄';
     api.mood = env;
     api.environment = env;
+    updateBadges();
   };
 
   const setSwatch = (id: PaintSwatchId) => {
@@ -343,13 +508,41 @@ async function main(): Promise<void> {
     api.swatch = id;
   };
 
-  const setLights = (on: boolean) => {
-    lightsOn = on;
-    carMats.opticsPack.setLightsEnabled(on);
-    $('btnLights').classList.toggle('active', on);
-    $('btnLights').textContent = `DRL / Lights: ${on ? 'On' : 'Off'}`;
+  const setLightState = (patch: Partial<VehicleLightsTelemetry>) => {
+    const l = driver.telemetry.lights;
+    if (patch.drl !== undefined) l.drl = patch.drl;
+    if (patch.lowBeam !== undefined) l.lowBeam = patch.lowBeam;
+    if (patch.brake !== undefined) driver.setManualBrakeLight(patch.brake);
+    if (patch.hazard !== undefined) {
+      l.hazard = patch.hazard;
+      if (patch.hazard) {
+        l.leftTurn = false;
+        l.rightTurn = false;
+      }
+    }
+    if (patch.leftTurn !== undefined) {
+      l.leftTurn = patch.leftTurn;
+      if (patch.leftTurn) {
+        l.rightTurn = false;
+        l.hazard = false;
+      }
+    }
+    if (patch.rightTurn !== undefined) {
+      l.rightTurn = patch.rightTurn;
+      if (patch.rightTurn) {
+        l.leftTurn = false;
+        l.hazard = false;
+      }
+    }
+    if (patch.blinkPhase !== undefined) l.blinkPhase = patch.blinkPhase;
+
+    carMats.updateLights(l);
+    syncLightConsoleUi();
     reflector.invalidate();
-    api.lightsOn = on;
+  };
+
+  const setLights = (on: boolean) => {
+    setLightState({ drl: on, lowBeam: on });
   };
 
   const setRolling = (on: boolean) => {
@@ -385,14 +578,16 @@ async function main(): Promise<void> {
   };
 
   const animateToPreset = (id: PhotorealCameraId) => {
+    if (driveMode) setDriveMode(false);
     const spec = PHOTOREAL_CAMERAS[id];
+    driver.resolveLocalCamera(spec.pos, spec.target, tmpCamPos, tmpCamTarget, id === 'driver');
     applyPresetUi(id);
     tween = {
       startMs: performance.now(),
       fromPos: camera.position.clone(),
-      toPos: new THREE.Vector3(...spec.pos),
+      toPos: tmpCamPos.clone(),
       fromTarget: controls.target.clone(),
-      toTarget: new THREE.Vector3(...spec.target),
+      toTarget: tmpCamTarget.clone(),
       fromFov: camera.fov,
       toFov: spec.fov,
     };
@@ -400,13 +595,15 @@ async function main(): Promise<void> {
 
   const jumpPreset = (id: string) => {
     if (!(id in PHOTOREAL_CAMERAS)) return;
+    if (driveMode) setDriveMode(false);
     const pId = id as PhotorealCameraId;
     const spec = PHOTOREAL_CAMERAS[pId];
+    driver.resolveLocalCamera(spec.pos, spec.target, tmpCamPos, tmpCamTarget, pId === 'driver');
     tween = null;
     camera.fov = spec.fov;
     camera.updateProjectionMatrix();
-    camera.position.set(...spec.pos);
-    controls.target.set(...spec.target);
+    camera.position.copy(tmpCamPos);
+    controls.target.copy(tmpCamTarget);
     controls.update();
     camera.updateMatrixWorld(true);
     applyPresetUi(pId);
@@ -418,23 +615,81 @@ async function main(): Promise<void> {
   $('mood').addEventListener('click', () => setEnvironment(activeEnv === 'studio' ? 'sunset' : 'studio'));
   $('btnEnvStudio').addEventListener('click', () => setEnvironment('studio'));
   $('btnEnvSunset').addEventListener('click', () => setEnvironment('sunset'));
-  $('btnLights').addEventListener('click', () => setLights(!lightsOn));
+  $('btnDrive').addEventListener('click', () => setDriveMode(!driveMode));
+  $('btnDriveCam').addEventListener('click', () => setDriveCam(driveCam === 'chase' ? 'driver' : 'chase'));
+  $('btnPhysTune').addEventListener('click', () =>
+    setHandlingPreset(driver.getHandlingPreset() === 'supercarRoad' ? 'gt3Track' : 'supercarRoad'),
+  );
+  $('btnReset').addEventListener('click', () => resetCar());
+
+  $('btnLights').addEventListener('click', () => setLights(!(driver.telemetry.lights.drl || driver.telemetry.lights.lowBeam)));
+  $('btnDrl').addEventListener('click', () => setLightState({ drl: !driver.telemetry.lights.drl }));
+  $('btnLowBeam').addEventListener('click', () => setLightState({ lowBeam: !driver.telemetry.lights.lowBeam }));
+  $('btnBrakeTest').addEventListener('click', () => setLightState({ brake: !driver.telemetry.lights.brake }));
+  $('btnHazard').addEventListener('click', () => setLightState({ hazard: !driver.telemetry.lights.hazard }));
+  $('btnTurnLeft').addEventListener('click', () => setLightState({ leftTurn: !driver.telemetry.lights.leftTurn }));
+  $('btnTurnRight').addEventListener('click', () => setLightState({ rightTurn: !driver.telemetry.lights.rightTurn }));
+
+  $<HTMLInputElement>('brakeTempSlider').addEventListener('input', (e) => {
+    const degC = Number((e.target as HTMLInputElement).value);
+    if (degC <= 65) setBrakeTempUi(null);
+    else setBrakeTempUi(celsiusToBrakeTempNorm(degC));
+  });
+
+  $('btnBounce').addEventListener('click', () => {
+    driver.triggerSuspensionBounce();
+    reflector.invalidate();
+  });
   $('btnRolling').addEventListener('click', () => setRolling(!rolling));
   $('post').addEventListener('click', () => setPost(!post.enabled));
   $('quality').addEventListener('click', () => setQuality(nextQualityPreset(activeQuality)));
   $('hide').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
 
+  const handleDriveKey = (e: KeyboardEvent, down: boolean): boolean => {
+    const k = e.key.toLowerCase();
+    let matched = false;
+    if (k === 'w' || e.key === 'ArrowUp') { keys.throttle = down; matched = true; }
+    else if (k === 's' || e.key === 'ArrowDown') { keys.brake = down; matched = true; }
+    else if (k === 'a' || e.key === 'ArrowLeft') { keys.left = down; matched = true; }
+    else if (k === 'd' || e.key === 'ArrowRight') { keys.right = down; matched = true; }
+    else if (e.code === 'Space') { keys.handbrake = down; matched = true; }
+    if (matched && down && activeEnv === 'sunset' && !driveMode) {
+      setDriveMode(true);
+    }
+    return matched;
+  };
+
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (handleDriveKey(e, true)) {
+      if (e.code === 'Space' || e.key.startsWith('Arrow')) e.preventDefault();
+      return;
+    }
     if (e.key === '1') animateToPreset('hero');
     else if (e.key === '2') animateToPreset('rear');
     else if (e.key === '3') animateToPreset('headlight');
     else if (e.key === '4') animateToPreset('wheel');
     else if (e.key === '5') animateToPreset('cockpit');
+    else if (e.key === '6') animateToPreset('driver');
+    else if (e.key.toLowerCase() === 'm') setDriveMode(!driveMode);
+    else if (e.key.toLowerCase() === 'c') setDriveCam(driveCam === 'chase' ? 'driver' : 'chase');
+    else if (e.key.toLowerCase() === 'r') resetCar();
     else if (e.key.toLowerCase() === 'e') setEnvironment(activeEnv === 'studio' ? 'sunset' : 'studio');
-    else if (e.key.toLowerCase() === 'l') setLights(!lightsOn);
-    else if (e.key.toLowerCase() === 'r') setRolling(!rolling);
-    else if (e.key.toLowerCase() === 'h') document.body.classList.toggle('hud-hidden');
+    else if (e.key.toLowerCase() === 'l') setLights(!(driver.telemetry.lights.drl || driver.telemetry.lights.lowBeam));
+    else if (e.key.toLowerCase() === 'f' || e.key === 'H') setLightState({ hazard: !driver.telemetry.lights.hazard });
+    else if (e.key === 'h') document.body.classList.toggle('hud-hidden');
+  });
+
+  window.addEventListener('keyup', (e) => {
+    handleDriveKey(e, false);
+  });
+
+  window.addEventListener('blur', () => {
+    keys.throttle = false;
+    keys.brake = false;
+    keys.left = false;
+    keys.right = false;
+    keys.handbrake = false;
   });
 
   window.addEventListener('resize', () => {
@@ -448,7 +703,7 @@ async function main(): Promise<void> {
     api.canvasHeight = renderer.domElement.height;
   });
 
-  // Expose L4 verification & automation API
+  // Expose L4 verification & Level 1 automation API
   const api: PhotorealShowcaseApi = {
     ready: false,
     backend,
@@ -464,18 +719,51 @@ async function main(): Promise<void> {
     mood: activeEnv,
     environment: activeEnv,
     swatch: activeSwatch,
-    lightsOn,
+    lightsOn: true,
     rolling,
     post: true,
     preset: activePreset,
     presets: [...PHOTOREAL_CAMERA_ORDER],
+    driveMode,
+    driveCam,
+    handlingPreset: driver.getHandlingPreset(),
+    telemetry: driver.telemetry,
     setMood(env) {
       setEnvironment(env === 'sunset' ? 'sunset' : 'studio');
     },
     setEnvironment,
     setSwatch,
     setLights,
+    setLightState,
+    setBrakeTemp: setBrakeTempUi,
+    triggerBounce() {
+      driver.triggerSuspensionBounce();
+      reflector.invalidate();
+    },
     setRolling,
+    setDriveMode,
+    setDriveCam,
+    setHandlingPreset,
+    resetCar,
+    stepScriptedDrive(durationSec, input, opts) {
+      if (activeEnv !== 'sunset') setEnvironment('sunset');
+      driver.stepScripted(durationSec, input, opts);
+      const peakB = Math.max(
+        driver.telemetry.brakeTemp[0],
+        driver.telemetry.brakeTemp[1],
+        driver.telemetry.brakeTemp[2],
+        driver.telemetry.brakeTemp[3],
+      );
+      carMats.setBrakeTemp(peakB);
+      carMats.updateLights(driver.telemetry.lights);
+      lighting.followCar(driver.carPos, activeEnv);
+      syncTelemetryStripUi(peakB);
+      if (driveMode) {
+        if (driveCam === 'chase') driver.updateChaseCamera(camera, 0.016, true);
+        else applyDriverCockpitCamera();
+      }
+      reflector.invalidate();
+    },
     setPost,
     setQuality,
     jumpPreset,
@@ -485,6 +773,8 @@ async function main(): Promise<void> {
   // Initial UI sync & warm render
   setEnvironment(initEnv);
   setSwatch(initSwatch);
+  carMats.updateLights(driver.telemetry.lights);
+  syncTelemetryStripUi(0);
   updateBadges();
 
   // Warmup bake (shadow + reflection + first frame)
@@ -499,7 +789,7 @@ async function main(): Promise<void> {
   let prevMs = performance.now();
   let fpsAccum = 0;
   let fpsFrames = 0;
-  let orbitAngle = 0;
+  let uiAccum = 0;
 
   const animate = (now: number) => {
     requestAnimationFrame(animate);
@@ -517,25 +807,33 @@ async function main(): Promise<void> {
       if (k >= 1) tween = null;
     }
 
-    if (rolling && !isStatic) {
-      wheelSpin -= dt * 3.8;
-      orbitAngle += dt * 0.22;
-      const steer = Math.sin(orbitAngle * 1.4) * 0.16;
-      car.updateKinematics({
-        steerAngle: steer,
-        wheelSpinRad: wheelSpin,
-        pitchRad: 0,
-        rollRad: 0,
-        heaveMeters: 0,
-      });
-      contactShadow.updateWheelSteer(
-        car.wheels.fl.steerPivot.rotation.y,
-        car.wheels.fr.steerPivot.rotation.y,
-      );
+    const stepRes = driver.update({
+      dtSec: dt,
+      env: activeEnv,
+      keys,
+      driveMode,
+      rollingDemo: rolling,
+      isStatic,
+    });
+
+    if (stepRes.moved || stepRes.opticsChanged) {
+      carMats.updateLights(driver.telemetry.lights);
+      carMats.setBrakeTemp(stepRes.peakBrakeTemp);
+      if (stepRes.moved) {
+        lighting.followCar(driver.carPos, activeEnv);
+      }
       reflector.invalidate();
     }
 
-    controls.update();
+    if (driveMode) {
+      if (driveCam === 'chase') {
+        driver.updateChaseCamera(camera, dt, false);
+      } else {
+        applyDriverCockpitCamera();
+      }
+    } else {
+      controls.update();
+    }
     camera.updateMatrixWorld(true);
 
     const prevCalls = renderer.info.render.calls;
@@ -543,12 +841,20 @@ async function main(): Promise<void> {
     reflector.update(renderer, scene, camera);
     post.render();
 
-    const frameCalls = renderer.info.render.calls >= prevCalls
-      ? renderer.info.render.calls - prevCalls
-      : renderer.info.render.calls;
+    const frameCalls =
+      renderer.info.render.calls >= prevCalls
+        ? renderer.info.render.calls - prevCalls
+        : renderer.info.render.calls;
     api.drawCalls = frameCalls > 0 ? frameCalls : renderer.info.render.calls;
     api.triangles = renderer.info.render.triangles;
     api.reflectPasses = reflector.passesRendered;
+
+    uiAccum += dt;
+    if ((stepRes.moved || stepRes.opticsChanged) && uiAccum >= 0.08) {
+      syncTelemetryStripUi(stepRes.peakBrakeTemp);
+      if (driveMode) updateBadges();
+      uiAccum = 0;
+    }
 
     fpsAccum += dt;
     fpsFrames++;

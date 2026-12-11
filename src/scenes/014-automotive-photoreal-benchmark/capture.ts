@@ -228,6 +228,84 @@ async function main(): Promise<void> {
     await page.screenshot({ path: sunsetHero });
     console.log('Saved:', path.relative(ROOT, sunsetHero));
 
+    // Level 1 Shot A: Wheel & Brake Rotor Macro with incandescent cherry-orange thermal glow (`brakeTemp = 0.88`)!
+    await page.evaluate(() => {
+      const api = (window as unknown as {
+        __SHOWCASE__: {
+          setEnvironment(e: string): void;
+          setBrakeTemp(t: number | null): void;
+          jumpPreset(p: string): void;
+        };
+      }).__SHOWCASE__;
+      api.setEnvironment('studio');
+      api.setBrakeTemp(0.88);
+      api.jumpPreset('wheel');
+    });
+    await waitFrames(page, 6);
+    const brakeGlowPath = path.join(RENDERS_DIR, 'level1-brake-glow-macro.png');
+    await page.screenshot({ path: brakeGlowPath });
+    console.log('Saved:', path.relative(ROOT, brakeGlowPath));
+
+    // Level 1 Shot B: Mid-Drive Hard-Braking Sunset Highway Action Shot (glowing taillights, dive, steer lock, smoke!)
+    await page.evaluate(() => {
+      const api = (window as unknown as {
+        __SHOWCASE__: {
+          setEnvironment(e: string): void;
+          setBrakeTemp(t: number | null): void;
+          resetCar(): void;
+          setDriveMode(on: boolean): void;
+          setDriveCam(m: 'chase' | 'driver'): void;
+          stepScriptedDrive(
+            dt: number,
+            input: { throttle: number; brake: number; steer: number; handbrake: number },
+            opts?: { forceSmoke?: boolean },
+          ): void;
+        };
+      }).__SHOWCASE__;
+      api.setEnvironment('sunset');
+      api.setBrakeTemp(null);
+      api.resetCar();
+      api.setDriveMode(true);
+      api.setDriveCam('chase');
+      // Accelerate cleanly down the center of the coastal straight into the northern oceanfront sweep (~125 km/h)
+      api.stepScriptedDrive(2.35, { throttle: 1, brake: 0, steer: 0.0, handbrake: 0 });
+      // Hard trail-braking + drift angle into the sweeping sunset curve (glowing brake lights, glowing rotors, wispy smoke!)
+      api.setBrakeTemp(0.88);
+      api.stepScriptedDrive(0.45, { throttle: 0.0, brake: 0.95, steer: -0.35, handbrake: 0.55 }, { forceSmoke: true });
+      api.stepScriptedDrive(0.28, { throttle: 0.0, brake: 1.0, steer: -0.58, handbrake: 0.65 }, { forceSmoke: true });
+    });
+    await waitFrames(page, 6);
+    const sunsetDrivingPath = path.join(RENDERS_DIR, 'level1-sunset-driving.png');
+    await page.screenshot({ path: sunsetDrivingPath });
+    console.log('Saved:', path.relative(ROOT, sunsetDrivingPath));
+
+    // Level 1 Shot C: First-Person Driver Cockpit View looking over turned steering wheel & windshield onto sunset highway!
+    await page.evaluate(() => {
+      const api = (window as unknown as {
+        __SHOWCASE__: {
+          setDriveMode(on: boolean): void;
+          setDriveCam(m: 'chase' | 'driver'): void;
+          resetCar(): void;
+          setBrakeTemp(t: number | null): void;
+          stepScriptedDrive(
+            dt: number,
+            input: { throttle: number; brake: number; steer: number; handbrake: number },
+          ): void;
+        };
+      }).__SHOWCASE__;
+      api.setBrakeTemp(null);
+      api.resetCar();
+      api.setDriveMode(true);
+      api.setDriveCam('driver');
+      // Carve smoothly down the center of the sunset coastal highway straight into the sweeping northern curve!
+      api.stepScriptedDrive(2.15, { throttle: 0.95, brake: 0, steer: 0, handbrake: 0 });
+      api.stepScriptedDrive(0.35, { throttle: 0.55, brake: 0, steer: -0.22, handbrake: 0 });
+    });
+    await waitFrames(page, 6);
+    const cockpitViewPath = path.join(RENDERS_DIR, 'level1-cockpit-view.png');
+    await page.screenshot({ path: cockpitViewPath });
+    console.log('Saved:', path.relative(ROOT, cockpitViewPath));
+
     // 2. Standalone HUD-visible verification screenshot
     const hudUrl = pathToFileURL(HTML_PATH);
     hudUrl.searchParams.set('static', '1');

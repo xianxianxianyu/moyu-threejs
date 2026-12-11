@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { color, float, mix, positionLocal, vec3 } from 'three/tsl';
-import { aaFactor, bumpNormal, lutFbm, lutNoise } from '@/runtime';
+import { aaFactor, bumpNormal, lutFbm, lutNoise, type VehicleLightsTelemetry } from '@/runtime';
 import {
   anisotropicBrakeRotor,
   applyHeadlightOpticsToCar,
@@ -21,12 +21,17 @@ export interface PhotorealCarMaterials {
   readonly paintUniforms: AutomotiveMetallicFlakeUniforms;
   readonly opticsPack: HeadlightOpticsPack;
   readonly tireWetness: { value: number };
+  readonly brakeTempUniform: { value: number };
   readonly bodyPaint: MeshPhysicalNodeMaterial;
   readonly glass: MeshPhysicalNodeMaterial;
-  /** Apply all slots + separated headlight/DRL/taillight optics cleanly onto the Ferrari rig. */
+  /** Apply all slots + separated headlight/DRL/taillight/brake optics cleanly onto the Ferrari rig. */
   bindToCar(car: StandardCarRig): void;
   /** Tune car surface response for Studio vs Sunset Coastal Highway. */
   setEnvironmentTuning(env: 'studio' | 'sunset'): void;
+  /** Set normalized brake rotor thermal glow (`0..1`, maps `60°C..900°C`). */
+  setBrakeTemp(norm01: number): void;
+  /** Drive DRL, Low Beam, Brake Flare, Hazard & L/R Turn Signals from `VehicleTelemetry.lights`. */
+  updateLights(lights: Readonly<VehicleLightsTelemetry>): void;
 }
 
 /**
@@ -224,6 +229,7 @@ export function createPhotorealCarMaterials(initialSwatch: PaintSwatchId = 'ross
     paintUniforms: flakeOp.uniforms,
     opticsPack,
     tireWetness: tireOp.wetnessUniform,
+    brakeTempUniform: rotorOp.uBrakeTemp,
     bodyPaint,
     glass,
     bindToCar(car: StandardCarRig) {
@@ -236,14 +242,16 @@ export function createPhotorealCarMaterials(initialSwatch: PaintSwatchId = 'ross
         bodyPaint.envMapIntensity = 1.48;
         glass.envMapIntensity = 2.45;
         rim.envMapIntensity = 1.42;
-        opticsPack.setIntensities({ drl: 5.2, projector: 1.55, taillight: 1.15 });
+        opticsPack.setIntensities({ drl: 5.2, projector: 1.55, taillight: 1.15, brake: 7.6 });
       } else {
         tireOp.wetnessUniform.value = 0.14;
         bodyPaint.envMapIntensity = 1.28;
         glass.envMapIntensity = 2.25;
         rim.envMapIntensity = 1.38;
-        opticsPack.setIntensities({ drl: 6.4, projector: 1.85, taillight: 1.55 });
+        opticsPack.setIntensities({ drl: 6.4, projector: 1.85, taillight: 1.55, brake: 9.4 });
       }
     },
+    setBrakeTemp: rotorOp.setBrakeTemp,
+    updateLights: opticsPack.updateLights,
   };
 }

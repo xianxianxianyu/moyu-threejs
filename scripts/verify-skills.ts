@@ -394,6 +394,14 @@ function main(): void {
   if (!fs.existsSync(vehiclePhysicsMod)) {
     fail('Missing Q1 6-DOF vehicle physics module: src/runtime/VehiclePhysics6DOF.ts');
   }
+  const vehicleTelemetryMod = path.join(ROOT, 'src', 'runtime', 'VehicleTelemetry.ts');
+  if (!fs.existsSync(vehicleTelemetryMod)) {
+    fail('Missing Q1 zero-GC vehicle telemetry module: src/runtime/VehicleTelemetry.ts');
+  }
+  const articulatedSolverMod = path.join(ROOT, 'src', 'runtime', 'ArticulatedRigSolver.ts');
+  if (!fs.existsSync(articulatedSolverMod)) {
+    fail('Missing Q1 articulated rig kinematics solver: src/runtime/ArticulatedRigSolver.ts');
+  }
   const studioIblMod = path.join(ROOT, 'src', 'runtime', 'AutomotiveStudioIBL.ts');
   if (!fs.existsSync(studioIblMod)) {
     fail('Missing Q1 HDRI IBL runtime module: src/runtime/AutomotiveStudioIBL.ts');

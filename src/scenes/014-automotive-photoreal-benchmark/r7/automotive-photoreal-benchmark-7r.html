@@ -3,15 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>014 Automotive Photoreal Benchmark · GT7 Scapes Studio &amp; Sunset Highway</title>
+    <title>014 Automotive Photoreal Benchmark · GT7 Scapes × 480 Hz Driving &amp; Telemetry</title>
     <style>
       :root {
-        --bg: rgba(10, 12, 16, 0.72);
+        --bg: rgba(10, 12, 16, 0.74);
         --border: rgba(255, 255, 255, 0.13);
         --text: #f3f5f8;
         --muted: #98a3b3;
         --accent: #e5b869;
         --crimson: #e0202a;
+        --amber: #ff9c24;
       }
       * { box-sizing: border-box; }
       html, body, #stage {
@@ -22,87 +23,161 @@
       canvas { display: block; width: 100%; height: 100%; }
 
       #hud {
-        position: fixed; top: 16px; left: 16px; width: 312px; max-height: calc(100vh - 32px);
-        overflow-y: auto; padding: 14px 15px; border-radius: 12px;
+        position: fixed; top: 14px; left: 14px; width: 310px; max-height: calc(100vh - 58px);
+        overflow-y: auto; padding: 12px 13px; border-radius: 12px;
         background: var(--bg); border: 1px solid var(--border);
         backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
         transition: opacity 0.2s ease, transform 0.2s ease;
-        z-index: 10; font-size: 12px;
+        z-index: 10; font-size: 11.5px;
       }
-      body.hud-hidden #hud { opacity: 0; pointer-events: none; transform: translateY(-8px); }
-      body.hud-url-hidden #hud, body.hud-url-hidden #hide { display: none !important; }
+      #hud::-webkit-scrollbar { width: 4px; }
+      #hud::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 4px; }
+      body.hud-hidden #hud,
+      body.hud-hidden #telemetryStrip { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+      body.hud-url-hidden #hud,
+      body.hud-url-hidden #hide,
+      body.hud-url-hidden #telemetryStrip { display: none !important; }
 
-      .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-      .kicker { font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-      .title { font-size: 14.5px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; margin-top: 2px; }
-      .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+      .hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+      .kicker { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+      .title { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-top: 2px; }
+      .sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
 
-      .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+      .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
       .b {
-        font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+        font-size: 9px; font-weight: 700; padding: 2px 6.5px; border-radius: 999px;
         background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15);
         color: #dfe6f0; letter-spacing: 0.04em;
       }
       .b.gold { background: rgba(229, 184, 105, 0.14); border-color: rgba(229, 184, 105, 0.42); color: #f7d99b; }
+      .b.drive { background: rgba(224, 32, 42, 0.22); border-color: rgba(224, 32, 42, 0.65); color: #ffadb2; }
 
       .stats {
-        display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-        padding: 7px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.07); margin-bottom: 10px;
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+        padding: 6px 7px; border-radius: 8px; background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07); margin-bottom: 8px;
       }
       .st { display: flex; flex-direction: column; }
-      .st span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-      .st b { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 1px; }
+      .st span { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+      .st b { font-size: 11.5px; font-variant-numeric: tabular-nums; margin-top: 1px; }
 
-      .sec { margin-top: 10px; }
+      .sec { margin-top: 9px; }
       .sec-label {
-        font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
-        color: var(--muted); margin-bottom: 5px; display: flex; justify-content: space-between;
+        font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+        color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;
       }
 
-      .row { display: grid; gap: 5px; }
+      .row { display: grid; gap: 4px; }
       .row.cols-2 { grid-template-columns: repeat(2, 1fr); }
       .row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .row + .row { margin-top: 4px; }
 
       button {
         appearance: none; border: 1px solid rgba(255, 255, 255, 0.13);
         background: rgba(255, 255, 255, 0.05); color: var(--text);
-        border-radius: 7px; padding: 6px 8px; font-size: 11px; font-weight: 600;
+        border-radius: 7px; padding: 5px 7px; font-size: 10.5px; font-weight: 600;
         cursor: pointer; text-align: left; transition: all 0.15s ease;
-        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        display: flex; align-items: center; justify-content: space-between; gap: 4px;
       }
       button:hover { background: rgba(255, 255, 255, 0.11); border-color: rgba(255, 255, 255, 0.26); }
       button.active {
         background: rgba(229, 184, 105, 0.18); border-color: rgba(229, 184, 105, 0.65);
         color: #fff6e0;
       }
+      button.active-red {
+        background: rgba(224, 32, 42, 0.28); border-color: rgba(255, 76, 86, 0.75);
+        color: #ffe2e4;
+      }
+      button.active-amber {
+        background: rgba(255, 156, 36, 0.24); border-color: rgba(255, 174, 66, 0.78);
+        color: #fff1d6;
+      }
       button.center { justify-content: center; text-align: center; }
 
-      .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+      .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
       .sw {
-        height: 28px; border-radius: 7px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16);
+        height: 24px; border-radius: 6px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.16);
         cursor: pointer; position: relative; justify-content: center;
       }
       .sw.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(229, 184, 105, 0.6); }
 
-      .presets { display: flex; flex-direction: column; gap: 4px; }
-      .presets button { padding: 5px 8px; font-size: 11px; }
-      .presets .fov { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .presets { display: flex; flex-direction: column; gap: 3px; }
+      .presets button { padding: 4.5px 7px; font-size: 10.5px; }
+      .presets .fov { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
       .presets button.active .fov { color: #f7d99b; }
 
+      .slider-wrap {
+        display: flex; align-items: center; gap: 8px;
+        padding: 5px 8px; border-radius: 7px;
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .slider-wrap input[type="range"] {
+        flex: 1; accent-color: #ff6a18; height: 4px; cursor: pointer;
+      }
+      .temp-val {
+        min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;
+        font-weight: 700; font-size: 10.5px; color: #dfe6f0;
+      }
+      .temp-val.hot { color: #ff8c38; text-shadow: 0 0 8px rgba(255, 92, 16, 0.55); }
+
       .foot {
-        margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
-        font-size: 10px; color: var(--muted); line-height: 1.45;
+        margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 9.5px; color: var(--muted); line-height: 1.42;
       }
       #hide {
-        position: fixed; bottom: 14px; left: 16px; z-index: 12;
-        padding: 5px 10px; font-size: 10.5px; background: rgba(10, 12, 16, 0.72);
+        position: fixed; bottom: 14px; left: 14px; z-index: 12;
+        padding: 5px 10px; font-size: 10px; background: rgba(10, 12, 16, 0.72);
         border: 1px solid var(--border); backdrop-filter: blur(12px);
       }
       #mood {
-        padding: 1px 6px; font-size: 9.5px; border-radius: 5px;
+        padding: 1px 6px; font-size: 9px; border-radius: 5px;
       }
+
+      /* Unobtrusive Bottom-Right Live Motorsport Telemetry Strip */
+      #telemetryStrip {
+        position: fixed; bottom: 14px; right: 16px; z-index: 10;
+        display: flex; align-items: center; gap: 12px;
+        padding: 9px 14px; border-radius: 12px;
+        background: rgba(10, 12, 16, 0.76); border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        font-variant-numeric: tabular-nums;
+      }
+      .tel-speed { display: flex; align-items: baseline; gap: 4px; min-width: 72px; }
+      .tel-speed b { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+      .tel-speed span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+      .tel-gear {
+        width: 28px; height: 28px; border-radius: 7px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(229, 184, 105, 0.16); border: 1px solid rgba(229, 184, 105, 0.45);
+        font-size: 14px; font-weight: 800; color: #f8de9d;
+      }
+      .tel-rpm { display: flex; flex-direction: column; gap: 3px; width: 112px; }
+      .tel-rpm-head { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); }
+      .tel-rpm-head b { color: #eef2f8; font-weight: 700; }
+      .tel-rpm-track {
+        height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden;
+      }
+      .tel-rpm-fill {
+        height: 100%; width: 12%; border-radius: 999px;
+        background: linear-gradient(90deg, #5ec4ff 0%, #e5b869 68%, #ff3b30 92%);
+        transition: width 0.05s linear;
+      }
+      .tel-metric { display: flex; flex-direction: column; min-width: 58px; }
+      .tel-metric span { font-size: 8.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+      .tel-metric b { font-size: 11.5px; font-weight: 700; margin-top: 1px; }
+      .tel-pips { display: flex; gap: 4px; align-items: center; }
+      .pip {
+        font-size: 8.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #667080; letter-spacing: 0.04em;
+      }
+      .pip.on-white { background: rgba(235, 245, 255, 0.22); border-color: rgba(235, 245, 255, 0.65); color: #ffffff; }
+      .pip.on-red { background: rgba(224, 32, 42, 0.34); border-color: rgba(255, 76, 86, 0.8); color: #ffd4d7; }
+      .pip.on-amber { background: rgba(255, 156, 36, 0.32); border-color: rgba(255, 174, 66, 0.85); color: #ffe7bf; }
+
       #loading {
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
         background: #080a0e; z-index: 50; gap: 10px; transition: opacity 0.35s ease;
@@ -122,23 +197,24 @@
     <div id="loading">
       <div class="spin"></div>
       <div style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#c9d2df;">
-        Loading CC0 HDRI &amp; Ferrari 458 Spider…
+        Loading CC0 HDRI, 480 Hz 6-DOF Physics &amp; Ferrari 458 Spider…
       </div>
     </div>
 
     <aside id="hud">
       <div class="hdr">
         <div>
-          <div class="kicker">GT7 Scapes · Photoreal Benchmark</div>
+          <div class="kicker">GT7 Scapes · Level 1 Physics &amp; Telemetry</div>
           <div class="title">Ferrari 458 Spider</div>
-          <div class="sub">CC0 HDRI IBL · Dual-Normal Flake · 1.5t Contact AO</div>
+          <div class="sub">CC0 HDRI · 480 Hz 6-DOF · Thermal Rotors · Contact AO</div>
         </div>
       </div>
 
       <div class="badges">
         <span class="b gold" id="badgeBackend">WebGPU</span>
-        <span class="b" id="badgeDpr">2.0× Retina</span>
-        <span class="b" id="badgeLens">85mm · 32°</span>
+        <span class="b" id="badgeDpr">2.0× DPR</span>
+        <span class="b" id="badgeLens">32° Telephoto</span>
+        <span class="b" id="badgeMode">Inspection</span>
       </div>
 
       <div class="stats">
@@ -156,19 +232,48 @@
       </div>
 
       <div class="sec">
+        <div class="sec-label"><span>480 Hz Driving (Sunset Loop)</span><span id="physLabel">Supercar Road</span></div>
+        <div class="row cols-2">
+          <button id="btnDrive" class="center">Drive Mode (M)</button>
+          <button id="btnDriveCam" class="center">Cam: Chase (C)</button>
+        </div>
+        <div class="row cols-2">
+          <button id="btnPhysTune" class="center">Tune: Road ⇄ GT3</button>
+          <button id="btnReset" class="center">Reset Spawn (R)</button>
+        </div>
+      </div>
+
+      <div class="sec">
         <div class="sec-label"><span>Ferrari OEM Paint</span><span id="swatchLabel">Rosso Corsa</span></div>
         <div class="swatches" id="swatchBar"></div>
       </div>
 
       <div class="sec">
-        <div class="sec-label"><span>Telephoto Camera Presets</span><span>Keys 1–5</span></div>
+        <div class="sec-label"><span>Curated Cameras</span><span>Keys 1–6</span></div>
         <div class="presets" id="presetList"></div>
       </div>
 
       <div class="sec">
-        <div class="sec-label"><span>Vehicle &amp; Optics</span></div>
-        <div class="row cols-2">
-          <button id="btnLights" class="active center">DRL / Lights: On</button>
+        <div class="sec-label"><span>Live Light Console</span><button id="btnLights" class="active" style="padding:1px 6px;font-size:9px;">Master: On</button></div>
+        <div class="row cols-3">
+          <button id="btnDrl" class="active center">DRL</button>
+          <button id="btnLowBeam" class="active center">Low Beam</button>
+          <button id="btnBrakeTest" class="center">Brake Test</button>
+        </div>
+        <div class="row cols-3">
+          <button id="btnTurnLeft" class="center">◄ Left</button>
+          <button id="btnHazard" class="center">Hazard (F)</button>
+          <button id="btnTurnRight" class="center">Right ►</button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-label"><span>Brake Rotor Thermal Test</span><span id="brakeTempVal" class="temp-val">60°C</span></div>
+        <div class="slider-wrap">
+          <input id="brakeTempSlider" type="range" min="60" max="880" step="5" value="60" />
+        </div>
+        <div class="row cols-2" style="margin-top:5px;">
+          <button id="btnBounce" class="center">Suspension Bounce</button>
           <button id="btnRolling" class="center">Rolling: Off</button>
         </div>
       </div>
@@ -182,9 +287,27 @@
       </div>
 
       <div class="foot">
-        Drag to orbit · Scroll to zoom · <b>1–5</b> lens presets · <b>E</b> environment · <b>L</b> lights · <b>H</b> hide HUD
+        <b>WASD</b>/Arrows + <b>Space</b> drift · <b>M</b> drive · <b>C</b> chase/cockpit · <b>R</b> reset · <b>1–6</b> cams · <b>E</b> env · <b>F</b> hazards · <b>H</b> HUD
       </div>
     </aside>
+
+    <div id="telemetryStrip">
+      <div class="tel-speed"><b id="telSpeed">0</b><span>km/h</span></div>
+      <div class="tel-gear" id="telGear">N</div>
+      <div class="tel-rpm">
+        <div class="tel-rpm-head"><span>RPM</span><b id="telRpm">1150</b></div>
+        <div class="tel-rpm-track"><div class="tel-rpm-fill" id="telRpmFill"></div></div>
+      </div>
+      <div class="tel-metric"><span>Brake</span><b id="telBrakeC">60°C</b></div>
+      <div class="tel-metric"><span>Long / Lat G</span><b id="telG">0.0 / 0.0</b></div>
+      <div class="tel-pips">
+        <span class="pip on-white" id="pipDrl">DRL</span>
+        <span class="pip on-white" id="pipLow">LOW</span>
+        <span class="pip" id="pipBrk">BRK</span>
+        <span class="pip" id="pipL">◄</span>
+        <span class="pip" id="pipR">►</span>
+      </div>
+    </div>
 
     <button id="hide" title="Toggle HUD (H)">HUD (H)</button>
 

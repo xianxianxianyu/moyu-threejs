@@ -44,7 +44,7 @@
     },
     "wheel": {
       "id": "wheel",
-      "label": "4 · Wheel & Contact Macro",
+      "label": "4 · Wheel & Brake Macro",
       "fov": 30,
       "pos": [2.38, 0.40, -1.82],
       "target": [0.76, 0.30, -1.14]
@@ -55,6 +55,13 @@
       "fov": 36,
       "pos": [2.22, 1.46, -0.38],
       "target": [-0.08, 0.78, 0.08]
+    },
+    "driver": {
+      "id": "driver",
+      "label": "6 · Driver Cockpit Cam",
+      "fov": 54,
+      "pos": [-0.346, 0.99, 0.14],
+      "target": [-0.346, 0.84, -4.8]
     }
   }
 }

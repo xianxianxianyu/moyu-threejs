@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { clamp, float, length as tslLength, pow, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { getMeanWheelClearance, type VehicleTelemetry } from './VehicleTelemetry';
 
 export interface WheelContactSpec {
   readonly id: 'fl' | 'fr' | 'rl' | 'rr';
@@ -49,6 +50,14 @@ export interface BakedContactShadowHandle {
   setOpacity(opacity: number): void;
   /** Rotate front tire contact pockets to match live front-wheel Ackermann steering angles. */
   updateWheelSteer(flAngle: number, frAngle: number): void;
+  /**
+   * Physics-coupled dynamic Contact AO update driven directly by `VehicleTelemetry`:
+   * - Tracks moving car world X/Z/Y position and heading yaw seamlessly along the road;
+   * - Attenuates & softens AO smoothly with mean wheel clearance, positive chassis heave, and `explodeFactor`;
+   * - Shifts chassis underbody shadow slightly with `pitchRad` / `rollRad` for authentic weight transfer;
+   * - Syncs front tire contact pocket steering angles automatically.
+   */
+  updateFromTelemetry(telemetry: Readonly<VehicleTelemetry>, carPos: Readonly<THREE.Vector3>, carYaw: number): void;
   /** Dispose geometries, materials, and synthesized textures. */
   dispose(): void;
 }
@@ -260,8 +269,10 @@ export async function createBakedContactShadow(
   const centerZ = opts.centerZ ?? 0.0;
   const yOffset = opts.yOffset ?? 0.0022;
   const gamma = opts.gamma ?? 0.85;
-  const uOpacity = uniform(opts.opacity ?? 0.92);
-  const uPocketOpacity = uniform(opts.tirePocketOpacity ?? 0.92);
+  let baseOpacity = opts.opacity ?? 0.92;
+  let basePocketOpacity = opts.tirePocketOpacity ?? 0.92;
+  const uOpacity = uniform(baseOpacity);
+  const uPocketOpacity = uniform(basePocketOpacity);
 
   let mainTex: THREE.DataTexture;
   if (opts.aoTextureUrl) {
@@ -306,20 +317,26 @@ export async function createBakedContactShadow(
   const disposables: Array<{ dispose(): void }> = [mainGeo, mainMat, mainTex];
   const tireMeshes: Partial<Record<'fl' | 'fr' | 'rl' | 'rr', THREE.Mesh>> = {};
 
+  // Track per-tire base positions & individual pocket opacity uniforms for independent wheel clearance modulation
+  const wheelSpecsById: Partial<Record<'fl' | 'fr' | 'rl' | 'rr', { x: number; z: number }>> = {};
+  const tireOpacityUniforms: Partial<Record<'fl' | 'fr' | 'rl' | 'rr', { value: number }>> = {};
+
   if (opts.wheels && opts.wheels.length > 0) {
     const pocketTex = getTirePocketTexture();
-    const pocketMat = new MeshBasicNodeMaterial();
-    pocketMat.name = 'runtime/tire-contact-pocket-mat';
-    pocketMat.colorNode = vec3(0.0005, 0.0006, 0.0009);
-    pocketMat.opacityNode = clamp(pow(texture(pocketTex, uv()).r, float(0.55)).mul(uPocketOpacity), 0.0, 0.994);
-    pocketMat.transparent = true;
-    pocketMat.depthWrite = false;
-    pocketMat.polygonOffset = true;
-    pocketMat.polygonOffsetFactor = -3;
-    pocketMat.polygonOffsetUnits = -3;
-    disposables.push(pocketMat);
 
     for (const w of opts.wheels) {
+      const uLocalPocket = uniform(basePocketOpacity);
+      const pocketMat = new MeshBasicNodeMaterial();
+      pocketMat.name = `runtime/tire-contact-pocket-mat-${w.id}`;
+      pocketMat.colorNode = vec3(0.0005, 0.0006, 0.0009);
+      pocketMat.opacityNode = clamp(pow(texture(pocketTex, uv()).r, float(0.55)).mul(uLocalPocket), 0.0, 0.994);
+      pocketMat.transparent = true;
+      pocketMat.depthWrite = false;
+      pocketMat.polygonOffset = true;
+      pocketMat.polygonOffsetFactor = -3;
+      pocketMat.polygonOffsetUnits = -3;
+      disposables.push(pocketMat);
+
       const pw = (w.width ?? 0.29) * 1.72;
       const pl = (w.patchLength ?? 0.30) * 2.15;
       const geo = new THREE.PlaneGeometry(pw, pl);
@@ -334,19 +351,81 @@ export async function createBakedContactShadow(
       m.receiveShadow = false;
       root.add(m);
       tireMeshes[w.id] = m;
+      wheelSpecsById[w.id] = { x: w.x, z: w.z };
+      tireOpacityUniforms[w.id] = uLocalPocket;
     }
   }
 
+  const wheelIds: readonly ('fl' | 'fr' | 'rl' | 'rr')[] = ['fl', 'fr', 'rl', 'rr'];
+
+  const setOpacity = (next: number): void => {
+    baseOpacity = Math.max(0, Math.min(1.6, next));
+    basePocketOpacity = Math.max(0, Math.min(1.6, next * 1.04));
+    uOpacity.value = baseOpacity;
+    uPocketOpacity.value = basePocketOpacity;
+    for (const id of wheelIds) {
+      const u = tireOpacityUniforms[id];
+      if (u) u.value = basePocketOpacity;
+    }
+  };
+
+  const updateWheelSteer = (flAngle: number, frAngle: number): void => {
+    if (tireMeshes.fl) tireMeshes.fl.rotation.y = flAngle;
+    if (tireMeshes.fr) tireMeshes.fr.rotation.y = frAngle;
+  };
+
+  const updateFromTelemetry = (
+    telemetry: Readonly<VehicleTelemetry>,
+    carPos: Readonly<THREE.Vector3>,
+    carYaw: number,
+  ): void => {
+    // 1. Track moving vehicle world X/Z/groundY and heading yaw seamlessly along the road
+    root.position.set(carPos.x, carPos.y, carPos.z);
+    root.rotation.set(0, carYaw, 0);
+
+    // 2. Attenuate & soften chassis underbody AO smoothly with wheel clearance, upward heave, and explodeFactor
+    const meanClearance = Math.max(0, getMeanWheelClearance(telemetry));
+    const liftM = Math.max(0, telemetry.heaveM);
+    const explode = telemetry.explodeFactor <= 0 ? 0 : telemetry.explodeFactor >= 1 ? 1 : telemetry.explodeFactor;
+    const clearanceAtten = Math.exp(-(meanClearance * 3.4 + liftM * 2.2));
+    const explodeAtten = 1 - explode * 0.78;
+    const combinedAtten = Math.max(0.05, clearanceAtten * explodeAtten);
+
+    uOpacity.value = baseOpacity * combinedAtten;
+
+    // 3. Soften & subtly expand shadow footprint on lift/explode + weight-transfer pitch/roll shift
+    const spreadScale = 1 + meanClearance * 0.45 + liftM * 0.35 + explode * 0.16;
+    mainMesh.scale.set(spreadScale, 1, spreadScale);
+    const shiftX = -telemetry.rollRad * 0.55;
+    const shiftZ = telemetry.pitchRad * 0.85;
+    mainMesh.position.set(shiftX, yOffset, centerZ + shiftZ);
+
+    // 4. Per-wheel tire pocket clearance attenuation, explode lateral offset & front steering alignment
+    const steer = telemetry.steerAngleRad;
+    updateWheelSteer(steer, steer);
+    for (let i = 0; i < 4; i++) {
+      const id = wheelIds[i];
+      const m = tireMeshes[id];
+      const u = tireOpacityUniforms[id];
+      const spec = wheelSpecsById[id];
+      if (!m || !u || !spec) continue;
+      const wClear = Math.max(0, telemetry.wheelClearance[i]);
+      const wComp = telemetry.wheelCompression[i];
+      // Slight contact darkening under compression, smooth fade when wheel lifts or car explodes
+      const loadBoost = Math.max(0.82, Math.min(1.12, 1 + wComp * 2.2));
+      const wAtten = Math.exp(-wClear * 5.2) * (1 - explode * 0.85);
+      u.value = basePocketOpacity * wAtten * loadBoost;
+      const isLeft = i === 0 || i === 2;
+      const explodeOutX = explode > 0 ? (isLeft ? -0.45 : 0.45) * explode : 0;
+      m.position.set(spec.x + explodeOutX, yOffset + 0.0006, spec.z);
+    }
+  };
+
   return {
     root,
-    setOpacity(next: number) {
-      uOpacity.value = Math.max(0, Math.min(1.6, next));
-      uPocketOpacity.value = Math.max(0, Math.min(1.6, next * 1.04));
-    },
-    updateWheelSteer(flAngle: number, frAngle: number) {
-      if (tireMeshes.fl) tireMeshes.fl.rotation.y = flAngle;
-      if (tireMeshes.fr) tireMeshes.fr.rotation.y = frAngle;
-    },
+    setOpacity,
+    updateWheelSteer,
+    updateFromTelemetry,
     dispose() {
       for (const d of disposables) d.dispose();
     },

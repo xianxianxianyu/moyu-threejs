@@ -13,12 +13,19 @@ import {
   screenUV,
   smoothstep,
   texture,
+  uv,
   vec2,
   vec3,
 } from 'three/tsl';
 import { aaFactor, bumpNormal, lutFbm, lutNoise } from '@/runtime';
 import { schlickFresnel, type PlanarReflectionSource } from '@/styles/photoreal-cinematic/ops';
 import { getPhotorealSurfaceTextures } from './surfaceTextures';
+import {
+  LOOP_HALF_STRAIGHT,
+  LOOP_TOTAL_LENGTH,
+  sampleCoastalHighway,
+  type HighwaySample,
+} from './coastalLoop';
 
 export interface DualEnvironmentsHandle {
   /** Environment 1: GT7 Scapes Brutalist Architectural Poured-Concrete Studio Hall. */
@@ -65,31 +72,6 @@ function makeJerseyBarrierShape(): THREE.Shape {
   s.lineTo(-0.11, 0.86);
   s.lineTo(-0.18, 0.34);
   s.lineTo(-0.34, 0.08);
-  s.closePath();
-  return s;
-}
-
-/** Authentic corrugated W-beam highway guardrail cross-section. */
-function makeWBeamShape(): THREE.Shape {
-  const s = new THREE.Shape();
-  const pts: Array<[number, number]> = [
-    [-0.04, -0.155],
-    [0.045, -0.11],
-    [0.045, -0.05],
-    [-0.035, 0.0],
-    [0.045, 0.05],
-    [0.045, 0.11],
-    [-0.04, 0.155],
-    [-0.052, 0.155],
-    [0.032, 0.11],
-    [0.032, 0.05],
-    [-0.048, 0.0],
-    [0.032, -0.05],
-    [0.032, -0.11],
-    [-0.052, -0.155],
-  ];
-  s.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
   s.closePath();
   return s;
 }
@@ -404,17 +386,78 @@ export function buildDualEnvironments(
   }
 
   // ===========================================================================
-  // ENVIRONMENT 2: SUNSET COASTAL HIGHWAY (FORZA HORIZON 5 / WANGAN GOLDEN HOUR)
+  // ENVIRONMENT 2: SUNSET COASTAL HIGHWAY — DRIVABLE 1,031m SWEEPING COASTAL LOOP
   // ===========================================================================
   const sunsetRoot = new THREE.Group();
   sunsetRoot.name = 'env_sunset_coastal_highway';
+
+  // Helper: build a closed swept profile ribbon along the coastal highway loop
+  const buildClosedHighwayRibbon = (
+    segments: number,
+    profile: ReadonlyArray<readonly [number, number]>, // [latOffset, yOffset]
+    closedProfile = false,
+  ): THREE.BufferGeometry => {
+    const sample: HighwaySample = {
+      s: 0, x: 0, y: 0, z: 0,
+      tx: 0, ty: 0, tz: -1,
+      rx: 1, rz: 0,
+      nx: 0, ny: 1, nz: 0,
+      isCurve: false,
+    };
+    const ringCount = segments + 1;
+    const ptsPerRing = profile.length;
+    const positions = new Float32Array(ringCount * ptsPerRing * 3);
+    const uvs = new Float32Array(ringCount * ptsPerRing * 2);
+    const indices: number[] = [];
+
+    for (let i = 0; i <= segments; i++) {
+      const s = (i / segments) * LOOP_TOTAL_LENGTH;
+      sampleCoastalHighway(s, sample);
+      for (let j = 0; j < ptsPerRing; j++) {
+        const [lat, py] = profile[j];
+        const idx = i * ptsPerRing + j;
+        positions[idx * 3] = sample.x + sample.rx * lat;
+        positions[idx * 3 + 1] = sample.y + py;
+        positions[idx * 3 + 2] = sample.z + sample.rz * lat;
+        // Exact highway-space UVs: uv.x = signed lateral metres (matches P.x on spawn straight),
+        // uv.y = arc-length metres along loop (matches -P.z + 85 on spawn straight)
+        uvs[idx * 2] = lat;
+        uvs[idx * 2 + 1] = s;
+      }
+    }
+
+    const quadCount = closedProfile ? ptsPerRing : ptsPerRing - 1;
+    for (let i = 0; i < segments; i++) {
+      const r0 = i * ptsPerRing;
+      const r1 = (i + 1) * ptsPerRing;
+      for (let j = 0; j < quadCount; j++) {
+        const jNext = (j + 1) % ptsPerRing;
+        const a = r0 + j;
+        const b = r0 + jNext;
+        const c = r1 + j;
+        const d = r1 + jNext;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  };
 
   // 2A. Razor-Sharp Coarse-Aggregate Damp-Patch Highway Asphalt (1024x1024, crisp millimeter stone chips!)
   const highwayAsphaltMat = new MeshPhysicalNodeMaterial();
   highwayAsphaltMat.name = 'photoreal014/sunset-damp-highway-asphalt';
   {
     const P = positionWorld;
-    // Balanced dual-scale aggregate tiling (1.7m + 0.65m) with 16x anisotropy stays razor-sharp at grazing camera angles!
+    const roadUv = uv();
+    const roadLat = roadUv.x; // Exact signed lateral metres (`x` on western spawn straight)
+    const roadS = roadUv.y;   // Exact arc-length metres (`85 - z` on western spawn straight)
+
+    // Balanced dual-scale aggregate tiling (1.7m + 0.65m) with 16x anisotropy stays razor-sharp at grazing angles!
     const tileUv = vec2(P.x, P.z).mul(0.58);
     const s = texture(highwayAsphaltTex, tileUv);
     const detail = texture(highwayAsphaltTex, tileUv.mul(2.55));
@@ -426,10 +469,10 @@ export function buildDualEnvironments(
     const worldGrit = lutNoise(vec3(P.x.mul(18.0), float(0.3), P.z.mul(18.0))).mul(0.5).add(0.5);
     const fineSparkle = lutNoise(vec3(P.x.mul(42.0), float(0.7), P.z.mul(42.0))).mul(0.5).add(0.5);
 
-    // Twin darkened rubber tire tracks in both travel lanes
-    const track1 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.add(0.84))));
-    const track2 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.sub(0.84))));
-    const track3 = float(1).sub(smoothstep(0.24, 0.64, abs(P.x.sub(3.0))));
+    // Twin darkened rubber tire tracks in both travel lanes (follows every curve cleanly via roadLat!)
+    const track1 = float(1).sub(smoothstep(0.24, 0.64, abs(roadLat.add(0.84))));
+    const track2 = float(1).sub(smoothstep(0.24, 0.64, abs(roadLat.sub(0.84))));
+    const track3 = float(1).sub(smoothstep(0.24, 0.64, abs(roadLat.sub(3.0))));
     const tireTracks = saturate(track1.add(track2).add(track3));
 
     // Longitudinal damp-sheen tire tracks + restrained localized rainwater puddles (NO blurry blotches!)
@@ -448,24 +491,31 @@ export function buildDualEnvironments(
     col = mix(col, quartzSpeck, smoothstep(0.58, 0.90, combinedSpeck.mul(0.75).add(fineSparkle.mul(0.25))).mul(0.76));
     col = col.mul(float(1).sub(tireTracks.mul(0.24)));
 
-    // Authentic worn highway lane markings (stone aggregate wears through the painted stripes!)
+    // Authentic worn highway lane markings following the full sweeping loop via roadLat/roadS!
     const paintWear = smoothstep(0.22, 0.78, combinedSpeck.mul(0.70).add(macroTone.mul(0.30)));
-    // Double solid amber-yellow centerline on right median side (x = +3.62 & +3.86)
-    const yl1 = float(1).sub(smoothstep(0.045, 0.065, abs(P.x.sub(3.62))));
-    const yl2 = float(1).sub(smoothstep(0.045, 0.065, abs(P.x.sub(3.86))));
+    // Double solid amber-yellow centerline on right median side (lat = +3.62 & +3.86)
+    const yl1 = float(1).sub(smoothstep(0.045, 0.065, abs(roadLat.sub(3.62))));
+    const yl2 = float(1).sub(smoothstep(0.045, 0.065, abs(roadLat.sub(3.86))));
     const yellowMask = saturate(yl1.add(yl2)).mul(float(0.64).add(paintWear.mul(0.32)));
 
-    // Dashed white lane divider (x = -2.15, 3.2m painted / 6.8m gap)
-    const dashPhase = P.z.mul(0.10).fract();
+    // Dashed white lane divider (lat = -2.15, 3.2m painted / 6.8m gap; phase aligned with spawn z = 85 - roadS)
+    const dashPhase = float(LOOP_HALF_STRAIGHT).sub(roadS).mul(0.10).fract();
     const inDash = smoothstep(0.0, 0.02, dashPhase).mul(float(1).sub(smoothstep(0.32, 0.34, dashPhase)));
-    const whiteDash = float(1).sub(smoothstep(0.055, 0.078, abs(P.x.add(2.15)))).mul(inDash);
+    const whiteDash = float(1).sub(smoothstep(0.055, 0.078, abs(roadLat.add(2.15)))).mul(inDash);
 
-    // Solid white coastal shoulder fog line (x = -4.25, right beside the galvanized W-beam guardrail!)
-    const shoulderWhite = float(1).sub(smoothstep(0.065, 0.09, abs(P.x.add(4.25))));
+    // Solid white coastal shoulder fog line (lat = -4.25, right beside the galvanized W-beam guardrail!)
+    const shoulderWhite = float(1).sub(smoothstep(0.065, 0.09, abs(roadLat.add(4.25))));
     const whiteMask = saturate(whiteDash.add(shoulderWhite)).mul(float(0.60).add(paintWear.mul(0.34)));
+
+    // Grooved coastal shoulder rumble strip indentation (lat ∈ [-4.72, -4.38] and [+4.15, +4.52])
+    const leftRumbleBand = smoothstep(-4.78, -4.70, roadLat).mul(float(1).sub(smoothstep(-4.42, -4.34, roadLat)));
+    const rightRumbleBand = smoothstep(4.12, 4.20, roadLat).mul(float(1).sub(smoothstep(4.48, 4.56, roadLat)));
+    const rumbleSlot = smoothstep(0.30, 0.50, abs(roadS.mul(1.65).fract().sub(0.5)));
+    const rumbleGroove = saturate(leftRumbleBand.add(rightRumbleBand)).mul(float(1).sub(rumbleSlot));
 
     col = mix(col, color('#cf921c'), yellowMask);
     col = mix(col, color('#c4c8ce'), whiteMask);
+    col = col.mul(float(1).sub(rumbleGroove.mul(0.28)));
 
     // Lagarde porosity darkening smoothly inside damp tracks & localized puddles
     col = col.mul(mix(float(1.0), float(0.46), dampMask));
@@ -476,11 +526,12 @@ export function buildDualEnvironments(
     const rough = mix(mix(dryRough, trackRough, dampTrack), float(0.14), puddleCore.mul(0.84));
 
     const aa = aaFactor(420);
-    // Razor-sharp crushed basalt gravel micro-relief catching grazing golden-hour sun!
+    // Razor-sharp crushed basalt gravel micro-relief catching grazing golden-hour sun + rumble grooves!
     const height = stoneH
       .sub(0.5)
       .mul(0.0095)
       .add(worldGrit.sub(0.5).mul(0.0055))
+      .sub(rumbleGroove.mul(0.009))
       .mul(float(1).sub(puddleCore.mul(0.76)))
       .mul(aa);
 
@@ -492,10 +543,11 @@ export function buildDualEnvironments(
     highwayAsphaltMat.clearcoatRoughnessNode = mix(float(0.42), float(0.08), puddleCore);
     highwayAsphaltMat.envMapIntensity = 0.56;
 
-    // Subtle organic golden-hour reflection ONLY in localized damp puddles (zero pale blotches!)
+    // Subtle organic golden-hour reflection ONLY in localized damp puddles on flat spawn plane (y ≈ 0)!
     if (reflectionSource) {
       const fres = schlickFresnel(0.04);
-      const reflWeight = puddleCore.mul(fres.mul(0.74).add(0.18)).mul(0.28);
+      const flatPlaneFade = float(1).sub(smoothstep(0.03, 0.16, abs(P.y)));
+      const reflWeight = puddleCore.mul(fres.mul(0.74).add(0.18)).mul(0.28).mul(flatPlaneFade);
       const distort = vec2(stoneH.sub(0.5).mul(0.0036), detail.r.sub(0.5).mul(0.0036)).mul(
         float(1).sub(puddleCore.mul(0.62)),
       );
@@ -510,11 +562,19 @@ export function buildDualEnvironments(
     }
   }
 
-  const highwayGeo = new THREE.PlaneGeometry(14.0, 180.0);
-  highwayGeo.rotateX(-Math.PI / 2);
+  // Continuous 1,031m coastal expressway asphalt ribbon (lat -7.2 -> +6.8 gives upward +Y normals!)
+  const highwayGeo = buildClosedHighwayRibbon(
+    280,
+    [
+      [-7.2, 0],
+      [-2.0, 0],
+      [2.0, 0],
+      [6.8, 0],
+    ],
+    false,
+  );
   const highwayRoad = new THREE.Mesh(highwayGeo, highwayAsphaltMat);
   highwayRoad.name = 'highway_damp_asphalt_road';
-  highwayRoad.position.set(-0.2, 0, 0);
   highwayRoad.receiveShadow = true;
   sunsetRoot.add(highwayRoad);
   reflectiveMeshes.push(highwayRoad);
@@ -524,10 +584,10 @@ export function buildDualEnvironments(
   jerseyConcreteMat.name = 'photoreal014/highway-jersey-concrete';
   {
     const P = positionWorld;
-    const s = texture(studioConcreteTex, vec2(P.z.mul(0.35), P.y.mul(0.55)));
+    const s = texture(studioConcreteTex, vec2(P.x.add(P.z).mul(0.28), P.y.mul(0.55)));
     const macro = lutFbm(P.mul(0.28), 2).mul(0.5).add(0.5);
-    // Road-grime tire spray darkening along bottom 0.34m of the Jersey barrier
-    const grime = float(1).sub(smoothstep(0.02, 0.36, P.y));
+    // Road-grime tire spray darkening along bottom 0.34m of concrete barriers
+    const grime = float(1).sub(smoothstep(0.02, 0.36, abs(P.y)));
     const base = mix(color('#42413e'), color('#66635d'), s.b.mul(0.7).add(macro.mul(0.3)));
     const col = base.mul(float(1).sub(grime.mul(0.48)));
 
@@ -538,7 +598,7 @@ export function buildDualEnvironments(
     jerseyConcreteMat.envMapIntensity = 0.65;
   }
 
-  // Modular 4.0m New Jersey F-shape concrete median barrier segments along x = +5.45m (inland median side)
+  // Modular 4.0m New Jersey F-shape concrete median barrier segments instanced cleanly around the entire loop!
   const jerseyShape = makeJerseyBarrierShape();
   const jerseySegGeo = new THREE.ExtrudeGeometry(jerseyShape, {
     depth: 3.92,
@@ -549,7 +609,7 @@ export function buildDualEnvironments(
   });
   jerseySegGeo.translate(0, 0, -1.96);
 
-  // Amber retro-reflective highway delineator markers
+  // Amber retro-reflective highway delineator markers & cat-eye studs
   const amberReflectorMat = new MeshStandardNodeMaterial();
   amberReflectorMat.name = 'photoreal014/highway-amber-delineator';
   amberReflectorMat.color = new THREE.Color('#ff9a1c');
@@ -558,30 +618,93 @@ export function buildDualEnvironments(
   amberReflectorMat.emissiveNode = color('#ff8c18').mul(float(1.65));
 
   const delinGeo = new THREE.BoxGeometry(0.055, 0.11, 0.14);
-  for (let z = -76; z <= 76; z += 4.0) {
-    const seg = new THREE.Mesh(jerseySegGeo, jerseyConcreteMat);
-    seg.position.set(5.45, 0, z);
-    seg.receiveShadow = true;
-    sunsetRoot.add(seg);
 
-    if (Math.abs(z) % 8 === 0) {
-      const marker = new THREE.Mesh(delinGeo, amberReflectorMat);
-      marker.position.set(5.34, 0.94, z);
-      sunsetRoot.add(marker);
+  const sample: HighwaySample = {
+    s: 0, x: 0, y: 0, z: 0,
+    tx: 0, ty: 0, tz: -1,
+    rx: 1, rz: 0,
+    nx: 0, ny: 1, nz: 0,
+    isCurve: false,
+  };
+  const tmpMat = new THREE.Matrix4();
+  const tmpPos = new THREE.Vector3();
+  const tmpQuat = new THREE.Quaternion();
+  const tmpScale = new THREE.Vector3(1, 1, 1);
+  const upVec = new THREE.Vector3(0, 1, 0);
+
+  // Compute exact 4.0m Jersey barrier placements around loop (aligned to z = ..., -4, 0, +4, ... on western straight!)
+  const jerseyCount = Math.floor(LOOP_TOTAL_LENGTH / 4.0);
+  const jerseyInst = new THREE.InstancedMesh(jerseySegGeo, jerseyConcreteMat, jerseyCount);
+  jerseyInst.name = 'highway_jersey_barriers_loop';
+  jerseyInst.receiveShadow = true;
+
+  const delinMatrices: THREE.Matrix4[] = [];
+  for (let i = 0; i < jerseyCount; i++) {
+    // Align s = 85 -> z = 0 (`85 % 4 = 1`, so `s = 1 + i * 4` hits exact `z = ..., -4, 0, +4, ...`!)
+    const s = 1.0 + i * 4.0;
+    sampleCoastalHighway(s, sample);
+    const yaw = Math.atan2(-sample.tx, -sample.tz);
+    tmpQuat.setFromAxisAngle(upVec, yaw);
+    tmpPos.set(sample.x + sample.rx * 5.45, sample.y, sample.z + sample.rz * 5.45);
+    tmpScale.set(1, 1, 1);
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    jerseyInst.setMatrixAt(i, tmpMat);
+
+    // Amber delineator atop every 2nd barrier (8m spacing, matching original `Math.abs(z) % 8 === 0`)
+    if (i % 2 === 0) {
+      const m = new THREE.Matrix4();
+      tmpPos.set(sample.x + sample.rx * 5.34, sample.y + 0.94, sample.z + sample.rz * 5.34);
+      m.compose(tmpPos, tmpQuat, tmpScale);
+      delinMatrices.push(m);
+    }
+
+    // Subtle low-profile retro-reflective cat-eye road studs along double-yellow centerline (every 12m!)
+    if (i % 3 === 0) {
+      const m = new THREE.Matrix4();
+      tmpPos.set(sample.x + sample.rx * 3.74, sample.y + 0.016, sample.z + sample.rz * 3.74);
+      tmpScale.set(1.3, 0.25, 0.85);
+      m.compose(tmpPos, tmpQuat, tmpScale);
+      delinMatrices.push(m);
     }
   }
+  jerseyInst.instanceMatrix.needsUpdate = true;
+  sunsetRoot.add(jerseyInst);
 
-  // Ocean-facing (-X) coastal viaduct curb + deep overpass concrete fascia girder (visible behind car in Hero 3/4!)
-  const outerCurb = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 180.0), jerseyConcreteMat);
-  outerCurb.position.set(-5.32, 0.11, 0);
-  outerCurb.receiveShadow = true;
-  sunsetRoot.add(outerCurb);
+  // Continuous ocean-facing (-lat) coastal viaduct curb + deep overpass concrete fascia girder (outward normals!)
+  const outerCurbGeo = buildClosedHighwayRibbon(
+    240,
+    [
+      [-6.48, -2.2],
+      [-6.48, 0.0],
+      [-5.59, 0.0],
+      [-5.59, 0.22],
+      [-5.05, 0.22],
+      [-5.05, 0.0],
+      [-5.08, -2.2],
+    ],
+    false,
+  );
+  const outerCurbMesh = new THREE.Mesh(outerCurbGeo, jerseyConcreteMat);
+  outerCurbMesh.name = 'highway_outer_viaduct_curb';
+  outerCurbMesh.receiveShadow = true;
+  sunsetRoot.add(outerCurbMesh);
 
-  const viaductFascia = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 180.0), jerseyConcreteMat);
-  viaductFascia.position.set(-5.78, -1.1, 0);
-  sunsetRoot.add(viaductFascia);
+  // Subtle concrete underside deck apron along inner side (+lat) so elevated curves look solid
+  const innerFasciaGeo = buildClosedHighwayRibbon(
+    240,
+    [
+      [5.10, -2.2],
+      [5.10, 0.0],
+      [6.45, 0.0],
+      [6.45, -2.2],
+    ],
+    false,
+  );
+  const innerFasciaMesh = new THREE.Mesh(innerFasciaGeo, jerseyConcreteMat);
+  innerFasciaMesh.name = 'highway_inner_viaduct_fascia';
+  sunsetRoot.add(innerFasciaMesh);
 
-  // 2C. Galvanized Steel W-Beam Coastal Guardrail + I-Beam Posts (along ocean-facing -X edge x = -5.02m!)
+  // 2C. Galvanized Steel W-Beam Coastal Guardrail + Instanced I-Beam Posts (along outer ocean edge `lat = -5.02m`!)
   const galvSteelMat = new MeshStandardNodeMaterial();
   galvSteelMat.name = 'photoreal014/highway-galvanized-steel';
   {
@@ -595,37 +718,76 @@ export function buildDualEnvironments(
     galvSteelMat.envMapIntensity = 1.25;
   }
 
-  const wBeamGeo = new THREE.ExtrudeGeometry(makeWBeamShape(), {
-    depth: 176.0,
-    bevelEnabled: false,
-  });
-  wBeamGeo.translate(0, 0, -88.0);
+  // Swept corrugated W-beam guardrail cross-section facing inward toward traffic (outward normals!)
+  const wBeamProfile: ReadonlyArray<readonly [number, number]> = [
+    [-4.968, 0.775],
+    [-5.052, 0.73],
+    [-5.052, 0.67],
+    [-4.972, 0.62],
+    [-5.052, 0.57],
+    [-5.052, 0.51],
+    [-4.968, 0.465],
+    [-4.98, 0.465],
+    [-5.065, 0.51],
+    [-5.065, 0.57],
+    [-4.985, 0.62],
+    [-5.065, 0.67],
+    [-5.065, 0.73],
+    [-4.98, 0.775],
+  ];
+  const wBeamGeo = buildClosedHighwayRibbon(240, wBeamProfile, true);
   const wBeam = new THREE.Mesh(wBeamGeo, galvSteelMat);
-  wBeam.rotation.y = Math.PI; // face inward toward highway traffic
-  wBeam.position.set(-5.02, 0.62, 0);
+  wBeam.name = 'highway_wbeam_guardrail_loop';
   sunsetRoot.add(wBeam);
 
+  // Instanced guardrail I-beam posts + blockouts around entire loop (3.0m spacing, exact match on western straight!)
   const postGeo = new THREE.BoxGeometry(0.11, 0.86, 0.11);
   const blockoutGeo = new THREE.BoxGeometry(0.16, 0.28, 0.12);
-  for (let z = -84; z <= 84; z += 3.0) {
-    const post = new THREE.Mesh(postGeo, galvSteelMat);
-    post.position.set(-5.22, 0.43, z);
-    sunsetRoot.add(post);
+  const postCount = Math.floor(LOOP_TOTAL_LENGTH / 3.0);
+  const postInst = new THREE.InstancedMesh(postGeo, galvSteelMat, postCount);
+  postInst.name = 'highway_guardrail_posts';
+  const blockInst = new THREE.InstancedMesh(blockoutGeo, galvSteelMat, postCount);
+  blockInst.name = 'highway_guardrail_blockouts';
 
-    const block = new THREE.Mesh(blockoutGeo, galvSteelMat);
-    block.position.set(-5.12, 0.62, z);
-    sunsetRoot.add(block);
+  for (let i = 0; i < postCount; i++) {
+    // Align s = 85 -> z = 0 (`85 % 3 = 1`, so `s = 1 + i * 3` hits exact `z = ..., -3, 0, +3, ...`!)
+    const s = 1.0 + i * 3.0;
+    sampleCoastalHighway(s, sample);
+    const yaw = Math.atan2(-sample.tx, -sample.tz);
+    tmpQuat.setFromAxisAngle(upVec, yaw);
+    tmpScale.set(1, 1, 1);
 
-    // Subtle amber cat's-eye reflector clip every 9m along the ocean guardrail
-    if (Math.abs(z) % 9 === 0) {
-      const clip = new THREE.Mesh(delinGeo, amberReflectorMat);
-      clip.scale.set(0.7, 0.7, 0.7);
-      clip.position.set(-4.95, 0.64, z);
-      sunsetRoot.add(clip);
+    tmpPos.set(sample.x + sample.rx * -5.22, sample.y + 0.43, sample.z + sample.rz * -5.22);
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    postInst.setMatrixAt(i, tmpMat);
+
+    tmpPos.set(sample.x + sample.rx * -5.12, sample.y + 0.62, sample.z + sample.rz * -5.12);
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    blockInst.setMatrixAt(i, tmpMat);
+
+    // Amber cat's-eye reflector clip every 9m along the ocean guardrail
+    if (i % 3 === 0) {
+      const m = new THREE.Matrix4();
+      tmpPos.set(sample.x + sample.rx * -4.95, sample.y + 0.64, sample.z + sample.rz * -4.95);
+      tmpScale.set(0.7, 0.7, 0.7);
+      m.compose(tmpPos, tmpQuat, tmpScale);
+      delinMatrices.push(m);
     }
   }
+  postInst.instanceMatrix.needsUpdate = true;
+  blockInst.instanceMatrix.needsUpdate = true;
+  sunsetRoot.add(postInst, blockInst);
 
-  // 2D. Slender Curved Galvanized Expressway Streetlights along ocean/median edge (every 24m)
+  // Single merged InstancedMesh for ALL retro-reflective amber delineators & cat-eye studs
+  const delinInst = new THREE.InstancedMesh(delinGeo, amberReflectorMat, delinMatrices.length);
+  delinInst.name = 'highway_amber_delineators';
+  for (let i = 0; i < delinMatrices.length; i++) {
+    delinInst.setMatrixAt(i, delinMatrices[i]);
+  }
+  delinInst.instanceMatrix.needsUpdate = true;
+  sunsetRoot.add(delinInst);
+
+  // 2D. Slender Curved Galvanized Cobra-Head Expressway Streetlights around the entire loop (every 26m)
   const lampHeadMat = new MeshStandardNodeMaterial();
   lampHeadMat.name = 'photoreal014/highway-lamp-housing';
   lampHeadMat.color = new THREE.Color('#272b32');
@@ -647,25 +809,38 @@ export function buildDualEnvironments(
   ]);
   const poleGeo = new THREE.TubeGeometry(poleCurve, 18, 0.072, 10, false);
   const lampHousingGeo = new THREE.BoxGeometry(0.68, 0.11, 0.26);
+  lampHousingGeo.translate(2.68, 8.56, 0);
   const lampLensGeo = new THREE.PlaneGeometry(0.56, 0.19);
   lampLensGeo.rotateX(Math.PI / 2);
+  lampLensGeo.translate(2.68, 8.495, 0);
 
-  // Spaced cleanly so ZERO pole ever sits behind the Ferrari's windshield in Hero 3/4 view!
-  for (let z = -72; z <= 72; z += 26) {
-    const g = new THREE.Group();
-    g.position.set(-5.36, 0.20, z + 15.0);
-    g.add(new THREE.Mesh(poleGeo, galvSteelMat));
+  // Align streetlights so western straight hits exact z = -57, -31, -5, +21, +47, +73 (ZERO pole behind windshield!)
+  const lampSpacing = 26.0;
+  const lampCount = Math.floor(LOOP_TOTAL_LENGTH / lampSpacing);
+  const poleInst = new THREE.InstancedMesh(poleGeo, galvSteelMat, lampCount);
+  poleInst.name = 'highway_streetlight_poles';
+  const headInst = new THREE.InstancedMesh(lampHousingGeo, lampHeadMat, lampCount);
+  headInst.name = 'highway_streetlight_heads';
+  const lensInst = new THREE.InstancedMesh(lampLensGeo, lampLensMat, lampCount);
+  lensInst.name = 'highway_streetlight_lenses';
 
-    const head = new THREE.Mesh(lampHousingGeo, lampHeadMat);
-    head.position.set(2.68, 8.56, 0);
-    g.add(head);
-
-    const lens = new THREE.Mesh(lampLensGeo, lampLensMat);
-    lens.position.set(2.68, 8.495, 0);
-    g.add(lens);
-
-    sunsetRoot.add(g);
+  for (let i = 0; i < lampCount; i++) {
+    // s = 12 -> z = +73, s = 38 -> z = +47, s = 64 -> z = +21, s = 90 -> z = -5, s = 116 -> z = -31, s = 142 -> z = -57!
+    const s = 12.0 + i * lampSpacing;
+    sampleCoastalHighway(s, sample);
+    const yaw = Math.atan2(-sample.tx, -sample.tz);
+    tmpQuat.setFromAxisAngle(upVec, yaw);
+    tmpScale.set(1, 1, 1);
+    tmpPos.set(sample.x + sample.rx * -5.36, sample.y + 0.20, sample.z + sample.rz * -5.36);
+    tmpMat.compose(tmpPos, tmpQuat, tmpScale);
+    poleInst.setMatrixAt(i, tmpMat);
+    headInst.setMatrixAt(i, tmpMat);
+    lensInst.setMatrixAt(i, tmpMat);
   }
+  poleInst.instanceMatrix.needsUpdate = true;
+  headInst.instanceMatrix.needsUpdate = true;
+  lensInst.instanceMatrix.needsUpdate = true;
+  sunsetRoot.add(poleInst, headInst, lensInst);
 
   // 2E. Shimmering Golden Sunset Ocean Horizon + Multi-Layered Hazy Coastal Mountain Silhouettes
   const oceanMat = new MeshPhysicalNodeMaterial();
@@ -684,10 +859,10 @@ export function buildDualEnvironments(
     oceanMat.emissiveNode = color('#ffb266').mul(sparkle.mul(0.42));
     oceanMat.envMapIntensity = 2.05;
   }
-  const oceanGeo = new THREE.PlaneGeometry(1200, 1400);
+  const oceanGeo = new THREE.PlaneGeometry(2200, 2200);
   oceanGeo.rotateX(-Math.PI / 2);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
-  ocean.position.set(-340, -6.5, 0);
+  ocean.position.set(-220, -6.5, 0);
   sunsetRoot.add(ocean);
 
   // Layered hazy Pacific Coast / Amalfi mountain ridge curtains (true aerial perspective, zero brown lumps!)
@@ -709,7 +884,6 @@ export function buildDualEnvironments(
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; // [0, 1]
       const z = zCenter + (t - 0.5) * spanZ;
-      // Smooth taper to sea level at far ends + crisp multi-octave alpine/coastal ridge silhouette
       const endFade = Math.sin(t * Math.PI);
       const e2 = Math.pow(endFade, 0.65);
       const r1 = 1.0 - Math.abs(Math.sin(t * 7.2 + seed));
@@ -718,7 +892,6 @@ export function buildDualEnvironments(
       const profile = Math.max(0.04, (r1 * 0.54 + r2 * 0.30 + r3 * 0.16) * e2);
       const yTop = baseY + profile * maxH;
 
-      // Bottom vertex at sea level, top vertex along craggy ridge crest
       positions.push(xPos, baseY - 2.0, z);
       positions.push(xPos, yTop, z);
     }
@@ -753,8 +926,8 @@ export function buildDualEnvironments(
   buildCoastalRidge('photoreal014/ridge-near', -390, 220, 480, -6.5, 19, 1.4, '#362f3e', '#654c54');
   buildCoastalRidge('photoreal014/ridge-mid', -520, 110, 820, -6.5, 34, 3.1, '#584452', '#8e675d');
   buildCoastalRidge('photoreal014/ridge-far', -660, 15, 1150, -6.5, 50, 5.2, '#7d5d5b', '#ba886e');
-  // Subtle inland mountain silhouettes (+X side for Rear Quarter & 360 orbit views)
-  buildCoastalRidge('photoreal014/ridge-inland', 380, 40, 880, -6.5, 38, 2.5, '#342c3c', '#684e54');
+  // Inland mountain silhouettes (+X side, cleanly behind the 220m eastern coastal ridge straight!)
+  buildCoastalRidge('photoreal014/ridge-inland', 560, 20, 1180, -6.5, 52, 2.5, '#342c3c', '#684e54');
 
   // Default active environment: GT7 Concrete Studio
   studioRoot.visible = true;

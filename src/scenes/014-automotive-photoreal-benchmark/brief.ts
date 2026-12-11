@@ -1,6 +1,6 @@
 import briefJson from './brief.json';
 
-export type PhotorealCameraId = 'hero' | 'rear' | 'headlight' | 'wheel' | 'cockpit';
+export type PhotorealCameraId = 'hero' | 'rear' | 'headlight' | 'wheel' | 'cockpit' | 'driver';
 export type PhotorealEnvId = 'studio' | 'sunset';
 
 export interface PhotorealCameraSpec {
@@ -19,6 +19,7 @@ export const PHOTOREAL_CAMERA_ORDER: ReadonlyArray<PhotorealCameraId> = [
   'headlight',
   'wheel',
   'cockpit',
+  'driver',
 ];
 
 export const PHOTOREAL_ENV_LABELS: Readonly<Record<PhotorealEnvId, string>> = {
