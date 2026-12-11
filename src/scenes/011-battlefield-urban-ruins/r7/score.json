@@ -1,0 +1,34 @@
+{
+  "scene": "011-battlefield-urban-ruins",
+  "round": "r7",
+  "styleProfile": "photoreal-gritty",
+  "scores": {
+    "composition_framing": 8.9,
+    "lighting_value": 8.8,
+    "materials_detail": 8.8,
+    "atmosphere_depth": 8.9,
+    "technical_performance": 9.6,
+    "overall": 9.0
+  },
+  "weaknesses": [
+    "Distant cross-street buildings behind the burning block use simplified stepped rectangular silhouettes with fewer fine interior balcony props than the hero foreground corridor.",
+    "Static volumetric smoke curtains rely on layered curved planes rather than full ray-marched heterogeneous 3D voxel volumes, trading extreme overhead parallax fidelity for 89/79 FPS Native Retina 2x performance."
+  ],
+  "verified": {
+    "typecheckErrors": 0,
+    "externalRequests": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "shaderWarnings": 0,
+    "pixelParityWebGpuMeanAbsRgb": 0.0001,
+    "pixelParityWebGpuP95AbsRgb": 0.0,
+    "pixelParityWebGl2MeanAbsRgb": 0.0021,
+    "pixelParityWebGl2P95AbsRgb": 0.0078,
+    "webgpu720Fps": 353,
+    "webgpuRetinaFps": 89,
+    "webgl2720Fps": 275,
+    "webgl2RetinaFps": 79,
+    "proxyTrianglesSource": 176172,
+    "proxyTrianglesMerged": 176172
+  }
+}

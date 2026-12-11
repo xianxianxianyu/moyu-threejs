@@ -1,0 +1,98 @@
+{
+  "id": "011-battlefield-urban-ruins",
+  "title": "战地都市废墟 · 烟尘巷战走廊 (Battlefield Urban Ruins)",
+  "styleProfile": "photoreal-gritty",
+  "units": "1 unit = 1 m, +Y up, urban combat street corridor along -Z",
+  "references": [
+    {
+      "id": "ref-hero",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/hero-ref.jpg",
+      "resolution": "616x294",
+      "angle": "Primary Hero — Battlefield 6 Siege of Cairo eye-level urban corridor (without FPS weapon viewmodel): right foreground spalled cover wall, right midground blasted 3-story corner block with jagged deck/rebar/cables, sunlit ochre mid-far block & tower, dense sunlit khaki rubble streetbed, tilted Jersey barrier, left shadowed facade, streetlamp pole, twin burned sedans, and burning left background block with towering cauliflower smoke plumes, bright orange flames, and diagonal Mie sun-haze.",
+      "screened": true
+    },
+    {
+      "id": "ref-spall-rebar",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-spall-rebar.png",
+      "resolution": "308x294",
+      "angle": "Macro Material & Fracture Study — Cover wall coping cap, stucco spalling, exposed dark concrete aggregate, collapsed 2nd-floor deck chunks, bent rebar, and draped lintel cables.",
+      "screened": true
+    },
+    {
+      "id": "ref-smoke-fire",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-smoke-fire.png",
+      "resolution": "320x200",
+      "angle": "Atmosphere & Sky Study — Towering cauliflower combat smoke plumes with warm backlit rims, orange roofline fire tongues, streetlamp pole silhouette, and diagonal sunlit dust haze.",
+      "screened": true
+    },
+    {
+      "id": "ref-rubble-street",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-rubble-street.png",
+      "resolution": "360x184",
+      "angle": "Street Rubble & Grounding Study — Sunlit khaki concrete rubble carpet, angled precast barrier, tangled rebar scrap, twin burned sedans along left curb, and sharp building shadow line.",
+      "screened": true
+    }
+  ],
+  "layout": {
+    "streetWidth": 10.6,
+    "corridorLength": 64.0,
+    "axisZ": {
+      "fgCoverWall": 10.6,
+      "heroCornerBlock": 2.2,
+      "midBarrier": -2.5,
+      "sunlitBlock": -11.4,
+      "burningBlock": -25.2
+    }
+  },
+  "focalSet": [
+    "fgCoverWall",
+    "ruinedBlockR1",
+    "ruinedBlockR2",
+    "burningBlockL2",
+    "jerseyBarrierMain",
+    "wreckedCar1"
+  ],
+  "cameras": {
+    "hero": {
+      "pos": [0.95, 1.62, 13.5],
+      "target": [-1.25, 2.75, -24.0],
+      "fov": 56
+    },
+    "closeup": {
+      "pos": [0.45, 2.35, 8.3],
+      "target": [3.55, 3.35, 3.6],
+      "fov": 44
+    },
+    "flank": {
+      "pos": [-0.55, 1.88, -4.8],
+      "target": [-6.2, 5.2, -24.5],
+      "fov": 52
+    },
+    "overlook": {
+      "pos": [1.65, 7.4, 11.2],
+      "target": [-1.45, 2.2, -19.5],
+      "fov": 54
+    },
+    "overview": {
+      "pos": [19.5, 22.5, 22.5],
+      "target": [-1.2, 3.0, -9.5],
+      "fov": 48
+    }
+  },
+  "inventory": [
+    { "id": "streetTerrain", "asset": "rubbleStreetbed", "contact": "rooted", "pos": [0, 0, 0], "dims": [240, 2.0, 240] },
+    { "id": "rubbleDebris", "asset": "rubbleDebrisField", "contact": "rooted", "pos": [0, 0, 0], "dims": [16.0, 1.2, 44.0] },
+    { "id": "fgCoverWall", "asset": "foregroundCoverWall", "contact": "rooted", "pos": [3.22, 0, 10.6], "dims": [0.55, 1.62, 6.4] },
+    { "id": "ruinedBlockR1", "asset": "blastedCornerBlock", "contact": "rooted", "pos": [3.18, 0, 2.2], "dims": [9.5, 9.4, 11.2] },
+    { "id": "ruinedBlockR2", "asset": "sunlitRuinedBlock", "contact": "rooted", "pos": [3.32, 0, -11.4], "dims": [11.5, 14.6, 14.2] },
+    { "id": "ruinedFacadeL1", "asset": "leftShadowFacade", "contact": "rooted", "pos": [-5.48, 0, 7.2], "dims": [8.6, 10.4, 18.4] },
+    { "id": "burningBlockL2", "asset": "burningApartmentBlock", "contact": "rooted", "pos": [-7.4, 0, -25.2], "dims": [16.0, 9.8, 9.2] },
+    { "id": "wreckedCar1", "asset": "wreckedSedan", "contact": "flush", "pos": [-3.42, 0, 2.2], "dims": [1.85, 1.42, 4.45] },
+    { "id": "wreckedCar2", "asset": "wreckedSedan", "contact": "flush", "pos": [-3.65, 0, -5.0], "dims": [1.85, 1.42, 4.45] },
+    { "id": "wreckedCar3", "asset": "wreckedSedan", "contact": "flush", "pos": [-3.15, 0, -13.6], "dims": [1.85, 1.42, 4.45] },
+    { "id": "jerseyBarrierMain", "asset": "concreteBarrierCluster", "contact": "rooted", "pos": [-0.55, 0, -2.5], "dims": [4.8, 1.25, 2.4] },
+    { "id": "jerseyBarrierMid", "asset": "concreteBarrierCluster", "contact": "rooted", "pos": [1.35, 0, -10.8], "dims": [4.8, 1.25, 2.4] },
+    { "id": "utilityLineL", "asset": "streetlampUtilityLine", "contact": "rooted", "pos": [0, 0, 0], "dims": [9.0, 8.4, 30.0] },
+    { "id": "distantRuinsRing", "asset": "distantRuinsPerimeter", "contact": "rooted", "pos": [0, 0, 0], "dims": [85.0, 18.5, 102.0] }
+  ]
+}

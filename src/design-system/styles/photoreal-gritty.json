@@ -2,7 +2,9 @@
   "id": "photoreal-gritty",
   "name": "Photoreal Gritty (Battlefield Archetype)",
   "archetype": "Tactical war-torn realism — weathered concrete, rusted steel, rubble dust, atmospheric smoke scattering, desaturated filmic tone.",
-  "referenceScenes": [],
+  "referenceScenes": [
+    "011-battlefield-urban-ruins"
+  ],
   "shading": {
     "model": "pbr-metallic-roughness",
     "shadowTint": "#262b30",

@@ -1,0 +1,43 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r1",
+      "view": "hero",
+      "backend": "WebGPU",
+      "lutBakeMs": 41,
+      "drawCalls": 115,
+      "triangles": 0,
+      "gates": {
+        "passed": 3,
+        "total": 3,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.515,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

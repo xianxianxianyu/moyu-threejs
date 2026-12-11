@@ -1,14 +1,17 @@
 import type * as THREE from 'three/webgpu';
 import type { Node } from 'three/webgpu';
+import { concreteSpallFracture } from './spalledConcreteRebar';
+import { rubbleScatter } from './rubbleDustAccumulation';
+import { smokeMieScatter } from './battlefieldSmokeFireSky';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
 
 /**
- * Q3 Style Operator Contracts (`photoreal-gritty` — Battlefield / tactical realism archetype).
+ * Q3 Style Operators (`photoreal-gritty` — Battlefield / tactical war-torn realism archetype).
  *
- * Typed operator slot ready for Scene 007+. Implementations will be lifted here when a focused
- * Q3 craft worker proves them against R4 LookDev and R6/R7 dual-backend gates.
+ * Dual-backend WebGPU + WebGL2 pure TSL & procedural-geometry operators backed strictly by
+ * Q1 `VolumeNoiseLUT`, `surfaceNormals`, and `contactOcclusion` (zero runtime `mx_noise_float`).
  */
 
 export interface ConcreteSpallFractureParams {
@@ -71,7 +74,7 @@ export interface PhotorealGrittyOpsContract {
   rubbleScatter: RubbleScatterOp;
 }
 
-/** Planned Q3 operator catalog for the `photoreal-gritty` style profile (ready for Scene 007+). */
+/** Canonical Q3 operator catalog for the `photoreal-gritty` style profile. */
 export const PHOTOREAL_GRITTY_PLANNED_OPS = [
   'concreteSpallFracture',
   'smokeMieScatter',
@@ -79,3 +82,44 @@ export const PHOTOREAL_GRITTY_PLANNED_OPS = [
 ] as const;
 
 export type PhotorealGrittyOpName = (typeof PHOTOREAL_GRITTY_PLANNED_OPS)[number];
+
+/** Implemented Q3 `photoreal-gritty` contract bundle. */
+export const PHOTOREAL_GRITTY_OPS: PhotorealGrittyOpsContract = {
+  concreteSpallFracture,
+  smokeMieScatter,
+  rubbleScatter,
+};
+
+export {
+  spalledConcreteRebar,
+  concreteSpallFracture,
+  blastFalloff,
+  type SpalledConcreteRebarOptions,
+  type SpalledConcreteRebarResult,
+} from './spalledConcreteRebar';
+
+export {
+  rubbleDustAccumulation,
+  rubbleScatter,
+  type RubbleDustAccumulationOptions,
+  type RubbleDustAccumulationResult,
+} from './rubbleDustAccumulation';
+
+export {
+  battleSkyDir,
+  smokeMieScatter,
+  createBattlefieldSkyDome,
+  createSmokePlumeCurtainMaterial,
+  createCombatFireCurtainMaterial,
+  BATTLEFIELD_DAY_PALETTE,
+  BATTLEFIELD_DUSK_PALETTE,
+  DEFAULT_BATTLEFIELD_PLUMES,
+  type BattlefieldFloatUniform,
+  type BattlefieldVec3Uniform,
+  type CombatSmokePlumeSpec,
+  type BattlefieldSkyPalette,
+  type BattlefieldSkyDomeOptions,
+  type BattlefieldSkyDomeHandle,
+  type SmokeCurtainMaterialOptions,
+  type CombatFireCurtainOptions,
+} from './battlefieldSmokeFireSky';

@@ -1,0 +1,326 @@
+{
+  "webgpu": {
+    "state": {
+      "ready": true,
+      "round": "r4",
+      "view": "lookdev",
+      "backend": "WebGPU",
+      "lutBakeMs": 39,
+      "drawCalls": 2,
+      "triangles": 37203,
+      "lookdev": {
+        "recipeCount": 15,
+        "lutBakeMs": 39,
+        "normalWritesMax": 1,
+        "allNonUniformRoughness": true,
+        "recipes": [
+          {
+            "id": "battlefield11r/spalled-stucco-ochre",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/spalled-stucco-slate",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/exposed-concrete-core",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.75,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/concrete-coping-cap",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.7,
+              0.95
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/exposed-brick-masonry",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/dusty-rubble-streetbed",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/rubble-concrete-chunk",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.76,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/rusted-rebar-steel",
+            "class": "metal",
+            "roughnessRange": [
+              0.42,
+              0.86
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/charred-vehicle-hull",
+            "class": "metal",
+            "roughnessRange": [
+              0.3,
+              0.86
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/weathered-corrugated-tin",
+            "class": "metal",
+            "roughnessRange": [
+              0.44,
+              0.88
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/tactical-sandbag-burlap",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.82,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/dark-interior-void",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.86,
+              0.99
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/charred-timber-shutter",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/utility-cable-rubber",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.64,
+              0.88
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/ember-coals-glow",
+            "class": "emissive",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "lutBacked": true
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.2279,
+      "nearBlackFrac": 0.0133,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "webgl2": {
+    "state": {
+      "ready": true,
+      "round": "r4",
+      "view": "lookdev",
+      "backend": "WebGL2",
+      "lutBakeMs": 39,
+      "drawCalls": 2,
+      "triangles": 37203,
+      "lookdev": {
+        "recipeCount": 15,
+        "lutBakeMs": 39,
+        "normalWritesMax": 1,
+        "allNonUniformRoughness": true,
+        "recipes": [
+          {
+            "id": "battlefield11r/spalled-stucco-ochre",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/spalled-stucco-slate",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/exposed-concrete-core",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.75,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/concrete-coping-cap",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.7,
+              0.95
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/exposed-brick-masonry",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.78,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/dusty-rubble-streetbed",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.72,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/rubble-concrete-chunk",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.76,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/rusted-rebar-steel",
+            "class": "metal",
+            "roughnessRange": [
+              0.42,
+              0.86
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/charred-vehicle-hull",
+            "class": "metal",
+            "roughnessRange": [
+              0.3,
+              0.86
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/weathered-corrugated-tin",
+            "class": "metal",
+            "roughnessRange": [
+              0.44,
+              0.88
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/tactical-sandbag-burlap",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.82,
+              0.98
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/dark-interior-void",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.86,
+              0.99
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/charred-timber-shutter",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.74,
+              0.96
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/utility-cable-rubber",
+            "class": "dielectric",
+            "roughnessRange": [
+              0.64,
+              0.88
+            ],
+            "lutBacked": true
+          },
+          {
+            "id": "battlefield11r/ember-coals-glow",
+            "class": "emissive",
+            "roughnessRange": [
+              0.78,
+              0.96
+            ],
+            "lutBacked": true
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.2279,
+      "nearBlackFrac": 0.0133,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "id": "battlefield-urban-ruins-7r",
+  "scene": "011-battlefield-urban-ruins",
+  "styleProfile": "photoreal-gritty",
+  "archetype": "Battlefield 6 — Siege of Cairo Urban Combat Ruins (Frostbite-grade photoreal grit)",
+  "palette": {
+    "dominant60": {
+      "sunlitDustKhaki": "#c2b094",
+      "ochreStucco": "#b5a287",
+      "weatheredConcrete": "#847e74",
+      "streetRubbleBed": "#b2a288"
+    },
+    "secondary30": {
+      "slateShadowConcrete": "#4f565d",
+      "deepAlleyShadow": "#2d333a",
+      "coarseAggregate": "#423f3a",
+      "charredVehicleSteel": "#2f343a",
+      "smokePlumeMid": "#635b53"
+    },
+    "accent10": {
+      "rooftopFireCore": "#ff9e36",
+      "rooftopFireEmber": "#e85814",
+      "backlitSunHaze": "#efe0c4",
+      "oxidizedRebarRust": "#633824"
+    }
+  },
+  "pbrClassBounds": {
+    "dielectric": {
+      "albedoLinearLuma": [0.03, 0.72],
+      "roughness": [0.45, 1.0],
+      "metalness": [0.0, 0.08]
+    },
+    "metal": {
+      "albedoLinearLuma": [0.04, 0.78],
+      "roughness": [0.24, 0.88],
+      "metalness": [0.55, 1.0]
+    },
+    "emissive": {
+      "roughness": [0.2, 0.95],
+      "metalness": [0.0, 0.2],
+      "intensity": [0.8, 12.0]
+    }
+  },
+  "lighting": {
+    "daylightDustSiege": {
+      "exposure": 0.96,
+      "sunDir": [-0.34, 0.52, -0.78],
+      "sunPos": [-32.0, 52.0, -46.0],
+      "sunColor": "#ffeed2",
+      "sunIntensity": 3.55,
+      "hemiSky": "#d4c8b4",
+      "hemiGround": "#3c3730",
+      "hemiIntensity": 0.66,
+      "fillDir": [0.68, 0.38, 0.62],
+      "fillColor": "#7f96ad",
+      "fillIntensity": 0.42,
+      "fireColor": "#ff7a1e",
+      "fireIntensity": 175.0,
+      "fireDistance": 42.0,
+      "fogColor": "#cfc1a8",
+      "fogDensity": 0.0142
+    },
+    "duskFirestorm": {
+      "exposure": 1.06,
+      "sunDir": [-0.36, 0.20, -0.91],
+      "sunPos": [-42.0, 22.0, -64.0],
+      "sunColor": "#ff9244",
+      "sunIntensity": 1.45,
+      "hemiSky": "#425c86",
+      "hemiGround": "#2d1e18",
+      "hemiIntensity": 0.82,
+      "fillDir": [0.55, 0.45, 0.7],
+      "fillColor": "#4c6c99",
+      "fillIntensity": 0.62,
+      "fireColor": "#ff761a",
+      "fireIntensity": 580.0,
+      "fireDistance": 58.0,
+      "fogColor": "#4b3530",
+      "fogDensity": 0.0148
+    }
+  },
+  "atmosphere": {
+    "post": {
+      "aoRadius": 0.90,
+      "aoStrength": 0.78,
+      "bloomStrength": 0.38,
+      "bloomRadius": 0.46,
+      "bloomThreshold": 0.32,
+      "gradeShadows": "#ccd7e2",
+      "gradeHighlights": "#f5e6cc",
+      "vignette": 0.32
+    },
+    "smokeCurtains": 14,
+    "fireCurtains": 10,
+    "emberParticles": 260,
+    "dustMotes": 320
+  },
+  "gates": {
+    "contactMaxDy": 0.02,
+    "lumaMeanMin": 0.16,
+    "lumaMeanMax": 0.38,
+    "nearBlackMaxFrac": 0.12,
+    "clipMaxFrac": 0.025,
+    "flatBlockMaxFrac": 0.08,
+    "roughnessStdMin": 0.012,
+    "minFps720": 60,
+    "minFpsRetina": 60
+  },
+  "antiPatterns": [
+    "fps-rifle-viewmodel-attached-to-camera",
+    "sphere-ball-clouds-or-smoke",
+    "sterile-flat-road-plane",
+    "plain-unfractured-box-buildings",
+    "floating-rubble-or-walls",
+    "runtime-mx-noise-in-fragment-shader"
+  ]
+}

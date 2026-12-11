@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Battlefield Urban Ruins · 011-battlefield-urban-ruins · R7 60 FPS</title>
+  <style>
+    :root {
+      --glass: rgba(14, 17, 22, 0.62);
+      --edge: rgba(226, 206, 176, 0.18);
+      --ink: #efe9df;
+      --dim: #a89f92;
+      --accent: #f0953c;
+      --slate: #8fa6bc;
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #101318;
+      color: var(--ink);
+      font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #stage, #stage canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--dim);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-size: 12px;
+      transition: opacity 0.45s;
+      pointer-events: none;
+    }
+    body.ready #loading { opacity: 0; }
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 344px;
+      max-height: calc(100% - 32px);
+      overflow: auto;
+      z-index: 2;
+      background: var(--glass);
+      backdrop-filter: blur(14px) saturate(1.2);
+      -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.48);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    body.hud-hidden #hud {
+      opacity: 0;
+      transform: translateX(-24px);
+      pointer-events: none;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--edge);
+    }
+    header h1 {
+      flex: 1;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.03em;
+    }
+    header h1 small {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--dim);
+      letter-spacing: 0;
+    }
+    .icon {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .icon:hover { background: rgba(255, 255, 255, 0.16); }
+    #collapse::before { content: "▾"; }
+    #hud.collapsed #collapse::before { content: "▸"; }
+    #hud.collapsed .body { display: none; }
+    .body { padding: 10px 14px 14px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .stats div {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    .stats span {
+      display: block;
+      font-size: 10px;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .stats b {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .sec {
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin: 10px 0 6px;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    button.btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 6px 9px;
+      cursor: pointer;
+      font-size: 12px;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button.btn:hover { background: rgba(255, 255, 255, 0.13); }
+    button.btn.on {
+      background: rgba(240, 149, 60, 0.22);
+      border-color: rgba(240, 149, 60, 0.65);
+      color: #fff3e2;
+    }
+    ul#layers {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 5px;
+      font-size: 11px;
+    }
+    ul#layers li {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    ul#layers b {
+      color: var(--accent);
+      font-size: 10px;
+      margin-right: 4px;
+    }
+    ul#layers .ln {
+      color: var(--slate);
+      font-weight: 600;
+    }
+    ul#layers .ld {
+      display: block;
+      color: var(--dim);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    #show-hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    body.hud-hidden #show-hud {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .hint {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="loading">Initializing WebGPU / WebGL2 · Baking 64³ VolumeNoiseLUT…</div>
+  <button id="show-hud" class="icon" title="Show HUD (H)">HUD</button>
+  <aside id="hud">
+    <header>
+      <h1>
+        Battlefield Urban Ruins
+        <small>011-battlefield-urban-ruins · Photoreal-Gritty R7</small>
+      </h1>
+      <button id="collapse" class="icon" title="Collapse"></button>
+      <button id="hide" class="icon" title="Hide HUD (H)">H</button>
+    </header>
+    <div class="body">
+      <div class="stats">
+        <div><span>Backend</span><b id="backend">…</b></div>
+        <div><span>FPS</span><b id="fps">…</b></div>
+        <div><span>Backing</span><b id="res">…</b></div>
+        <div><span>Draws</span><b id="draws">…</b></div>
+        <div><span>Tris</span><b id="tris">…</b></div>
+        <div><span>Load</span><b id="load">…</b></div>
+      </div>
+
+      <div class="sec">Camera Presets (Keys 1–5)</div>
+      <div class="presets">
+        <button class="btn on" data-preset="hero">1 · Corridor Cover (Hero)</button>
+        <button class="btn" data-preset="closeup">2 · Rebar &amp; Spall Macro</button>
+        <button class="btn" data-preset="flank">3 · Burning Block Flank</button>
+        <button class="btn" data-preset="overlook">4 · Sniper Overlook</button>
+        <button class="btn" data-preset="overview">5 · Tactical Overview</button>
+      </div>
+
+      <div class="sec">Atmosphere &amp; Runtime</div>
+      <div class="row">
+        <button id="mood" class="btn on">Daylight Dust Siege</button>
+        <button id="post" class="btn on">Post: On (AgX)</button>
+      </div>
+      <div class="row">
+        <button id="quality" class="btn on" style="grid-column: 1 / -1">Quality: Native Retina (2.0×)</button>
+      </div>
+
+      <div class="sec">2 × 2 Orthogonal Architecture</div>
+      <ul id="layers"></ul>
+      <div class="hint">Drag to orbit · Scroll to zoom · Right-drag to pan · Keys 1–5 presets · H toggles HUD</div>
+    </div>
+  </aside>
+  <script type="module" src="./showcase.ts"></script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero",
+      "backend": "WebGPU",
+      "lutBakeMs": 42,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 5,
+        "total": 5,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.3193,
+      "nearBlackFrac": 0.0077,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hero-nopost": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "hero-nopost",
+      "backend": "WebGPU",
+      "lutBakeMs": 40,
+      "drawCalls": 115,
+      "triangles": 0,
+      "gates": {
+        "passed": 5,
+        "total": 5,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.4273,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "closeup": {
+    "state": {
+      "ready": true,
+      "round": "r6",
+      "view": "closeup",
+      "backend": "WebGPU",
+      "lutBakeMs": 40,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 5,
+        "total": 5,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 2.24 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          }
+        ]
+      }
+    },
+    "luma": {
+      "mean": 0.2855,
+      "nearBlackFrac": 0.0384,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

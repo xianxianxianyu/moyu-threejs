@@ -1,0 +1,67 @@
+{
+  "sceneId": "011-battlefield-urban-ruins",
+  "styleProfile": "photoreal-gritty",
+  "archetype": "Battlefield 6 — Siege of Cairo Urban Combat Ruins",
+  "note": "Primary hero reference provided directly by project owner. Detail crops extracted for macro surface, rubble-bed, and smoke/fire lighting study; external Steam/Wikimedia fetch was skipped because worker sandbox is offline.",
+  "references": [
+    {
+      "id": "ref-hero",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/hero-ref.jpg",
+      "source": "owner-uploaded Battlefield 6 screenshot",
+      "resolution": "616x294",
+      "angle": "Primary Hero — Soldier eye-level urban combat corridor (exclude FPS rifle viewmodel in 3D showcase). Right foreground spalled cover wall with banked rubble foot; right midground blasted 3-story concrete/stucco block with jagged shattered upper deck, rebar & sagging cables; center-right sunlit ochre ruined block; left shadowed Mediterranean facade, streetlamp pole, sagging wires, twin burned sedans, tilted Jersey barrier; background burning apartment block with towering cauliflower brown-grey combat smoke plumes, glowing orange flames, and blinding diagonal dusty ochre sun-haze.",
+      "screened": true,
+      "cues": {
+        "silhouette": [
+          "Asymmetric urban canyon corridor (~10 m street width) channeling sightlines toward sunlit central haze breach",
+          "Right foreground 1.55 m concrete compound wall angling inward with projecting beveled coping cap and chipped plaster corner",
+          "Right midground 3-4 story blasted reinforced-concrete block with jagged collapsed second-floor parapet, exposed shattered slab chunks, protruding bent rebar, and deep dark shadowed recess under lintel",
+          "Left foreground shadowed multi-story facade with recessed shuttered/arched openings and tall vertical steel streetlamp pole + horizontal luminaire arm",
+          "Left mid-distance dark ruined concrete apartment block silhouetted against billowing smoke and fiery orange roofline flames"
+        ],
+        "fractureRebarMacro": [
+          "Multi-layer wall breakdown: flaking ochre/khaki exterior stucco -> chipped grey reinforced concrete -> dark coarse basalt/gravel aggregate core",
+          "Exposed vertical and diagonal bent dark-rusted steel rebar rods protruding from shattered floor slabs and wall corners",
+          "Draped sagging dark utility cables hanging from broken lintels and across the street from the streetlamp pole",
+          "Bullet pockmarks, blast soot scorch above openings, and chipped masonry corner pilasters"
+        ],
+        "rubbleDustMicro": [
+          "Continuous uneven warm-khaki dusty rubble streetbed — zero sterile flat asphalt visible",
+          "Dense multi-scale debris distribution: tilted precast concrete barrier slab, broken reinforced concrete chunks, brick/cinderblock fragments, flat spall shards, twisted metal scraps, gravel talus mounds banking against wall feet",
+          "Crisp cool-slate building shadow striping across the left street edge contrasting against sunlit warm-khaki rubble center-right",
+          "Two dark charred/dust-coated wrecked sedans parked along the left curb with wheels buried in rubble drifts"
+        ],
+        "smokeFireAtmosphere": [
+          "Towering layered brownish-taupe cauliflower combat smoke plumes billowing behind the left burning block (bright warm-ochre sunlit rims, deep smoky charcoal-brown undersides)",
+          "Blazing amber-orange fire tongues erupting along the lower left-background roofline and scattered distant embers",
+          "Strong diagonal Mie forward-scattered dusty khaki/cream sun-haze cutting from upper-left/center-left down into the street corridor",
+          "Color-temperature contrast: cool slate-blue shadows (#262c33-#444c54) vs warm dusty sandstone/ochre sunlit surfaces (#b8a58a-#e4d4b7) vs intense amber-orange flames (#ff7818-#ffd264)"
+        ]
+      }
+    },
+    {
+      "id": "ref-spall-rebar",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-spall-rebar.png",
+      "source": "detail crop of hero-ref.jpg (right half)",
+      "resolution": "308x294",
+      "angle": "Macro Material & Fracture Study — Foreground cover wall coping, stucco flaking, exposed coarse aggregate corner pilaster, collapsed concrete deck rubble, bent rebar, and draped cables.",
+      "screened": true
+    },
+    {
+      "id": "ref-smoke-fire",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-smoke-fire.png",
+      "source": "detail crop of hero-ref.jpg (upper-left quadrant)",
+      "resolution": "320x200",
+      "angle": "Atmosphere & Sky Study — Billowing cauliflower combat smoke plumes with warm backlit rims, roofline orange fire tongues, steel streetlamp pole silhouette, and diagonal dusty Mie sun-haze.",
+      "screened": true
+    },
+    {
+      "id": "ref-rubble-street",
+      "path": "src/scenes/011-battlefield-urban-ruins/refs/ref-rubble-street.png",
+      "source": "detail crop of hero-ref.jpg (lower-left & center street)",
+      "resolution": "360x184",
+      "angle": "Rubble & Grounding Study — Multi-scale sunlit concrete chunks, gravel mounds, tilted precast concrete barrier, burned-out sedan hulls on left curb, and sharp building shadow line.",
+      "screened": true
+    }
+  ]
+}

@@ -33,6 +33,12 @@ const REQUIRED_PHOTOREAL_ORNATE_OPS = [
   'carvedScriptRelief.ts',
 ] as const;
 
+const REQUIRED_PHOTOREAL_GRITTY_OPS = [
+  'spalledConcreteRebar.ts',
+  'rubbleDustAccumulation.ts',
+  'battlefieldSmokeFireSky.ts',
+] as const;
+
 const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
@@ -333,6 +339,20 @@ function main(): void {
     }
   }
 
+  const grittyBarrelPath = path.join(ROOT, 'src', 'styles', 'photoreal-gritty', 'ops', 'index.ts');
+  const grittyBarrel = fs.existsSync(grittyBarrelPath) ? fs.readFileSync(grittyBarrelPath, 'utf8') : '';
+  for (const opFile of REQUIRED_PHOTOREAL_GRITTY_OPS) {
+    const absOp = path.join(ROOT, 'src', 'styles', 'photoreal-gritty', 'ops', opFile);
+    if (!fs.existsSync(absOp)) {
+      fail(`Missing Q3 photoreal-gritty operator: src/styles/photoreal-gritty/ops/${opFile}`);
+    } else {
+      const modName = opFile.replace(/\.ts$/, '');
+      if (!grittyBarrel.includes(`./${modName}`)) {
+        fail(`src/styles/photoreal-gritty/ops/index.ts must re-export ./${modName}`);
+      }
+    }
+  }
+
   const fetchRefsScript = path.join(ROOT, 'scripts', 'fetch-refs.ts');
   if (!fs.existsSync(fetchRefsScript)) {
     fail('Missing Gate 0 reference fetcher CLI: scripts/fetch-refs.ts');
@@ -348,7 +368,7 @@ function main(): void {
 
   console.log(
     `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels ` +
-      `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops) + scripts/fetch-refs.ts validated ` +
+      `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
       `${stats.assets} assets [${stats.promoted} promoted]).`,

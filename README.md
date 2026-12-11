@@ -1,6 +1,6 @@
 # `moyu-threejs` — Procedural 3D Scene Library & 60 FPS WebGPU/WebGL2 Runtime
 
-A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **148 procedural materials** (including **133 LookDev-verified R7 TSL recipes**), **76 promoted modular 3D assets**, seven complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`010`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
+A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 Orthogonal Architecture** ([`ARCHITECTURE.md`](ARCHITECTURE.md)): a pure **Q1 60 FPS Universal Runtime Core** (`src/runtime/`), a **Q3 Style-Specific Operator Library** (`src/styles/<style>/ops/`, including 12 `photoreal-ornate` and 3 `photoreal-gritty` operators), an orthogonal **Q4 Style Profile System** (`photoreal-ornate`, `photoreal-gritty`, `photoreal-cinematic`, `anime-painterly`), **163 procedural materials** (including **148 LookDev-verified R7 TSL recipes**), **87 promoted modular 3D assets**, eight complete **7-Round Gated Pipeline (R7)** environment showcases (`004`–`011`), and four standalone **360° Museum Hero Prop Showcases** (zero-network offline HTML).
 
 ---
 
@@ -22,6 +22,7 @@ npm run build:showcase:wukong-thunderclap  # Build dist-showcase/wukong-thunderc
 npm run build:showcase:wukong-tiger        # Build dist-showcase/wukong-tiger-blood-pool-7r.html
 npm run build:showcase:wukong-purple-cloud # Build dist-showcase/wukong-purple-cloud-autumn-7r.html
 npm run build:showcase:wukong-pagoda       # Build dist-showcase/wukong-pagoda-realm-7r.html
+npm run build:showcase:battlefield-urban-ruins # Build dist-showcase/battlefield-urban-ruins-7r.html
 npm run build:prop:jingubang               # Build dist-showcase/prop-wukong-jingubang.html
 npm run build:prop:wind-tamer              # Build dist-showcase/prop-wukong-wind-tamer.html
 npm run build:prop:plantain-fan            # Build dist-showcase/prop-wukong-plantain-fan.html
@@ -39,6 +40,7 @@ Open any standalone showcase directly via `file://` (WebGPU by default; append `
   - **黄风岭 · 卧虎寺巨佛血池 (`008-wukong-tiger-blood-pool`)**: `dist-showcase/wukong-tiger-blood-pool-7r.html`
   - **紫云山 · 金秋古树与古观庭院 (`009-wukong-purple-cloud-autumn`)**: `dist-showcase/wukong-purple-cloud-autumn-7r.html`
   - **浮屠界 · 深渊青铜巨塔 (`010-wukong-pagoda-realm`)**: `dist-showcase/wukong-pagoda-realm-7r.html`
+- **Battlefield 6 Photoreal-Gritty — Urban Combat Ruins (`011-battlefield-urban-ruins`, Retina `2×` `>= 60 FPS` on WebGPU + WebGL2)**: `dist-showcase/battlefield-urban-ruins-7r.html`
 - **Wave 1 Hero Props (360° Museum Turntable Showcases — *Black Myth: Wukong*)**:
   - **如意金箍棒 (Ruyi Jingu Bang)**: `dist-showcase/prop-wukong-jingubang.html`
   - **定风珠 (Wind Tamer)**: `dist-showcase/prop-wukong-wind-tamer.html`
@@ -104,7 +106,7 @@ Style-defining mathematical and procedural-geometry craft operators — extracte
 | **`photoreal-ornate`** *(Black Myth: Wukong — 12 ops)* | `src/styles/photoreal-ornate/ops/` | `microMineralGrit` (`38~55/m` stone grain, flecks, quartz glint, weathering pits), `crevicePatinaPolish` (cavity darkening + hammered bronze verdigris), `worldMossAccumulation` (slope + cavity velvet moss), `organicGrainStretch` (`aGrain` anisotropic fiber & growth rings), `reliefCavityGoldPolish` (startup-baked high-relief bronze/gold cavity polish & seal script), `filigreeOpenworkRelief` (2048×1024 equirectangular pierced silver filigree SDF atlas & tarnish), `iridescentMembrane` (thin-film rainbow interference, dendritic venation & smoked-crystal translucency), `porcelainGlazeGilt` (cobalt kiln-crazing porcelain glaze + raised gold-leaf lotus & carved ebony cloud inlay), `snowAccumulation` (upward-slope & windward snow pillows, ice-blue subsurface shadows, frost rim & LOD-faded crystal glints), `windErodedSandstone` (stratified horizontal sedimentary bedding, aeolian wind flutes, chiseled pitting & ledge ochre sand), `autumnSubsurfaceFoliage` (startup-baked 512×512 fine botanical multi-leaf sprig atlas + backlit honey-gold/crimson SSS & breeze sway), `carvedScriptRelief` (startup-baked 1024×512 Buddhist sutra drum, cloud frieze & stupa niche relief + patina & curse-glow mask) |
 | **`photoreal-cinematic`** *(GTA 6 Ocean Drive)* | `src/styles/photoreal-cinematic/ops/` | `stuccoWaterStreak` (Art Deco trowel breakup, eyebrow drip streaks, parapet wear), `bentTubeNeonGlow` (filament hot-core + hum/flicker), `metallicClearcoatPaint` (900/m flake + R7 flop + rain beads), `wetAsphaltReflect` (Lagarde porosity wetness, puddles, jittered streaked mirror) |
 | **`anime-painterly`** *(Shinkai / Ghibli)* | `src/styles/anime-painterly/ops/` | `PainterlyCloudSky` (single-draw 360° LUT cumulus castles & day/sunset mood), `animeCelGradient` (brush-warped cel terminator + cobalt-violet shadow shift), `sunHalationRim` (warm apricot grazing rim-wrap), `transferDomeNormals` (3-plane cupped rosette + dome normals + 7-lobe leaf cutout), `diagonalWindowGlint` (per-bay diagonal sky reflection bands) |
-| **`photoreal-gritty`** *(Battlefield — ready for 011+)* | `src/styles/photoreal-gritty/ops/` | Strictly-typed contracts (`ConcreteSpallFractureOp`, `SmokeMieScatterOp`, `RubbleScatterOp`) ready for Q3 craft passes |
+| **`photoreal-gritty`** *(Battlefield 6 — 3 ops)* | `src/styles/photoreal-gritty/ops/` | `spalledConcreteRebar` (flaking stucco -> chipped concrete -> granular aggregate -> bullet pocks -> blast soot & lower splash grime), `rubbleDustAccumulation` (world-normal khaki/ash dust accumulation + crevice/oil grime + `rubbleScatter`), `battlefieldSmokeFireSky` (360° LUT cauliflower combat smoke plumes + diagonal Mie dust sun-haze + layered volumetric smoke & animated rooftop fire curtains — zero sphere clouds!) |
 
 ### Minimal Usage Example
 
@@ -152,6 +154,7 @@ Measured via headless Playwright Chromium (`file://`, uncapped VSync, Metal/ANGL
 | **`wukong-tiger-blood-pool-7r.html`** | 1.05 MB | **337 / 286 FPS** | **82 / 78 FPS** | 49 / 0.15 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`wukong-purple-cloud-autumn-7r.html`** | 1.09 MB | **319 / 224 FPS** | **111 / 82 FPS** | 61 / 0.47 M | **0.0010** vs R7 ref |
 | **`wukong-pagoda-realm-7r.html`** | 1.07 MB | **327 / 253 FPS** | **73 / 69 FPS** | 55 / 0.23 M | Ref-verified (`compare-ref-vs-3d.png`) |
+| **`battlefield-urban-ruins-7r.html`** | 1.06 MB | **353 / 275 FPS** | **89 / 79 FPS** | 19 / 0.23 M | **0.0001** (WebGPU) / **0.0021** (WebGL2) vs R7 ref |
 | **`prop-wukong-jingubang.html`** | 1.03 MB | **834 / 223 FPS** | **126 / 212 FPS** | 35 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-wind-tamer.html`** | 0.98 MB | **378 / 164 FPS** | **90 / 140 FPS** | 69 / 0.08 M | Ref-verified (`compare-ref-vs-3d.png`) |
 | **`prop-wukong-plantain-fan.html`** | 1.00 MB | **788 / 495 FPS** | **134 / 115 FPS** | 32 / 0.12 M | Ref-verified (`compare-ref-vs-3d.png`) |
@@ -171,7 +174,7 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 
 ---
 
-## Material Catalog (`src/materials/manifest.json` — 148 Total, 133 LookDev-Verified R7 Recipes)
+## Material Catalog (`src/materials/manifest.json` — 163 Total, 148 LookDev-Verified R7 Recipes)
 
 ### Black Myth: Wukong R7 (`src/materials/wukong7r/` — 13 Scene + 27 Wave 1 Hero Prop LookDev-Verified TSL Recipes, `VolumeNoiseLUT`-accelerated)
 
@@ -248,9 +251,12 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 
 *(Plus 15 original base materials from `001-ramen-onsen` and `002-wukong-blackwind-shrine` preserved intact.)*
 
+### Battlefield 6 Urban Combat Ruins R7 (`src/materials/battlefield11r/` — 15 LookDev-Verified TSL Recipes, `VolumeNoiseLUT` + Q3 `photoreal-gritty` backed)
+- `spalled-stucco-ochre`, `spalled-stucco-slate`, `exposed-concrete-core`, `concrete-coping-cap`, `exposed-brick-masonry`, `dusty-rubble-streetbed`, `rubble-concrete-chunk`, `rusted-rebar-steel`, `charred-vehicle-hull`, `weathered-corrugated-tin`, `tactical-sandbag-burlap`, `dark-interior-void`, `charred-timber-shutter`, `utility-cable-rubber`, `ember-coals-glow`.
+
 ---
 
-## Promoted Asset Catalog (`src/assets/manifest.json` — 76 Total Promoted Assets)
+## Promoted Asset Catalog (`src/assets/manifest.json` — 87 Total Promoted Assets)
 
 ### Black Myth: Wukong R7 (`src/assets/wukong7r/` — 17 Promoted Assets: 13 Shrine + 4 Wave 1 Hero Props)
 - `wukong7r/keepersShrine` (`keepersShrine.ts`) — Carved wood/stone shrine pavilion with 76 roof 瓦当, alcove, Keeper idol, tattered silk
@@ -301,6 +307,9 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 
 *(Plus 8 original `wukong/*` promoted assets from `002-wukong-blackwind-shrine` preserved intact.)*
 
+### Battlefield 6 Urban Combat Ruins R7 (`src/assets/battlefield11r/` — 11 Promoted Modular Assets)
+- `battlefield11r/rubbleStreetbed` (`streetAndRubble.ts`), `battlefield11r/rubbleDebrisField` (`streetAndRubble.ts`, 2,422 grounded rubble instances), `battlefield11r/foregroundCoverWall` (`coverWall.ts`), `battlefield11r/blastedCornerBlock` (`ruinedBuildings.ts`), `battlefield11r/sunlitRuinedBlock` (`ruinedBuildings.ts`), `battlefield11r/leftShadowFacade` (`ruinedBuildings.ts`), `battlefield11r/burningApartmentBlock` (`ruinedBuildings.ts`), `battlefield11r/distantRuinsPerimeter` (`ruinedBuildings.ts`), `battlefield11r/wreckedSedan` (`wreckedVehicle.ts`), `battlefield11r/concreteBarrierCluster` (`tacticalProps.ts`), `battlefield11r/streetlampUtilityLine` (`tacticalProps.ts`).
+
 ---
 
 ## Repository Layout
@@ -322,26 +331,28 @@ src/
 │   ├── photoreal-ornate/ops/       # Wukong (12 ops): microMineralGrit, crevicePatinaPolish, worldMossAccumulation, organicGrainStretch, reliefCavityGoldPolish, filigreeOpenworkRelief, iridescentMembrane, porcelainGlazeGilt, snowAccumulation, windErodedSandstone, autumnSubsurfaceFoliage, carvedScriptRelief
 │   ├── photoreal-cinematic/ops/    # GTA 6: stuccoWaterStreak, bentTubeNeonGlow, metallicClearcoatPaint, wetAsphaltReflect
 │   ├── anime-painterly/ops/        # Shinkai: PainterlyCloudSky, animeCelGradient, sunHalationRim, transferDomeNormals, diagonalWindowGlint
-│   ├── photoreal-gritty/ops/       # Battlefield: typed Q3 contracts ready for scene 011+
+│   ├── photoreal-gritty/ops/       # Battlefield (3 ops): spalledConcreteRebar, rubbleDustAccumulation, battlefieldSmokeFireSky
 │   └── index.ts
 ├── materials/
-│   ├── manifest.json               # Q2 · 148 materials (133 LookDev-verified R7)
+│   ├── manifest.json               # Q2 · 163 materials (148 LookDev-verified R7)
 │   ├── wukong7r/                   # Q4 · 13 Wukong R7 scene + 27 Wave 1 Hero Prop TSL recipes (Q1 + Q3 backed)
 │   ├── vice7r/                     # Q4 · 20 Vice R7 TSL recipes (Q1 + Q3 backed)
 │   ├── anime6r/                    # Q4 · 12 Shinkai R7 TSL recipes (Q1 + Q3 backed)
 │   ├── wukongThunderclap/          # Q4 · 17 New Thunderclap Temple Snow R7 TSL recipes
 │   ├── wukongTiger/                # Q4 · 15 Crouching Tiger Temple Blood Pool R7 TSL recipes
 │   ├── wukongPurpleCloud/          # Q4 · 17 Purple Cloud Mountain Autumn R7 TSL recipes
-│   └── wukongPagoda/               # Q4 · 12 Pagoda Realm Chasm R7 TSL recipes
+│   ├── wukongPagoda/               # Q4 · 12 Pagoda Realm Chasm R7 TSL recipes
+│   └── battlefield11r/             # Q4 · 15 Battlefield Urban Ruins R7 TSL recipes
 ├── assets/
-│   ├── manifest.json               # Q2 · 76 promoted assets (68 R7/Wave1/Wave2 + 8 legacy)
+│   ├── manifest.json               # Q2 · 87 promoted assets (79 R7/Wave1/Wave2/BF11 + 8 legacy)
 │   ├── wukong7r/                   # Q4 · 17 promoted Wukong R7 modular & hero prop assets
 │   ├── vice7r/                     # Q4 · 10 promoted Vice R7 modular assets
 │   ├── anime6r/                    # Q4 · 8 promoted Shinkai R7 modular assets
 │   ├── wukongThunderclap/          # Q4 · 13 promoted Thunderclap Snow modular assets
 │   ├── wukongTiger/                # Q4 · 8 promoted Crouching Tiger Blood Pool modular assets
 │   ├── wukongPurpleCloud/          # Q4 · 9 promoted Purple Cloud Autumn modular assets
-│   └── wukongPagoda/               # Q4 · 3 promoted Pagoda Realm monumental assemblies
+│   ├── wukongPagoda/               # Q4 · 3 promoted Pagoda Realm monumental assemblies
+│   └── battlefield11r/             # Q4 · 11 promoted Battlefield Urban Ruins modular assets
 ├── design-system/
 │   ├── styles/                     # Q4 · 4 Style Profiles + cross-style-transforms.json
 │   ├── wukong-7r.json              # Wukong 004 tokens
@@ -351,6 +362,7 @@ src/
 │   ├── wukong-tiger.json           # Tiger Blood Pool 008 tokens
 │   ├── wukong-purple-cloud.json    # Purple Cloud Autumn 009 tokens
 │   ├── wukong-pagoda.json          # Pagoda Realm 010 tokens
+│   ├── battlefield-urban-ruins.json# Battlefield 011 tokens
 │   ├── lint-vice7r.ts
 │   └── lint-anime6r.ts
 └── scenes/
@@ -363,6 +375,7 @@ src/
     ├── 008-wukong-tiger-blood-pool/# Wave 2 Wukong R7: Crouching Tiger Temple Blood Pool
     ├── 009-wukong-purple-cloud-autumn/# Wave 2 Wukong R7: Purple Cloud Mountain Autumn
     ├── 010-wukong-pagoda-realm/    # Wave 2 Wukong R7: Pagoda Realm Chasm
+    ├── 011-battlefield-urban-ruins/# Battlefield 6 Photoreal-Gritty R7: Urban Combat Ruins
     └── props/                      # Wave 1 360° Hero Prop museum showcases, gate reports & compare-ref-vs-3d renders
 dist-showcase/
 ├── showcase.html                   # Legacy v3 showcase
@@ -373,6 +386,7 @@ dist-showcase/
 ├── wukong-tiger-blood-pool-7r.html # Standalone offline Wukong 008 R7 HTML
 ├── wukong-purple-cloud-autumn-7r.html # Standalone offline Wukong 009 R7 HTML
 ├── wukong-pagoda-realm-7r.html     # Standalone offline Wukong 010 R7 HTML
+├── battlefield-urban-ruins-7r.html # Standalone offline Battlefield 011 R7 HTML
 ├── prop-wukong-jingubang.html      # Standalone 360° Hero Prop: 如意金箍棒
 ├── prop-wukong-wind-tamer.html     # Standalone 360° Hero Prop: 定风珠
 ├── prop-wukong-plantain-fan.html   # Standalone 360° Hero Prop: 芭蕉扇

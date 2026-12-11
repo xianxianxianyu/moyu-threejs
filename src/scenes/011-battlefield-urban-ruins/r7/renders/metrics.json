@@ -1,0 +1,730 @@
+{
+  "hero": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero",
+      "backend": "WebGPU",
+      "lutBakeMs": 42,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3193,
+      "nearBlackFrac": 0.0077,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "closeup": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "closeup",
+      "backend": "WebGPU",
+      "lutBakeMs": 40,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 2.24 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.2855,
+      "nearBlackFrac": 0.0385,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "flank": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "flank",
+      "backend": "WebGPU",
+      "lutBakeMs": 41,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.59 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.3684,
+      "nearBlackFrac": 0.0018,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "overlook": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "overlook",
+      "backend": "WebGPU",
+      "lutBakeMs": 41,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 7.27 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.305,
+      "nearBlackFrac": 0.0164,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "overview": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "overview",
+      "backend": "WebGPU",
+      "lutBakeMs": 40,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 22.36 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4411,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hero-nopost": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero-nopost",
+      "backend": "WebGPU",
+      "lutBakeMs": 42,
+      "drawCalls": 115,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.4273,
+      "nearBlackFrac": 0,
+      "clipFrac": 0
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  },
+  "hero-dusk": {
+    "state": {
+      "ready": true,
+      "round": "r7",
+      "view": "hero-dusk",
+      "backend": "WebGPU",
+      "lutBakeMs": 41,
+      "drawCalls": 166,
+      "triangles": 0,
+      "gates": {
+        "passed": 6,
+        "total": 6,
+        "allPassed": true,
+        "checks": [
+          {
+            "id": "inventory",
+            "pass": true,
+            "detail": "14/14 present"
+          },
+          {
+            "id": "contact",
+            "pass": true,
+            "detail": "0 floaters (max gap 0.000 m)"
+          },
+          {
+            "id": "cameraClear",
+            "pass": true,
+            "detail": "eye clearance 1.54 m above street"
+          },
+          {
+            "id": "pbrCoverage",
+            "pass": true,
+            "detail": "524/524 meshes using VolumeNoiseLUT TSL recipes"
+          },
+          {
+            "id": "singleHeightBump",
+            "pass": true,
+            "detail": "max normalWrites=1 (single-height Mikkelsen contract)"
+          },
+          {
+            "id": "proxyLossless",
+            "pass": true,
+            "detail": "tris 218196 -> 218196 (524 -> 44 draws)"
+          }
+        ]
+      },
+      "proxy": {
+        "sourceDrawables": 524,
+        "sourceTriangles": 218196,
+        "proxyDrawables": 44,
+        "proxyTriangles": 218196,
+        "merged": {
+          "meshes": 518,
+          "into": 38
+        },
+        "kept": {
+          "instanced": 6,
+          "sprites": 0
+        },
+        "categories": {
+          "streetTerrain": 2,
+          "rubbleDebris": 6,
+          "fgCoverWall": 17,
+          "ruinedBlockR1": 74,
+          "ruinedBlockR2": 56,
+          "ruinedFacadeL1": 45,
+          "burningBlockL2": 37,
+          "wreckedCar1": 21,
+          "wreckedCar2": 21,
+          "wreckedCar3": 21,
+          "jerseyBarrierMain": 24,
+          "jerseyBarrierMid": 24,
+          "utilityLineL": 21,
+          "distantRuinsRing": 155
+        },
+        "bounds": {
+          "source": [
+            -120,
+            -0.747,
+            -138,
+            120,
+            17.313,
+            102
+          ],
+          "proxy": [
+            -120,
+            -0.685,
+            -138,
+            120,
+            17.313,
+            102
+          ]
+        }
+      }
+    },
+    "luma": {
+      "mean": 0.2759,
+      "nearBlackFrac": 0.1687,
+      "clipFrac": 0.0005
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "shaderWarnings": []
+  }
+}

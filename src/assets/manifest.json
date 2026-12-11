@@ -1719,5 +1719,254 @@
       "round": "r7",
       "evidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
     }
+  },
+  "battlefield11r/rubbleStreetbed": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/streetAndRubble.ts",
+    "factory": "createRubbleStreetbed",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      240,
+      2,
+      240
+    ],
+    "materials": [
+      "battlefield11r/dusty-rubble-streetbed"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/rubbleDebrisField": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/streetAndRubble.ts",
+    "factory": "createRubbleDebrisField",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      16,
+      1.2,
+      44
+    ],
+    "materials": [
+      "battlefield11r/rubble-concrete-chunk",
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/exposed-brick-masonry",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/weathered-corrugated-tin"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/foregroundCoverWall": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/coverWall.ts",
+    "factory": "createForegroundCoverWall",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      0.55,
+      1.62,
+      6.4
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-ochre",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/rubble-concrete-chunk",
+      "battlefield11r/exposed-brick-masonry",
+      "battlefield11r/rusted-rebar-steel"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/blastedCornerBlock": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/ruinedBuildings.ts",
+    "factory": "createBlastedCornerBlock",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      9.5,
+      9.4,
+      11.2
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-slate",
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/exposed-brick-masonry",
+      "battlefield11r/rubble-concrete-chunk",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/dark-interior-void",
+      "battlefield11r/utility-cable-rubber"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/sunlitRuinedBlock": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/ruinedBuildings.ts",
+    "factory": "createSunlitRuinedBlock",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      11.5,
+      14.6,
+      14.2
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-ochre",
+      "battlefield11r/spalled-stucco-slate",
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/dark-interior-void"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/leftShadowFacade": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/ruinedBuildings.ts",
+    "factory": "createLeftShadowFacade",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      8.6,
+      10.4,
+      18.4
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-slate",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/charred-timber-shutter",
+      "battlefield11r/dark-interior-void"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/burningApartmentBlock": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/ruinedBuildings.ts",
+    "factory": "createBurningApartmentBlock",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      16,
+      9.8,
+      9.2
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-slate",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/dark-interior-void",
+      "battlefield11r/ember-coals-glow"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/wreckedSedan": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/wreckedVehicle.ts",
+    "factory": "createWreckedSedan",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      1.85,
+      1.42,
+      4.45
+    ],
+    "materials": [
+      "battlefield11r/charred-vehicle-hull",
+      "battlefield11r/dark-interior-void",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/utility-cable-rubber"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/concreteBarrierCluster": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/tacticalProps.ts",
+    "factory": "createConcreteBarrierCluster",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      4.8,
+      1.25,
+      2.4
+    ],
+    "materials": [
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/tactical-sandbag-burlap"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/streetlampUtilityLine": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/tacticalProps.ts",
+    "factory": "createStreetlampUtilityLine",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      9,
+      8.4,
+      30
+    ],
+    "materials": [
+      "battlefield11r/exposed-concrete-core",
+      "battlefield11r/rusted-rebar-steel",
+      "battlefield11r/charred-vehicle-hull",
+      "battlefield11r/utility-cable-rubber"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/distantRuinsPerimeter": {
+    "status": "promoted",
+    "version": "1.0.0",
+    "file": "src/assets/battlefield11r/ruinedBuildings.ts",
+    "factory": "createDistantRuinsPerimeter",
+    "scene": "011-battlefield-urban-ruins",
+    "realDims": [
+      85,
+      18.5,
+      102
+    ],
+    "materials": [
+      "battlefield11r/spalled-stucco-ochre",
+      "battlefield11r/spalled-stucco-slate",
+      "battlefield11r/concrete-coping-cap",
+      "battlefield11r/dark-interior-void"
+    ],
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
   }
 }

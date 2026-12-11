@@ -4095,5 +4095,434 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/010-wukong-pagoda-realm/r7/renders/metrics.json"
     }
+  },
+  "battlefield11r/spalled-stucco-ochre": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "spalledConcreteRebar",
+    "base": {
+      "color": "#aa977d",
+      "roughness": [
+        0.74,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT domain-warped organic plaster flaking",
+      "spalledConcreteRebar chipped concrete, granular aggregate, bullet pocks & blast soot",
+      "lower-wall contact splash grime + single-height bumpNormal"
+    ],
+    "description": "Weathered warm-ochre urban plaster flaking into chipped structural concrete, granular dark aggregate, bullet pocks, and blast soot.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/spalled-stucco-slate": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "spalledConcreteRebar",
+    "base": {
+      "color": "#646970",
+      "roughness": [
+        0.72,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT cool slate facade mottling",
+      "spalledConcreteRebar peeling spalls, vertical smoke streaks & bullet pocks",
+      "single-height bumpNormal"
+    ],
+    "description": "Blast-scorched cool slate-grey urban stucco and concrete facade with organic peeling spalls, vertical smoke streaks, and pockmarks.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/exposed-concrete-core": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "spalledConcreteRebar",
+    "base": {
+      "color": "#7a746a",
+      "roughness": [
+        0.75,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "spalledConcreteRebar coarse gravel aggregate & rebar flecks",
+      "rubbleDustAccumulation upward khaki dust blanket",
+      "single-height bumpNormal"
+    ],
+    "description": "Raw fractured reinforced concrete core with granular gravel aggregate, rebar rust flecks, and upward khaki dust accumulation.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/concrete-coping-cap": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "spalledConcreteRebar",
+    "base": {
+      "color": "#a8a093",
+      "roughness": [
+        0.7,
+        0.95
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "spalledConcreteRebar chipped bevel coping wear",
+      "rubbleDustAccumulation top dust settling & vertical runoff streaks",
+      "single-height bumpNormal"
+    ],
+    "description": "Lighter precast concrete coping ledges, sills, and Jersey barricades with chipped beveled edges, rain streaks, and top dust settling.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/exposed-brick-masonry": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#7d6050",
+      "roughness": [
+        0.78,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "world-space staggered clay brick & recessed mortar courses",
+      "rubbleDustAccumulation plaster dust caking & crevice occlusion",
+      "single-height bumpNormal"
+    ],
+    "description": "Dust-caked shattered muted terracotta brick and mortar courses exposed inside blasted wall cores and rubble fragments.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/dusty-rubble-streetbed": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#b6a68c",
+      "roughness": [
+        0.72,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT gravel/pebble carpet over scorched asphalt",
+      "rubbleDustAccumulation khaki dust drift banks & oil/soot road grime",
+      "single-height bumpNormal"
+    ],
+    "description": "Sunlit warm-khaki dust and granular gravel carpet over worn scorched asphalt with oil streaks and tactile micro-stone relief.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/rubble-concrete-chunk": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#a49680",
+      "roughness": [
+        0.76,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT world-space granular stone breakup",
+      "rubbleDustAccumulation sunlit dusty top facets & dark contact bases",
+      "single-height bumpNormal"
+    ],
+    "description": "World-space varied broken concrete and masonry rubble chunks with bright dusty top facets and crisp granular micro-relief.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/rusted-rebar-steel": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "metal",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#2d2a28",
+      "roughness": [
+        0.42,
+        0.86
+      ],
+      "metalness": 0.72
+    },
+    "layers": [
+      "dark oxidized gunmetal steel + VolumeNoiseLUT rust patina",
+      "corrugated rebar micro-ribs + dust film",
+      "single-height bumpNormal"
+    ],
+    "description": "Dark oxidized steel rebar and weathered urban lamp poles with subtle rust crusts, ribbed micro-relief, and dust film.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/charred-vehicle-hull": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "metal",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#2f353c",
+      "roughness": [
+        0.3,
+        0.86
+      ],
+      "metalness": 0.65
+    },
+    "layers": [
+      "fire-blistered dark satin metal + scorch rust",
+      "rubbleDustAccumulation upward khaki dust blanket & side soot streaks",
+      "single-height bumpNormal"
+    ],
+    "description": "Fire-scorched sedan body panels with blistered soot patina, satin specular metallic roof/trunk highlights, and upward khaki dust.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/weathered-corrugated-tin": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "metal",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#6d6259",
+      "roughness": [
+        0.44,
+        0.88
+      ],
+      "metalness": 0.64
+    },
+    "layers": [
+      "galvanized sheet metal + VolumeNoiseLUT rust streaks",
+      "rubbleDustAccumulation battlefield ash coat",
+      "single-height bumpNormal"
+    ],
+    "description": "Dented galvanized corrugated tin sheets weathered with rust streaks and thick battlefield ash dust.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/tactical-sandbag-burlap": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#a49376",
+      "roughness": [
+        0.82,
+        0.98
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "LOD-faded woven burlap cross-weave micro-relief",
+      "rubbleDustAccumulation khaki silt & seam occlusion",
+      "single-height bumpNormal"
+    ],
+    "description": "Coarse woven dusty khaki burlap sandbags with crease occlusion and fine fabric cross-weave relief.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/dark-interior-void": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "base": {
+      "color": "#1c1e22",
+      "roughness": [
+        0.86,
+        0.99
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "soot-blackened interior wall breakup + contact occlusion",
+      "single-height bumpNormal"
+    ],
+    "description": "Soot-blackened interior rooms behind shattered doorways and windows providing deep architectural contrast.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/charred-timber-shutter": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "q3Op": "rubbleDustAccumulation",
+    "base": {
+      "color": "#42362c",
+      "roughness": [
+        0.74,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "stretched vertical wood grain LUT + fire singe",
+      "rubbleDustAccumulation dust settling + single-height bumpNormal"
+    ],
+    "description": "Weathered and fire-singed shutter timber with stretched vertical wood grain and dust accumulation.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/utility-cable-rubber": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "base": {
+      "color": "#222428",
+      "roughness": [
+        0.64,
+        0.88
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "weathered matte rubber sheathing noise",
+      "single-height bumpNormal"
+    ],
+    "description": "Matte weathered dark rubber sheathing for sagging overhead power lines, draped lintel wires, and charred tires.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
+  },
+  "battlefield11r/ember-coals-glow": {
+    "type": "battlefield-urban-ruins-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "emissive",
+    "file": "src/materials/battlefield11r/recipes.ts",
+    "base": {
+      "color": "#ff7a20",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "VolumeNoiseLUT smoldering coal pockets + animated ember flicker",
+      "selective MRT emissiveNode driving 0.35x bloom",
+      "single-height bumpNormal"
+    ],
+    "description": "Smoldering charred rubble glowing along burning rooftops with animated ember pulse driving selective MRT bloom.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r4",
+      "lookdevEvidence": "src/scenes/011-battlefield-urban-ruins/r4/renders/metrics.json",
+      "sheet": "src/scenes/011-battlefield-urban-ruins/r4/renders/lookdev-sheet.png",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/011-battlefield-urban-ruins/r7/renders/metrics.json"
+    }
   }
 }
