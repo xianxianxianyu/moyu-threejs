@@ -1,0 +1,19 @@
+{
+  "sceneId": "018-koenji-golden-photoreal",
+  "title": "JR Koenji Station — Active Golden-Hour Chuo Line Platform (Photoreal)",
+  "lens": "photoreal",
+  "packageScripts": {
+    "build:showcase:koenji-golden-photoreal": "vite build --config vite.config.koenji-golden-photoreal.ts",
+    "verify:law:018": "tsx scripts/verify-law.ts --scene 018-koenji-golden-photoreal",
+    "verify:lens:018": "tsx scripts/verify-lens.ts --scene 018-koenji-golden-photoreal --lens photoreal",
+    "verify:showcase:018": "tsx scripts/verify-showcase.ts --html dist-showcase/koenji-golden-photoreal-7r.html"
+  },
+  "styleOps": [
+    "src/styles/photoreal-gritty/ops/koenjiStationPbr.ts"
+  ],
+  "deliverables": {
+    "viteConfig": "vite.config.koenji-golden-photoreal.ts",
+    "showcaseHtml": "dist-showcase/koenji-golden-photoreal-7r.html",
+    "datum": "src/scenes/018-koenji-golden-photoreal/datum.json"
+  }
+}
