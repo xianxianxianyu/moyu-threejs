@@ -5,12 +5,12 @@ description: L1 Runtime Acceleration Core skill for moyu-threejs. Use when wirin
 
 # `moyu-runtime-perf` — L1 / Q1 Universal Runtime Acceleration Core
 
-Pure style-agnostic algorithmic, rendering, and simulation playbook for **Q1 · Universal Runtime** (`src/runtime/`) and the **Axis 2 Dynamic 4-Domain Tick DAG** (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v2.0 §2.2 and §3). Compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`.
+Pure style-agnostic algorithmic, rendering, and simulation playbook for **Universal Runtime** (`src/runtime/`) and the **Dynamic 4-Domain Tick DAG** (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v3.0 §2.1 and §4). Compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`.
 
-> **Core Invariants — Q1 Purity, Zero-Detail-Loss Law & Tick DAG Single-Writer Rule**
-> 1. **Q1 Purity**: `src/runtime/` holds **only** cross-style universal functions (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, plus the dynamic primitives `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`). Style-specific craft primitives (such as `PainterlyCloudSky`) live in **Q3** (`src/styles/<style>/ops/`), never here.
-> 2. **Zero-Detail-Loss Law**: NEVER truncate vertex buffers, reduce pine needle tufts, drop bamboo culms/foliage/props, flatten bevels, or disable shadows, planar reflections, or cinematic post to inflate FPS numbers. Every optimization must keep 100% of scene geometry and visual features intact and prove parity via pixel-diff (`mean |ΔRGB|`, moving to `ꟻLIP` in v2).
-> 3. **Tick DAG Single-Writer Rule (v2)**: every dynamic solver belongs to exactly one domain (① Control FSM, ② Physics, ③ Motion/IK/PBD, ④ Camera) and writes only that domain's state, on the fixed kernel tick. Rendering code reads α-interpolated snapshots and writes nothing back (§4).
+> **Core Invariants — Runtime Purity, Zero-Detail-Loss Law & Tick DAG Single-Writer Rule**
+> 1. **Runtime Purity**: `src/runtime/` holds **only** cross-style universal functions (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `SimulationKernel`, plus the dynamic primitives `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`). Style-specific craft primitives (such as `PainterlyCloudSky`) live in `src/styles/<style>/ops/`, never here.
+> 2. **Zero-Detail-Loss Law**: NEVER truncate vertex buffers, reduce pine needle tufts, drop bamboo culms/foliage/props, flatten bevels, or disable shadows, planar reflections, or cinematic post to inflate FPS numbers. Every optimization must keep 100% of scene geometry and visual features intact and prove parity via pixel-diff (`mean |ΔRGB|`).
+> 3. **Tick DAG Single-Writer Rule**: every dynamic solver belongs to exactly one domain (① Control FSM, ② Physics, ③ Motion/IK/PBD, ④ Camera) and writes only that domain's state, on the fixed kernel tick. Rendering code reads α-interpolated snapshots and writes nothing back (§4).
 
 ---
 
@@ -128,9 +128,9 @@ Every performance pass must be proven before committing:
 
 ---
 
-## 4. Dynamic Runtime — Fixed-Timestep Tick DAG & Formal Verification (v2)
+## 4. Dynamic Runtime — Fixed-Timestep Tick DAG & Formal Verification
 
-Applies to every module that changes state over time: `SimulationKernel`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, and the planned `SpecularAA` (not on disk yet; do not import until [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §8 marks it shipped).
+Applies to every module that changes state over time: `SimulationKernel`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, and `CharacterRigSolver` (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §4).
 
 ### 4.1 Kernel vs presentation
 - Simulation runs on a fixed `dt` (`120–480 Hz`; default `240 Hz`; Domain ② may substep, as `VehiclePhysics6DOF` does at `240 Hz × 2`). Presentation runs at display rate and draws `lerp/slerp(prev, curr, α)` with `α = accumulator / dt`.
@@ -145,7 +145,7 @@ Applies to every module that changes state over time: `SimulationKernel`, `Vehic
 | ③ Motion / IK / Secondary PBD | `ArticulatedRigSolver`, `CharacterRigSolver` | bone poses, IK solutions, PBD chains (`cape`, `plume`, `hair`, `sash`) | rigid bodies (request via ① next tick), FSM state, camera |
 | ④ Camera & Temporal Presentation | (scene orbit cameras today; Domain ④ rig when the kernel ships) | camera rig state (arm, yaw/pitch, framing, damper velocities) | any simulation state |
 
-Backward influence (for example "foot planted") reaches ① on the **next** tick through `observations[n-1]`. Full read/write contract: [`EVAL-AND-VERIFICATION-V2.md`](../../../docs/EVAL-AND-VERIFICATION-V2.md) §B.1.
+Backward influence (for example "foot planted") reaches ① on the **next** tick through `observations[n-1]`. Dynamic verification modules live in `eval/dynamic/` (`eval/dynamic/fsmModelChecker.ts`, `eval/dynamic/stlMonitor.ts`, `eval/dynamic/signals.ts`).
 
 ### 4.3 Formal verification gate (dynamic entities, R5+)
 1. **Offline FSM model checking**: deadlock-free, all states reachable, mutex invariants, every interrupt releases its locks, cooldown liveness, idle holds no locks. Shortest counterexample on failure.

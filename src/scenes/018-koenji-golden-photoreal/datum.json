@@ -1,0 +1,27 @@
+{
+  "sceneId": "018-koenji-golden-photoreal",
+  "title": "JR Koenji Station — Active Golden-Hour Chuo Line Platform (Photoreal)",
+  "lens": "photoreal",
+  "units": "meters",
+  "heroReference": "refs/hero-01-koenji-sign-golden.png",
+  "references": [
+    "refs/hero-01-koenji-sign-golden.png",
+    "refs/ref-02-platform-train-track3.png",
+    "refs/ref-03-safety-rail-profile.png",
+    "refs/ref-04-golden-hour-canopy-wide.png"
+  ],
+  "sun": { "azimuthDeg": 74, "elevationDeg": 19 },
+  "cameras": {
+    "hero": { "pos": [-0.85, 2.68, 6.2], "target": [-0.95, 2.35, -18.0], "fov": 45, "near": 0.2, "far": 220 },
+    "oblique_45": { "pos": [14.5, 13.5, 16.0], "target": [-1.5, 2.0, -8.0], "fov": 44, "near": 0.3, "far": 280 },
+    "ortho_top": { "pos": [-1.5, 32.0, -8.0], "target": [-1.5, 0.0, -8.0], "orthoHalfHeight": 16.0, "near": 1.0, "far": 90 }
+  },
+  "gauges": {
+    "rail_gauge": { "measure": "inner-gap-x", "targets": ["rail_inner_l", "rail_inner_r"], "bandM": [1.046, 1.088], "nominalM": 1.067 },
+    "platform_height": { "measure": "top-offset-y", "targets": ["platform_deck", "track_ballast_bed"], "bandM": [1.05, 1.15], "nominalM": 1.1 },
+    "safety_rail_height": { "measure": "top-offset-y", "targets": ["safety_handrail_top", "platform_deck"], "bandM": [1.05, 1.15], "nominalM": 1.1 },
+    "tactile_tile_width": { "measure": "min-span-xz", "targets": ["tactile_strip"], "bandM": [0.285, 0.315], "nominalM": 0.3 },
+    "canopy_clearance": { "measure": "vertical-clearance", "targets": ["canopy_beam_01", "platform_deck"], "bandM": [3.0, 3.8], "nominalM": 3.35 },
+    "column_bay_spacing": { "measure": "center-dist-xz", "targets": ["canopy_col_01", "canopy_col_02"], "bandM": [5.5, 7.5], "nominalM": 6.5 }
+  }
+}

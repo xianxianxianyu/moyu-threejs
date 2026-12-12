@@ -1,0 +1,582 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {
+  cameraViewMatrix,
+  clamp,
+  float,
+  mix,
+  normalMap,
+  normalWorld,
+  positionView,
+  step,
+  texture,
+  transformNormalByInverseViewMatrix,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import {
+  MeshBasicNodeMaterial,
+  MeshStandardNodeMaterial,
+  WebGPURenderer,
+  type Node,
+} from 'three/webgpu';
+import {
+  buildLensCalibrationFixture,
+  sunDirectionVector,
+  type BuiltLensScene,
+} from './lensFixtures';
+import type { RegisteredLensObject } from './lensMetrics';
+import type { DatumPerspectiveCamera, DatumSpec, OpticalClass, Vec3Tuple } from './types';
+
+export interface CaptureRequest {
+  readonly kind: 'fixture' | 'scene';
+  readonly fixtureId?: string;
+  readonly moduleUrl?: string;
+  readonly glbUrl?: string;
+  readonly datum?: DatumSpec;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface BrowserCapturePayload {
+  readonly backend: 'WebGPU' | 'WebGL2';
+  readonly width: number;
+  readonly height: number;
+  readonly near: number;
+  readonly far: number;
+  readonly sunDir0: Vec3Tuple;
+  readonly sunDir90: Vec3Tuple;
+  readonly registered: readonly RegisteredLensObject[];
+  readonly objectIdB64: string;
+  readonly albedoB64: string;
+  readonly roughMetalB64: string;
+  readonly worldNormalB64: string;
+  readonly linearDepthB64: string;
+  readonly clayB64: string;
+  readonly beautyB64: string;
+  readonly relight90B64: string;
+  readonly oblique45B64: string;
+  readonly orthoTopB64: string;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    const slice = bytes.subarray(i, Math.min(bytes.length, i + CHUNK));
+    parts.push(String.fromCharCode(...slice));
+  }
+  return btoa(parts.join(''));
+}
+
+function flipRowsVertically(src: Uint8Array, width: number, height: number): Uint8Array {
+  const out = new Uint8Array(src.length);
+  const rowBytes = width * 4;
+  for (let y = 0; y < height; y++) {
+    const srcOff = (height - 1 - y) * rowBytes;
+    const dstOff = y * rowBytes;
+    out.set(src.subarray(srcOff, srcOff + rowBytes), dstOff);
+  }
+  return out;
+}
+
+function colorToVec3Node(col: THREE.Color | number): Node<'vec3'> {
+  const c = typeof col === 'number' ? new THREE.Color(col) : col;
+  return vec3(c.r, c.g, c.b);
+}
+
+/** Exact IEC 61966-2-1 linear RGB -> sRGB TSL node so 8-bit Albedo & visual buffers match sRGB byte specs. */
+function linearToSrgbNode(lin: Node<'vec3'> | Node<'color'>): Node<'vec3'> {
+  const v = vec3(lin.r, lin.g, lin.b);
+  const c = clamp(v, 0, 1);
+  const lo = c.mul(12.92);
+  const hi = c.pow(1 / 2.4).mul(1.055).sub(0.055);
+  return clamp(mix(lo, hi, step(0.0031308, c)), 0, 1);
+}
+
+function makePerspCam(spec: DatumPerspectiveCamera, aspect: number): THREE.PerspectiveCamera {
+  const cam = new THREE.PerspectiveCamera(spec.fov, aspect, spec.near ?? 0.2, spec.far ?? 180);
+  cam.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+  cam.lookAt(spec.target[0], spec.target[1], spec.target[2]);
+  cam.updateMatrixWorld(true);
+  cam.updateProjectionMatrix();
+  return cam;
+}
+
+function inferOpticalClass(mat: THREE.Material): OpticalClass {
+  const explicit = mat.userData?.opticalClass;
+  if (
+    explicit === 'dielectric' ||
+    explicit === 'metal' ||
+    explicit === 'transmissive' ||
+    explicit === 'emissive'
+  ) {
+    return explicit;
+  }
+  const rec = mat as unknown as Record<string, unknown>;
+  if (mat.transparent && typeof rec.opacity === 'number' && rec.opacity < 0.85) return 'transmissive';
+  if (typeof rec.transmission === 'number' && rec.transmission > 0.35) return 'transmissive';
+  if (rec.emissive instanceof THREE.Color && (rec.emissive.r + rec.emissive.g + rec.emissive.b) > 0.6) {
+    return 'emissive';
+  }
+  if (typeof rec.metalness === 'number' && rec.metalness >= 0.85) return 'metal';
+  return 'dielectric';
+}
+
+function classByteNorm(cls: OpticalClass): number {
+  switch (cls) {
+    case 'dielectric':
+      return 0;
+    case 'metal':
+      return 85 / 255;
+    case 'transmissive':
+      return 170 / 255;
+    case 'emissive':
+      return 1;
+  }
+}
+
+async function loadTargetScene(req: CaptureRequest): Promise<BuiltLensScene> {
+  if (req.kind === 'fixture') {
+    if (!req.fixtureId) throw new Error('Missing fixtureId');
+    return buildLensCalibrationFixture(req.fixtureId);
+  }
+  if (!req.datum) throw new Error('Missing datum in scene capture request');
+  const datum = req.datum;
+
+  if (req.moduleUrl) {
+    const mod = (await import(/* @vite-ignore */ req.moduleUrl)) as Record<string, unknown>;
+    for (const fnName of ['buildLensScene', 'buildScene', 'createScene', 'buildWorld', 'default']) {
+      const fn = mod[fnName];
+      if (typeof fn === 'function') {
+        const res = await (fn as (d: DatumSpec) => unknown)(datum);
+        if (
+          typeof res === 'object' &&
+          res !== null &&
+          'scene' in res &&
+          (res as { scene: unknown }).scene instanceof THREE.Scene
+        ) {
+          const typed = res as {
+            scene: THREE.Scene;
+            root?: THREE.Object3D;
+            setSunAzimuthDeg?: (az: number) => void;
+          };
+          return {
+            scene: typed.scene,
+            root: typed.root ?? typed.scene,
+            datum,
+            setSunAzimuthDeg:
+              typed.setSunAzimuthDeg ??
+              ((az) => rotateSceneDirectionalLights(typed.scene, az, datum.sun.elevationDeg)),
+          };
+        }
+        if (res instanceof THREE.Object3D) {
+          const scene = res instanceof THREE.Scene ? res : new THREE.Scene();
+          if (!(res instanceof THREE.Scene)) scene.add(res);
+          ensureDefaultSunRig(scene, datum);
+          return {
+            scene,
+            root: res,
+            datum,
+            setSunAzimuthDeg: (az) => rotateSceneDirectionalLights(scene, az, datum.sun.elevationDeg),
+          };
+        }
+      }
+    }
+  }
+
+  if (req.glbUrl) {
+    const loader = new GLTFLoader();
+    const gltf = await loader.loadAsync(req.glbUrl);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9fb8d4);
+    scene.add(gltf.scene);
+    ensureDefaultSunRig(scene, datum);
+    return {
+      scene,
+      root: gltf.scene,
+      datum,
+      setSunAzimuthDeg: (az) => rotateSceneDirectionalLights(scene, az, datum.sun.elevationDeg),
+    };
+  }
+
+  throw new Error('Scene request provided neither moduleUrl nor glbUrl');
+}
+
+function ensureDefaultSunRig(scene: THREE.Scene, datum: DatumSpec): void {
+  let hasDir = false;
+  scene.traverse((o) => {
+    if (o instanceof THREE.DirectionalLight) hasDir = true;
+  });
+  if (hasDir) return;
+
+  const hemi = new THREE.HemisphereLight(0xbcd6f5, 0x6b6054, 1.0);
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const dir = sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg);
+  sun.position.copy(dir).multiplyScalar(25);
+  scene.add(hemi, sun);
+}
+
+function rotateSceneDirectionalLights(scene: THREE.Scene, azimuthDeg: number, elevationDeg: number): void {
+  const dir = sunDirectionVector(azimuthDeg, elevationDeg);
+  scene.traverse((obj) => {
+    if (obj instanceof THREE.DirectionalLight && obj.intensity >= 1.0) {
+      const dist = Math.max(15, obj.position.distanceTo(obj.target.position));
+      obj.position.copy(obj.target.position).addScaledVector(dir, dist);
+      obj.updateMatrixWorld(true);
+      obj.shadow.needsUpdate = true;
+    }
+  });
+}
+
+let sharedRenderer: WebGPURenderer | null = null;
+let activeBackendLabel: 'WebGPU' | 'WebGL2' = 'WebGPU';
+
+async function getRenderer(width: number, height: number): Promise<WebGPURenderer> {
+  if (!sharedRenderer) {
+    const q = new URLSearchParams(location.search);
+    const forceWebGL = q.get('backend') === 'webgl';
+    sharedRenderer = new WebGPURenderer({
+      antialias: true,
+      forceWebGL,
+    });
+    await sharedRenderer.init();
+    sharedRenderer.shadowMap.enabled = true;
+    const be = sharedRenderer.backend as unknown as { isWebGLBackend?: boolean };
+    activeBackendLabel = be.isWebGLBackend ? 'WebGL2' : 'WebGPU';
+    document.body.innerHTML = '';
+    document.body.appendChild(sharedRenderer.domElement);
+  }
+  sharedRenderer.setPixelRatio(1);
+  sharedRenderer.setSize(width, height, false);
+  return sharedRenderer;
+}
+
+async function readTargetPixelsTopDown(
+  renderer: WebGPURenderer,
+  rt: THREE.RenderTarget,
+  width: number,
+  height: number,
+): Promise<Uint8Array> {
+  const raw = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, width, height);
+  const bytes =
+    raw instanceof Uint8Array
+      ? raw
+      : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  return activeBackendLabel === 'WebGL2' ? flipRowsVertically(bytes, width, height) : new Uint8Array(bytes);
+}
+
+async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload> {
+  const { width, height } = req;
+  const renderer = await getRenderer(width, height);
+  const built = await loadTargetScene(req);
+  const { scene, root, datum } = built;
+  scene.updateMatrixWorld(true);
+
+  const aspect = width / height;
+  const heroCam = makePerspCam(datum.cameras.hero, aspect);
+  const obliqueCam = makePerspCam(datum.cameras.oblique_45, aspect);
+
+  const ot = datum.cameras.ortho_top;
+  const halfH = ot.orthoHalfHeight;
+  const halfW = halfH * aspect;
+  const orthoCam = new THREE.OrthographicCamera(
+    -halfW,
+    halfW,
+    halfH,
+    -halfH,
+    ot.near ?? 0.5,
+    ot.far ?? 120,
+  );
+  orthoCam.position.set(ot.pos[0], ot.pos[1], ot.pos[2]);
+  orthoCam.lookAt(ot.target[0], ot.target[1], ot.target[2]);
+  orthoCam.updateMatrixWorld(true);
+  orthoCam.updateProjectionMatrix();
+
+  // Enumerate 100% of visible meshes with deterministic 24-bit integer IDs (1..M)
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.visible) {
+      meshes.push(obj);
+    }
+  });
+
+  const origMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+  const registered: RegisteredLensObject[] = [];
+
+  meshes.forEach((mesh, index) => {
+    const objectId = index + 1;
+    origMaterials.set(mesh, mesh.material);
+    const primaryMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    const matName = primaryMat?.name || primaryMat?.type || 'default_material';
+    const opticalClass = primaryMat ? inferOpticalClass(primaryMat) : 'dielectric';
+    const box = new THREE.Box3().setFromObject(mesh);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    registered.push({
+      objectId,
+      mesh: mesh.name || `unnamed_mesh_${objectId}`,
+      material: matName,
+      opticalClass,
+      worldPos: [
+        Math.round(center.x * 1000) / 1000,
+        Math.round(center.y * 1000) / 1000,
+        Math.round(center.z * 1000) / 1000,
+      ],
+    });
+  });
+
+  // RenderTarget 1: samples = 0 (strictly un-aliased exact data AOVs)
+  const rtData = new THREE.RenderTarget(width, height, {
+    samples: 0,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: true,
+  });
+
+  // Offscreen 2D canvas to read the AgX-tonemapped, sRGB, MSAA screen canvas synchronously after render()
+  const readbackCanvas = document.createElement('canvas');
+  readbackCanvas.width = width;
+  readbackCanvas.height = height;
+  const readbackCtx = readbackCanvas.getContext('2d', { willReadFrequently: true });
+  if (!readbackCtx) throw new Error('Failed to acquire 2D canvas readback context');
+
+  const origBg = scene.background;
+  const disposableMats: THREE.Material[] = [];
+  const disposableGeoms: THREE.BufferGeometry[] = [];
+
+  const renderDataPass = async (
+    assignMaterial: (mesh: THREE.Mesh, reg: RegisteredLensObject, origMat: THREE.Material) => THREE.Material,
+    clearHex = 0x000000,
+  ): Promise<Uint8Array> => {
+    scene.background = new THREE.Color(clearHex);
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+
+    meshes.forEach((mesh, idx) => {
+      const orig = origMaterials.get(mesh)!;
+      const single = Array.isArray(orig) ? orig[0] : orig;
+      const m = assignMaterial(mesh, registered[idx], single);
+      disposableMats.push(m);
+      mesh.material = m;
+    });
+
+    renderer.setRenderTarget(rtData);
+    renderer.clear(true, true, true);
+    renderer.render(scene, heroCam);
+    const pixels = await readTargetPixelsTopDown(renderer, rtData, width, height);
+    return pixels;
+  };
+
+  // 1. ObjectID AOV (exact 24-bit integer ID, 0 MSAA bleed)
+  const objectIdRgba = await renderDataPass((_mesh, reg, origMat) => {
+    const r = ((reg.objectId >> 16) & 0xff) / 255;
+    const g = ((reg.objectId >> 8) & 0xff) / 255;
+    const b = (reg.objectId & 0xff) / 255;
+    const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    m.outputNode = vec4(float(r), float(g), float(b), float(1));
+    return m;
+  }, 0x000000);
+
+  // 2. Albedo AOV (unlit physical reflectance encoded in exact IEC sRGB bytes)
+  const albedoRgba = await renderDataPass((_mesh, _reg, origMat) => {
+    const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    const rec = origMat as unknown as {
+      colorNode?: Node<'vec3'> | null;
+      color?: THREE.Color;
+      map?: THREE.Texture | null;
+      userData?: { albedoNode?: Node<'vec3'> };
+    };
+    let linCol: Node<'vec3'> | Node<'color'>;
+    if (rec.userData?.albedoNode) {
+      linCol = rec.userData.albedoNode;
+    } else if (rec.colorNode) {
+      linCol = rec.colorNode;
+    } else if (rec.map) {
+      const base = rec.color ? colorToVec3Node(rec.color) : vec3(1, 1, 1);
+      linCol = texture(rec.map).rgb.mul(base);
+    } else if (rec.color) {
+      linCol = colorToVec3Node(rec.color);
+    } else {
+      linCol = colorToVec3Node(0x808080);
+    }
+    m.outputNode = vec4(linearToSrgbNode(linCol), float(1));
+    return m;
+  }, 0x000000);
+
+  // 3. Roughness / Metalness / OpticalClass AOV
+  const roughMetalRgba = await renderDataPass((_mesh, reg, origMat) => {
+    const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    const rec = origMat as unknown as {
+      roughnessNode?: Node<'float'> | null;
+      metalnessNode?: Node<'float'> | null;
+      roughness?: number;
+      metalness?: number;
+      userData?: { roughnessNode?: Node<'float'>; metalnessNode?: Node<'float'> };
+    };
+    const rNode =
+      rec.userData?.roughnessNode ??
+      rec.roughnessNode ??
+      float(typeof rec.roughness === 'number' ? rec.roughness : 0.5);
+    const mNode =
+      rec.userData?.metalnessNode ??
+      rec.metalnessNode ??
+      float(typeof rec.metalness === 'number' ? rec.metalness : 0.0);
+    m.outputNode = vec4(clamp(rNode, 0, 1), clamp(mNode, 0, 1), float(classByteNorm(reg.opticalClass)), float(1));
+    return m;
+  }, 0x000000);
+
+  // 4. WorldNormal AOV (includes Mikkelsen TSL normalNode / normalMap perturbations!)
+  const worldNormalRgba = await renderDataPass((_mesh, _reg, origMat) => {
+    const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    const rec = origMat as unknown as {
+      normalNode?: Node<'vec3'> | null;
+      normalMap?: THREE.Texture | null;
+      userData?: { normalNode?: Node<'vec3'> };
+    };
+    const customViewNormal = rec.userData?.normalNode ?? rec.normalNode;
+    let nWorld: Node<'vec3'>;
+    if (customViewNormal) {
+      nWorld = transformNormalByInverseViewMatrix(customViewNormal, cameraViewMatrix).normalize();
+    } else if (rec.normalMap) {
+      nWorld = transformNormalByInverseViewMatrix(normalMap(texture(rec.normalMap)), cameraViewMatrix).normalize();
+    } else {
+      nWorld = normalWorld.normalize();
+    }
+    m.outputNode = vec4(clamp(nWorld.mul(0.5).add(0.5), 0, 1), float(1));
+    return m;
+  }, 0x8080ff);
+
+  // 5. LinearDepth AOV (16-bit metric depth packed into R=hi, G=lo, B=preview)
+  const near = heroCam.near;
+  const far = heroCam.far;
+  const linearDepthRgba = await renderDataPass((_mesh, _reg, origMat) => {
+    const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    const zNorm = clamp(positionView.z.negate().sub(near).div(far - near), 0, 1);
+    const z16 = zNorm.mul(65535.0).floor();
+    const hi = z16.div(256.0).floor().div(255.0);
+    const lo = z16.sub(z16.div(256.0).floor().mul(256.0)).div(255.0);
+    m.outputNode = vec4(hi, lo, float(1).sub(zNorm), float(1));
+    return m;
+  }, 0xffffff);
+
+  // Helper for visual AgX tone-mapped MSAA passes rendered directly to screen canvas
+  const renderVisualPass = async (cam: THREE.Camera): Promise<Uint8Array> => {
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setRenderTarget(null);
+    renderer.render(scene, cam);
+    readbackCtx.clearRect(0, 0, width, height);
+    readbackCtx.drawImage(renderer.domElement, 0, 0, width, height);
+    const imgData = readbackCtx.getImageData(0, 0, width, height);
+    return new Uint8Array(imgData.data.buffer, imgData.data.byteOffset, imgData.data.byteLength);
+  };
+
+  // 6. Clay AOV (neutral matte studio clay + crisp 3D structural dihedral crease lines)
+  scene.background = new THREE.Color(0xd7dde5);
+  const clayMat = new MeshStandardNodeMaterial({
+    name: 'diagnostic_matte_clay',
+    color: 0xb7b5af,
+    roughness: 0.82,
+    metalness: 0.0,
+  });
+  disposableMats.push(clayMat);
+
+  const edgeLineMat = new THREE.LineBasicMaterial({
+    color: 0x1e242b,
+    transparent: true,
+    opacity: 0.82,
+  });
+  disposableMats.push(edgeLineMat);
+  const edgeOverlays: Array<{ host: THREE.Mesh; lines: THREE.LineSegments }> = [];
+
+  for (const mesh of meshes) {
+    mesh.material = clayMat;
+    const edgesGeom = new THREE.EdgesGeometry(mesh.geometry, 18);
+    disposableGeoms.push(edgesGeom);
+    const lines = new THREE.LineSegments(edgesGeom, edgeLineMat);
+    lines.renderOrder = 2;
+    mesh.add(lines);
+    edgeOverlays.push({ host: mesh, lines });
+  }
+
+  built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+  const clayRgba = await renderVisualPass(heroCam);
+
+  for (const { host, lines } of edgeOverlays) {
+    host.remove(lines);
+  }
+
+  // Restore original materials & background for Beauty, Relight (+90deg), oblique_45, and ortho_top
+  scene.background = origBg;
+  for (const mesh of meshes) {
+    mesh.material = origMaterials.get(mesh)!;
+  }
+
+  // 7. Beauty (Hero, Oblique 45, Ortho Top) at 0deg baseline sun azimuth
+  built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+  // Render once to flush shadow map bake cleanly before reading
+  renderer.setRenderTarget(null);
+  renderer.render(scene, heroCam);
+
+  const beautyRgba = await renderVisualPass(heroCam);
+  const oblique45Rgba = await renderVisualPass(obliqueCam);
+  const orthoTopRgba = await renderVisualPass(orthoCam);
+
+  // 8. Relight (+90deg sun azimuth)
+  const relightAz = datum.sun.azimuthDeg + 90;
+  built.setSunAzimuthDeg(relightAz);
+  renderer.setRenderTarget(null);
+  renderer.render(scene, heroCam);
+  const relight90Rgba = await renderVisualPass(heroCam);
+
+  // Restore sun & cleanup
+  built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+  renderer.setRenderTarget(null);
+  rtData.dispose();
+  for (const m of disposableMats) m.dispose();
+  for (const g of disposableGeoms) g.dispose();
+
+  const sun0 = sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg);
+  const sun90 = sunDirectionVector(relightAz, datum.sun.elevationDeg);
+
+  return {
+    backend: activeBackendLabel,
+    width,
+    height,
+    near,
+    far,
+    sunDir0: [sun0.x, sun0.y, sun0.z],
+    sunDir90: [sun90.x, sun90.y, sun90.z],
+    registered,
+    objectIdB64: uint8ToBase64(objectIdRgba),
+    albedoB64: uint8ToBase64(albedoRgba),
+    roughMetalB64: uint8ToBase64(roughMetalRgba),
+    worldNormalB64: uint8ToBase64(worldNormalRgba),
+    linearDepthB64: uint8ToBase64(linearDepthRgba),
+    clayB64: uint8ToBase64(clayRgba),
+    beautyB64: uint8ToBase64(beautyRgba),
+    relight90B64: uint8ToBase64(relight90Rgba),
+    oblique45B64: uint8ToBase64(oblique45Rgba),
+    orthoTopB64: uint8ToBase64(orthoTopRgba),
+  };
+}
+
+declare global {
+  interface Window {
+    __LENS_HARNESS__?: {
+      ready: boolean;
+      captureTarget: (req: CaptureRequest) => Promise<BrowserCapturePayload>;
+    };
+  }
+}
+
+window.__LENS_HARNESS__ = {
+  ready: true,
+  captureTarget,
+};

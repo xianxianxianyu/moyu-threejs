@@ -1,0 +1,31 @@
+{
+  "lensId": "photoreal",
+  "description": "Per-ObjectID physical PBR bounds: dielectric/metal reflectance, anti-plastic roughness IQR, contact AO darkening, and +90deg relight stability.",
+  "minScreenSharePct": 0.5,
+  "largeSurfaceSharePct": 2.0,
+  "albedo": {
+    "dielectricSrgbBand": [35, 235],
+    "dielectricLinearBand": [0.017, 0.82],
+    "metalSrgbBand": [180, 255],
+    "forbiddenMidMetallicBand": [0.12, 0.85],
+    "maxMidMetallicShare": 0.15,
+    "intraFaceHfNoiseBand": [0.0, 0.35]
+  },
+  "microSurface": {
+    "largeSurfaceRoughnessIqrBand": [0.05, 0.55],
+    "normalMicroHfBand": [0.002, 0.45]
+  },
+  "shading": {
+    "terminatorGradBand": [0.02, 0.99],
+    "lumaClusterCountBand": [1, 16],
+    "shadowKeyHueShiftDegBand": [0, 180],
+    "contactAoDropMin": 0.04
+  },
+  "relight": {
+    "azimuthDeltaDeg": 90,
+    "maxBlackCrushShare": 0.02,
+    "maxWhiteClipShare": 0.03,
+    "minDirectionalRelightDelta": 0.015,
+    "maxBakedShadowFreezeShare": 0.05
+  }
+}

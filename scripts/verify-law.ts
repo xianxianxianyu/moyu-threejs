@@ -1,0 +1,889 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import {
+  computeMeshOrientedBox,
+  computeObbPenetrationM,
+  extractWorldTriangles,
+  intersectRayTriangle,
+  measureSolidThickness,
+  measureStructuralCreaseEdges,
+  type OrientedBox,
+  type WorldTriangle,
+} from '../eval/static/geometryMath';
+import { buildLawSelfTestFixtures } from '../eval/static/lawFixtures';
+import { loadSceneForLaw } from '../eval/static/sceneLoader';
+import {
+  isAttachmentKind,
+  type AttachmentKind,
+  type DatumGaugeSpec,
+  type DatumSpec,
+  type Fault,
+  type LawGaugeAudit,
+  type LawMeshAudit,
+  type LawReport,
+  type Vec3Tuple,
+} from '../eval/static/types';
+
+const ROOT = process.cwd();
+
+const SOLID_MIN_THICKNESS_M = 0.008; // 8 mm minimum solid thickness
+const REST_EMBED_BAND_M: readonly [number, number] = [-0.002, 0.015]; // [-2mm gap, +15mm seated embed]
+const ANCHOR_EMBED_BAND_M: readonly [number, number] = [0.002, 0.1]; // [2mm, 100mm] structural embed
+const MAX_SOLID_PENETRATION_M = 0.1; // > 100mm deep collision ban
+const MAX_MACRO_VISIBLE_SHARE = 0.9; // > 90% featureless macro slab ban
+
+interface MeshRecord {
+  readonly mesh: THREE.Mesh;
+  readonly name: string;
+  readonly materialName: string;
+  readonly attachment: AttachmentKind;
+  readonly declaredParent: string | null;
+  readonly isSolid: boolean;
+  readonly obb: OrientedBox;
+  readonly worldPos: Vec3Tuple;
+  readonly triangles: WorldTriangle[];
+  readonly hasNonFinite: boolean;
+  readonly invalidIndexCount: number;
+  readonly degenerateCount: number;
+  readonly negDet: boolean;
+  readonly missingRequiredUv: boolean;
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function getMaterialSummary(mesh: THREE.Mesh): { name: string; requiresUv: boolean; doubleSided: boolean } {
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const names: string[] = [];
+  let requiresUv = false;
+  let doubleSided = false;
+  for (const m of mats) {
+    if (!m) continue;
+    names.push(m.name || m.type || 'unnamed_material');
+    if (m.side === THREE.DoubleSide) doubleSided = true;
+    const rec = m as unknown as Record<string, unknown>;
+    for (const texKey of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) {
+      if (rec[texKey] instanceof THREE.Texture) {
+        requiresUv = true;
+      }
+    }
+  }
+  return {
+    name: names.join('+') || 'default_material',
+    requiresUv,
+    doubleSided,
+  };
+}
+
+function resolveAttachment(mesh: THREE.Mesh): AttachmentKind {
+  const raw = mesh.userData?.attachment ?? mesh.userData?.surfaceKind;
+  if (isAttachmentKind(raw)) return raw;
+  return 'rest';
+}
+
+function isSolidAttachment(kind: AttachmentKind): boolean {
+  return kind === 'ground' || kind === 'rest' || kind === 'anchor';
+}
+
+/** Measure vertical support surface Y of candidate support `sup` directly beneath `child`'s XZ footprint. */
+function measureSupportTopY(child: MeshRecord, sup: MeshRecord): number | null {
+  const ca = child.obb.worldAabb;
+  const sa = sup.obb.worldAabb;
+  const ox0 = Math.max(ca.min.x, sa.min.x);
+  const ox1 = Math.min(ca.max.x, sa.max.x);
+  const oz0 = Math.max(ca.min.z, sa.min.z);
+  const oz1 = Math.min(ca.max.z, sa.max.z);
+  if (ox1 - ox0 < 0.004 || oz1 - oz0 < 0.004) return null;
+
+  const down = new THREE.Vector3(0, -1, 0);
+  const probeY = Math.max(ca.min.y + 0.25, sa.max.y + 0.25);
+  let bestTopY = -Infinity;
+  const origin = new THREE.Vector3();
+
+  for (let ix = 0; ix < 3; ix++) {
+    const px = ox0 + ((ox1 - ox0) * (ix + 0.5)) / 3;
+    for (let iz = 0; iz < 3; iz++) {
+      const pz = oz0 + ((oz1 - oz0) * (iz + 0.5)) / 3;
+      origin.set(px, probeY, pz);
+      for (const tri of sup.triangles) {
+        if (tri.normal.y < 0.35) continue;
+        const t = intersectRayTriangle(origin, down, tri);
+        if (t !== null) {
+          const hitY = probeY - t;
+          // Support top should not be far above child's mid-height
+          if (hitY <= ca.max.y + 0.02 && hitY > bestTopY) {
+            bestTopY = hitY;
+          }
+        }
+      }
+    }
+  }
+
+  return Number.isFinite(bestTopY) ? bestTopY : sa.max.y;
+}
+
+function measureGauge(root: THREE.Object3D, id: string, spec: DatumGaugeSpec): {
+  audit: LawGaugeAudit;
+  fault?: Fault;
+} {
+  const resolved = spec.targets.map((tName) => root.getObjectByName(tName));
+  if (resolved.some((o) => !o)) {
+    const missing = spec.targets.filter((_, idx) => !resolved[idx]).join(', ');
+    const audit: LawGaugeAudit = {
+      id,
+      measure: spec.measure,
+      targets: spec.targets,
+      measuredM: 0,
+      bandM: spec.bandM,
+      deltaMm: 0,
+      pass: false,
+    };
+    return {
+      audit,
+      fault: {
+        stage: 'LAW',
+        rule: 'DATUM_SCALE_GAUGE',
+        status: 'FAIL',
+        mesh: `${id}(${spec.targets.join(',')})`,
+        measured: 'MISSING_TARGET',
+        expectedBand: spec.bandM,
+        physicalCause: `Datum gauge "${id}" target object(s) missing from scene graph: ${missing}.`,
+        owner: 'LAYOUT',
+      },
+    };
+  }
+
+  const boxes = resolved.map((o) => new THREE.Box3().setFromObject(o!));
+  const b0 = boxes[0];
+  const b1 = boxes[1] ?? boxes[0];
+  const s0 = new THREE.Vector3();
+  const c0 = new THREE.Vector3();
+  const c1 = new THREE.Vector3();
+  b0.getSize(s0);
+  b0.getCenter(c0);
+  b1.getCenter(c1);
+
+  let measuredM = 0;
+  switch (spec.measure) {
+    case 'span-x':
+      measuredM = s0.x;
+      break;
+    case 'span-y':
+      measuredM = s0.y;
+      break;
+    case 'span-z':
+      measuredM = s0.z;
+      break;
+    case 'min-span-xz':
+      measuredM = Math.min(s0.x, s0.z);
+      break;
+    case 'max-span-xz':
+      measuredM = Math.max(s0.x, s0.z);
+      break;
+    case 'inner-gap-x':
+      measuredM = Math.max(b1.min.x - b0.max.x, b0.min.x - b1.max.x);
+      break;
+    case 'inner-gap-z':
+      measuredM = Math.max(b1.min.z - b0.max.z, b0.min.z - b1.max.z);
+      break;
+    case 'center-dist-x':
+      measuredM = Math.abs(c1.x - c0.x);
+      break;
+    case 'center-dist-z':
+      measuredM = Math.abs(c1.z - c0.z);
+      break;
+    case 'center-dist-xz':
+      measuredM = Math.hypot(c1.x - c0.x, c1.z - c0.z);
+      break;
+    case 'vertical-clearance':
+      measuredM = b0.min.y - b1.max.y;
+      break;
+    case 'top-offset-y':
+      measuredM = b0.max.y - b1.max.y;
+      break;
+    default: {
+      const _exhaustive: never = spec.measure;
+      throw new Error(`Unhandled gauge measure ${String(_exhaustive)}`);
+    }
+  }
+
+  const [lo, hi] = spec.bandM;
+  const pass = measuredM >= lo - 1e-6 && measuredM <= hi + 1e-6;
+  const rawDeltaM = measuredM < lo ? measuredM - lo : measuredM > hi ? measuredM - hi : 0;
+  const deltaMm = round1(rawDeltaM * 1000);
+  const measuredRounded = round3(measuredM);
+
+  const audit: LawGaugeAudit = {
+    id,
+    measure: spec.measure,
+    targets: spec.targets,
+    measuredM: measuredRounded,
+    bandM: spec.bandM,
+    deltaMm,
+    pass,
+  };
+
+  if (pass) return { audit };
+
+  const sign = deltaMm > 0 ? '+' : '';
+  return {
+    audit,
+    fault: {
+      stage: 'LAW',
+      rule: 'DATUM_SCALE_GAUGE',
+      status: 'FAIL',
+      mesh: `${id}(${spec.targets.join(',')})`,
+      worldPos: [round3(c0.x), round3(c0.y), round3(c0.z)],
+      measured: measuredRounded,
+      expectedBand: spec.bandM,
+      physicalCause: `Gauge "${id}" (${spec.measure}) measured ${measuredRounded.toFixed(3)}m vs [${lo.toFixed(3)}, ${hi.toFixed(3)}]m (${sign}${deltaMm.toFixed(1)} mm out of tolerance).`,
+      owner: 'LAYOUT',
+    },
+  };
+}
+
+export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawReport {
+  const t0 = performance.now();
+  root.updateMatrixWorld(true);
+
+  const rawMeshes: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.visible) {
+      rawMeshes.push(obj);
+    }
+  });
+
+  const faults: Fault[] = [];
+  const records: MeshRecord[] = [];
+  const recordByName = new Map<string, MeshRecord>();
+
+  if (rawMeshes.length === 0) {
+    faults.push({
+      stage: 'LAW',
+      rule: 'EMPTY_SCENE_GRAPH',
+      status: 'FAIL',
+      mesh: '<scene>',
+      measured: 0,
+      expectedBand: '>= 1 visible mesh',
+      physicalCause: 'Scene contains zero visible Three.js meshes.',
+      owner: 'GEOMETRY',
+    });
+  }
+
+  // Pass 1: Extract every visible mesh (100% coverage, zero exclusions) + Check 1 (Topology) & Check 2 (Solid Thickness)
+  const thicknessByMesh = new Map<string, number>();
+
+  rawMeshes.forEach((mesh, idx) => {
+    const name = mesh.name || `unnamed_mesh_${idx}`;
+    const matInfo = getMaterialSummary(mesh);
+    const attachment = resolveAttachment(mesh);
+    const declaredParent =
+      typeof mesh.userData?.supportParent === 'string' ? mesh.userData.supportParent : null;
+    const isSolid = isSolidAttachment(attachment);
+    const obb = computeMeshOrientedBox(mesh);
+    const extracted = extractWorldTriangles(mesh);
+    const det = mesh.matrixWorld.determinant();
+    const negDet = Number.isFinite(det) && det < -1e-9;
+    const missingRequiredUv = matInfo.requiresUv && !mesh.geometry.getAttribute('uv');
+    const worldPos: Vec3Tuple = [
+      round3(obb.center.x),
+      round3(obb.center.y),
+      round3(obb.center.z),
+    ];
+
+    const rec: MeshRecord = {
+      mesh,
+      name,
+      materialName: matInfo.name,
+      attachment,
+      declaredParent,
+      isSolid,
+      obb,
+      worldPos,
+      triangles: extracted.triangles,
+      hasNonFinite: extracted.hasNonFinite || !Number.isFinite(det) || Math.abs(det) < 1e-11,
+      invalidIndexCount: extracted.invalidIndexCount,
+      degenerateCount: extracted.degenerateCount,
+      negDet,
+      missingRequiredUv,
+    };
+    records.push(rec);
+    recordByName.set(name, rec);
+
+    // Check 1: Topology & Data Integrity
+    if (
+      rec.hasNonFinite ||
+      rec.invalidIndexCount > 0 ||
+      rec.degenerateCount > 0 ||
+      rec.triangles.length === 0 ||
+      rec.negDet ||
+      rec.missingRequiredUv
+    ) {
+      const reasons: string[] = [];
+      if (rec.hasNonFinite) reasons.push('non-finite NaN/Inf vertex or matrix');
+      if (rec.invalidIndexCount > 0) reasons.push(`${rec.invalidIndexCount} invalid triangle indices`);
+      if (rec.degenerateCount > 0) reasons.push(`${rec.degenerateCount} zero-area degenerate triangles`);
+      if (rec.triangles.length === 0) reasons.push('0 valid triangles');
+      if (rec.negDet) reasons.push(`negative transform determinant (${det.toFixed(3)}) flips triangle winding`);
+      if (rec.missingRequiredUv) reasons.push('missing UV attribute on textured material');
+
+      faults.push({
+        stage: 'LAW',
+        rule: 'TOPOLOGY_INTEGRITY',
+        status: 'FAIL',
+        mesh: name,
+        material: matInfo.name,
+        worldPos,
+        measured: reasons.join('; '),
+        expectedBand: 'finite vertices/matrices, 0 degenerate tris, det > 0, valid UVs',
+        physicalCause: `Mesh "${name}" violates geometric topology integrity: ${reasons.join('; ')}.`,
+        owner: 'GEOMETRY',
+      });
+    }
+
+    // Check 2: Solid Minimum Thickness (>= 8mm) & Single-Sided Paper Wall Ban
+    if (isSolid && !rec.hasNonFinite && rec.triangles.length > 0) {
+      const thick = measureSolidThickness(obb, rec.triangles);
+      const minMm = round1(thick.minThicknessM * 1000);
+      thicknessByMesh.set(name, minMm);
+
+      if (thick.isPaperOpenShell || thick.minThicknessM < SOLID_MIN_THICKNESS_M - 1e-5) {
+        const cause = thick.isPaperOpenShell
+          ? `Open single-sided paper shell (open boundary edge share ${(thick.openEdgeShare * 100).toFixed(1)}%, opposing back-wall hit share ${(thick.opposingHitShare * 100).toFixed(1)}%) masquerading as solid "${attachment}" geometry.`
+          : `Solid mesh "${name}" minimum oriented thickness is ${minMm.toFixed(1)} mm (< 8.0 mm physical solid floor).`;
+
+        faults.push({
+          stage: 'LAW',
+          rule: 'SOLID_MIN_THICKNESS',
+          status: 'FAIL',
+          mesh: name,
+          material: matInfo.name,
+          worldPos,
+          measured: thick.isPaperOpenShell ? 0 : round3(thick.minThicknessM),
+          expectedBand: [SOLID_MIN_THICKNESS_M, 100],
+          physicalCause: cause,
+          owner: 'GEOMETRY',
+        });
+      }
+    } else {
+      thicknessByMesh.set(name, 0);
+    }
+  });
+
+  // Check 2b: Calibrated Camera Outward Normal Winding (zero visible backfaces on solids) + Check 5: 3-Scale Density
+  const heroSpec = datum.cameras.hero;
+  const heroCam = new THREE.PerspectiveCamera(
+    heroSpec.fov,
+    16 / 9,
+    heroSpec.near ?? 0.2,
+    heroSpec.far ?? 250,
+  );
+  heroCam.position.set(heroSpec.pos[0], heroSpec.pos[1], heroSpec.pos[2]);
+  heroCam.lookAt(heroSpec.target[0], heroSpec.target[1], heroSpec.target[2]);
+  heroCam.updateMatrixWorld(true);
+  heroCam.updateProjectionMatrix();
+
+  const projScreenMat = new THREE.Matrix4().multiplyMatrices(
+    heroCam.projectionMatrix,
+    heroCam.matrixWorldInverse,
+  );
+  const heroFrustum = new THREE.Frustum().setFromProjectionMatrix(projScreenMat);
+
+  // Fast pure-Node pinhole ray grid across hero camera (40 x 24 = 960 rays) against all solid triangles
+  const gridW = 40;
+  const gridH = 24;
+  const rayOrigin = heroCam.position.clone();
+  const rayDir = new THREE.Vector3();
+  const ndcPt = new THREE.Vector3();
+
+  const backfaceHitsByMesh = new Map<string, number>();
+  const frontHitsByMesh = new Map<string, number>();
+  let macroVisibleAreaWeight = 0;
+  let mesoVisibleAreaWeight = 0;
+  let microVisibleAreaWeight = 0;
+
+  // Pre-filter records whose world AABB intersects the hero frustum
+  const frustumRecords = records.filter((r) => heroFrustum.intersectsBox(r.obb.worldAabb));
+
+  for (let gy = 0; gy < gridH; gy++) {
+    const ny = 1 - ((gy + 0.5) / gridH) * 2;
+    for (let gx = 0; gx < gridW; gx++) {
+      const nx = ((gx + 0.5) / gridW) * 2 - 1;
+      ndcPt.set(nx, ny, 0.5).unproject(heroCam);
+      rayDir.subVectors(ndcPt, rayOrigin).normalize();
+
+      let closestT = Infinity;
+      let hitRec: MeshRecord | null = null;
+      let hitTri: WorldTriangle | null = null;
+
+      for (const rec of frustumRecords) {
+        if (rec.hasNonFinite) continue;
+        // Fast AABB slab test via Three.js Ray
+        const ray = new THREE.Ray(rayOrigin, rayDir);
+        if (!ray.intersectsBox(rec.obb.worldAabb)) continue;
+        for (const tri of rec.triangles) {
+          const t = intersectRayTriangle(rayOrigin, rayDir, tri);
+          if (t !== null && t < closestT) {
+            closestT = t;
+            hitRec = rec;
+            hitTri = tri;
+          }
+        }
+      }
+
+      if (hitRec && hitTri) {
+        const dot = hitTri.normal.dot(rayDir);
+        if (hitRec.isSolid && dot > 1e-4) {
+          backfaceHitsByMesh.set(hitRec.name, (backfaceHitsByMesh.get(hitRec.name) ?? 0) + 1);
+        } else {
+          frontHitsByMesh.set(hitRec.name, (frontHitsByMesh.get(hitRec.name) ?? 0) + 1);
+        }
+
+        // Characteristic physical edge scale of hit triangle (min edge length catches thin bevels/rails cleanly)
+        const e0 = hitTri.a.distanceTo(hitTri.b);
+        const e1 = hitTri.b.distanceTo(hitTri.c);
+        const e2 = hitTri.c.distanceTo(hitTri.a);
+        const charScaleM = Math.min(e0, e1, e2);
+        if (charScaleM > 2.0) macroVisibleAreaWeight += 1;
+        else if (charScaleM >= 0.1) mesoVisibleAreaWeight += 1;
+        else if (charScaleM >= 0.005) microVisibleAreaWeight += 1;
+      }
+    }
+  }
+
+  for (const [mName, bfHits] of backfaceHitsByMesh.entries()) {
+    const ffHits = frontHitsByMesh.get(mName) ?? 0;
+    if (bfHits >= 2 && bfHits > ffHits * 0.1) {
+      const rec = recordByName.get(mName)!;
+      faults.push({
+        stage: 'LAW',
+        rule: 'VISIBLE_BACKFACE',
+        status: 'FAIL',
+        mesh: mName,
+        material: rec.materialName,
+        worldPos: rec.worldPos,
+        measured: bfHits,
+        expectedBand: [0, 0],
+        physicalCause: `Mesh "${mName}" exposes ${bfHits} inward-facing backface ray hits from hero camera (inverted winding or open shell).`,
+        owner: 'GEOMETRY',
+      });
+    }
+  }
+
+  // Check 5: 3-Scale Geometric Density (Hero frustum structural dihedral creases + ray scale distribution)
+  let totalMesoCreases = 0;
+  let totalMicroCreases = 0;
+  for (const rec of frustumRecords) {
+    const creases = measureStructuralCreaseEdges(rec.triangles);
+    totalMesoCreases += creases.mesoCreases;
+    totalMicroCreases += creases.microCreases;
+  }
+
+  const totalRayHits = macroVisibleAreaWeight + mesoVisibleAreaWeight + microVisibleAreaWeight;
+  const macroShare = totalRayHits > 0 ? round3(macroVisibleAreaWeight / totalRayHits) : 1;
+  const mesoShare = totalRayHits > 0 ? round3(mesoVisibleAreaWeight / totalRayHits) : 0;
+  const microShare = totalRayHits > 0 ? round3(microVisibleAreaWeight / totalRayHits) : 0;
+
+  if (
+    records.length > 0 &&
+    (macroShare > MAX_MACRO_VISIBLE_SHARE || totalMesoCreases === 0 || totalMicroCreases === 0)
+  ) {
+    faults.push({
+      stage: 'LAW',
+      rule: 'GEOMETRIC_DENSITY_3SCALE',
+      status: 'FAIL',
+      mesh: 'hero_frustum',
+      measured: {
+        macroShare,
+        mesoShare,
+        microShare,
+        mesoCreaseEdges: totalMesoCreases,
+        microCreaseEdges: totalMicroCreases,
+      },
+      expectedBand: 'macroShare <= 0.90 with meso (0.1-2m) & micro (5-100mm) structural creases > 0',
+      physicalCause: `Hero view is dominated by featureless macro slabs (macroShare=${(macroShare * 100).toFixed(1)}%, mesoCreases=${totalMesoCreases}, microCreases=${totalMicroCreases}); add real meso structural framing and micro bevels/trim.`,
+      owner: 'GEOMETRY',
+    });
+  }
+
+  // Check 3: Controlled Attachment Graph + >100mm Deep Collision Ban
+  const solidRecords = records.filter((r) => r.isSolid);
+  const deepCollisionReported = new Set<string>();
+
+  for (let i = 0; i < solidRecords.length; i++) {
+    const a = solidRecords[i];
+    for (let j = i + 1; j < solidRecords.length; j++) {
+      const b = solidRecords[j];
+      if (!a.obb.worldAabb.intersectsBox(b.obb.worldAabb)) continue;
+      const penM = computeObbPenetrationM(a.obb, b.obb);
+      if (penM > MAX_SOLID_PENETRATION_M + 1e-4) {
+        // Attribute to the smaller-volume or non-ground mesh as primary offender
+        const volA = a.obb.halfExtents[0] * a.obb.halfExtents[1] * a.obb.halfExtents[2];
+        const volB = b.obb.halfExtents[0] * b.obb.halfExtents[1] * b.obb.halfExtents[2];
+        const primary =
+          a.attachment === 'ground' ? b : b.attachment === 'ground' ? a : volA <= volB ? a : b;
+        const secondary = primary === a ? b : a;
+        const pairKey = [a.name, b.name].sort().join('|');
+        if (!deepCollisionReported.has(pairKey)) {
+          deepCollisionReported.add(pairKey);
+          faults.push({
+            stage: 'LAW',
+            rule: 'ATTACHMENT_DEEP_COLLISION',
+            status: 'FAIL',
+            mesh: primary.name,
+            material: primary.materialName,
+            worldPos: primary.worldPos,
+            measured: round3(penM),
+            expectedBand: [0, MAX_SOLID_PENETRATION_M],
+            physicalCause: `Mesh "${primary.name}" deeply interpenetrates "${secondary.name}" by ${(penM * 1000).toFixed(1)} mm (> 100.0 mm maximum structural embed).`,
+            owner: 'LAYOUT',
+          });
+        }
+      }
+    }
+  }
+
+  // Resolve valid attachment edges for BFS grounding from "ground" roots
+  const validNeighbors = new Map<string, Set<string>>();
+  const chosenParent = new Map<string, string | null>();
+  const chosenEmbedM = new Map<string, number>();
+
+  for (const r of records) {
+    validNeighbors.set(r.name, new Set());
+    chosenParent.set(r.name, null);
+    chosenEmbedM.set(r.name, 0);
+  }
+
+  const addGraphEdge = (u: string, v: string): void => {
+    validNeighbors.get(u)?.add(v);
+    validNeighbors.get(v)?.add(u);
+  };
+
+  for (const rec of records) {
+    if (rec.attachment === 'ground') {
+      chosenParent.set(rec.name, '<root>');
+      chosenEmbedM.set(rec.name, 0);
+      continue;
+    }
+
+    const candidates = rec.declaredParent
+      ? records.filter((cand) => cand.name === rec.declaredParent && cand.name !== rec.name)
+      : solidRecords.filter((cand) => cand.name !== rec.name);
+
+    if (rec.attachment === 'rest') {
+      let bestCand: MeshRecord | null = null;
+      let bestEmbed = Infinity;
+      let bestValidCand: MeshRecord | null = null;
+      let bestValidEmbed = 0;
+
+      for (const cand of candidates) {
+        const topY = measureSupportTopY(rec, cand);
+        if (topY === null) continue;
+        const embedM = topY - rec.obb.worldAabb.min.y;
+        if (embedM >= REST_EMBED_BAND_M[0] - 1e-4 && embedM <= REST_EMBED_BAND_M[1] + 1e-4) {
+          addGraphEdge(rec.name, cand.name);
+          if (!bestValidCand || Math.abs(embedM) < Math.abs(bestValidEmbed)) {
+            bestValidCand = cand;
+            bestValidEmbed = embedM;
+          }
+        }
+        if (Math.abs(embedM) < Math.abs(bestEmbed)) {
+          bestCand = cand;
+          bestEmbed = embedM;
+        }
+      }
+
+      if (bestValidCand) {
+        chosenParent.set(rec.name, bestValidCand.name);
+        chosenEmbedM.set(rec.name, bestValidEmbed);
+      } else {
+        chosenParent.set(rec.name, bestCand?.name ?? null);
+        chosenEmbedM.set(rec.name, Number.isFinite(bestEmbed) ? bestEmbed : -999);
+        const measuredVal = Number.isFinite(bestEmbed) ? round3(bestEmbed) : 'NO_SUPPORT_UNDER_FOOTPRINT';
+        const deltaDesc = Number.isFinite(bestEmbed)
+          ? bestEmbed < REST_EMBED_BAND_M[0]
+            ? `floats ${(-bestEmbed * 1000).toFixed(1)} mm above "${bestCand!.name}"`
+            : `sinks ${(bestEmbed * 1000).toFixed(1)} mm into "${bestCand!.name}"`
+          : 'has no supporting surface beneath its XZ footprint';
+        faults.push({
+          stage: 'LAW',
+          rule: 'ATTACHMENT_REST_EMBED',
+          status: 'FAIL',
+          mesh: rec.name,
+          material: rec.materialName,
+          worldPos: rec.worldPos,
+          measured: measuredVal,
+          expectedBand: REST_EMBED_BAND_M,
+          physicalCause: `Rest mesh "${rec.name}" ${deltaDesc} (allowed rest embed band [-2.0, +15.0] mm).`,
+          owner: 'LAYOUT',
+        });
+      }
+    } else if (rec.attachment === 'anchor') {
+      // Check structural OBB overlap across all solid neighbors (not only declaredParent, because structural assemblies form multi-node chains)
+      const allSolidPeers = solidRecords.filter((cand) => cand.name !== rec.name);
+      let bestValidCand: MeshRecord | null = null;
+      let bestValidPen = 0;
+      let closestCand: MeshRecord | null = null;
+      let closestPen = -Infinity;
+
+      for (const cand of allSolidPeers) {
+        const penM = computeObbPenetrationM(rec.obb, cand.obb);
+        if (penM >= ANCHOR_EMBED_BAND_M[0] - 1e-4 && penM <= ANCHOR_EMBED_BAND_M[1] + 1e-4) {
+          addGraphEdge(rec.name, cand.name);
+          if (!bestValidCand || cand.name === rec.declaredParent) {
+            bestValidCand = cand;
+            bestValidPen = penM;
+          }
+        }
+        if (penM > closestPen) {
+          closestPen = penM;
+          closestCand = cand;
+        }
+      }
+
+      if (bestValidCand) {
+        chosenParent.set(rec.name, bestValidCand.name);
+        chosenEmbedM.set(rec.name, bestValidPen);
+      } else {
+        chosenParent.set(rec.name, closestCand?.name ?? null);
+        chosenEmbedM.set(rec.name, Number.isFinite(closestPen) ? closestPen : 0);
+        // Only emit ATTACHMENT_ANCHOR_EMBED if not already reported as >100mm deep collision
+        if (closestPen <= MAX_SOLID_PENETRATION_M + 1e-4) {
+          faults.push({
+            stage: 'LAW',
+            rule: 'ATTACHMENT_ANCHOR_EMBED',
+            status: 'FAIL',
+            mesh: rec.name,
+            material: rec.materialName,
+            worldPos: rec.worldPos,
+            measured: Number.isFinite(closestPen) ? round3(closestPen) : 0,
+            expectedBand: ANCHOR_EMBED_BAND_M,
+            physicalCause:
+              closestPen < 0
+                ? `Anchor mesh "${rec.name}" is detached in space (${(-closestPen * 1000).toFixed(1)} mm air gap to nearest solid "${closestCand?.name ?? 'none'}"; expected [2.0, 100.0] mm structural embed).`
+                : `Anchor mesh "${rec.name}" has insufficient structural embed (${(closestPen * 1000).toFixed(1)} mm; expected [2.0, 100.0] mm).`,
+            owner: 'LAYOUT',
+          });
+        }
+      }
+    } else {
+      // foliage-card | water-plane | decal must touch or sit within 50mm of a solid host
+      let hostCand: MeshRecord | null = null;
+      let hostPen = -Infinity;
+      for (const cand of solidRecords) {
+        const penM = computeObbPenetrationM(rec.obb, cand.obb);
+        if (penM >= -0.05 && penM <= 0.25) {
+          addGraphEdge(rec.name, cand.name);
+          if (!hostCand || cand.name === rec.declaredParent) {
+            hostCand = cand;
+            hostPen = penM;
+          }
+        }
+      }
+      chosenParent.set(rec.name, hostCand?.name ?? null);
+      chosenEmbedM.set(rec.name, Number.isFinite(hostPen) ? hostPen : 0);
+    }
+  }
+
+  // BFS reachability from all "ground" roots -> catches any floating islands!
+  const groundedSet = new Set<string>();
+  const queue: string[] = [];
+  for (const rec of records) {
+    if (rec.attachment === 'ground') {
+      groundedSet.add(rec.name);
+      queue.push(rec.name);
+    }
+  }
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    for (const nxt of validNeighbors.get(curr) ?? []) {
+      if (!groundedSet.has(nxt)) {
+        groundedSet.add(nxt);
+        queue.push(nxt);
+      }
+    }
+  }
+
+  for (const rec of records) {
+    if (!groundedSet.has(rec.name)) {
+      faults.push({
+        stage: 'LAW',
+        rule: 'ATTACHMENT_UNGROUNDED_ISLAND',
+        status: 'FAIL',
+        mesh: rec.name,
+        material: rec.materialName,
+        worldPos: rec.worldPos,
+        measured: 'DISCONNECTED_FROM_GROUND',
+        expectedBand: 'connected path to "ground" root component',
+        physicalCause: `Mesh "${rec.name}" (${rec.attachment}) has no valid structural attachment path to any "ground" root node (floating island).`,
+        owner: 'LAYOUT',
+      });
+    }
+  }
+
+  // Check 4: Datum Physical Scale Gauges
+  const gaugeAudits: LawGaugeAudit[] = [];
+  for (const [gid, gspec] of Object.entries(datum.gauges)) {
+    const { audit, fault } = measureGauge(root, gid, gspec);
+    gaugeAudits.push(audit);
+    if (fault) faults.push(fault);
+  }
+
+  const meshAudits: LawMeshAudit[] = records.map((rec) => ({
+    mesh: rec.name,
+    material: rec.materialName,
+    attachment: rec.attachment,
+    supportParent: chosenParent.get(rec.name) ?? null,
+    grounded: groundedSet.has(rec.name),
+    triangles: rec.triangles.length,
+    minThicknessMm: thicknessByMesh.get(rec.name) ?? 0,
+    embedMm: round1((chosenEmbedM.get(rec.name) ?? 0) * 1000),
+    worldPos: rec.worldPos,
+  }));
+
+  const durationMs = Math.round((performance.now() - t0) * 10) / 10;
+  return {
+    sceneId: datum.sceneId,
+    stage: 'LAW',
+    status: faults.length === 0 ? 'PASS' : 'FAIL',
+    durationMs,
+    coverage: {
+      totalMeshes: rawMeshes.length,
+      checkedMeshes: meshAudits.length,
+    },
+    scaleDensity: {
+      macroShare,
+      mesoShare,
+      microShare,
+      mesoCreaseEdges: totalMesoCreases,
+      microCreaseEdges: totalMicroCreases,
+    },
+    gauges: gaugeAudits,
+    meshes: meshAudits,
+    faults,
+  };
+}
+
+export function runLawSelfTests(): { pass: boolean; summaryLines: string[] } {
+  const fixtures = buildLawSelfTestFixtures();
+  const lines: string[] = [];
+  let allOk = true;
+  const t0 = performance.now();
+
+  for (const fx of fixtures) {
+    const group = fx.build();
+    const report = evaluateSceneLaw(group, fx.datum);
+    const coverageFull =
+      report.coverage.totalMeshes > 0 &&
+      report.coverage.checkedMeshes === report.coverage.totalMeshes;
+
+    if (fx.expectPass) {
+      const ok = report.status === 'PASS' && report.faults.length === 0 && coverageFull;
+      if (!ok) allOk = false;
+      lines.push(
+        `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id}: status=${report.status}, coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes}, gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length}, macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% (${report.durationMs}ms)`,
+      );
+      if (!ok) {
+        for (const f of report.faults) {
+          lines.push(`      unexpected fault: ${f.rule} on ${f.mesh} (${f.physicalCause})`);
+        }
+      }
+    } else {
+      const matchingFault = report.faults.find(
+        (f) =>
+          f.rule === fx.expectedRule &&
+          f.mesh === fx.expectedMesh &&
+          f.owner === fx.expectedOwner,
+      );
+      const ok = report.status === 'FAIL' && coverageFull && Boolean(matchingFault);
+      if (!ok) allOk = false;
+      lines.push(
+        `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id}: caught expected ${fx.expectedRule} on "${fx.expectedMesh}" -> owner=${matchingFault?.owner ?? 'MISSING'} (${report.durationMs}ms)`,
+      );
+      if (!ok) {
+        lines.push(
+          `      expected: rule=${fx.expectedRule}, mesh=${fx.expectedMesh}, owner=${fx.expectedOwner}`,
+        );
+        lines.push(`      actual faults: ${JSON.stringify(report.faults)}`);
+      }
+    }
+  }
+
+  const totalMs = Math.round((performance.now() - t0) * 10) / 10;
+  lines.unshift(`Law Calibration Self-Test (${fixtures.length} fixtures in ${totalMs}ms):`);
+  return { pass: allOk, summaryLines: lines };
+}
+
+function printHelp(): void {
+  console.log(`Usage:
+  npx tsx scripts/verify-law.ts --scene <scene-id-or-dir> [--out <report.json>]
+  npx tsx scripts/verify-law.ts --self-test
+`);
+}
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--help') || argv.includes('-h')) {
+    printHelp();
+    return;
+  }
+
+  if (argv.includes('--self-test')) {
+    const res = runLawSelfTests();
+    for (const line of res.summaryLines) console.log(line);
+    if (!res.pass) process.exit(1);
+    console.log('PASS: verify-law self-test 100% true-positive / true-negative separation.');
+    return;
+  }
+
+  const sceneIdx = argv.indexOf('--scene');
+  if (sceneIdx < 0 || !argv[sceneIdx + 1]) {
+    console.error('ERROR: Missing --scene <scene-id-or-dir> or --self-test.');
+    printHelp();
+    process.exit(1);
+  }
+  const sceneArg = argv[sceneIdx + 1];
+  const outIdx = argv.indexOf('--out');
+  const outPath = outIdx >= 0 && argv[outIdx + 1] ? path.resolve(ROOT, argv[outIdx + 1]) : null;
+
+  const loaded = await loadSceneForLaw(ROOT, sceneArg);
+  const report = evaluateSceneLaw(loaded.root, loaded.datum);
+
+  if (outPath) {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  }
+
+  console.log(
+    `[LAW] ${report.sceneId}: ${report.status} | coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
+      `gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length} | ` +
+      `macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% mesoCreases=${report.scaleDensity.mesoCreaseEdges} microCreases=${report.scaleDensity.microCreaseEdges} | ` +
+      `${report.durationMs}ms`,
+  );
+
+  for (const f of report.faults) {
+    console.error(`  - [${f.rule}] mesh="${f.mesh}" owner=${f.owner}: ${f.physicalCause}`);
+  }
+
+  if (report.status !== 'PASS') {
+    process.exit(1);
+  }
+}
+
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
+}

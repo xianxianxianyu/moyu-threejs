@@ -1,0 +1,450 @@
+export type VerificationStage = 'LAW' | 'LENS';
+export type FaultOwner = 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT';
+export type LensId = 'photoreal' | 'anime';
+export type AttachmentKind = 'ground' | 'rest' | 'anchor' | 'foliage-card' | 'water-plane' | 'decal';
+export type OpticalClass = 'dielectric' | 'metal' | 'transmissive' | 'emissive';
+
+export type Band2 = readonly [number, number];
+export type Vec3Tuple = readonly [number, number, number];
+export type BBoxPx = readonly [number, number, number, number];
+
+export interface CoverageLedger {
+  readonly totalMeshes: number;
+  readonly checkedMeshes: number;
+}
+
+export interface Fault {
+  readonly stage: VerificationStage;
+  readonly rule: string;
+  readonly status: 'FAIL';
+  readonly mesh: string;
+  readonly material?: string;
+  readonly worldPos?: Vec3Tuple;
+  readonly screenSharePct?: number;
+  readonly measured: number | string | Readonly<Record<string, number>>;
+  readonly expectedBand: Band2 | string;
+  readonly bboxPx?: BBoxPx;
+  readonly physicalCause: string;
+  readonly owner: FaultOwner;
+}
+
+export interface DatumPerspectiveCamera {
+  readonly pos: Vec3Tuple;
+  readonly target: Vec3Tuple;
+  readonly fov: number;
+  readonly near?: number;
+  readonly far?: number;
+}
+
+export interface DatumOrthoTopCamera {
+  readonly pos: Vec3Tuple;
+  readonly target: Vec3Tuple;
+  readonly orthoHalfHeight: number;
+  readonly near?: number;
+  readonly far?: number;
+}
+
+export interface DatumCameras {
+  readonly hero: DatumPerspectiveCamera;
+  readonly oblique_45: DatumPerspectiveCamera;
+  readonly ortho_top: DatumOrthoTopCamera;
+}
+
+export type GaugeMeasureKind =
+  | 'span-x'
+  | 'span-y'
+  | 'span-z'
+  | 'min-span-xz'
+  | 'max-span-xz'
+  | 'inner-gap-x'
+  | 'inner-gap-z'
+  | 'center-dist-x'
+  | 'center-dist-z'
+  | 'center-dist-xz'
+  | 'vertical-clearance'
+  | 'top-offset-y';
+
+export interface DatumGaugeSpec {
+  readonly measure: GaugeMeasureKind;
+  readonly targets: readonly [string] | readonly [string, string];
+  readonly bandM: Band2;
+  readonly nominalM?: number;
+}
+
+export interface DatumAttachmentOverride {
+  readonly kind: AttachmentKind;
+  readonly parent?: string;
+}
+
+export interface DatumSpec {
+  readonly sceneId: string;
+  readonly title: string;
+  readonly lens: LensId;
+  readonly units: 'meters';
+  readonly heroReference: string;
+  readonly references: readonly string[];
+  readonly sun: {
+    readonly azimuthDeg: number;
+    readonly elevationDeg: number;
+  };
+  readonly cameras: DatumCameras;
+  readonly gauges: Readonly<Record<string, DatumGaugeSpec>>;
+  readonly sceneGlb?: string;
+  readonly sceneModule?: string;
+  readonly attachments?: Readonly<Record<string, DatumAttachmentOverride>>;
+}
+
+export interface LensProfile {
+  readonly lensId: LensId;
+  readonly description: string;
+  readonly minScreenSharePct: number;
+  readonly largeSurfaceSharePct: number;
+  readonly albedo: {
+    readonly dielectricSrgbBand: Band2;
+    readonly dielectricLinearBand: Band2;
+    readonly metalSrgbBand: Band2;
+    readonly forbiddenMidMetallicBand: Band2;
+    readonly maxMidMetallicShare: number;
+    readonly intraFaceHfNoiseBand: Band2;
+  };
+  readonly microSurface: {
+    readonly largeSurfaceRoughnessIqrBand: Band2;
+    readonly normalMicroHfBand: Band2;
+  };
+  readonly shading: {
+    readonly terminatorGradBand: Band2;
+    readonly lumaClusterCountBand: Band2;
+    readonly shadowKeyHueShiftDegBand: Band2;
+    readonly contactAoDropMin: number;
+  };
+  readonly relight: {
+    readonly azimuthDeltaDeg: 90;
+    readonly maxBlackCrushShare: number;
+    readonly maxWhiteClipShare: number;
+    readonly minDirectionalRelightDelta: number;
+    readonly maxBakedShadowFreezeShare: number;
+  };
+}
+
+export interface LawMeshAudit {
+  readonly mesh: string;
+  readonly material: string;
+  readonly attachment: AttachmentKind;
+  readonly supportParent: string | null;
+  readonly grounded: boolean;
+  readonly triangles: number;
+  readonly minThicknessMm: number;
+  readonly embedMm: number;
+  readonly worldPos: Vec3Tuple;
+}
+
+export interface LawGaugeAudit {
+  readonly id: string;
+  readonly measure: GaugeMeasureKind;
+  readonly targets: readonly string[];
+  readonly measuredM: number;
+  readonly bandM: Band2;
+  readonly deltaMm: number;
+  readonly pass: boolean;
+}
+
+export interface LawScaleDensityAudit {
+  readonly macroShare: number;
+  readonly mesoShare: number;
+  readonly microShare: number;
+  readonly mesoCreaseEdges: number;
+  readonly microCreaseEdges: number;
+}
+
+export interface LawReport {
+  readonly sceneId: string;
+  readonly stage: 'LAW';
+  readonly status: 'PASS' | 'FAIL';
+  readonly durationMs: number;
+  readonly coverage: CoverageLedger;
+  readonly scaleDensity: LawScaleDensityAudit;
+  readonly gauges: readonly LawGaugeAudit[];
+  readonly meshes: readonly LawMeshAudit[];
+  readonly faults: readonly Fault[];
+}
+
+export interface LensObjectAudit {
+  readonly objectId: number;
+  readonly mesh: string;
+  readonly material: string;
+  readonly opticalClass: OpticalClass;
+  readonly pixelCount: number;
+  readonly screenSharePct: number;
+  readonly evaluatedOptics: boolean;
+  readonly bboxPx?: BBoxPx;
+  readonly worldPos: Vec3Tuple;
+  readonly metrics?: {
+    readonly albedoSrgbMedian: number;
+    readonly albedoSrgbP10: number;
+    readonly albedoSrgbP90: number;
+    readonly albedoLinearMedian: number;
+    readonly albedoHfNoise: number;
+    readonly metallicMedian: number;
+    readonly midMetallicShare: number;
+    readonly roughnessMedian: number;
+    readonly roughnessIqr: number;
+    readonly normalMicroHf: number;
+    readonly terminatorGrad: number;
+    readonly lumaClusters: number;
+    readonly shadowKeyHueShiftDeg: number;
+    readonly contactAoDrop: number;
+    readonly relightBlackCrushShare: number;
+    readonly relightWhiteClipShare: number;
+    readonly relightMeanDelta: number;
+    readonly bakedShadowFreezeShare: number;
+  };
+}
+
+export interface LensReport {
+  readonly sceneId: string;
+  readonly lens: LensId;
+  readonly backend: 'WebGPU' | 'WebGL2';
+  readonly stage: 'LENS';
+  readonly status: 'PASS' | 'FAIL' | 'BLOCKED_BY_LAW';
+  readonly durationMs: number;
+  readonly coverage: CoverageLedger;
+  readonly unknownObjectIdPixels: number;
+  readonly strips?: {
+    readonly clay: string;
+    readonly beauty: string;
+    readonly honesty: string;
+  };
+  readonly aovs?: Readonly<Record<string, string>>;
+  readonly objects: readonly LensObjectAudit[];
+  readonly faults: readonly Fault[];
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function readString(obj: Record<string, unknown>, key: string, ctx: string): string {
+  const val = obj[key];
+  if (typeof val !== 'string' || val.length === 0) {
+    throw new Error(`${ctx}.${key}: expected non-empty string`);
+  }
+  return val;
+}
+
+function readNumber(obj: Record<string, unknown>, key: string, ctx: string): number {
+  const val = obj[key];
+  if (typeof val !== 'number' || !Number.isFinite(val)) {
+    throw new Error(`${ctx}.${key}: expected finite number`);
+  }
+  return val;
+}
+
+function readBand2(obj: Record<string, unknown>, key: string, ctx: string): Band2 {
+  const val = obj[key];
+  if (
+    !Array.isArray(val) ||
+    val.length !== 2 ||
+    typeof val[0] !== 'number' ||
+    typeof val[1] !== 'number' ||
+    !Number.isFinite(val[0]) ||
+    !Number.isFinite(val[1]) ||
+    val[0] > val[1]
+  ) {
+    throw new Error(`${ctx}.${key}: expected [min, max] numeric band with min <= max`);
+  }
+  return [val[0], val[1]];
+}
+
+function readVec3(obj: Record<string, unknown>, key: string, ctx: string): Vec3Tuple {
+  const val = obj[key];
+  if (
+    !Array.isArray(val) ||
+    val.length !== 3 ||
+    typeof val[0] !== 'number' ||
+    typeof val[1] !== 'number' ||
+    typeof val[2] !== 'number' ||
+    !Number.isFinite(val[0]) ||
+    !Number.isFinite(val[1]) ||
+    !Number.isFinite(val[2])
+  ) {
+    throw new Error(`${ctx}.${key}: expected [x, y, z] finite numeric tuple`);
+  }
+  return [val[0], val[1], val[2]];
+}
+
+export function isLensId(v: unknown): v is LensId {
+  return v === 'photoreal' || v === 'anime';
+}
+
+export function isAttachmentKind(v: unknown): v is AttachmentKind {
+  return (
+    v === 'ground' ||
+    v === 'rest' ||
+    v === 'anchor' ||
+    v === 'foliage-card' ||
+    v === 'water-plane' ||
+    v === 'decal'
+  );
+}
+
+const VALID_GAUGE_MEASURES = new Set<GaugeMeasureKind>([
+  'span-x',
+  'span-y',
+  'span-z',
+  'min-span-xz',
+  'max-span-xz',
+  'inner-gap-x',
+  'inner-gap-z',
+  'center-dist-x',
+  'center-dist-z',
+  'center-dist-xz',
+  'vertical-clearance',
+  'top-offset-y',
+]);
+
+function isGaugeMeasureKind(v: unknown): v is GaugeMeasureKind {
+  return typeof v === 'string' && VALID_GAUGE_MEASURES.has(v as GaugeMeasureKind);
+}
+
+export function parseDatumSpec(raw: unknown, ctx = 'datum.json'): DatumSpec {
+  if (!isRecord(raw)) throw new Error(`${ctx}: expected JSON object`);
+  const lens = raw.lens;
+  if (!isLensId(lens)) throw new Error(`${ctx}.lens: expected "photoreal" | "anime"`);
+  if (raw.units !== 'meters') throw new Error(`${ctx}.units: expected "meters"`);
+
+  const refsRaw = raw.references;
+  if (!Array.isArray(refsRaw) || !refsRaw.every((x): x is string => typeof x === 'string' && x.length > 0)) {
+    throw new Error(`${ctx}.references: expected string[]`);
+  }
+
+  if (!isRecord(raw.sun)) throw new Error(`${ctx}.sun: expected object`);
+  if (!isRecord(raw.cameras)) throw new Error(`${ctx}.cameras: expected object`);
+  if (!isRecord(raw.cameras.hero)) throw new Error(`${ctx}.cameras.hero: expected object`);
+  if (!isRecord(raw.cameras.oblique_45)) throw new Error(`${ctx}.cameras.oblique_45: expected object`);
+  if (!isRecord(raw.cameras.ortho_top)) throw new Error(`${ctx}.cameras.ortho_top: expected object`);
+
+  const parsePersp = (c: Record<string, unknown>, label: string): DatumPerspectiveCamera => ({
+    pos: readVec3(c, 'pos', label),
+    target: readVec3(c, 'target', label),
+    fov: readNumber(c, 'fov', label),
+    near: typeof c.near === 'number' ? c.near : undefined,
+    far: typeof c.far === 'number' ? c.far : undefined,
+  });
+
+  const orthoRaw = raw.cameras.ortho_top;
+  const orthoTop: DatumOrthoTopCamera = {
+    pos: readVec3(orthoRaw, 'pos', `${ctx}.cameras.ortho_top`),
+    target: readVec3(orthoRaw, 'target', `${ctx}.cameras.ortho_top`),
+    orthoHalfHeight: readNumber(orthoRaw, 'orthoHalfHeight', `${ctx}.cameras.ortho_top`),
+    near: typeof orthoRaw.near === 'number' ? orthoRaw.near : undefined,
+    far: typeof orthoRaw.far === 'number' ? orthoRaw.far : undefined,
+  };
+
+  if (!isRecord(raw.gauges)) throw new Error(`${ctx}.gauges: expected object`);
+  const gauges: Record<string, DatumGaugeSpec> = {};
+  for (const [gid, gval] of Object.entries(raw.gauges)) {
+    const gctx = `${ctx}.gauges.${gid}`;
+    if (!isRecord(gval)) throw new Error(`${gctx}: expected object`);
+    if (!isGaugeMeasureKind(gval.measure)) {
+      throw new Error(`${gctx}.measure: invalid measure kind "${String(gval.measure)}"`);
+    }
+    const t = gval.targets;
+    if (
+      !Array.isArray(t) ||
+      (t.length !== 1 && t.length !== 2) ||
+      !t.every((s): s is string => typeof s === 'string' && s.length > 0)
+    ) {
+      throw new Error(`${gctx}.targets: expected 1 or 2 target names`);
+    }
+    const targets: readonly [string] | readonly [string, string] =
+      t.length === 1 ? [t[0]] : [t[0], t[1]];
+    gauges[gid] = {
+      measure: gval.measure,
+      targets,
+      bandM: readBand2(gval, 'bandM', gctx),
+      nominalM: typeof gval.nominalM === 'number' ? gval.nominalM : undefined,
+    };
+  }
+
+  let attachments: Record<string, DatumAttachmentOverride> | undefined;
+  if (raw.attachments !== undefined) {
+    if (!isRecord(raw.attachments)) throw new Error(`${ctx}.attachments: expected object`);
+    attachments = {};
+    for (const [mName, aVal] of Object.entries(raw.attachments)) {
+      if (!isRecord(aVal) || !isAttachmentKind(aVal.kind)) {
+        throw new Error(`${ctx}.attachments.${mName}: invalid attachment kind`);
+      }
+      attachments[mName] = {
+        kind: aVal.kind,
+        parent: typeof aVal.parent === 'string' ? aVal.parent : undefined,
+      };
+    }
+  }
+
+  return {
+    sceneId: readString(raw, 'sceneId', ctx),
+    title: readString(raw, 'title', ctx),
+    lens,
+    units: 'meters',
+    heroReference: readString(raw, 'heroReference', ctx),
+    references: refsRaw,
+    sun: {
+      azimuthDeg: readNumber(raw.sun, 'azimuthDeg', `${ctx}.sun`),
+      elevationDeg: readNumber(raw.sun, 'elevationDeg', `${ctx}.sun`),
+    },
+    cameras: {
+      hero: parsePersp(raw.cameras.hero, `${ctx}.cameras.hero`),
+      oblique_45: parsePersp(raw.cameras.oblique_45, `${ctx}.cameras.oblique_45`),
+      ortho_top: orthoTop,
+    },
+    gauges,
+    sceneGlb: typeof raw.sceneGlb === 'string' ? raw.sceneGlb : undefined,
+    sceneModule: typeof raw.sceneModule === 'string' ? raw.sceneModule : undefined,
+    attachments,
+  };
+}
+
+export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
+  if (!isRecord(raw)) throw new Error(`${ctx}: expected JSON object`);
+  const lensId = raw.lensId;
+  if (!isLensId(lensId)) throw new Error(`${ctx}.lensId: expected "photoreal" | "anime"`);
+  if (!isRecord(raw.albedo)) throw new Error(`${ctx}.albedo: expected object`);
+  if (!isRecord(raw.microSurface)) throw new Error(`${ctx}.microSurface: expected object`);
+  if (!isRecord(raw.shading)) throw new Error(`${ctx}.shading: expected object`);
+  if (!isRecord(raw.relight)) throw new Error(`${ctx}.relight: expected object`);
+  if (raw.relight.azimuthDeltaDeg !== 90) {
+    throw new Error(`${ctx}.relight.azimuthDeltaDeg: expected 90`);
+  }
+
+  return {
+    lensId,
+    description: readString(raw, 'description', ctx),
+    minScreenSharePct: readNumber(raw, 'minScreenSharePct', ctx),
+    largeSurfaceSharePct: readNumber(raw, 'largeSurfaceSharePct', ctx),
+    albedo: {
+      dielectricSrgbBand: readBand2(raw.albedo, 'dielectricSrgbBand', `${ctx}.albedo`),
+      dielectricLinearBand: readBand2(raw.albedo, 'dielectricLinearBand', `${ctx}.albedo`),
+      metalSrgbBand: readBand2(raw.albedo, 'metalSrgbBand', `${ctx}.albedo`),
+      forbiddenMidMetallicBand: readBand2(raw.albedo, 'forbiddenMidMetallicBand', `${ctx}.albedo`),
+      maxMidMetallicShare: readNumber(raw.albedo, 'maxMidMetallicShare', `${ctx}.albedo`),
+      intraFaceHfNoiseBand: readBand2(raw.albedo, 'intraFaceHfNoiseBand', `${ctx}.albedo`),
+    },
+    microSurface: {
+      largeSurfaceRoughnessIqrBand: readBand2(raw.microSurface, 'largeSurfaceRoughnessIqrBand', `${ctx}.microSurface`),
+      normalMicroHfBand: readBand2(raw.microSurface, 'normalMicroHfBand', `${ctx}.microSurface`),
+    },
+    shading: {
+      terminatorGradBand: readBand2(raw.shading, 'terminatorGradBand', `${ctx}.shading`),
+      lumaClusterCountBand: readBand2(raw.shading, 'lumaClusterCountBand', `${ctx}.shading`),
+      shadowKeyHueShiftDegBand: readBand2(raw.shading, 'shadowKeyHueShiftDegBand', `${ctx}.shading`),
+      contactAoDropMin: readNumber(raw.shading, 'contactAoDropMin', `${ctx}.shading`),
+    },
+    relight: {
+      azimuthDeltaDeg: 90,
+      maxBlackCrushShare: readNumber(raw.relight, 'maxBlackCrushShare', `${ctx}.relight`),
+      maxWhiteClipShare: readNumber(raw.relight, 'maxWhiteClipShare', `${ctx}.relight`),
+      minDirectionalRelightDelta: readNumber(raw.relight, 'minDirectionalRelightDelta', `${ctx}.relight`),
+      maxBakedShadowFreezeShare: readNumber(raw.relight, 'maxBakedShadowFreezeShare', `${ctx}.relight`),
+    },
+  };
+}

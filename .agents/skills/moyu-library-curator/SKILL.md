@@ -3,9 +3,9 @@ name: moyu-library-curator
 description: L2 Library & Design Tokens skill for moyu-threejs. Use before creating any material or 3D asset (Lookup-Before-Create), when authoring R4 LookDev TSL recipes backed by VolumeNoiseLUT, editing src/materials/manifest.json, src/assets/manifest.json, or src/design-system/*.json, or executing R7 asset and material promotion.
 ---
 
-# `moyu-library-curator` — L2 (Q2 + Q3 + Q4) Materials, Style Ops, Assets & Tokens
+# `moyu-library-curator` — Materials, Style Ops, Assets & Design Tokens
 
-Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **73 procedural materials** (69 LookDev-verified R7 TSL recipes), **53 promoted modular assets**, **18 normalized vehicles across 6 families**, **4 orthogonal Style Profiles**, and **35 Q3 style operators**.
+Governs the reusable craft and asset libraries in `moyu-threejs` (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v3.0 and [`STATIC-VERIFICATION.md`](../../../docs/STATIC-VERIFICATION.md)): **73 procedural materials** (69 LookDev-verified TSL recipes), **53 promoted modular assets**, **18 normalized vehicles across 6 families**, **4 Style Profiles**, and **35 style operators** (`src/styles/<style>/ops/`).
 
 ---
 
@@ -33,8 +33,8 @@ for (const [k, v] of Object.entries(assets)) {
 2. **Style-defining shading or geometry op exists in Q3 (`src/styles/<style>/ops/`)** → Import in 1 line from `@/styles/<style>/ops` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly` incl. `PainterlyCloudSky`, `photoreal-gritty`).
 3. **Exact material/asset match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
 4. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
-5. **Genuinely new style craft needed (Step 06 Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and qualify through R4 LookDev / R7 gates. **Only for surface craft on correct geometry** (v2).
-6. **Silhouette, anatomy, sculpt, or clipping defect (v2 L0 route)** → Fix the source in **L0**, not in Q3: regenerate or re-sculpt with the Blender generators (`tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`), re-bake curvature/AO/ID/normal maps, and re-normalize (`npm run ingest:car` via `scripts/ingest-car-glb.mjs`; a character normalizer is planned). Q3 ops then consume the baked masks. Compose baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen 2020) so the material keeps exactly one normal write (`normalWrites === 1`); see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §2.1 and §2.3.
+5. **Genuinely new style craft needed (Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and verify per-`ObjectID` optical bounds via `npm run verify:lens` against `eval/lenses/photoreal.json` or `eval/lenses/anime.json`. **Only for surface craft on valid `Law`-passing geometry.**
+6. **Silhouette, thickness (`< 8 mm` paper wall), anatomy, sculpt, or clipping defect (`Fault.owner: "GEOMETRY"`)** → Fix the geometry source directly (`tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`, `scripts/ingest-car-glb.mjs`, or solid asset builders in `src/assets/`), never in shaders. Compose any baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen) so the material writes `normalNode` at most once.
 
 ---
 

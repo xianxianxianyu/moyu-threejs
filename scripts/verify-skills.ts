@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseDatumSpec, parseLensProfile } from '../eval/static/types';
 
 const ROOT = process.cwd();
 const SKILLS_DIR = path.join(ROOT, '.agents', 'skills');
@@ -62,16 +63,16 @@ const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
 
-/** v2 docs that must exist and pass repo-path + relative-link validation. */
-const V2_VALIDATED_DOCS = [
-  'docs/EVAL-AND-VERIFICATION-V2.md',
-  'docs/archive/v1-static-2x2/ARCHIVE-NOTE.md',
+/** v3 docs that must exist and pass repo-path + relative-link validation. */
+const V3_VALIDATED_DOCS = [
+  'README.md',
+  'docs/STATIC-VERIFICATION.md',
 ] as const;
 
 /**
  * Byte-exact v1 archive (frozen 2026-12-12 from commit 15d2b78). Hashes are also listed in
  * ARCHIVE-NOTE.md. Archived files are not link-validated: their relative links resolve against
- * the repo root, not the archive directory.
+ * the repo root / historical state, not the archive directory.
  */
 const V1_ARCHIVE_SHA256 = {
   'docs/archive/v1-static-2x2/ARCHITECTURE.v1.md': '99f3373efa716b21d2ff234b99a9e446f55596160b7e27c1ef3b38157ce0c645',
@@ -79,14 +80,14 @@ const V1_ARCHIVE_SHA256 = {
   'docs/archive/v1-static-2x2/AGENTS.v1.md': 'f0144ca947dfdac9a3e0e77136e5ef4b7b734eac219cd253295eaf19d86e2579',
 } as const;
 
-/** Root docs must link the v2 companion spec and the v1 archive so agents can find both. */
+/** Root docs must link the v3 static verification spec and the v1 archive so agents can find both. */
 const REQUIRED_DOC_LINKS: ReadonlyArray<{ doc: string; mustContain: readonly string[] }> = [
   {
     doc: 'ARCHITECTURE.md',
-    mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/ARCHITECTURE.v1.md'],
+    mustContain: ['docs/STATIC-VERIFICATION.md', 'docs/archive/v1-static-2x2/ARCHITECTURE.v1.md'],
   },
-  { doc: 'AGENTS.md', mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/'] },
-  { doc: 'README.md', mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/'] },
+  { doc: 'AGENTS.md', mustContain: ['docs/STATIC-VERIFICATION.md', 'docs/archive/v1-static-2x2/'] },
+  { doc: 'README.md', mustContain: ['docs/STATIC-VERIFICATION.md', 'docs/archive/v1-static-2x2/'] },
 ];
 
 function fail(msg: string): void {
@@ -120,6 +121,7 @@ function stripFencedCodeBlocks(md: string): string {
 
 const LOCAL_PATH_PREFIXES = [
   'src/',
+  'eval/',
   'dist-showcase/',
   'dist-site/',
   'scripts/',
@@ -360,13 +362,18 @@ function main(): void {
     validateMarkdownDoc(archMd);
   }
 
-  for (const rel of V2_VALIDATED_DOCS) {
+  for (const rel of V3_VALIDATED_DOCS) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) {
-      fail(`Missing v2 architecture doc: ${rel}`);
+      fail(`Missing v3 architecture doc: ${rel}`);
     } else {
       validateMarkdownDoc(abs);
     }
+  }
+
+  const archiveNote = path.join(ROOT, 'docs', 'archive', 'v1-static-2x2', 'ARCHIVE-NOTE.md');
+  if (!fs.existsSync(archiveNote)) {
+    fail('Missing frozen v1 archive note: docs/archive/v1-static-2x2/ARCHIVE-NOTE.md');
   }
 
   for (const [rel, expected] of Object.entries(V1_ARCHIVE_SHA256)) {
@@ -387,7 +394,67 @@ function main(): void {
     const content = fs.readFileSync(abs, 'utf8');
     for (const needle of mustContain) {
       if (!content.includes(needle)) {
-        fail(`${doc}: must reference ${needle} (v2 architecture index)`);
+        fail(`${doc}: must reference ${needle} (v3 architecture index)`);
+      }
+    }
+  }
+
+  // Validate v3 Datum · Law · Lens static verification core, lenses, and Koenji blueprints
+  for (const reqFile of ['eval/static/types.ts', 'scripts/verify-law.ts', 'scripts/verify-lens.ts']) {
+    if (!fs.existsSync(path.join(ROOT, reqFile))) {
+      fail(`Missing v3 static verification file: ${reqFile}`);
+    }
+  }
+  for (const lensId of ['photoreal', 'anime'] as const) {
+    const lensRel = `eval/lenses/${lensId}.json`;
+    const lensAbs = path.join(ROOT, lensRel);
+    if (!fs.existsSync(lensAbs)) {
+      fail(`Missing Lens profile: ${lensRel}`);
+    } else {
+      const rawText = fs.readFileSync(lensAbs, 'utf8');
+      for (const dup of findDuplicateTopLevelJsonKeys(rawText)) {
+        fail(`${lensRel}: duplicate top-level key "${dup}"`);
+      }
+      try {
+        const parsed = parseLensProfile(JSON.parse(rawText), lensRel);
+        if (parsed.lensId !== lensId) {
+          fail(`${lensRel}: lensId "${parsed.lensId}" must match "${lensId}"`);
+        }
+      } catch (e) {
+        fail(`${lensRel}: invalid LensProfile (${String(e)})`);
+      }
+    }
+  }
+
+  for (const koenjiDir of ['src/scenes/017-koenji-ruins-anime', 'src/scenes/018-koenji-golden-photoreal'] as const) {
+    const datumRel = `${koenjiDir}/datum.json`;
+    const datumAbs = path.join(ROOT, datumRel);
+    if (!fs.existsSync(datumAbs)) {
+      fail(`Missing Koenji Station Datum blueprint: ${datumRel}`);
+    } else {
+      const rawText = fs.readFileSync(datumAbs, 'utf8');
+      for (const dup of findDuplicateTopLevelJsonKeys(rawText)) {
+        fail(`${datumRel}: duplicate top-level key "${dup}"`);
+      }
+      try {
+        const datum = parseDatumSpec(JSON.parse(rawText), datumRel);
+        const allRefs = [datum.heroReference, ...datum.references];
+        if (datum.references.length < 3) {
+          fail(`${datumRel}: expected >= 3 reference keyframes, found ${datum.references.length}`);
+        }
+        for (const refRel of allRefs) {
+          const refAbs = path.resolve(path.dirname(datumAbs), refRel);
+          if (!fs.existsSync(refAbs)) {
+            fail(`${datumRel}: missing reference PNG -> ${refRel}`);
+          } else {
+            const hdr = fs.readFileSync(refAbs).subarray(0, 24);
+            if (hdr.length < 24 || hdr[0] !== 137 || hdr.readUInt32BE(16) < 1920 || hdr.readUInt32BE(20) < 1080) {
+              fail(`${datumRel}: reference ${refRel} is not a >=1920x1080 PNG`);
+            }
+          }
+        }
+      } catch (e) {
+        fail(`${datumRel}: invalid DatumSpec (${String(e)})`);
       }
     }
   }
@@ -608,8 +675,9 @@ function main(): void {
   }
 
   console.log(
-    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${V2_VALIDATED_DOCS.length} v2 docs + ` +
-      `${Object.keys(V1_ARCHIVE_SHA256).length} byte-exact v1 archive files + ${validatedStyleOps} Q3 style op barrels ` +
+    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${V3_VALIDATED_DOCS.length} v3 docs + ` +
+      `2 Lens profiles + 2 Koenji Datum blueprints + ` +
+      `${Object.keys(V1_ARCHIVE_SHA256).length} byte-exact v1 archive files + ${validatedStyleOps} style op barrels ` +
       `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_CINEMATIC_OPS.length} photoreal-cinematic ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +
