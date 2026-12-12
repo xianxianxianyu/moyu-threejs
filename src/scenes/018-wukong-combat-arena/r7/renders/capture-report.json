@@ -1,0 +1,132 @@
+[
+  {
+    "file": "combat-hero-clash.png",
+    "query": "?replay=1&t=0.95&freeze=1&hud=0&preset=gameplay",
+    "backend": "WebGPU",
+    "tick": 114,
+    "fsm": {
+      "wukong": "LIGHT_2",
+      "boss": "STALK"
+    },
+    "stl": {
+      "penetrationM": 0,
+      "footSkateMS": 8.922254808009717e-11,
+      "gripErrM": 7.396921800596694e-11,
+      "camClearanceM": 0.6515080980250516,
+      "losClearanceM": 1.0115080980250517,
+      "occlusionS": 0,
+      "camJerk": 9.646576959179153
+    },
+    "rigFidelity": {
+      "gripMm": 0.00008095867361132897,
+      "ankleMm": 0.00004046490945884595,
+      "soleMinYmm": -0.00004106385151358971
+    },
+    "stateHash": "85e75812",
+    "consoleIssues": 0
+  },
+  {
+    "file": "combat-heavy-smash.png",
+    "query": "?replay=1&t=3.29&freeze=1&hud=0&preset=gameplay",
+    "backend": "WebGPU",
+    "tick": 395,
+    "fsm": {
+      "wukong": "HEAVY_SMASH",
+      "boss": "STAGGERED"
+    },
+    "stl": {
+      "penetrationM": 0,
+      "footSkateMS": 1.1989113335788694e-12,
+      "gripErrM": 6.098228155573925e-11,
+      "camClearanceM": 0.5406293217929492,
+      "losClearanceM": 0.9006293217929492,
+      "occlusionS": 0,
+      "camJerk": 85.19328188113154
+    },
+    "rigFidelity": {
+      "gripMm": 0.00008803996774712975,
+      "ankleMm": 0.00003651068234698228,
+      "soleMinYmm": 43.80382046736549
+    },
+    "stateHash": "bd0c5e3e",
+    "consoleIssues": 0
+  },
+  {
+    "file": "combat-closeup-grip-foot.png",
+    "query": "?replay=1&t=3.85&freeze=1&hud=0&preset=macro-grip",
+    "backend": "WebGPU",
+    "tick": 462,
+    "fsm": {
+      "wukong": "IDLE",
+      "boss": "STAGGERED"
+    },
+    "stl": {
+      "penetrationM": 0,
+      "footSkateMS": 2.3288499270908154e-12,
+      "gripErrM": 8.126795231189736e-11,
+      "camClearanceM": 0.5872418210595585,
+      "losClearanceM": 0.9472418210595585,
+      "occlusionS": 0,
+      "camJerk": 3.9959480348605974
+    },
+    "rigFidelity": {
+      "gripMm": 0.00009368768477009178,
+      "ankleMm": 0.00004093198927465287,
+      "soleMinYmm": -0.00004168724569708626
+    },
+    "stateHash": "5f0f2d71",
+    "consoleIssues": 0
+  },
+  {
+    "file": "combat-camera-pillar-avoid.png",
+    "query": "?replay=1&t=8.45&freeze=1&hud=0&preset=gameplay",
+    "backend": "WebGPU",
+    "tick": 1014,
+    "fsm": {
+      "wukong": "KNOCKBACK",
+      "boss": "OVERHEAD_SLAM"
+    },
+    "stl": {
+      "penetrationM": 0,
+      "footSkateMS": 2.654524446277843e-13,
+      "gripErrM": 6.997526896320678e-11,
+      "camClearanceM": 2.127085672972593,
+      "losClearanceM": 0.6103493257368532,
+      "occlusionS": 0,
+      "camJerk": 20.210335792775197
+    },
+    "rigFidelity": {
+      "gripMm": 0.00007126255914828919,
+      "ankleMm": 0.000036898207561844046,
+      "soleMinYmm": 129.90119262199772
+    },
+    "stateHash": "3dc9fe26",
+    "consoleIssues": 0
+  },
+  {
+    "file": "combat-verification-hud.png",
+    "query": "?replay=1&t=7.98&freeze=1&hud=1&preset=gameplay",
+    "backend": "WebGPU",
+    "tick": 958,
+    "fsm": {
+      "wukong": "KNOCKBACK",
+      "boss": "OVERHEAD_SLAM"
+    },
+    "stl": {
+      "penetrationM": 0,
+      "footSkateMS": 3.341860504371855e-10,
+      "gripErrM": 1.0418654660576179e-10,
+      "camClearanceM": 0.42322537085696177,
+      "losClearanceM": 0.7831717975087148,
+      "occlusionS": 0,
+      "camJerk": 75.45694855950376
+    },
+    "rigFidelity": {
+      "gripMm": 0.00009372123582315268,
+      "ankleMm": 0.000040602974378111665,
+      "soleMinYmm": -0.00004149689460108963
+    },
+    "stateHash": "dd280b8e",
+    "consoleIssues": 0
+  }
+]

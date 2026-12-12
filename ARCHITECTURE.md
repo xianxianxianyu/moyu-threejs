@@ -100,7 +100,7 @@ v2 adds **L0** in front of the matrix. L0 is not a fifth quadrant; it is the com
 
 | | **Pure Function (`Fn`)** *(Stateless · Math-Sensitive · Perf/Craft-Locked)* | **Declarative Layer** *(Ordered Composition · Weights · Contracts)* |
 |---|---|---|
-| **Universal** | **Q1 · Universal Runtime (`src/runtime/`)**<br/>*Agent calls, never rewrites inline*<br/>Rendering: `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `AutomotiveStudioIBL`, `BakedContactShadow`<br/>Dynamics: `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, *Planned (v2)*: `SimulationKernel`, `SpecularAA` | **Q2 · Universal Data & Contracts**<br/>*Agent assembles & tunes*<br/>Surface Layer Stack, Scene Stage Stack, `brief.json`, `src/materials/manifest.json`, `src/assets/manifest.json`, `src/assets/vehicles/manifest.json`, `src/assets/vehicles/contract/vehicleSchema.ts`, `src/assets/vehicles/contract/industrialAssembly.ts`, `src/assets/characters/contract/characterRig.ts`, *Planned (v2)*: `DynamicContract` |
+| **Universal** | **Q1 · Universal Runtime (`src/runtime/`)**<br/>*Agent calls, never rewrites inline*<br/>Rendering: `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `AutomotiveStudioIBL`, `BakedContactShadow`<br/>Dynamics: `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel` (+ `detMath`), *Planned (v2)*: `SpecularAA` | **Q2 · Universal Data & Contracts**<br/>*Agent assembles & tunes*<br/>Surface Layer Stack, Scene Stage Stack, `brief.json`, `src/materials/manifest.json`, `src/assets/manifest.json`, `src/assets/vehicles/manifest.json`, `src/assets/vehicles/contract/vehicleSchema.ts`, `src/assets/vehicles/contract/industrialAssembly.ts`, `src/assets/characters/contract/characterRig.ts`, `DynamicContract` (`src/assets/dynamic/dynamicContract.ts`) |
 | **Style-Specific** | **Q3 · Style Operators (`src/styles/<style>/ops/`)**<br/>*Deep-craft once, 1-line reuse*<br/>`photoreal-ornate/ops/`, `photoreal-cinematic/ops/`, `anime-painterly/ops/`, `photoreal-gritty/ops/` | **Q4 · Scenes & Creative Tokens**<br/>*Creative iteration zone, no eval thresholds*<br/>`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/`, `src/scenes/<id>/` |
 | **Pre-matrix** | **L0 · Content Acquisition & Asset Compilation** — `tools/blender-car-gen/`, `tools/blender-char-gen/`, `scripts/ingest-car-glb.mjs`, `scripts/fetch-refs.ts` | |
 
@@ -160,9 +160,9 @@ flowchart LR
 | **AutomotiveStudioIBL** | `src/runtime/AutomotiveStudioIBL.ts` | `AutomotiveStudioIBL`, `createAutomotiveStudioIBL`, `loadOfflineArrayBuffer`, `parseHdrBufferToDataTexture` | Offline-safe (`file://`, 0 network requests) CC0 `.hdr` RGBE → `PMREMGenerator` environment & backdrop loader with WebGPU/WebGL2 parity. | — | Shipped |
 | **BakedContactShadow** | `src/runtime/BakedContactShadow.ts` | `createBakedContactShadow`, `createProceduralContactShadowTexture` | 1.5-ton vehicle contact AO plane + steering-aware 4-tire contact pockets with live `updateFromTelemetry()` grounding. | Presentation (reads ②) | Shipped |
 | **CharacterRigSolver** | `src/runtime/CharacterRigSolver.ts` | `CharacterRigSolver`, `createCharacterRigSolver` | Style-agnostic zero-GC eye/head Look-At (`±24°` yaw / `±16°` pitch clamps + vergence + blink & breathing), spring-damper wind chains (`cape`, `plume`, `hair`, `sash`), armor exploded view. | ③ | Shipped |
-| **SimulationKernel** | *Planned (v2)* | `SimulationKernel`, `createSimulationKernel` | Fixed-timestep accumulator, seeded PRNG, Tick DAG scheduler, double-buffered `Prev ↔ Curr` snapshots, per-tick state hash for replay (§3). | Kernel | Planned (v2) |
+| **SimulationKernel** | `src/runtime/SimulationKernel.ts` + `src/runtime/detMath.ts` | `SimulationKernel`, `createSimulationKernel`, `KernelAction`, `KernelEventType`, `KernelSignals`, `createTickInput`; `dsin`, `dcos`, `datan2`, `fnv1a32`, `prngNext` | Three-free 120 Hz fixed-timestep accumulator (clamped substeps), seeded PRNG substreams, strict ① → ② → ③ → ④ Tick DAG (table-driven FSM, swept-circle CCD vs contract colliders, foot-grounding + hand-grip two-bone IK, PBD chains, jerk-limited spring-arm camera with occlusion anticipation), double-buffered `Prev ↔ Curr` snapshots with `sampleInterpolated(α)`, per-tick packed state + FNV-1a hash for bit-exact replay, raw trace rows for Axis 3 (§3). Proven by `018-wukong-combat-arena`. | Kernel | Shipped |
 | **SpecularAA** | *Planned (v2)* | `specularAARoughness` | Geometric specular anti-aliasing (normal-variance roughness widening, Kaplanyan/Tokuyoshi style) to kill sub-pixel sparkle on fur, filigree, and flakes in temporal `ꟻLIP` checks. | Presentation | Planned (v2) |
-| **Barrel** | `src/runtime/index.ts` | Re-exports all 13 shipped Q1 modules | Single canonical import surface (`@/runtime`). | — | Shipped |
+| **Barrel** | `src/runtime/index.ts` | Re-exports all 14 shipped Q1 modules | Single canonical import surface (`@/runtime`). | — | Shipped |
 
 ### 2.3 Q2 · Universal Data & Contracts
 
@@ -180,7 +180,7 @@ flowchart LR
   - Library registries: `src/materials/manifest.json` (193 materials, 178 LookDev-verified), `src/assets/manifest.json` (112 promoted assets), the Character Rig Contract (`src/assets/characters/contract/characterRig.ts`), and the Vehicle Fleet Catalog `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized `StandardCarRig` vehicles; schema `src/assets/vehicles/contract/vehicleSchema.ts`; Level 2 Industrial Assembly contract `src/assets/vehicles/contract/industrialAssembly.ts`)
   - Integrity, reference, ingest & ship CLIs: `scripts/fetch-refs.ts`, `scripts/ingest-car-glb.mjs`, `scripts/promote.ts`, `scripts/verify-skills.ts`, `scripts/verify-showcase.ts`, `scripts/verify-horizon-fleet.ts`, `scripts/render.ts`
 
-#### `DynamicContract` (Planned (v2))
+#### `DynamicContract` (Shipped: `src/assets/dynamic/dynamicContract.ts`)
 
 Every dynamic entity (vehicle, character, articulated prop) ships one `DynamicContract` next to its GLB. Axis 2 domains read it; Axis 3 monitors read the same file to derive STL bounds. One source of truth, two consumers.
 
@@ -195,6 +195,8 @@ Every dynamic entity (vehicle, character, articulated prop) ships one `DynamicCo
 | `cameraConstraints` | Domain ④ | Safe-sphere radius around camera, `zNear` clearance, line-of-sight target points, framing weights |
 
 The existing `CharacterRigManifest`, `StandardCarRig`, and Level 2 `joints.json` contracts stay valid. `DynamicContract` extends them; it does not replace them.
+
+**Shipped instance**: `src/assets/dynamic/contracts/wukongCombatArena.ts` (`DynamicSceneContract` for `018-wukong-combat-arena`): Wukong + Stone Vanguard FSMs, humanoid skeleton specs (Great Sage joint layout verbatim from the 017 GLB), action clips, arena/pillar/brazier collider proxies, PBD chains, motion limits, `CameraSafetyContract`, and the 9-rule STL catalog. The shipped schema uses `fsm`, `collider`, `skeleton` (two-bone IK chains + grip sockets), `clips`, `secondaryChains`, `limits`, and `camera`; `massProperties` beyond capsule mass and per-joint `romLimits` remain **Planned (v2)**.
 
 #### Mikkelsen (2020) surface-gradient normal composition
 
@@ -239,7 +241,7 @@ $$
   - `src/design-system/styles/cross-style-transforms.json`
 - **Scene Design Systems**: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, `src/design-system/anime-6r.json`, `src/design-system/wukong-thunderclap.json`, `src/design-system/wukong-tiger.json`, `src/design-system/wukong-purple-cloud.json`, `src/design-system/wukong-pagoda.json`, `src/design-system/battlefield-urban-ruins.json`, `src/design-system/hypercar-track-lookdev.json`, plus linters `src/design-system/lint-vice7r.ts`, `src/design-system/lint-anime6r.ts`.
 - **Material & Asset Packs**: `src/materials/wukong7r/`, `src/materials/vice7r/`, `src/materials/anime6r/`, `src/materials/wukongThunderclap/`, `src/materials/wukongTiger/`, `src/materials/wukongPurpleCloud/`, `src/materials/wukongPagoda/`, `src/materials/battlefield11r/`, `src/materials/hypercar12r/`, `src/assets/wukong7r/`, `src/assets/vice7r/`, `src/assets/anime6r/`, `src/assets/wukongThunderclap/`, `src/assets/wukongTiger/`, `src/assets/wukongPurpleCloud/`, `src/assets/wukongPagoda/`, `src/assets/battlefield11r/`, `src/assets/hypercar12r/`, `src/assets/vehicles/`.
-- **Scenes & Hero Props (`004`–`017` + Wave 1 Props)**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, `src/scenes/007-wukong-thunderclap-snow/`, `src/scenes/008-wukong-tiger-blood-pool/`, `src/scenes/009-wukong-purple-cloud-autumn/`, `src/scenes/010-wukong-pagoda-realm/`, `src/scenes/011-battlefield-urban-ruins/`, `src/scenes/012-hypercar-track-lookdev/`, `src/scenes/013-horizon-fleet-showroom/`, `src/scenes/014-automotive-photoreal-benchmark/`, `src/scenes/015-ferrari-industrial-assembly/`, `src/scenes/016-character-optics-lab/`, `src/scenes/017-wukong-great-sage-hero/`, `src/scenes/props/wukong-jingubang/`, `src/scenes/props/wukong-wind-tamer/`, `src/scenes/props/wukong-plantain-fan/`, `src/scenes/props/wukong-medicine-gourd/`.
+- **Scenes & Hero Props (`004`–`018` + Wave 1 Props)**: `src/scenes/004-wukong-shrine-7r/`, `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, `src/scenes/007-wukong-thunderclap-snow/`, `src/scenes/008-wukong-tiger-blood-pool/`, `src/scenes/009-wukong-purple-cloud-autumn/`, `src/scenes/010-wukong-pagoda-realm/`, `src/scenes/011-battlefield-urban-ruins/`, `src/scenes/012-hypercar-track-lookdev/`, `src/scenes/013-horizon-fleet-showroom/`, `src/scenes/014-automotive-photoreal-benchmark/`, `src/scenes/015-ferrari-industrial-assembly/`, `src/scenes/016-character-optics-lab/`, `src/scenes/017-wukong-great-sage-hero/`, `src/scenes/018-wukong-combat-arena/`, `src/scenes/props/wukong-jingubang/`, `src/scenes/props/wukong-wind-tamer/`, `src/scenes/props/wukong-plantain-fan/`, `src/scenes/props/wukong-medicine-gourd/`.
 
 ---
 
@@ -310,7 +312,7 @@ flowchart LR
 
 **Why ④ runs on the kernel clock**: camera springs carry state (velocities). Running them on the fixed tick makes camera motion replayable bit-exactly and lets STL monitors check camera jerk on a uniform time grid. The presentation layer interpolates the camera like every other pose.
 
-**Mapping to shipped code**: `VehiclePhysics6DOF` = Domain ②. `VehicleTelemetry` = ②'s published read model. `ArticulatedRigSolver` and `CharacterRigSolver` = Domain ③. Orbit/showcase cameras in current scenes are presentation-only and become Domain ④ when `SimulationKernel` ships. The full ownership contract, including read sets, is in [`docs/EVAL-AND-VERIFICATION-V2.md`](docs/EVAL-AND-VERIFICATION-V2.md) Part B.
+**Mapping to shipped code**: `VehiclePhysics6DOF` = Domain ②. `VehicleTelemetry` = ②'s published read model. `ArticulatedRigSolver` and `CharacterRigSolver` = Domain ③. Orbit/showcase cameras in scenes `004`–`017` stay presentation-only. `SimulationKernel` (shipped) runs all four domains, including the Domain ④ combat camera, in `018-wukong-combat-arena`. The full ownership contract, including read sets, is in [`docs/EVAL-AND-VERIFICATION-V2.md`](docs/EVAL-AND-VERIFICATION-V2.md) Part B.
 
 ---
 
@@ -450,10 +452,13 @@ v1 had a structural bug: it routed "toy-like silhouette" defects to Q3 style sha
 | Item | Status | Notes |
 |---|---|---|
 | Static 2 × 2 matrix, 13 Q1 modules, Q3 ops, Q4 packs, Scenes `004`–`017` | **Shipped** | Unchanged by v2. |
+| Scene `018-wukong-combat-arena` (`npm run build:showcase:wukong-combat`) | **Shipped** | First v2 dynamic scene: 120 Hz kernel, FSM + STL + bit-exact replay gates, dual-backend `file://` showcase. |
 | L0 car pipeline (`gen:car:gt01`, `gen:car:ferrari-articulated`, `ingest:car`) | **Shipped** | |
 | L0 character generators (`tools/blender-char-gen/`) | **Shipped** | `ingest:character` normalizer is **Planned (v2)**. |
-| `DynamicContract`, `SimulationKernel`, `SpecularAA` | **Planned (v2)** | Spec in §2.3, §3, and the companion doc. |
-| `eval/` directory (specs, profiles, router, calibration) | **Planned (v2)** | V1 MVP checklist in the companion doc, Part B §B.5. |
+| `DynamicContract`, `SimulationKernel` | **Shipped** | `src/assets/dynamic/dynamicContract.ts`, `src/runtime/SimulationKernel.ts`; proven end-to-end by Scene `018-wukong-combat-arena`. |
+| `SpecularAA` | **Planned (v2)** | Spec in §2.2 and the companion doc. |
+| `eval/dynamic/` (FSM model checker, STL monitor, trace signal derivation) + `npm run verify:dynamic` | **Shipped** | Layers 1–3 of §4.5 on the 018 contract; report at `src/scenes/018-wukong-combat-arena/r7/stl-verification-report.json`. |
+| Rest of `eval/` (specs, profiles, router, calibration, static E0–E3) | **Planned (v2)** | V1 MVP checklist in the companion doc, Part B §B.6. |
 | Q4 → `eval/profiles/` threshold migration | **Planned (v2)** | Legacy scenes keep their thresholds until migrated. |
 | `ꟻLIP` E0 parity gate replacing `mean \|ΔRGB\|` | **Planned (v2)** | `scripts/verify-showcase.ts` keeps the v1 parity gate meanwhile. |
 | v2 docs, archive integrity check, skills alignment | **Shipped** | `npm run verify:skills` checks the v2 doc paths and the v1 archive hashes. |

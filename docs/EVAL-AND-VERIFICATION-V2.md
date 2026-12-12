@@ -5,7 +5,7 @@
 >
 > **Scope**: This document is the reference for Axis 3 — what is measured, with which formula, at which threshold, when it gates, and how a failure is routed. Part A covers static evaluation of renders and meshes. Part B covers dynamic correctness of simulation over time.
 
-> **Status**: everything under `eval/` described here is **Planned (v2)** unless marked **Shipped**. Thresholds marked *default* are starting values. A threshold may gate only after it passes mutation calibration (§A.5).
+> **Status**: everything under `eval/` described here is **Planned (v2)** unless marked **Shipped**. **Shipped**: `eval/dynamic/` (`fsmModelChecker.ts`, `stlMonitor.ts`, `signals.ts`) run by `npm run verify:dynamic` (`scripts/verify-dynamic.ts`) on Scene `018-wukong-combat-arena`; see Part B status notes. Thresholds marked *default* are starting values. A threshold may gate only after it passes mutation calibration (§A.5).
 
 ### Contents
 
@@ -27,7 +27,7 @@
   - B.5 Step 06 deterministic router (`eval/router.json`)
   - B.6 V1 MVP rollout checklist
 
-### Directory layout (Planned (v2))
+### Directory layout (Planned (v2), except `eval/dynamic/` which is Shipped)
 
 ```text
 eval/
@@ -41,6 +41,7 @@ eval/
 ├── stl/                 # STL rule catalog + per-entity bound overrides
 ├── baselines/           # <scene-id>/baseline.json (ratchet)
 ├── runs/                # per-run findings, strikes.json, router output
+├── dynamic/             # Shipped: FSM model checker · STL monitor · raw-trace signal derivation
 └── router.json          # Step 06 deterministic routing table
 ```
 
@@ -354,6 +355,8 @@ Each state block has exactly one writer. Domains run in order ① → ② → �
 
 ### B.3 STL formula catalog
 
+> **Shipped subset (018)**: the 9 rules in `src/assets/dynamic/contracts/wukongCombatArena.ts` instantiate this catalog with scene bounds (`zero_tunneling` as swept penetration ≤ 2 mm, `foot_skating_bound` as `h ≤ 25 mm ⇒ v ≤ 0.08 m/s`, `camera_wall_clearance` as `zNear + 0.15 m`, `camera_los_recovery_300ms` on pillar LOS clearance, `camera_angular_jerk_bound` at 260 rad/s³ from third differences of kernel yaw/pitch). Robustness, t* and witnesses are written to `src/scenes/018-wukong-combat-arena/r7/stl-verification-report.json`.
+
 #### B.3.1 Syntax and quantitative robustness
 
 Signals $x(t)$ are sampled on kernel ticks, $t = n \cdot dt$. Formulas:
@@ -524,9 +527,9 @@ Ordered so each step ends in a state someone can verify.
 | 4 | Spec schema + HMAC signing CLI | A tampered spec is rejected |
 | 5 | Mutation calibration harness (D1–D5) | `eval/calibration/` populated; metrics below 95% / 5% stay advisory |
 | 6 | `baseline.json` ratchet | A forced 0.03 regression fails; a 0.01 regression passes |
-| 7 | `DynamicContract` type + BFS FSM checker | P1–P7 pass on the Ferrari panel FSM; an injected missing transition yields a shortest counterexample |
-| 8 | `SimulationKernel` + per-tick state hash | Scripted `VehiclePhysics6DOF` lap replays bit-exactly twice and across both backends |
-| 9 | STL monitor library over recorded traces (Domain ② rules first, then ④, then ③) | Each rule catches its scenario mutation |
+| 7 | `DynamicContract` type + BFS FSM checker | P1–P7 pass on the Ferrari panel FSM; an injected missing transition yields a shortest counterexample. **Shipped for 018**: `src/assets/dynamic/dynamicContract.ts` + `eval/dynamic/fsmModelChecker.ts` pass on the Wukong and Stone Vanguard FSMs and catch an injected deadlock + mutex breach with a shortest trace. Ferrari panel FSM: still open. |
+| 8 | `SimulationKernel` + per-tick state hash | Scripted `VehiclePhysics6DOF` lap replays bit-exactly twice and across both backends. **Shipped for 018**: `src/runtime/SimulationKernel.ts` replays the 1,200-tick scripted duel bit-exactly (verbatim input-queue replay + fresh rerun, 0 differing state words). Vehicle lap: still open. |
+| 9 | STL monitor library over recorded traces (Domain ② rules first, then ④, then ③) | Each rule catches its scenario mutation. **Shipped for 018**: `eval/dynamic/stlMonitor.ts` evaluates 9 rules (②: tunneling, penetration, energy; ③: foot skate, ground penetration, grip; ④: clearance, LOS recovery, jerk) on signals re-derived from the raw trace; injected penetration and foot-skate mutations are caught at the exact tick. Per-rule mutation calibration (§A.5) for the other 7 rules: still open. |
 | 10 | `eval/router.json` + router CLI | Same findings give byte-identical routing output on repeat runs |
 | 11 | VLM judge harness (§A.8) | Order-swap disagreement rate logged; OCR check rejects a captioned image |
 | 12 | Migrate Q4 thresholds to `eval/profiles/scenes/` | Migrated scene's legacy `gates.ts` reads thresholds from `eval/` and renders unchanged |

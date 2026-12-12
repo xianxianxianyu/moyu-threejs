@@ -139,3 +139,31 @@ export {
   type CharacterRigSolverOptions,
   type CharacterRigStateSnapshot,
 } from './CharacterRigSolver';
+
+export {
+  SimulationKernel,
+  createSimulationKernel,
+  createTickInput,
+  clearTickInput,
+  KernelAction,
+  KernelEventType,
+  KernelSignals,
+  KERNEL_BONE_ORDER,
+  type KernelActionCode,
+  type FighterCommand,
+  type KernelTickInput,
+  type SimulationKernelOptions,
+  type SnapshotLayout,
+  type FighterSnapshotLayout,
+} from './SimulationKernel';
+
+export {
+  dsin,
+  dcos,
+  datan,
+  datan2,
+  dacos,
+  wrapAngle,
+  fnv1a32,
+  prngNext,
+} from './detMath';
