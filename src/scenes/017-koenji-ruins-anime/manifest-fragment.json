@@ -1,0 +1,25 @@
+{
+  "sceneId": "017-koenji-ruins-anime",
+  "showcaseHtml": "dist-showcase/koenji-ruins-anime-7r.html",
+  "viteConfig": "vite.config.koenji-ruins-anime.ts",
+  "packageScripts": {
+    "build:showcase:koenji-ruins-anime": "vite build --config vite.config.koenji-ruins-anime.ts",
+    "verify:law:017": "tsx scripts/verify-law.ts --scene 017-koenji-ruins-anime",
+    "verify:lens:017": "tsx scripts/verify-lens.ts --scene 017-koenji-ruins-anime --lens anime",
+    "verify:showcase:017": "tsx scripts/verify-showcase.ts --html dist-showcase/koenji-ruins-anime-7r.html"
+  },
+  "styleOperators": [
+    {
+      "style": "anime-ghibli",
+      "file": "src/styles/anime-ghibli/ops/koenjiOvergrownCel.ts",
+      "exports": [
+        "sunDirectionFromAzEl",
+        "createKoenjiSunUniforms",
+        "koenjiRayCastOcclusion",
+        "createKoenjiCelMaterial",
+        "createKoenjiPuddleMaterial",
+        "createKoenjiCanalWaterMaterial"
+      ]
+    }
+  ]
+}
