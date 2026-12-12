@@ -5,7 +5,12 @@ description: L3 Scene Assembly & Visual Critique skill for moyu-threejs. Use whe
 
 # `moyu-scene-director` — L3 (Q2 + Q4) Scene Assembly & Visual Critique
 
-Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Style-Specific Scene Assembly, see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)) across **R1–R6**: spatial truth, silhouette discipline, lighting value structure, material integration, atmospheric depth, and honest visual self-critique with **Lift-to-Function** routing.
+Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Style-Specific Scene Assembly, see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v2.0) across **R1–R6**: spatial truth, silhouette discipline, lighting value structure, material integration, atmospheric depth, and honest visual self-critique with **deterministic v2 routing** (geometry → L0/Q2, dynamics → Tick DAG domains ①–④, surface craft → Q3 Lift-to-Function).
+
+> **v2 boundaries for L3**
+> 1. **Eval-First**: the scene's eval spec (`eval/specs/<id>.json`) is frozen at Gate 0. L3 never writes under `eval/`. New scene design-system JSON holds creative tokens only, with no pass/fail thresholds (legacy scenes keep theirs until migrated; see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §2.5).
+> 2. **No masking**: L3 never uses fog, rim light, camera angle, dressing, or AO to hide a silhouette, anatomy, or clipping defect. Those route to L0/Q2.
+> 3. **Read-only on simulation**: scene code reads Tick DAG snapshots for presentation. It never writes rigid-body, bone, FSM, or camera-rig state outside the owning domain.
 
 ---
 
@@ -14,7 +19,7 @@ Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Styl
 Model every new scene on `src/scenes/004-wukong-shrine-7r/` and `src/scenes/005-vice-ocean-drive-7r/`:
 
 - `brief.json` — Single spatial source of truth: `units` (`1 unit = 1 m`), coordinate axes, vetted Gate 0 `references[]`, layout zones, `elements` / `inventory` with real-world `dims`, `support` & `contact` (`flush` vs `rooted`), `focalSet`, and canonical `cameras` (`hero`, `top45`, `closeup`).
-- `src/design-system/<scene>.json` — Palette (`60/30/10`), PBR bounds, lighting/atmosphere/post tokens, numeric gate thresholds, and scene-specific `antiPatterns`.
+- `src/design-system/<scene>.json` — Palette (`60/30/10`), PBR bounds, lighting/atmosphere/post tokens, and scene-specific `antiPatterns`. *(v1 scenes also carry numeric gate thresholds here; v2 scenes put thresholds in `eval/profiles/scenes/<scene>.json` instead.)*
 - `gates.ts` — Programmatic machine gates (`runGates`, `runLookdevGates`) checking every round's geometric, radiometric, and performance invariants without human guesswork.
 - Stage modules (`layout.ts` / `scene.ts`, `lighting.ts`, `lookdev.ts`, `integrate.ts`, `dressing.ts`, `atmosphere.ts`, `post.ts`, `reflector.ts`, `optimize.ts`).
 
@@ -37,6 +42,9 @@ Never model an environment or hero prop from memory or a single low-resolution t
    - Record all vetted local reference paths (with angle/purpose notes) in `brief.json` `references[]` so R1–R6 and Step 06 critique anchor against the exact approved reference set.
 5. **Mandatory Side-by-Side Comparison (`compare-ref-vs-3d.png`) in Step 06 & R7**:
    - Composite a high-resolution side-by-side `compare-ref-vs-3d.png` (left = primary vetted official reference, right = matching-angle WebGPU 3D render) and inspect it via `read_file` during Step 06 critique and R7 sign-off (modeled on `src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png` and `src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png`).
+6. **Eval-First Spec Freeze (v2)**:
+   - Hand the vetted reference set and `brief.json` to the eval maintainer, who freezes and signs `eval/specs/<id>.json` before R1 (category, style, mode, public cameras, encrypted holdout views, VLM checklist, dynamic STL rules).
+   - Pick the honest reference mode: **Reference** (full Gate 0 pack), **Weak-Reference** (refs differ in angle/medium), or **Text-Only**. Only Reference mode can reach the `AAA-Ready` band. Schema: [`EVAL-AND-VERIFICATION-V2.md`](../../../docs/EVAL-AND-VERIFICATION-V2.md) §A.4.
 
 ---
 
@@ -110,11 +118,15 @@ After rendering `hero.png`, `closeup.png`, `top45.png`, `overview.png`, and the 
 1. **Honest 0–10 Dimensional Rubric** (`10 = shipped AAA key art`; never inflate scores):
    - `composition_framing`, `lighting_value`, `materials_detail`, `atmosphere_depth`, `technical` (plus `performance` & `delivery` in R7).
    - Every dimension MUST cite **concrete measured evidence** AND at least one **honest weakness** (model on `src/scenes/004-wukong-shrine-7r/r7/score.json` and `src/scenes/005-vice-ocean-drive-7r/r7/score.json`).
-2. **Deterministic Fault-to-Layer & Lift-to-Function Routing Block**:
-   For every visual or metric weakness blocking the target quality bar, emit an explicit routing line before taking action. When Step 06 catches toy-like, flat, or style-generic output (e.g., sphere clouds, faceted foliage, missing cel halation), **route to Q3 Lift-to-Function (`src/styles/<style>/ops/`)** via `moyu-library-curator` rather than adding inline scene hacks:
+2. **Deterministic v2 Fault Routing Block**:
+   For every visual, metric, or dynamic weakness blocking the target quality bar, emit an explicit routing line before taking action. Route by the layer that **owns the defective data**:
+   - Silhouette, proportion, anatomy, sculpt, clipping, floating parts → **L0 geometry** or **Q2 contracts** via `moyu-library-curator`. **Never** route these to Q3 or mask them with shading, fog, or camera framing.
+   - Flat, plastic, or style-generic **surfaces on correct geometry** (e.g., generic stone, missing cel halation) → **Q3 Lift-to-Function (`src/styles/<style>/ops/`)** via `moyu-library-curator`, only after L0/Q2 findings for that entity are closed.
+   - FSM, physics, motion/IK, or camera rule violations (`ρ < 0`) → the owning Tick DAG domain ①–④ via `moyu-runtime-perf`.
+   - After two failed fixes in one owner, escalate one level upstream. When objective checks pass but the judge score drops, file a Lift-to-Metric ticket.
    ```text
-   - [Symptom]: <what is visibly wrong in hero/closeup/top45>
-     -> Layer/Quadrant: <L1/Q1 | L2/Q3-Lift | L2/Q4 | L3/Q4 | L4> | Skill: <moyu-runtime-perf | moyu-library-curator | moyu-scene-director | moyu-showcase-ship>
-     -> Loop-back Round: <R1..R7> | Action: <exact fix without violating quadrant boundaries>
+   - [Symptom]: <what is visibly wrong in hero/closeup/top45, or rule id + ρ + worst tick>
+     -> Layer/Domain: <L0 | L0/Q2 | L1/Q1 | L2/Q3-Lift | L2/Q4 | L3/Q4 | L4 | D1 | D2 | D3 | D4> | Skill: <moyu-runtime-perf | moyu-library-curator | moyu-scene-director | moyu-showcase-ship>
+     -> Loop-back Round: <L0 | R1..R7> | Action: <exact fix without violating layer or domain boundaries>
    ```
-3. **Advance Gate**: Proceed to Round `N+1` ONLY when all machine gates pass AND no P0 visual defects remain in the current round's responsibility scope.
+3. **Advance Gate**: Proceed to Round `N+1` ONLY when all active eval gates for the round pass (see the activation table in [`EVAL-AND-VERIFICATION-V2.md`](../../../docs/EVAL-AND-VERIFICATION-V2.md) §A.6) AND no P0 visual or dynamic defects remain in the current round's responsibility scope.

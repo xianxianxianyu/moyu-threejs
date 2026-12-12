@@ -33,7 +33,8 @@ for (const [k, v] of Object.entries(assets)) {
 2. **Style-defining shading or geometry op exists in Q3 (`src/styles/<style>/ops/`)** → Import in 1 line from `@/styles/<style>/ops` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly` incl. `PainterlyCloudSky`, `photoreal-gritty`).
 3. **Exact material/asset match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
 4. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
-5. **Genuinely new style craft needed (Step 06 Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and qualify through R4 LookDev / R7 gates.
+5. **Genuinely new style craft needed (Step 06 Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and qualify through R4 LookDev / R7 gates. **Only for surface craft on correct geometry** (v2).
+6. **Silhouette, anatomy, sculpt, or clipping defect (v2 L0 route)** → Fix the source in **L0**, not in Q3: regenerate or re-sculpt with the Blender generators (`tools/blender-char-gen/generate_great_sage.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`), re-bake curvature/AO/ID/normal maps, and re-normalize (`npm run ingest:car` via `scripts/ingest-car-glb.mjs`; a character normalizer is planned). Q3 ops then consume the baked masks. Compose baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen 2020) so the material keeps exactly one normal write (`normalWrites === 1`); see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §2.1 and §2.3.
 
 ---
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -61,6 +62,33 @@ const errors: string[] = [];
 let checkedRepoPaths = 0;
 let checkedLinks = 0;
 
+/** v2 docs that must exist and pass repo-path + relative-link validation. */
+const V2_VALIDATED_DOCS = [
+  'docs/EVAL-AND-VERIFICATION-V2.md',
+  'docs/archive/v1-static-2x2/ARCHIVE-NOTE.md',
+] as const;
+
+/**
+ * Byte-exact v1 archive (frozen 2026-12-12 from commit 15d2b78). Hashes are also listed in
+ * ARCHIVE-NOTE.md. Archived files are not link-validated: their relative links resolve against
+ * the repo root, not the archive directory.
+ */
+const V1_ARCHIVE_SHA256 = {
+  'docs/archive/v1-static-2x2/ARCHITECTURE.v1.md': '99f3373efa716b21d2ff234b99a9e446f55596160b7e27c1ef3b38157ce0c645',
+  'docs/archive/v1-static-2x2/README.v1.md': 'a9e1576c0979487b080cb1e0f3b97545784bf3cb1a42eb6f38123acd5dd9fccc',
+  'docs/archive/v1-static-2x2/AGENTS.v1.md': 'f0144ca947dfdac9a3e0e77136e5ef4b7b734eac219cd253295eaf19d86e2579',
+} as const;
+
+/** Root docs must link the v2 companion spec and the v1 archive so agents can find both. */
+const REQUIRED_DOC_LINKS: ReadonlyArray<{ doc: string; mustContain: readonly string[] }> = [
+  {
+    doc: 'ARCHITECTURE.md',
+    mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/ARCHITECTURE.v1.md'],
+  },
+  { doc: 'AGENTS.md', mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/'] },
+  { doc: 'README.md', mustContain: ['docs/EVAL-AND-VERIFICATION-V2.md', 'docs/archive/v1-static-2x2/'] },
+];
+
 function fail(msg: string): void {
   errors.push(msg);
 }
@@ -97,6 +125,8 @@ const LOCAL_PATH_PREFIXES = [
   'scripts/',
   '.agents/',
   'vite.',
+  'docs/',
+  'tools/',
 ];
 
 const EXACT_ROOT_FILES = new Set([
@@ -330,6 +360,38 @@ function main(): void {
     validateMarkdownDoc(archMd);
   }
 
+  for (const rel of V2_VALIDATED_DOCS) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) {
+      fail(`Missing v2 architecture doc: ${rel}`);
+    } else {
+      validateMarkdownDoc(abs);
+    }
+  }
+
+  for (const [rel, expected] of Object.entries(V1_ARCHIVE_SHA256)) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) {
+      fail(`Missing frozen v1 archive file: ${rel}`);
+      continue;
+    }
+    const actual = createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    if (actual !== expected) {
+      fail(`${rel}: v1 archive must stay byte-exact (sha256 ${actual} !== ${expected}); restore it with git instead of editing`);
+    }
+  }
+
+  for (const { doc, mustContain } of REQUIRED_DOC_LINKS) {
+    const abs = path.join(ROOT, doc);
+    if (!fs.existsSync(abs)) continue;
+    const content = fs.readFileSync(abs, 'utf8');
+    for (const needle of mustContain) {
+      if (!content.includes(needle)) {
+        fail(`${doc}: must reference ${needle} (v2 architecture index)`);
+      }
+    }
+  }
+
   const stylesBarrel = path.join(ROOT, 'src', 'styles', 'index.ts');
   if (!fs.existsSync(stylesBarrel)) {
     fail('Missing Q3 style operators barrel: src/styles/index.ts');
@@ -558,7 +620,8 @@ function main(): void {
   }
 
   console.log(
-    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${validatedStyleOps} Q3 style op barrels ` +
+    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${V2_VALIDATED_DOCS.length} v2 docs + ` +
+      `${Object.keys(V1_ARCHIVE_SHA256).length} byte-exact v1 archive files + ${validatedStyleOps} Q3 style op barrels ` +
       `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_CINEMATIC_OPS.length} photoreal-cinematic ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +
       `(${checkedRepoPaths} repo paths, ${checkedLinks} relative links, ` +
       `${stats.materials} materials [${stats.verified} verified], ` +

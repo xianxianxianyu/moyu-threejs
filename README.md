@@ -4,6 +4,23 @@ A procedural Three.js (`three/webgpu` + TSL) library structured on the **2 × 2 
 
 ---
 
+## Architecture v2.0 — Three Orthogonal Axes
+
+[`ARCHITECTURE.md`](ARCHITECTURE.md) v2.0 keeps every v1 quadrant, catalog, and npm script, and splits the system into three axes that change independently:
+
+| Axis | Answers | Key additions in v2 |
+|---|---|---|
+| **1 · Static 2 × 2 Matrix + L0** | What is the thing, and how is it drawn? | **L0 Content Acquisition** (Blender as compiler/assembler/baker in front of `Q1`–`Q4`); Q2 `DynamicContract` (planned); Mikkelsen (2020) surface-gradient composition of baked + procedural normals with `normalWrites === 1`; Q4 holds no eval thresholds |
+| **2 · Dynamic 4-Domain Tick DAG** | How does it move, and who writes which state? | Fixed-timestep kernel (`120–480 Hz`) separate from `60 Hz+` presentation; single-writer domains ① Control FSM → ② Physics → ③ Motion/IK/PBD → ④ Camera |
+| **3 · Isolated Eval & Formal Verification** (`eval/`, read-only to builders) | Is it good, and is it correct? | `E0`–`E3` eval layers × `T1`–`T3` tiers, `ꟻLIP` parity, mutation-calibrated metrics, ratchet, composite bands (`Blocked / Toy / Prototype / Portfolio / AAA-Ready`); offline FSM model checking, Signal Temporal Logic (STL) robustness monitors, bit-exact replay |
+
+Step 06 routing now sends silhouette, anatomy, sculpt, and clipping defects to **L0 / Q2**, never to Q3 shaders, and sends dynamic violations to the owning Tick DAG domain.
+
+- Full eval schemas, scoring formulas, STL rule catalog, and router design: [`docs/EVAL-AND-VERIFICATION-V2.md`](docs/EVAL-AND-VERIFICATION-V2.md)
+- Frozen v1 Static 2 × 2 docs (Scenes `004`–`017`): [`docs/archive/v1-static-2x2/`](docs/archive/v1-static-2x2/ARCHIVE-NOTE.md)
+
+---
+
 ## Quick Start
 
 ```bash
@@ -88,7 +105,7 @@ Both R7 scenes were built through a strict seven-round visual & programmatic gat
 
 ## Agent Skills — 2 × 2 Orthogonal Architecture & 4-Layer × 7-Round Playbook
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the **2 × 2 Orthogonal Decomposition Matrix (`Q1`–`Q4`)**, [`AGENTS.md`](AGENTS.md) for the agent entry index, and [`docs/RESEARCH-LIBRECORSA-PIPELINE.md`](docs/RESEARCH-LIBRECORSA-PIPELINE.md) for the clean-room MIT automotive car-porting, 500 Hz 6-DOF vehicle physics (`VehiclePhysics6DOF`), and Stage 3 Blender SubD supercar pipeline blueprint. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) (v2.0) for the **2 × 2 Orthogonal Decomposition Matrix (`Q1`–`Q4`) + L0, the Dynamic 4-Domain Tick DAG, and the Isolated Eval & Formal Verification axis**, [`docs/EVAL-AND-VERIFICATION-V2.md`](docs/EVAL-AND-VERIFICATION-V2.md) for eval and STL specs, [`AGENTS.md`](AGENTS.md) for the agent entry index, and [`docs/RESEARCH-LIBRECORSA-PIPELINE.md`](docs/RESEARCH-LIBRECORSA-PIPELINE.md) for the clean-room MIT automotive car-porting, 500 Hz 6-DOF vehicle physics (`VehiclePhysics6DOF`), and Stage 3 Blender SubD supercar pipeline blueprint. All coding agents working in `moyu-threejs` follow this 5-skill suite (validated by `npm run verify:skills`):
 
 | Skill | Layer / Quadrants | Purpose |
 |---|---|---|
@@ -345,9 +362,11 @@ Style profiles (`src/design-system/styles/index.ts`) decouple art direction (sha
 ## Repository Layout
 
 ```text
-ARCHITECTURE.md                     # Core 2 × 2 Orthogonal Architecture Constitution (Q1–Q4)
+ARCHITECTURE.md                     # Core Architecture Constitution v2.0 (2 × 2 Matrix + L0 · Tick DAG · Eval/FV axis)
 AGENTS.md                           # Agent entry index & non-negotiable rules
 docs/
+├── EVAL-AND-VERIFICATION-V2.md     # E0–E3 × T1–T3 eval, STL catalog, FSM model checking, Step 06 router
+├── archive/v1-static-2x2/          # Byte-exact frozen v1 ARCHITECTURE / README / AGENTS + ARCHIVE-NOTE.md
 └── RESEARCH-LIBRECORSA-PIPELINE.md # Clean-room MIT automotive physics, GLB ingest & Stage 3 Blender SubD blueprint
 src/
 ├── runtime/                        # Q1 · Pure universal 60 FPS WebGPU/WebGL2 functions
