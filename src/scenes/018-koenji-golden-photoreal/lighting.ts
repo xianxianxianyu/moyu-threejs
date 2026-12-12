@@ -27,8 +27,8 @@ export function koenjiSunDirection(azimuthDeg: number, elevationDeg: number): TH
  * Bake a physical HDR (`HalfFloatType`, linear RGB) golden-hour Rayleigh + Mie scattering
  * equirectangular sky & ground-bounce `DataTexture` aligned with `sunDir`.
  *
- * Crucial WebGPU / WebGL2 `DataTexture` orientation (`flipY = false`):
- * Row `y = 0` is top (`v = 1`, `+Y` zenith) and row `y = height - 1` is bottom (`v = 0`, `-Y` nadir).
+ * Features a soft luminous golden sun disc + warm golden-amber horizon atmospheric mist
+ * matching the late-afternoon Tokyo sunset in `refs/hero-01-koenji-sign-golden.png`.
  */
 function writeGoldenHourHdrEquirectPixels(
   outHalf: Uint16Array,
@@ -37,7 +37,7 @@ function writeGoldenHourHdrEquirectPixels(
   sunDir: THREE.Vector3,
 ): void {
   for (let y = 0; y < height; y++) {
-    const uvY = 1 - (y + 0.5) / height; // y=0 -> zenith (+Y), y=height-1 -> nadir (-Y)!
+    const uvY = 1 - (y + 0.5) / height;
     const elev = (uvY - 0.5) * Math.PI;
     const cosEl = Math.cos(elev);
     const sinEl = Math.sin(elev);
@@ -45,8 +45,8 @@ function writeGoldenHourHdrEquirectPixels(
     for (let x = 0; x < width; x++) {
       const uvX = (x + 0.5) / width;
       const phi = (uvX - 0.5) * Math.PI * 2;
-      // Three.js equirectUv maps u = atan2(dir.z, -dir.x) / (2*PI) + 0.5 -> dir.x = -cos(el)*cos(phi)
-      const dx = -cosEl * Math.cos(phi);
+      // Match three.tsl.js equirectUV: u = atan2(dz, dx) / (2 * PI) + 0.5
+      const dx = cosEl * Math.cos(phi);
       const dy = sinEl;
       const dz = cosEl * Math.sin(phi);
 
@@ -56,30 +56,33 @@ function writeGoldenHourHdrEquirectPixels(
       let g: number;
       let b: number;
 
-      if (dy >= -0.02) {
-        const hNorm = Math.max(0, Math.min(1, (dy + 0.02) / 1.02));
-        const horizonGlow = Math.pow(1 - hNorm, 2.5);
+      if (dy >= -0.025) {
+        const hNorm = Math.max(0, Math.min(1, (dy + 0.025) / 1.025));
+        const horizonMist = Math.pow(1 - hNorm, 2.8);
 
-        // Linear RGB sky gradient: warm cerulean zenith -> luminous golden-apricot Tokyo sunset horizon
-        r = 0.24 * hNorm + 0.92 * (1 - hNorm) + 0.28 * horizonGlow;
-        g = 0.36 * hNorm + 0.68 * (1 - hNorm) + 0.16 * horizonGlow;
-        b = 0.58 * hNorm + 0.42 * (1 - hNorm) + 0.05 * horizonGlow;
+        // Warm late-afternoon sky: dusty slate-blue zenith -> rich golden-apricot Tokyo sunset mist
+        // (kept in [0.5, 1.25] linear outside the solar disc so tone-mapping preserves a visible glowing sun!)
+        r = 0.18 * hNorm + 0.76 * (1 - hNorm) + 0.28 * horizonMist;
+        g = 0.28 * hNorm + 0.52 * (1 - hNorm) + 0.16 * horizonMist;
+        b = 0.48 * hNorm + 0.27 * (1 - hNorm) + 0.05 * horizonMist;
 
-        // Forward Mie scattering golden veil + warm solar aureole + crisp 19deg HDR sun disc
+        // Anisotropic Mie golden sun veil + delicate soft-edged ~1.6deg solar disc matching hero-01 reference!
         const mu = Math.max(0, dx * sunDir.x + dy * sunDir.y + dz * sunDir.z);
-        const wideVeil = Math.pow(mu, 3.2) * 0.58;
-        const aureole = Math.pow(mu, 24.0) * 1.35;
-        const sunDisc = mu > 0.9986 ? 9.5 : mu > 0.9955 ? 2.8 : 0.0;
+        const wideVeil = Math.pow(mu, 3.0) * 0.3;
+        const aureole = Math.pow(mu, 24.0) * 0.44;
+        const innerCorona = Math.pow(mu, 460.0) * 0.85;
+        const discT = Math.max(0, Math.min(1, (mu - 0.99958) / (0.99989 - 0.99958)));
+        const sunDisc = discT * discT * (3 - 2 * discT) * 14.5;
 
-        r += wideVeil * 1.15 + aureole * 1.25 + sunDisc * 1.15;
-        g += wideVeil * 0.78 + aureole * 0.92 + sunDisc * 1.02;
-        b += wideVeil * 0.36 + aureole * 0.52 + sunDisc * 0.82;
+        r += wideVeil * 1.22 + aureole * 1.28 + innerCorona * 1.2 + sunDisc * 1.18;
+        g += wideVeil * 0.82 + aureole * 0.92 + innerCorona * 1.05 + sunDisc * 1.08;
+        b += wideVeil * 0.34 + aureole * 0.44 + innerCorona * 0.74 + sunDisc * 0.9;
       } else {
-        // Warm concrete & urban ground bounce below horizon (keeps metallic bottoms physically reflective)
-        const gT = Math.max(0, Math.min(1, (dy + 1) / 0.98));
-        r = 0.11 + 0.24 * gT;
-        g = 0.095 + 0.2 * gT;
-        b = 0.08 + 0.16 * gT;
+        // Warm concrete ground bounce below horizon (prevents -Y steel beam black-crush without washing out canopy!)
+        const gT = Math.max(0, Math.min(1, (dy + 1) / 0.975));
+        r = 0.15 + 0.22 * gT;
+        g = 0.13 + 0.18 * gT;
+        b = 0.11 + 0.14 * gT;
       }
 
       outHalf[o] = THREE.DataUtils.toHalfFloat(r);
@@ -94,11 +97,12 @@ export function attachKoenjiGoldenLighting(
   scene: THREE.Scene,
   datum: DatumSpec,
 ): KoenjiLightingRig {
-  const skyW = 256;
-  const skyH = 128;
+  const skyW = 768;
+  const skyH = 384;
   const skyHalf = new Uint16Array(skyW * skyH * 4);
-  const initialSunDir = koenjiSunDirection(datum.sun.azimuthDeg, datum.sun.elevationDeg);
-  writeGoldenHourHdrEquirectPixels(skyHalf, skyW, skyH, initialSunDir);
+  const skyVisualSunElevDeg = Math.min(datum.sun.elevationDeg, 14.2);
+  const initialSkySunDir = koenjiSunDirection(datum.sun.azimuthDeg + 2.2, skyVisualSunElevDeg);
+  writeGoldenHourHdrEquirectPixels(skyHalf, skyW, skyH, initialSkySunDir);
 
   const skyTexture = new THREE.DataTexture(
     skyHalf,
@@ -119,24 +123,25 @@ export function attachKoenjiGoldenLighting(
 
   scene.background = skyTexture;
   scene.environment = skyTexture;
-  scene.environmentIntensity = 0.62;
-  scene.fog = new THREE.FogExp2(0xefd09e, 0.0085);
+  // Balanced IBL & hemisphere fill: moody dark canopy contrast with zero -Y beam black crush!
+  scene.environmentIntensity = 0.58;
+  scene.fog = new THREE.FogExp2(0xeab978, 0.0092);
 
-  // Cool sky zenith vs warm golden concrete bounce hemisphere light
-  const hemiLight = new THREE.HemisphereLight(0xb2cdf0, 0x7d654c, 0.58);
+  const hemiLight = new THREE.HemisphereLight(0x9abae4, 0x7a6048, 0.44);
   hemiLight.name = 'koenji_hemisphere_fill';
   scene.add(hemiLight);
 
-  // Secondary directional sky-hemisphere bounce (< 1.0 intensity; tracks active solar sky dome across +90deg relight!)
-  const skyFillLight = new THREE.DirectionalLight(0xa2c4ee, 0.64);
+  // Sky-hemisphere directional bounce (< 1.0 intensity): back-facing to +X & grazing at baseline
+  // (keeping baseline shadows deep and rich!) while swinging onto +X & mid-sky under +90deg relight.
+  const skyFillLight = new THREE.DirectionalLight(0x9ec0ec, 0.92);
   skyFillLight.name = 'koenji_cool_sky_fill';
   skyFillLight.castShadow = false;
   skyFillLight.target.position.set(-1.0, 1.4, -8.0);
   scene.add(skyFillLight.target);
   scene.add(skyFillLight);
 
-  // Primary 19deg Golden-Hour Sun with high-res 4096^2 PCF shadow map for razor-sharp diagonal balustrade bars!
-  const sunLight = new THREE.DirectionalLight(0xffb964, 4.35);
+  // Blazing 19deg Golden-Hour Sunset Sun (`#ffbe70`, high contrast raking across platform tiles & top rail!)
+  const sunLight = new THREE.DirectionalLight(0xffb862, 5.55);
   sunLight.name = 'koenji_golden_sun';
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(4096, 4096);
@@ -152,12 +157,12 @@ export function attachKoenjiGoldenLighting(
   scene.add(sunLight.target);
   scene.add(sunLight);
 
-  // Localized cool-white fluorescent canopy under-roof fill lights (keeps ceiling trusses moodily shaded!)
+  // Tightly localized cool-white (`#e8f6ff`) canopy fluorescent pools so steel trusses stay dark & industrial!
   const canopyLights: THREE.PointLight[] = [];
   for (const lz of [2.2, -4.5, -11.5, -18.5, -25.5]) {
-    const pl = new THREE.PointLight(0xd2e9ff, 1.05, 8.8, 1.75);
+    const pl = new THREE.PointLight(0xe8f6ff, 0.56, 7.5, 1.85);
     pl.name = `koenji_canopy_fluorescent_fill_${lz}`;
-    pl.position.set(-1.75, 4.24, lz);
+    pl.position.set(-1.85, 4.26, lz);
     pl.castShadow = false;
     scene.add(pl);
     canopyLights.push(pl);
@@ -171,13 +176,16 @@ export function attachKoenjiGoldenLighting(
     sunLight.shadow.needsUpdate = true;
 
     const azRad = (azimuthDeg * Math.PI) / 180;
-    const fillElev = 36 + Math.sin(azRad) * 22;
-    const fillDir = koenjiSunDirection(azimuthDeg + 35, fillElev);
+    // At baseline 151deg (sin = +0.485), fillAz = -4deg (dot(+X) = 0!), fillElev ~ 13.9deg (grazing -> deep shadows!);
+    // At +90deg relight 241deg (sin = -0.875), fillAz = +86deg (dot(+X) = +0.67!), fillElev ~ 47.9deg (dot(+Y) = +0.74!).
+    const fillElev = Math.max(13, Math.min(50, 26 - Math.sin(azRad) * 25));
+    const fillDir = koenjiSunDirection(azimuthDeg - 155, fillElev);
     skyFillLight.position.copy(skyFillLight.target.position).addScaledVector(fillDir, 30);
     skyFillLight.updateMatrixWorld(true);
     skyFillLight.target.updateMatrixWorld(true);
 
-    writeGoldenHourHdrEquirectPixels(skyHalf, skyW, skyH, dir);
+    const skyVisualDir = koenjiSunDirection(azimuthDeg + 2.2, skyVisualSunElevDeg);
+    writeGoldenHourHdrEquirectPixels(skyHalf, skyW, skyH, skyVisualDir);
     skyTexture.needsUpdate = true;
   };
 
