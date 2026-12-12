@@ -107,7 +107,7 @@ Modifiers:
 
 Examples:
   npm run promote -- --check
-  npm run promote -- --pack wukong7r --dry-run
+  npm run promote -- --pack vice7r --dry-run
   npm run promote -- --pack myscene --round r7 --evidence src/scenes/006-myscene/r7/renders/metrics.json
   npm run promote -- --material myscene/granite --sheet src/scenes/006-myscene/r4/renders/lookdev-sheet.png --asset myscene/archway
 `);
@@ -476,7 +476,7 @@ function auditManifests(
           continue;
         }
         // In vice7r schema, `materials` holds scene slot names while `recipes` holds manifest IDs.
-        // Always validate slashed IDs (e.g. `wukong7r/mossy-granite:carved`), and validate all
+        // Always validate slashed IDs (e.g. `vice7r/stucco-pastel:peach`), and validate all
         // entries when no separate `recipes` list exists.
         if (ref.includes('/') || !hasRecipes) {
           checkedRefs++;

@@ -19,7 +19,7 @@ Pure style-agnostic algorithmic, rendering, and simulation playbook for **Q1 · 
 Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate these utilities inside `src/scenes/`.
 
 ### 1.1 `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`)
-- **Why**: Per-pixel multi-octave 3D Perlin + 27-cell Worley ALU loops caused **175 ms/frame on WebGL2** and **27 ms/frame on WebGPU** at `2880×1800` in `004-wukong-shrine-7r`. `VolumeNoiseLUT` bakes two seamless `64×64×64` RGBA8 `Data3DTexture` volumes at startup (~2 MB VRAM, `<80 ms` CPU bake; measured 42–63 ms) and replaces ALU loops with 1–2 hardware trilinear `texture3D()` lookups while preserving true world-space solid noise.
+- **Why**: Per-pixel multi-octave 3D Perlin + 27-cell Worley ALU loops caused **175 ms/frame on WebGL2** and **27 ms/frame on WebGPU** at `2880×1800` in early R7 benchmarks. `VolumeNoiseLUT` bakes two seamless `64×64×64` RGBA8 `Data3DTexture` volumes at startup (~2 MB VRAM, `<80 ms` CPU bake; measured 42–63 ms) and replaces ALU loops with 1–2 hardware trilinear `texture3D()` lookups while preserving true world-space solid noise.
 - **Exact Exports**:
   - `VolumeNoiseLUT` (`VolumeNoiseLUT.get()`, `VolumeNoiseLUT.dispose()`, `.noise(p)`, `.fbm(p, octaves)`, `.warpVec3(p)`, `.cellEdge(p)`, `.cellDist(p)`)
   - `getVolumeNoiseLUT(): VolumeNoiseLUTBundle` → `{ fbmTex, worleyTex, bakeMs, resolution, noisePeriod, worleyPeriod }` (`resolution = 64`, `noisePeriod = 8`, `worleyPeriod = 4`)
@@ -28,7 +28,7 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
   - `lutWarpVec3(p)` — 3D domain-warp vector in 2 fetches
   - `lutCellEdge(p)` — `sqrt(F2) - sqrt(F1)` Worley crack distance (1 fetch, nonlinear `sqrt` encoded for crisp cracks)
   - `lutCellDist(p)` — Worley `F1` distance (1 fetch, matches `mx_worley_noise_float`)
-- **Rule**: Pre-warm with `getVolumeNoiseLUT()` at startup (record `bakeMs` in showcase telemetry) and use `lut*` helpers in every R4 material recipe (`src/materials/wukong7r/recipes-60fps.ts`, `src/materials/vice7r/recipes.ts`).
+- **Rule**: Pre-warm with `getVolumeNoiseLUT()` at startup (record `bakeMs` in showcase telemetry) and use `lut*` helpers in every R4 material recipe (`src/materials/vice7r/recipes.ts`, `src/materials/anime6r/recipes.ts`, `src/materials/battlefield11r/recipes.ts`).
 
 ### 1.2 `StaticShadowBaker` (`src/runtime/StaticShadowBaker.ts`)
 - **Why**: Static shadow-casting lights re-rendered 7–13 shadow passes every frame (`1.23M`–`6.1M` wasted shadow triangles/frame). Freezing them yields **0 shadow passes/frame** in steady state with **0% visual loss**.
@@ -38,7 +38,7 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
   - `StaticShadowBakerHandle`: `{ lights, rebakeAll(), rebakeKey(), rebakeWhere(predicate) }`
 - **Usage Pattern**:
   - Sets `light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;` on all matching `castShadow` directional/point/spot lights.
-  - Use `layerForLight` to restrict casters per light (e.g., `sunCaster` vs `spotCaster` in `src/scenes/005-vice-ocean-drive-7r/optimize.ts`; excluding non-occluding roof meshes from interior alcove point lights in `004-wukong-shrine-7r`).
+  - Use `layerForLight` to restrict casters per light (e.g., `sunCaster` vs `spotCaster` in `src/scenes/005-vice-ocean-drive-7r/optimize.ts`; excluding non-occluding roof meshes from interior point lights).
   - Always call `shadows.rebakeKey()` (or `rebakeAll()`) whenever a lighting/time-of-day preset switches (e.g., Twilight ↔ Dawn Mist).
 
 ### 1.3 `StaticMergeProxy` (`src/runtime/StaticMergeProxy.ts`)
@@ -70,7 +70,7 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
 ### 1.5 `DirtyPlanarReflector` (`src/runtime/DirtyPlanarReflector.ts`)
 - **Why**: Static planar puddle/road reflections waste 35–100+ draw calls/frame when the camera is stationary, and embedding one `ReflectorNode` across >1 material causes **WebGL2 feedback loops**.
 - **Exact Exports**:
-  - `attachDirtyPlanarReflector(mirror: ReflectorNode, opts?)` → `DirtyReflectorHandle` (`invalidate()`, `passesRendered`) — use when a **single** material samples a direct TSL `ReflectorNode` (e.g., Wukong terrace puddles in `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts`).
+  - `attachDirtyPlanarReflector(mirror: ReflectorNode, opts?)` → `DirtyReflectorHandle` (`invalidate()`, `passesRendered`) — use when a **single** material samples a direct TSL `ReflectorNode`.
   - `DirtyPlanarReflector` class (`new DirtyPlanarReflector(camera, opts?)`) — use for **multi-receiver** wet surfaces (e.g., Vice wet asphalt + road paint + sidewalks in `src/scenes/005-vice-ocean-drive-7r/reflector.ts`, Shinkai boardwalk puddles in `src/scenes/006-shinkai-coastal-anime/reflector.ts`). Receivers sample `reflector.texture` via plain texture nodes; `collectReceivers(root)` finds materials with `userData.reflective` and hides them during `update(renderer, scene, camera)` so `stats.receiverDrawsInPass === 0`.
   - Options: `{ planeY = 0, resolutionScale = 0.5, dirtyCache = true, idleRefreshFrames = 0, motionStride = 1, skyDomeName? }` (use `resolutionScale: 0.35` for rough/streaked wet stone or asphalt, and set virtual camera layers to exclude tiny clutter/palms if A/B pixel diff is 0).
   - Always call `reflector.invalidate()` on mood/lighting switches and preset jumps.
@@ -108,7 +108,7 @@ Never guess bottlenecks. Before changing code, isolate every subsystem on the ta
 | `noreflect` | Planar mirror OFF | Reflection pass draw/tri/ms cost. |
 | `nopost` | `AdaptivePostStack` bypassed | Total GTAO + Bloom + Grade + AA cost. |
 | `flat` | Replace procedural TSL with flat `MeshStandardNodeMaterial` | Per-pixel shader ALU cost (reveals un-LUT'd 3D noise spikes immediately!). |
-| `freeze,noreflect,nopost,flat` | Pure geometry + lighting + fog floor | True rasterization floor (in Wukong R7: **4.8 ms / 208 FPS WebGPU** for all 839K main tris — proving geometry was NOT the bottleneck!). |
+| `freeze,noreflect,nopost,flat` | Pure geometry + lighting + fog floor | True rasterization floor (proving geometry is rarely the bottleneck when un-LUT'd shader ALU dominates). |
 
 ---
 
@@ -130,7 +130,7 @@ Every performance pass must be proven before committing:
 
 ## 4. Dynamic Runtime — Fixed-Timestep Tick DAG & Formal Verification (v2)
 
-Applies to every module that changes state over time: `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, and the planned `SimulationKernel` / `SpecularAA` (not on disk yet; do not import until [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §8 marks them shipped).
+Applies to every module that changes state over time: `SimulationKernel`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, and the planned `SpecularAA` (not on disk yet; do not import until [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §8 marks it shipped).
 
 ### 4.1 Kernel vs presentation
 - Simulation runs on a fixed `dt` (`120–480 Hz`; default `240 Hz`; Domain ② may substep, as `VehiclePhysics6DOF` does at `240 Hz × 2`). Presentation runs at display rate and draws `lerp/slerp(prev, curr, α)` with `α = accumulator / dt`.
@@ -159,5 +159,6 @@ A violated rule routes to the domain that owns its signal. Never fix a Domain �
 ## Reference Implementations
 
 - Runtime exports: `src/runtime/index.ts`
-- Wukong R7 60 FPS integration & post: `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts`, `src/scenes/004-wukong-shrine-7r/r7/post-60fps.ts`, `src/scenes/004-wukong-shrine-7r/r7/perf-60fps-report.md`
 - Vice R7 proxy, shadow policy & multi-receiver reflector: `src/scenes/005-vice-ocean-drive-7r/optimize.ts`, `src/scenes/005-vice-ocean-drive-7r/reflector.ts`, `src/scenes/005-vice-ocean-drive-7r/post.ts`
+- Shinkai Anime R7 proxy & post: `src/scenes/006-shinkai-coastal-anime/optimize.ts`, `src/scenes/006-shinkai-coastal-anime/reflector.ts`, `src/scenes/006-shinkai-coastal-anime/post.ts`
+- Battlefield Ruins R7 proxy & post: `src/scenes/011-battlefield-urban-ruins/optimize.ts`, `src/scenes/011-battlefield-urban-ruins/post.ts`

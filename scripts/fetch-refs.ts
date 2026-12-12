@@ -51,7 +51,7 @@ dimensions from file headers, filters by --min-dim, and outputs a verified resol
 
 Sources (provide --steam, --wiki + --pages, or both):
   --steam <appId>             Fetch official full-res screenshots from Steam Store appdetails API
-  --wiki <apiBase>            MediaWiki api.php endpoint (e.g. https://blackmythwukong.fandom.com/api.php)
+  --wiki <apiBase>            MediaWiki api.php endpoint (e.g. https://commons.wikimedia.org/w/api.php)
   --pages <p1,p2,...>         Comma-separated wiki page titles or File: titles (repeatable)
 
 Output & Filtering:
@@ -62,14 +62,14 @@ Output & Filtering:
   --help, -h                  Show this help message and exit 0
 
 Examples:
-  # Fetch >=1080p official Steam screenshots for Black Myth: Wukong (AppID 2358720)
-  npx tsx scripts/fetch-refs.ts --steam 2358720 --out src/scenes/007-myscene/refs --min-dim 1080
+  # Fetch >=1080p official Steam screenshots by AppID
+  npx tsx scripts/fetch-refs.ts --steam <appId> --out src/scenes/019-myscene/refs --min-dim 1080
 
-  # Fetch high-res hero prop renders from a MediaWiki API
+  # Fetch high-res reference renders from a MediaWiki API
   npx tsx scripts/fetch-refs.ts \\
-    --wiki https://blackmythwukong.fandom.com/api.php \\
-    --pages "Jingubang,Wind Tamer,Plantain Fan" \\
-    --out src/scenes/props/my-prop/refs --min-dim 800
+    --wiki https://commons.wikimedia.org/w/api.php \\
+    --pages "Page_One,Page_Two" \\
+    --out src/scenes/019-myscene/refs --min-dim 800
 
 Gate 0 Next Step:
   Inspect every downloaded image visually with read_file to discard UI/HUD/combat-cluttered

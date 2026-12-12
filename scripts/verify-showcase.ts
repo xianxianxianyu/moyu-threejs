@@ -7,12 +7,10 @@ import { chromium, type Browser, type Page } from 'playwright';
 const ROOT = process.cwd();
 
 const DEFAULT_R7_SHOWCASES = [
-  'dist-showcase/wukong-shrine-7r-60fps.html',
   'dist-showcase/vice-ocean-drive-7r.html',
   'dist-showcase/shinkai-coastal-anime-7r.html',
+  'dist-showcase/battlefield-urban-ruins-7r.html',
 ] as const;
-
-const LEGACY_SHOWCASE = 'dist-showcase/showcase.html';
 
 const SHADER_WARNING_RE =
   /webgl|webgpu|wgsl|glsl|shader|gl_|tint|dawn|metal|pipeline|uniform|attribute|feedback|invalid operation|invalid enum|invalid value|framebuffer|texture|binding|gpudevice|gpuvalidation|tsl|nodebuilder|materialnode|attributenode/i;
@@ -30,7 +28,6 @@ interface CliOptions {
   help: boolean;
   htmls: string[];
   all: boolean;
-  includeLegacy: boolean;
   backends: BackendId[];
   resolutions: ResolutionSpec[];
   quick: boolean;
@@ -129,7 +126,6 @@ Target Selection:
   --html <path>             Standalone HTML file to verify (repeatable)
   --all                     Verify all committed R7 showcases:
                               ${DEFAULT_R7_SHOWCASES.join(', ')}
-  --include-legacy          With --all, also include legacy ${LEGACY_SHOWCASE}
 
 Matrix & Runtime:
   --backends <list>         Comma-separated backends: webgpu,webgl (default: webgpu,webgl)
@@ -153,9 +149,9 @@ Screenshots, Parity & FPS Floors:
 
 Examples:
   npx tsx scripts/verify-showcase.ts --all
-  npx tsx scripts/verify-showcase.ts --html dist-showcase/wukong-shrine-7r-60fps.html
-  npx tsx scripts/verify-showcase.ts --html dist-showcase/vice-ocean-drive-7r.html --quick
-  npx tsx scripts/verify-showcase.ts --html dist-showcase/wukong-shrine-7r-60fps.html --no-hud --static --ref src/scenes/004-wukong-shrine-7r/r7/renders/hero.png --max-diff 0.022
+  npx tsx scripts/verify-showcase.ts --html dist-showcase/vice-ocean-drive-7r.html
+  npx tsx scripts/verify-showcase.ts --html dist-showcase/shinkai-coastal-anime-7r.html --quick
+  npx tsx scripts/verify-showcase.ts --html dist-showcase/vice-ocean-drive-7r.html --no-hud --static --ref src/scenes/005-vice-ocean-drive-7r/r7/renders/hero.png --max-diff 0.022
 `);
 }
 
@@ -197,7 +193,6 @@ function parseArgs(argv: string[]): CliOptions {
     help: false,
     htmls: [],
     all: false,
-    includeLegacy: false,
     backends: ['webgpu', 'webgl'],
     resolutions: [parseResolution('1280x720@1'), parseResolution('1440x900@2')],
     quick: false,
@@ -243,9 +238,6 @@ function parseArgs(argv: string[]): CliOptions {
         break;
       case '--all':
         opts.all = true;
-        break;
-      case '--include-legacy':
-        opts.includeLegacy = true;
         break;
       case '--quick':
         opts.quick = true;
@@ -338,9 +330,6 @@ function parseArgs(argv: string[]): CliOptions {
   if (opts.all) {
     for (const p of DEFAULT_R7_SHOWCASES) {
       if (!opts.htmls.includes(p)) opts.htmls.push(p);
-    }
-    if (opts.includeLegacy && !opts.htmls.includes(LEGACY_SHOWCASE)) {
-      opts.htmls.push(LEGACY_SHOWCASE);
     }
   }
 

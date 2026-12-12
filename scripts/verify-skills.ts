@@ -496,18 +496,6 @@ function main(): void {
   if (!fs.existsSync(blenderCharPrep)) {
     fail('Missing Blender surgical character bust prep script: tools/blender-char-gen/prep_optics_bust.py');
   }
-  const wukongGreatSageGlb = path.join(ROOT, 'src', 'assets', 'characters', 'wukong-great-sage', 'wukong-great-sage.glb');
-  if (!fs.existsSync(wukongGreatSageGlb)) {
-    fail('Missing Wukong Great Sage hero GLB: src/assets/characters/wukong-great-sage/wukong-great-sage.glb');
-  }
-  const wukongGreatSageMeta = path.join(ROOT, 'src', 'assets', 'characters', 'wukong-great-sage', 'wukong-great-sage.meta.json');
-  if (!fs.existsSync(wukongGreatSageMeta)) {
-    fail('Missing Wukong Great Sage hero metadata: src/assets/characters/wukong-great-sage/wukong-great-sage.meta.json');
-  }
-  const blenderGreatSageGen = path.join(ROOT, 'tools', 'blender-char-gen', 'generate_great_sage.py');
-  if (!fs.existsSync(blenderGreatSageGen)) {
-    fail('Missing Blender Wukong Great Sage generator: tools/blender-char-gen/generate_great_sage.py');
-  }
   const hdriLicense = path.join(ROOT, 'src', 'assets', 'hdri', 'LICENSE-CC0-POLYHAVEN.md');
   if (!fs.existsSync(hdriLicense)) {
     fail('Missing CC0 Poly Haven HDRI license attribution: src/assets/hdri/LICENSE-CC0-POLYHAVEN.md');

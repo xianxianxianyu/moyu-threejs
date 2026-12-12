@@ -11,7 +11,7 @@ Governs L4 (`dist-showcase/`, `vite.*.config.ts`, showcase entrypoints, and `fil
 
 ## 1. Vite 8 / Rolldown Single-File Bundling Conventions
 
-Follow the proven configs `vite.wukong-7r-60fps.config.ts` and `vite.vice-7r-showcase.config.ts` verbatim:
+Follow the proven configs `vite.vice-7r-showcase.config.ts`, `vite.anime-6r-showcase.config.ts`, and `vite.battlefield-urban-ruins.config.ts` verbatim:
 
 ```ts
 import path from 'node:path';
@@ -39,7 +39,7 @@ export default defineConfig({
 ```
 
 ### Hard Bundling Rules
-- **`emptyOutDir: false` is mandatory** — `dist-showcase/` holds multiple committed deliverables (`dist-showcase/showcase.html`, `dist-showcase/wukong-shrine-7r-60fps.html`, `dist-showcase/vice-ocean-drive-7r.html`). Never wipe sibling files.
+- **`emptyOutDir: false` is mandatory** — `dist-showcase/` holds multiple committed deliverables (`dist-showcase/vice-ocean-drive-7r.html`, `dist-showcase/shinkai-coastal-anime-7r.html`, `dist-showcase/battlefield-urban-ruins-7r.html`, etc.). Never wipe sibling files.
 - **Vite 8 / Rolldown syntax**: Use `rolldownOptions.output.codeSplitting: false` (do NOT use deprecated `rollupOptions.output.inlineDynamicImports`, which Vite 8 ignores with a warning).
 - **Zero External Assets**: All shaders are procedural TSL, all CSS/JS/JSON is inlined, and no external fonts, CDNs, HDRIs, or bitmap URLs may be fetched at runtime.
 - **Wire `package.json`**: Add `"build:showcase:<id>": "vite build --config vite.<id>.config.ts"` and append it to `"build:showcases"`.
@@ -48,7 +48,7 @@ export default defineConfig({
 
 ## 2. Mandatory Showcase HUD & Interaction Checklist
 
-Model every standalone entrypoint on `src/scenes/004-wukong-shrine-7r/r7/showcase-60fps.ts` and `src/scenes/005-vice-ocean-drive-7r/showcase/showcase.ts`:
+Model every standalone entrypoint on `src/scenes/005-vice-ocean-drive-7r/showcase/showcase.ts`, `src/scenes/006-shinkai-coastal-anime/r7/showcase.ts`, and `src/scenes/011-battlefield-urban-ruins/r7/showcase.ts`:
 
 - [ ] **Dual-Backend Init**: Default to `WebGPURenderer({ antialias: true, forceWebGL: q.get('backend') === 'webgl' })`, await `renderer.init()`, detect live backend (`'isWebGLBackend' in renderer.backend && renderer.backend.isWebGLBackend ? 'WebGL2' : 'WebGPU'`), and show live badge.
 - [ ] **Camera Controls & Clamps**: Damped `OrbitControls` with min/max distance, polar clamp, terrain/walkable-surface eye-clearance clamp (e.g., `0.35 m` terrain or `1.1 m` street), and facade/target bounds clamp.
@@ -73,7 +73,7 @@ Model every standalone entrypoint on `src/scenes/004-wukong-shrine-7r/r7/showcas
 # Full R7 dual-backend (WebGPU + WebGL2) × dual-resolution (720p@1x + Retina 1440x900@2x) gate
 npm run verify:showcase -- --html dist-showcase/<scene>.html
 
-# Verify all committed R7 showcases at once (pass --include-legacy to include dist-showcase/showcase.html)
+# Verify all default committed R7 showcases at once
 npm run verify:showcases
 
 # Fast single-pass functional check during iteration (1280x720@1x, WebGPU + WebGL2)
@@ -117,6 +117,6 @@ npm run verify:showcase -- --html dist-showcase/<scene>.html --no-hud --static \
 
 ## Reference Deliverables & Benchmarks
 
-- Wukong R7 60 FPS: `dist-showcase/wukong-shrine-7r-60fps.html` (`vite.wukong-7r-60fps.config.ts`, `src/scenes/004-wukong-shrine-7r/r7/perf-60fps-report.md`) — 295 / 229 FPS at `1280×720 @ 1×`, 75 / 66 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0019` vs R7 60fps).
 - Vice R7: `dist-showcase/vice-ocean-drive-7r.html` (`vite.vice-7r-showcase.config.ts`, `src/scenes/005-vice-ocean-drive-7r/r7/gate-report.md`) — 163 / 81 FPS at `1280×720 @ 1×`, 41 / 29 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0129` vs R7 ref).
 - Shinkai Anime R7: `dist-showcase/shinkai-coastal-anime-7r.html` (`vite.anime-6r-showcase.config.ts`, `src/scenes/006-shinkai-coastal-anime/r7/gate-report.md`) — 359 / 279 FPS at `1280×720 @ 1×`, 115 / 86 FPS at `1440×900 @ 2×` (`mean |ΔRGB| = 0.0010` vs R7 ref).
+- Battlefield Urban Ruins R7: `dist-showcase/battlefield-urban-ruins-7r.html` (`vite.battlefield-urban-ruins.config.ts`, `src/scenes/011-battlefield-urban-ruins/r7/gate-report.md`).

@@ -16,7 +16,7 @@ Governs L3 (`src/scenes/<id>/`, **Q2** Universal Scene Stage Stack + **Q4** Styl
 
 ## 1. Scene Contract & Directory Anatomy
 
-Model every new scene on `src/scenes/004-wukong-shrine-7r/` and `src/scenes/005-vice-ocean-drive-7r/`:
+Model every new scene on `src/scenes/005-vice-ocean-drive-7r/`, `src/scenes/006-shinkai-coastal-anime/`, and `src/scenes/011-battlefield-urban-ruins/`:
 
 - `brief.json` — Single spatial source of truth: `units` (`1 unit = 1 m`), coordinate axes, vetted Gate 0 `references[]`, layout zones, `elements` / `inventory` with real-world `dims`, `support` & `contact` (`flush` vs `rooted`), `focalSet`, and canonical `cameras` (`hero`, `top45`, `closeup`).
 - `src/design-system/<scene>.json` — Palette (`60/30/10`), PBR bounds, lighting/atmosphere/post tokens, and scene-specific `antiPatterns`. *(v1 scenes also carry numeric gate thresholds here; v2 scenes put thresholds in `eval/profiles/scenes/<scene>.json` instead.)*
@@ -41,7 +41,7 @@ Never model an environment or hero prop from memory or a single low-resolution t
 4. **Brief Binding (`brief.json` `references[]`)**:
    - Record all vetted local reference paths (with angle/purpose notes) in `brief.json` `references[]` so R1–R6 and Step 06 critique anchor against the exact approved reference set.
 5. **Mandatory Side-by-Side Comparison (`compare-ref-vs-3d.png`) in Step 06 & R7**:
-   - Composite a high-resolution side-by-side `compare-ref-vs-3d.png` (left = primary vetted official reference, right = matching-angle WebGPU 3D render) and inspect it via `read_file` during Step 06 critique and R7 sign-off (modeled on `src/scenes/props/wukong-jingubang/renders/compare-ref-vs-3d.png` and `src/scenes/props/wukong-medicine-gourd/renders/compare-ref-vs-3d.png`).
+   - Composite a high-resolution side-by-side `compare-ref-vs-3d.png` (left = primary vetted official reference, right = matching-angle WebGPU 3D render) and inspect it via `read_file` during Step 06 critique and R7 sign-off (modeled on `src/scenes/011-battlefield-urban-ruins/r7/renders/compare-ref-vs-3d.png` and `src/scenes/012-hypercar-track-lookdev/r7/renders/compare-ref-vs-3d.png`).
 6. **Eval-First Spec Freeze (v2)**:
    - Hand the vetted reference set and `brief.json` to the eval maintainer, who freezes and signs `eval/specs/<id>.json` before R1 (category, style, mode, public cameras, encrypted holdout views, VLM checklist, dynamic STL rules).
    - Pick the honest reference mode: **Reference** (full Gate 0 pack), **Weak-Reference** (refs differ in angle/medium), or **Text-Only**. Only Reference mode can reach the `AAA-Ready` band. Schema: [`EVAL-AND-VERIFICATION-V2.md`](../../../docs/EVAL-AND-VERIFICATION-V2.md) §A.4.
@@ -69,7 +69,7 @@ Never model an environment or hero prop from memory or a single low-resolution t
   - Framing & landmark integrity: `focalCoverage` in `0.35–0.55`, `heroOcclusionMaxFrac <= 0.10`, hero skyline/pylon uncropped with clean sky margin.
 
 ### R3 — Neutral-Material Lighting & Value Study
-- Override **all** non-emissive surfaces with neutral matte clay (`#9a9a9a`, roughness `0.78`, metalness `0` — see `src/design-system/wukong-7r.json`).
+- Override **all** non-emissive surfaces with neutral matte clay (`#9a9a9a`, roughness `0.78`, metalness `0` — see `src/design-system/vice-7r.json`).
 - Establish the full value hierarchy using physical lighting only:
   - Preetham / twilight sky → PMREM IBL (`scene.environment`), directional key (sun/moon), hemisphere bounce, and physically decaying (`decay = 2`) practical lights (lanterns, alcove, neon, streetlights, interiors).
   - Tone mapping: `THREE.AgXToneMapping` with exposure from `src/design-system/<scene>.json`.
@@ -81,7 +81,7 @@ Never model an environment or hero prop from memory or a single low-resolution t
 
 ### R4 → R5 — Material Integration & Hero Fidelity
 - Wait until L2 recipes pass R4 LookDev (`moyu-library-curator`). Never hack surface appearance inline in L3.
-- Map roles/slots cleanly to verified L2 recipes (follow `ROLE_RECIPE` in `src/scenes/004-wukong-shrine-7r/r7/integrate-60fps.ts` or `MaterialLibrary` in `src/scenes/005-vice-ocean-drive-7r/layout.ts`).
+- Map roles/slots cleanly to verified L2 recipes (follow `MaterialLibrary` in `src/scenes/005-vice-ocean-drive-7r/layout.ts` or `src/materials/battlefield11r/recipes.ts`).
 - Bake world-space geometry attributes that ground materials into the environment:
   - `aGrain` (world-oriented wood/bamboo fibre direction),
   - `aOcc` (baked contact occlusion skirts around stair risers, plinths, tree trunks, boulders, kerbs, and wall bases — Q1 `bakeOcc` in `src/runtime/contactOcclusion.ts`),
@@ -99,7 +99,7 @@ Never model an environment or hero prop from memory or a single low-resolution t
 
 ## 3. AAA Realism Bar (Anti-Clay / Anti-Toy Checklist)
 
-Distilled directly from defects caught and fixed in `004-wukong-shrine-7r` and `005-vice-ocean-drive-7r`:
+Distilled directly from defects caught and fixed in `005-vice-ocean-drive-7r`, `006-shinkai-coastal-anime`, and `011-battlefield-urban-ruins`:
 
 - **No Toy-Scale Errors**: Anchor every hero prop to human-scale references (`1.72 m` stone lantern, `0.85 m` bronze censer, `4.62 m` classic car, `3.3 m` upper storey, `0.15 m` curb). Measure bounding boxes against `brief.json` (`<= 5%` error).
 - **No Floaters or Sterile Contact Seams**: Every object meeting a floor/terrace/curb needs BOTH geometric flushness (`|dy| <= 0.02 m`) AND darkened contact grime/AO (`aOcc` skirt + GTAO).
@@ -117,7 +117,7 @@ After rendering `hero.png`, `closeup.png`, `top45.png`, `overview.png`, and the 
 ### Required Critique Artifact (`score.json` + `gate-report.md` section)
 1. **Honest 0–10 Dimensional Rubric** (`10 = shipped AAA key art`; never inflate scores):
    - `composition_framing`, `lighting_value`, `materials_detail`, `atmosphere_depth`, `technical` (plus `performance` & `delivery` in R7).
-   - Every dimension MUST cite **concrete measured evidence** AND at least one **honest weakness** (model on `src/scenes/004-wukong-shrine-7r/r7/score.json` and `src/scenes/005-vice-ocean-drive-7r/r7/score.json`).
+   - Every dimension MUST cite **concrete measured evidence** AND at least one **honest weakness** (model on `src/scenes/005-vice-ocean-drive-7r/r7/score.json`, `src/scenes/006-shinkai-coastal-anime/r7/score.json`, and `src/scenes/011-battlefield-urban-ruins/r7/score.json`).
 2. **Deterministic v2 Fault Routing Block**:
    For every visual, metric, or dynamic weakness blocking the target quality bar, emit an explicit routing line before taking action. Route by the layer that **owns the defective data**:
    - Silhouette, proportion, anatomy, sculpt, clipping, floating parts → **L0 geometry** or **Q2 contracts** via `moyu-library-curator`. **Never** route these to Q3 or mask them with shading, fog, or camera framing.

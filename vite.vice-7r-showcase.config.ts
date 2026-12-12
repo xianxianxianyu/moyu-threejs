@@ -21,7 +21,7 @@ export default defineConfig({
   ],
   build: {
     outDir: OUT,
-    emptyOutDir: false, // dist-showcase also holds showcase.html and wukong-shrine-7r-60fps.html
+    emptyOutDir: false, // dist-showcase holds multiple sibling standalone showcases
     target: 'esnext',
     assetsInlineLimit: Infinity,
     cssCodeSplit: false,

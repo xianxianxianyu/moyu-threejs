@@ -1,8 +1,0 @@
-{
-  "fixes": {
-    "L3_Composition": "Enforce sightline corridor (|x| < 4.5). Prevent any foliage or trunks from blocking hero camera. Moved camera pos to foot of steps.",
-    "L0_Lighting": "Keep PMREM environment map and moon/fire lighting. Fix golden wisp to be thin additive paths and particles. Reduce mist opacity.",
-    "L3_Geometry": "Fix golden incense wisp to use thin curves and particles. Make incense sticks tiny and red/charcoal with ember tips. Update pine canopy to dark needles. Keep Shrine Tang/Song architecture and Bronze Cauldron details.",
-    "L1_Materials": "Lookdev remains excellent. Added radial gradient to mist planes."
-  }
-}

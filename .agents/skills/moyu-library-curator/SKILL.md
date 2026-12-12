@@ -5,7 +5,7 @@ description: L2 Library & Design Tokens skill for moyu-threejs. Use before creat
 
 # `moyu-library-curator` — L2 (Q2 + Q3 + Q4) Materials, Style Ops, Assets & Tokens
 
-Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **148 procedural materials** (133 LookDev-verified R7 TSL recipes), **76 promoted modular assets**, **4 orthogonal Style Profiles**, and **Q3 operator libraries**.
+Governs the reusable L2 library in `moyu-threejs` across **Q2** (manifests & Surface Stack), **Q3** (`src/styles/<style>/ops/` style-specific pure operators), and **Q4** (`src/design-system/styles/`, `src/materials/<pack>/`, `src/assets/<pack>/` — see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md)): **73 procedural materials** (69 LookDev-verified R7 TSL recipes), **53 promoted modular assets**, **18 normalized vehicles across 6 families**, **4 orthogonal Style Profiles**, and **35 Q3 style operators**.
 
 ---
 
@@ -34,16 +34,16 @@ for (const [k, v] of Object.entries(assets)) {
 3. **Exact material/asset match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
 4. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
 5. **Genuinely new style craft needed (Step 06 Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and qualify through R4 LookDev / R7 gates. **Only for surface craft on correct geometry** (v2).
-6. **Silhouette, anatomy, sculpt, or clipping defect (v2 L0 route)** → Fix the source in **L0**, not in Q3: regenerate or re-sculpt with the Blender generators (`tools/blender-char-gen/generate_great_sage.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`), re-bake curvature/AO/ID/normal maps, and re-normalize (`npm run ingest:car` via `scripts/ingest-car-glb.mjs`; a character normalizer is planned). Q3 ops then consume the baked masks. Compose baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen 2020) so the material keeps exactly one normal write (`normalWrites === 1`); see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §2.1 and §2.3.
+6. **Silhouette, anatomy, sculpt, or clipping defect (v2 L0 route)** → Fix the source in **L0**, not in Q3: regenerate or re-sculpt with the Blender generators (`tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`), re-bake curvature/AO/ID/normal maps, and re-normalize (`npm run ingest:car` via `scripts/ingest-car-glb.mjs`; a character normalizer is planned). Q3 ops then consume the baked masks. Compose baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen 2020) so the material keeps exactly one normal write (`normalWrites === 1`); see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) §2.1 and §2.3.
 
 ---
 
 ## 2. Exact Manifest Schemas & Naming Conventions
 
-Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifest.json`. Never invent duplicate keys or break existing parsers (`src/materials/wukong7r/recipes.ts`, `src/materials/vice7r/recipes.ts`, `src/design-system/lint-vice7r.ts`).
+Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifest.json`. Never invent duplicate keys or break existing parsers (`src/materials/vice7r/recipes.ts`, `src/materials/anime6r/recipes.ts`, `src/materials/battlefield11r/recipes.ts`, `src/design-system/lint-vice7r.ts`).
 
 ### 2.1 `src/materials/manifest.json`
-- **Key format**: `<pack>/<kebab-case-id>` (e.g., `wukong7r/mossy-granite`, `vice7r/stucco-pastel`).
+- **Key format**: `<pack>/<kebab-case-id>` (e.g., `vice7r/stucco-pastel`, `anime6r/painterly-plaster`, `battlefield11r/spalled-stucco-ochre`).
 - **Required fields for new R7-grade recipes**:
   ```json
   "<pack>/<recipe-name>": {
@@ -71,10 +71,10 @@ Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifes
     }
   }
   ```
-  *(Note: `wukong7r/*` entries also carry `builder`, `classes[]`, `params`, and numeric AOV stats `roughness`, `roughnessStd`, `albedo`, `metalness` inside `lookdev`; `vice7r/*` entries carry `class`, `physical`, `description`, and evidence paths inside `lookdev`. Preserve both schemas untouched; for new packs, include `type`, `class`, `base.roughness: [lo, hi]`, `base.metalness`, `layers[]`, `description`, and `lookdev.status`.)*
+  *(Note: `vice7r/*`, `anime6r/*`, `battlefield11r/*`, `hypercar12r/*`, `photoreal014/*`, and `char016/*` entries carry `type`, `class`, `base`/`physical`, `description`, `layers[]`, and evidence paths inside `lookdev`. Preserve existing schemas untouched; for new packs, include `type`, `class`, `base.roughness: [lo, hi]`, `base.metalness`, `layers[]`, `description`, and `lookdev.status`.)*
 
 ### 2.2 `src/assets/manifest.json`
-- **Key format**: `<pack>/<camelCaseAsset>` (e.g., `wukong7r/keepersShrine`, `vice7r/artDecoHotel`).
+- **Key format**: `<pack>/<camelCaseAsset>` (e.g., `vice7r/artDecoHotel`, `anime6r/coastalTerraceBuilding`, `battlefield11r/blastedCornerBlock`).
 - **Required fields for new R7-grade assets**:
   ```json
   "<pack>/<assetName>": {
@@ -92,11 +92,11 @@ Follow the real schemas in `src/materials/manifest.json` and `src/assets/manifes
     }
   }
   ```
-  *(Existing entries use `file` in `wukong7r/*` and `source` + `recipes` in `vice7r/*`. Both `file` and `source` MUST point to an actual `.ts` file on disk. Variant references inside `materials` use `<pack>/<recipe>:<variant>`, e.g., `wukong7r/mossy-granite:carved`, where `<variant>` must exist in that recipe's `variants` map.)*
+  *(Existing entries use `file` or `source` + `recipes` in `vice7r/*`, `anime6r/*`, `battlefield11r/*`, `hypercar12r/*`. Both `file` and `source` MUST point to an actual file on disk. Variant references inside `materials` or `recipes` use `<pack>/<recipe>:<variant>`, e.g., `vice7r/stucco-pastel:peach`, where `<variant>` must exist in that recipe's `variants` map.)*
 
 ### 2.3 Design-System Tokens & Style Profiles (`src/design-system/`)
-- **Orthogonal Style Profiles (`src/design-system/styles/`)**: Select one declarative profile via `getStyleProfile(id)` (`src/design-system/styles/index.ts`) — `photoreal-ornate` (`004`), `photoreal-gritty`, `photoreal-cinematic` (`005`), or `anime-painterly` (`006`). Style profiles govern shading model (`pbr-metallic-roughness` vs `tsl-painterly-cel-gradient`), shadow tint & bounce lift, luminous AgX luma/chroma contracts, material class bounds, and bloom/atmosphere presets cleanly without branching L1 runtime code.
-- Reference tokens: `src/design-system/wukong-7r.json`, `src/design-system/vice-7r.json`, and `src/design-system/anime-6r.json`.
+- **Orthogonal Style Profiles (`src/design-system/styles/`)**: Select one declarative profile via `getStyleProfile(id)` (`src/design-system/styles/index.ts`) — `photoreal-ornate`, `photoreal-gritty` (`011`), `photoreal-cinematic` (`005`, `012`–`015`), or `anime-painterly` (`006`). Style profiles govern shading model (`pbr-metallic-roughness` vs `tsl-painterly-cel-gradient`), shadow tint & bounce lift, luminous AgX luma/chroma contracts, material class bounds, and bloom/atmosphere presets cleanly without branching L1 runtime code.
+- Reference tokens: `src/design-system/vice-7r.json`, `src/design-system/anime-6r.json`, `src/design-system/battlefield-urban-ruins.json`, and `src/design-system/hypercar-track-lookdev.json`.
 - Every new scene gets a single source-of-truth token file `src/design-system/<pack>.json` defining `styleProfile`, `palette` (60/30/10), `physicalBounds`/`pbrClassBounds`, `lighting`, `atmosphere`, `post`, `gates`, and `antiPatterns`.
 - Lint recipes & slots automatically against the active style profile or `pbrClassBounds` (follow `src/design-system/lint-vice7r.ts` and `src/design-system/lint-anime6r.ts`).
 
@@ -121,7 +121,7 @@ Every material in L2 must pass R4 LookDev **before** entering R5 scene integrati
    - If a shader samples a multi-receiver `DirtyPlanarReflector`, set `material.userData.reflective = true` so `collectReceivers()` automatically hides it during the mirror pass (preventing WebGL2 feedback loops).
 5. **Dual-Backend Safety**:
    - Pure TSL (`three/tsl` + `three/webgpu` node materials). Zero raw GLSL `onBeforeCompile` or WebGL-only extensions.
-   - Render in the isolated LookDev studio (`src/scenes/004-wukong-shrine-7r/lookdev.ts` or `src/scenes/005-vice-ocean-drive-7r/lookdev.ts`) on sphere, rounded cube, and bevel plate; assert **0 shader/GL warnings** on both WebGPU and WebGL2, and verify AOV albedo/roughness/metalness lint passes with **0 errors**.
+   - Render in the isolated LookDev studio (`src/scenes/005-vice-ocean-drive-7r/lookdev.ts`, `src/scenes/006-shinkai-coastal-anime/lookdev.ts`, or `src/scenes/011-battlefield-urban-ruins/lookdev.ts`) on sphere, rounded cube, and bevel plate; assert **0 shader/GL warnings** on both WebGPU and WebGL2, and verify AOV albedo/roughness/metalness lint passes with **0 errors**.
 
 ---
 

@@ -5,7 +5,7 @@
 >
 > **Scope**: This document is the reference for Axis 3 — what is measured, with which formula, at which threshold, when it gates, and how a failure is routed. Part A covers static evaluation of renders and meshes. Part B covers dynamic correctness of simulation over time.
 
-> **Status**: everything under `eval/` described here is **Planned (v2)** unless marked **Shipped**. **Shipped**: `eval/dynamic/` (`fsmModelChecker.ts`, `stlMonitor.ts`, `signals.ts`) run by `npm run verify:dynamic` (`scripts/verify-dynamic.ts`) on Scene `018-wukong-combat-arena`; see Part B status notes. Thresholds marked *default* are starting values. A threshold may gate only after it passes mutation calibration (§A.5).
+> **Status**: everything under `eval/` described here is **Planned (v2)** unless marked **Shipped**. **Shipped**: `eval/dynamic/` (`fsmModelChecker.ts`, `stlMonitor.ts`, `signals.ts`) — reusable Axis 3 dynamic verification primitives; see Part B status notes. Thresholds marked *default* are starting values. A threshold may gate only after it passes mutation calibration (§A.5).
 
 ### Contents
 
@@ -351,11 +351,11 @@ Each state block has exactly one writer. Domains run in order ① → ② → �
 | `P6` | Idle holds no locks | $\mathbf{AG}\,\big(\text{idle} \rightarrow \bigwedge_\ell \neg\text{holds}(\ell)\big)$ | Leaked lock blocks later actions |
 | `P7` | Bounded transitions per tick | at most one transition per orthogonal region per tick | Zeno-like transition storms |
 
-**First targets** (Shipped behavior that already contains an implicit FSM): the Ferrari Level 2 panel logic in `ArticulatedRigSolver` (Drive-Mode auto-close of doors/frunk/engine deck, airbrake `18°`/`42°` states) and the Great Sage stance set in `017-wukong-great-sage-hero`.
+**First targets** (Shipped behavior that already contains an implicit FSM): the Ferrari Level 2 panel logic in `ArticulatedRigSolver` (Drive-Mode auto-close of doors/frunk/engine deck, airbrake `18°`/`42°` states) and future dynamic character/vehicle scenes using `DynamicSceneContract`.
 
 ### B.3 STL formula catalog
 
-> **Shipped subset (018)**: the 9 rules in `src/assets/dynamic/contracts/wukongCombatArena.ts` instantiate this catalog with scene bounds (`zero_tunneling` as swept penetration ≤ 2 mm, `foot_skating_bound` as `h ≤ 25 mm ⇒ v ≤ 0.08 m/s`, `camera_wall_clearance` as `zNear + 0.15 m`, `camera_los_recovery_300ms` on pillar LOS clearance, `camera_angular_jerk_bound` at 260 rad/s³ from third differences of kernel yaw/pitch). Robustness, t* and witnesses are written to `src/scenes/018-wukong-combat-arena/r7/stl-verification-report.json`.
+> **Shipped library (`eval/dynamic/`)**: `eval/dynamic/stlMonitor.ts` and `eval/dynamic/signals.ts` implement quantitative Donzé–Maler robustness over `DynamicSceneContract` traces (including swept penetration, foot-skating bounds, camera wall clearance, LOS recovery, and camera angular jerk) with built-in negative self-tests.
 
 #### B.3.1 Syntax and quantitative robustness
 
@@ -522,14 +522,14 @@ Ordered so each step ends in a state someone can verify.
 | # | Step | Done when |
 |---|---|---|
 | 1 | Create the `eval/` skeleton and a write-guard (pre-commit hook rejects builder commits touching `eval/`) | Hook blocks a test commit; `npm run verify:skills` still passes |
-| 2 | `E0` T1 geometry: `three-mesh-bvh` penetration + support graph + UV stretch + NaN/degenerate in Node | Runs on `src/assets/characters/wukong-great-sage/wukong-great-sage.glb` and `src/assets/hypercar12r/models/ferrari-articulated.glb`; D5 mutations caught |
+| 2 | `E0` T1 geometry: `three-mesh-bvh` penetration + support graph + UV stretch + NaN/degenerate in Node | Runs on `src/assets/characters/reference-head/optics-bust.glb` and `src/assets/hypercar12r/models/ferrari-articulated.glb`; D5 mutations caught |
 | 3 | `E0` T2 `ꟻLIP` parity, in shadow mode next to `mean \|ΔRGB\|` in `scripts/verify-showcase.ts` | Both numbers logged for all committed showcases; then switch the gate |
 | 4 | Spec schema + HMAC signing CLI | A tampered spec is rejected |
 | 5 | Mutation calibration harness (D1–D5) | `eval/calibration/` populated; metrics below 95% / 5% stay advisory |
 | 6 | `baseline.json` ratchet | A forced 0.03 regression fails; a 0.01 regression passes |
-| 7 | `DynamicContract` type + BFS FSM checker | P1–P7 pass on the Ferrari panel FSM; an injected missing transition yields a shortest counterexample. **Shipped for 018**: `src/assets/dynamic/dynamicContract.ts` + `eval/dynamic/fsmModelChecker.ts` pass on the Wukong and Stone Vanguard FSMs and catch an injected deadlock + mutex breach with a shortest trace. Ferrari panel FSM: still open. |
-| 8 | `SimulationKernel` + per-tick state hash | Scripted `VehiclePhysics6DOF` lap replays bit-exactly twice and across both backends. **Shipped for 018**: `src/runtime/SimulationKernel.ts` replays the 1,200-tick scripted duel bit-exactly (verbatim input-queue replay + fresh rerun, 0 differing state words). Vehicle lap: still open. |
-| 9 | STL monitor library over recorded traces (Domain ② rules first, then ④, then ③) | Each rule catches its scenario mutation. **Shipped for 018**: `eval/dynamic/stlMonitor.ts` evaluates 9 rules (②: tunneling, penetration, energy; ③: foot skate, ground penetration, grip; ④: clearance, LOS recovery, jerk) on signals re-derived from the raw trace; injected penetration and foot-skate mutations are caught at the exact tick. Per-rule mutation calibration (§A.5) for the other 7 rules: still open. |
+| 7 | `DynamicContract` type + BFS FSM checker | P1–P7 pass on the Ferrari panel FSM; an injected missing transition yields a shortest counterexample. **Shipped library**: `src/assets/dynamic/dynamicContract.ts` + `eval/dynamic/fsmModelChecker.ts` with negative self-test catching injected deadlock + mutex breach. Ferrari panel FSM: still open. |
+| 8 | `SimulationKernel` + per-tick state hash | Scripted `VehiclePhysics6DOF` lap replays bit-exactly twice and across both backends. **Shipped kernel**: `src/runtime/SimulationKernel.ts` provides fixed-timestep packed state + FNV-1a replay hashing. Vehicle lap: still open. |
+| 9 | STL monitor library over recorded traces (Domain ② rules first, then ④, then ③) | Each rule catches its scenario mutation. **Shipped library**: `eval/dynamic/stlMonitor.ts` evaluates quantitative robustness over raw trace signals with built-in penetration and foot-skate negative self-tests. Per-rule mutation calibration (§A.5): still open. |
 | 10 | `eval/router.json` + router CLI | Same findings give byte-identical routing output on repeat runs |
 | 11 | VLM judge harness (§A.8) | Order-swap disagreement rate logged; OCR check rejects a captioned image |
 | 12 | Migrate Q4 thresholds to `eval/profiles/scenes/` | Migrated scene's legacy `gates.ts` reads thresholds from `eval/` and renders unchanged |
