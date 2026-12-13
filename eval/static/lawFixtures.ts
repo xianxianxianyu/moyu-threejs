@@ -12,7 +12,10 @@ export interface LawFixtureCase {
   readonly build: () => THREE.Group;
 }
 
-export function createStationBayDatum(sceneId = 'calibration-jr-station-bay', lens: 'photoreal' | 'anime' = 'photoreal'): DatumSpec {
+export function createStationBayDatum(
+  sceneId = 'calibration-jr-station-bay',
+  lens: 'photoreal' | 'anime' = 'photoreal',
+): DatumSpec {
   return {
     sceneId,
     title: 'JR Chuo Line Mini Station Bay Calibration Datum',
@@ -122,21 +125,84 @@ function addSolidPart(
   return mesh;
 }
 
+/** Build crossed botanical leaf-sprig cards (`attachment: 'foliage-card'`) with open boundary edges. */
+export function createCrossedFoliageCardClusterGeometry(
+  radiusX: number,
+  radiusY: number,
+  radiusZ: number,
+  cardCount = 36,
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+
+  for (let i = 0; i < cardCount; i++) {
+    const t = (i + 0.5) / cardCount;
+    const az = i * 2.39996323; // Golden angle
+    const r = Math.sqrt(t);
+    const cx = Math.cos(az) * r * radiusX * 0.72;
+    const cz = Math.sin(az) * r * radiusZ * 0.72;
+    const cy = (1 - t * 0.55) * radiusY * 0.65 - radiusY * 0.2;
+
+    const yaw = az + 0.7;
+    const hw = 0.12;
+    const hh = 0.1;
+    const dx = Math.cos(yaw) * hw;
+    const dz = Math.sin(yaw) * hw;
+
+    const p0: [number, number, number] = [cx - dx, cy - hh, cz - dz];
+    const p1: [number, number, number] = [cx + dx, cy - hh, cz + dz];
+    const p2: [number, number, number] = [cx + dx * 0.85, cy + hh, cz + dz * 0.85];
+    const p3: [number, number, number] = [cx - dx * 0.85, cy + hh, cz - dz * 0.85];
+
+    const nx = -Math.sin(yaw) * 0.35;
+    const ny = 0.87;
+    const nz = Math.cos(yaw) * 0.35;
+    const nLen = Math.hypot(nx, ny, nz);
+    const fnx = nx / nLen;
+    const fny = ny / nLen;
+    const fnz = nz / nLen;
+
+    for (const [a, b, c, uva, uvb, uvc] of [
+      [p0, p1, p2, [0, 0], [1, 0], [1, 1]] as const,
+      [p0, p2, p3, [0, 0], [1, 1], [0, 1]] as const,
+    ]) {
+      for (const [pt, uvPt] of [
+        [a, uva],
+        [b, uvb],
+        [c, uvc],
+      ] as const) {
+        positions.push(pt[0], pt[1], pt[2]);
+        normals.push(fnx, fny, fnz);
+        uvs.push(uvPt[0], uvPt[1]);
+      }
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  return geom;
+}
+
 /**
- * Positive Multi-Scale Mini JR Station Bay:
- * - Grounded ballast foundation (top at Y = 0.000m)
- * - Concrete platform deck (top at Y = +1.100m, embedded 40mm into ballast)
+ * Positive Multi-Scale Mini JR Station Bay (v2 — Full Horizon Closure + Beveled Solids + Puddle + Foliage Cards):
+ * - Grounded ballast foundation (top at Y = 0.000m) + distant urban ground skirt & horizon viaduct backdrop
+ * - Concrete platform deck (top at Y = +1.100m, embedded 40mm into ballast) + rainwater puddle (`water-plane`)
  * - 8 pre-stressed concrete sleepers seated 8mm into ballast + 2 JR 1.067m narrow-gauge steel rails anchored 12mm into sleepers
- * - 0.300m yellow tactile warning strip + individual micro tactile ribs
- * - 2 steel column base flanges + 2 H-columns spaced 6.20m + cantilevered transverse beams (3.36m clearance) + roof deck + facia trim
+ * - 0.300m yellow tactile warning strip
+ * - 2 steel column base flanges + 2 H-columns spaced 6.20m + cantilevered transverse beams (3.36m clearance) + roof deck
  * - Hanging JR station sign board anchored 30mm into canopy beam
- * - 1.10m safety handrail assembly, back retaining wall with pilasters, passenger bench, planter box & foliage crown
+ * - 1.10m safety handrail assembly, back retaining wall with pilasters, passenger bench, planter box & crossed foliage cards
  */
 export function buildPositiveStationBayGroup(): THREE.Group {
   const root = new THREE.Group();
   root.name = 'jr_station_bay_root';
 
-  // 1. Root ground slab (Y: -0.60 .. 0.00)
+  // 1. Root ground slab (Y: -0.60 .. 0.00, X: -5.2 .. +4.4, Z: -6.5 .. +6.5)
   addSolidPart(root, {
     name: 'track_ballast_bed',
     size: [9.6, 0.6, 13.0],
@@ -145,6 +211,27 @@ export function buildPositiveStationBayGroup(): THREE.Group {
     attachment: 'ground',
     colorHex: 0x5c5852,
     roughness: 0.88,
+  });
+
+  // 1b. Horizon ground skirt + distant stepped viaduct wall closing 100% of hero sub-horizon rays (horizonClosure: true)
+  addSolidPart(root, {
+    name: 'urban_ground_skirt',
+    size: [62.0, 0.52, 40.0],
+    pos: [-8.0, -0.3, -26.45], // Z: [-46.45, -6.45] -> 50mm overlap with track_ballast_bed
+    chamfer: 0.04,
+    attachment: 'ground',
+    colorHex: 0x55514b,
+    roughness: 0.9,
+  });
+  addSolidPart(root, {
+    name: 'horizon_viaduct_backdrop',
+    size: [61.6, 5.4, 1.2],
+    pos: [-8.0, 2.61, -45.8], // Y: [-0.09, +5.31] -> 50mm anchored into urban_ground_skirt (top -0.04m)
+    chamfer: 0.06,
+    attachment: 'anchor',
+    supportParent: 'urban_ground_skirt',
+    colorHex: 0x9b968c,
+    roughness: 0.8,
   });
 
   // 2. Elevated platform deck (Y: -0.04 .. +1.10 -> 40mm embed into ballast, top +1.10m)
@@ -158,6 +245,23 @@ export function buildPositiveStationBayGroup(): THREE.Group {
     colorHex: 0x9d9b96,
     roughness: 0.74,
   });
+
+  // 2b. Foreground rainwater puddle sheet (`water-plane`, transmissive in Lens) resting on platform_deck
+  const puddleGeom = createChamferBoxGeometry(1.28, 0.008, 2.25, 0.003);
+  const puddleMat = new THREE.MeshPhysicalMaterial({
+    name: 'mat_platform_rain_puddle',
+    color: 0x1e2c3a,
+    roughness: 0.06,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const puddleMesh = new THREE.Mesh(puddleGeom, puddleMat);
+  puddleMesh.name = 'platform_rain_puddle';
+  puddleMesh.position.set(-1.68, 1.104, 1.45);
+  puddleMesh.userData.attachment = 'water-plane' satisfies AttachmentKind;
+  puddleMesh.userData.supportParent = 'platform_deck';
+  root.add(puddleMesh);
 
   // Platform coping curb trim along trackside lip (60mm anchored into platform_deck +X edge, overhanging 140mm)
   addSolidPart(root, {
@@ -199,8 +303,6 @@ export function buildPositiveStationBayGroup(): THREE.Group {
   });
 
   // 5. JR Narrow-Gauge Rails: inner gap = 1.067m centered at X = +1.400m
-  // Left rail X: [0.8015, 0.8665], Right rail X: [1.9335, 1.9985] -> 1.9335 - 0.8665 = 1.0670m
-  // Y: [0.140, 0.285] -> 12mm anchored into sleepers (top 0.152m)
   addSolidPart(root, {
     name: 'rail_inner_l',
     size: [0.065, 0.145, 11.6],
@@ -273,7 +375,7 @@ export function buildPositiveStationBayGroup(): THREE.Group {
     roughness: 0.64,
   });
 
-  // 8. Hanging JR Koenji Station Sign Board (Y: 3.98 .. 4.49 -> 30mm anchored into canopy_beam_01 underside 4.46, clear of column)
+  // 8. Hanging JR Koenji Station Sign Board (Y: 3.98 .. 4.49 -> 30mm anchored into canopy_beam_01 underside 4.46)
   addSolidPart(root, {
     name: 'station_sign_board',
     size: [1.55, 0.51, 0.12],
@@ -348,7 +450,8 @@ export function buildPositiveStationBayGroup(): THREE.Group {
     roughness: 0.66,
   });
 
-  // 12. Concrete planter + foliage shrub mass (for rich multi-material photoreal & anime evaluation)
+  // 12. Foreground concrete planter (`0.5%..1.9%` screen share -> tests full-scale >=0.5% concave contact AO!)
+  //     + crossed botanical `foliage-card` sprigs (proving open foliage-card edges never dilute solid crease checks)
   addSolidPart(root, {
     name: 'station_planter',
     size: [0.88, 0.56, 1.25],
@@ -359,16 +462,19 @@ export function buildPositiveStationBayGroup(): THREE.Group {
     colorHex: 0x8b8882,
     roughness: 0.8,
   });
-  addSolidPart(root, {
-    name: 'station_foliage_cluster',
-    size: [1.05, 0.95, 1.35],
-    pos: [-3.32, 2.08, 1.65],
-    chamfer: 0.16,
-    attachment: 'anchor',
-    supportParent: 'station_planter',
-    colorHex: 0x3b6e38,
-    roughness: 0.76,
+  const foliageGeom = createCrossedFoliageCardClusterGeometry(0.54, 0.55, 0.65, 36);
+  const foliageMat = new THREE.MeshStandardMaterial({
+    name: 'mat_station_foliage_cards',
+    color: 0x3b6e38,
+    roughness: 0.72,
+    side: THREE.DoubleSide,
   });
+  const foliageMesh = new THREE.Mesh(foliageGeom, foliageMat);
+  foliageMesh.name = 'station_foliage_cards';
+  foliageMesh.position.set(-3.35, 1.72, 1.65);
+  foliageMesh.userData.attachment = 'foliage-card' satisfies AttachmentKind;
+  foliageMesh.userData.supportParent = 'station_planter';
+  root.add(foliageMesh);
 
   root.updateMatrixWorld(true);
   return root;
@@ -377,7 +483,7 @@ export function buildPositiveStationBayGroup(): THREE.Group {
 export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
   const baseDatum = createStationBayDatum();
 
-  // 1. Positive fixture
+  // 1. Positive fixture (horizonClosure: true by default!)
   const positive: LawFixtureCase = {
     id: 'pos_jr_station_bay',
     expectPass: true,
@@ -455,7 +561,6 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
       const g = buildPositiveStationBayGroup();
       const rightRail = g.getObjectByName('rail_inner_r');
       if (rightRail instanceof THREE.Mesh) {
-        // Left rail inner face is at X = 0.8665; setting right rail center to 2.334 puts inner face at 2.3015 -> 1.4350m!
         rightRail.position.x = 2.334;
       }
       g.updateMatrixWorld(true);
@@ -463,7 +568,8 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     },
   };
 
-  // 6. Negative 5: Hollow single-box whitebox (>90% featureless macro slabs, 0 meso/micro bevels)
+  // 6. Negative 5: Hollow single-box whitebox EVEN WITH foliage-card quads attached
+  //    (proves `foliage-card` open boundary edges can NEVER rescue `GEOMETRIC_DENSITY_3SCALE`!)
   const negHollowWhitebox: LawFixtureCase = {
     id: 'neg_hollow_single_box_whitebox',
     expectPass: false,
@@ -474,6 +580,7 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
       ...baseDatum,
       sceneId: 'neg_hollow_single_box_whitebox',
       gauges: {},
+      horizonClosure: false,
     },
     build: () => {
       const g = new THREE.Group();
@@ -494,6 +601,17 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
       box.position.set(-1.8, 1.8, -1.0);
       box.userData.attachment = 'rest';
       g.add(box);
+
+      // Attach 40 foliage-card quads with 160 open micro/meso boundary edges -> MUST NOT count as solid creases!
+      const fakeFoliage = new THREE.Mesh(
+        createCrossedFoliageCardClusterGeometry(1.2, 1.0, 1.2, 40),
+        new THREE.MeshStandardMaterial({ name: 'mat_foliage', side: THREE.DoubleSide }),
+      );
+      fakeFoliage.name = 'decoy_foliage_cards';
+      fakeFoliage.position.set(0.8, 1.6, 0.5);
+      fakeFoliage.userData.attachment = 'foliage-card';
+      g.add(fakeFoliage);
+
       g.updateMatrixWorld(true);
       return g;
     },
@@ -521,6 +639,44 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     },
   };
 
+  // 8. NEW Negative 7 (Rule 1): Per-Object Un-Beveled Orthogonal Box Ban (`PER_OBJECT_ORTHO_BOX_BAN`)
+  const negOrthoBoxCanopy: LawFixtureCase = {
+    id: 'neg_unbeveled_ortho_box_canopy',
+    expectPass: false,
+    expectedRule: 'PER_OBJECT_ORTHO_BOX_BAN',
+    expectedMesh: 'platform_canopy',
+    expectedOwner: 'GEOMETRY',
+    datum: { ...baseDatum, sceneId: 'neg_unbeveled_ortho_box_canopy' },
+    build: () => {
+      const g = buildPositiveStationBayGroup();
+      const canopy = g.getObjectByName('platform_canopy');
+      if (canopy instanceof THREE.Mesh) {
+        canopy.geometry = new THREE.BoxGeometry(4.35, 0.16, 11.4);
+      }
+      g.updateMatrixWorld(true);
+      return g;
+    },
+  };
+
+  // 9. NEW Negative 8 (Rule 2): Sub-Horizon Void Leak (`FRUSTUM_HORIZON_CLOSURE`)
+  const negHorizonVoidLeak: LawFixtureCase = {
+    id: 'neg_sub_horizon_void_leak',
+    expectPass: false,
+    expectedRule: 'FRUSTUM_HORIZON_CLOSURE',
+    expectedMesh: '<scene-horizon>',
+    expectedOwner: 'LAYOUT',
+    datum: { ...baseDatum, sceneId: 'neg_sub_horizon_void_leak' },
+    build: () => {
+      const g = buildPositiveStationBayGroup();
+      const skirt = g.getObjectByName('urban_ground_skirt');
+      const backdrop = g.getObjectByName('horizon_viaduct_backdrop');
+      if (skirt) g.remove(skirt);
+      if (backdrop) g.remove(backdrop);
+      g.updateMatrixWorld(true);
+      return g;
+    },
+  };
+
   return [
     positive,
     negPaperWall,
@@ -529,5 +685,7 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     negWrongRailGauge,
     negHollowWhitebox,
     negNanVertex,
+    negOrthoBoxCanopy,
+    negHorizonVoidLeak,
   ];
 }

@@ -1,25 +1,41 @@
 {
   "lensId": "anime",
-  "description": "Per-ObjectID hand-painted cel bounds: clean flat color faces, low micro-normal/roughness clutter, 2-4 cel value clusters with warm-cool hue shift, and +90deg relight stability.",
+  "description": "Per-ObjectID hand-painted cel bounds v2: clean flat color faces, low micro-normal/roughness clutter, 2-4 cel value clusters with >=2.2x key/shadow contrast & >=14deg warm-cool hue shift, >=10% full-scale concave contact AO, reflective transmissive water/glass, and +90deg relight stability.",
   "minScreenSharePct": 0.5,
+  "litShadowSharePct": 1.5,
   "largeSurfaceSharePct": 2.0,
   "albedo": {
     "dielectricSrgbBand": [28, 250],
     "dielectricLinearBand": [0.012, 0.96],
     "metalSrgbBand": [140, 255],
     "forbiddenMidMetallicBand": [0.12, 0.85],
-    "maxMidMetallicShare": 0.20,
+    "maxMidMetallicShare": 0.2,
     "intraFaceHfNoiseBand": [0.0, 0.035]
   },
   "microSurface": {
     "largeSurfaceRoughnessIqrBand": [0.0, 0.08],
-    "normalMicroHfBand": [0.0, 0.028]
+    "normalMicroHfBand": [0.0, 0.028],
+    "structuredCraft": {
+      "enabled": false,
+      "minEdgeRoughnessDelta": 0.06,
+      "minEdgeAlbedoDelta": 0.04,
+      "minStructureAnisotropyP85": 0.55
+    }
   },
   "shading": {
     "terminatorGradBand": [0.55, 1.0],
     "lumaClusterCountBand": [2, 4],
-    "shadowKeyHueShiftDegBand": [12, 180],
-    "contactAoDropMin": 0.0
+    "keyShadowRatioMin": 2.2,
+    "shadowKeyHueShiftDegBand": [14, 180],
+    "contactAoDropMin": 0.1,
+    "contactMaxDepthDeltaM": 0.12
+  },
+  "optics": {
+    "transmissiveContrastMin": 2.2,
+    "transmissiveGradP75Min": 0.015,
+    "grazingSpecularEnabled": false,
+    "grazingMaxRoughness": 0.45,
+    "grazingBeautyOverAlbedoMin": 1.4
   },
   "relight": {
     "azimuthDeltaDeg": 90,

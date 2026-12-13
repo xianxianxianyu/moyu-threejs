@@ -1,17 +1,27 @@
 import type {
   BBoxPx,
   Fault,
-  LensProfile,
   LensObjectAudit,
+  LensProfile,
   OpticalClass,
   Vec3Tuple,
 } from './types';
+
+export interface HeroCameraBasis {
+  readonly pos: Vec3Tuple;
+  readonly right: Vec3Tuple;
+  readonly up: Vec3Tuple;
+  readonly forward: Vec3Tuple;
+  readonly tanHalfFovX: number;
+  readonly tanHalfFovY: number;
+}
 
 export interface RegisteredLensObject {
   readonly objectId: number;
   readonly mesh: string;
   readonly material: string;
   readonly opticalClass: OpticalClass;
+  readonly isSolid: boolean;
   readonly worldPos: Vec3Tuple;
 }
 
@@ -22,6 +32,7 @@ export interface RawAovBuffers {
   readonly far: number;
   readonly sunDir0: Vec3Tuple;
   readonly sunDir90: Vec3Tuple;
+  readonly heroCamera: HeroCameraBasis;
   readonly objectIdRgba: Uint8Array;
   readonly albedoRgba: Uint8Array;
   readonly roughMetalRgba: Uint8Array;
@@ -100,8 +111,6 @@ function countShadingClusters(sortedShading: Float64Array): {
     hist[Math.floor(t * BINS)] += 1 / n;
   }
 
-  // Light 3-tap smoothing so minor 1-bin quantization ripple doesn't split a single band,
-  // while keeping genuine cel value steps separated by deep valleys.
   const smooth = new Float64Array(BINS);
   for (let b = 0; b < BINS; b++) {
     const prev = hist[Math.max(0, b - 1)];
@@ -110,7 +119,6 @@ function countShadingClusters(sortedShading: Float64Array): {
     smooth[b] = 0.2 * prev + 0.6 * curr + 0.2 * next;
   }
 
-  // Identify prominent modes >= 0.055 separated by valleys <= 0.55 * min(peakA, peakB)
   const peaks: number[] = [];
   for (let b = 0; b < BINS; b++) {
     const left = b > 0 ? smooth[b - 1] : -1;
@@ -133,13 +141,135 @@ function countShadingClusters(sortedShading: Float64Array): {
   }
 
   const clusters = Math.max(1, peaks.length);
-  // Concentration of mass within +-1 bin of the top-4 histogram bins (cel plateaus concentrate >75% in plateaus!)
   const sortedBins = Array.from(hist).sort((a, b) => b - a);
-  const top3Mass = (sortedBins[0] ?? 0) + (sortedBins[1] ?? 0) + (sortedBins[2] ?? 0) + (sortedBins[3] ?? 0);
-  // Normalize [0.25 (flat uniform ramp) .. 0.90 (crisp cel plateaus)] -> [0..1]
-  const bimodalSharpness = Math.max(0, Math.min(1, (top3Mass - 0.25) / 0.62));
+  const top4Mass = (sortedBins[0] ?? 0) + (sortedBins[1] ?? 0) + (sortedBins[2] ?? 0) + (sortedBins[3] ?? 0);
+  const bimodalSharpness = Math.max(0, Math.min(1, (top4Mass - 0.25) / 0.62));
   return { clusters, bimodalSharpness };
 }
+
+interface TangentBasis2x2 {
+  readonly a11: number;
+  readonly a21: number;
+  readonly a22: number;
+}
+
+/**
+ * Analytic ray-plane Jacobian mapping screen-pixel central differences `(dS_dx, dS_dy)`
+ * to perspective-de-foreshortened metric surface-tangent gradients `(g1, g2)` with unit determinant.
+ * Eliminates perspective stretching on oblique floors/walls so isotropic 3D Perlin noise
+ * remains isotropic (`anisotropy < 0.30`) at any viewing angle.
+ */
+function computeBlockTangentTransform(
+  cx: number,
+  cy: number,
+  zCenter: number,
+  nbx: number,
+  nby: number,
+  nbz: number,
+  width: number,
+  height: number,
+  cam: HeroCameraBasis,
+): TangentBasis2x2 | null {
+  const [cpx, cpy, cpz] = cam.pos;
+  const [rx, ry, rz] = cam.right;
+  const [ux, uy, uz] = cam.up;
+  const [fx, fy, fz] = cam.forward;
+
+  const rayPointOnTangentPlane = (
+    px: number,
+    py: number,
+    pcx: number,
+    pcy: number,
+    pcz: number,
+  ): [number, number, number] | null => {
+    const ndcX = ((px + 0.5) / width) * 2 - 1;
+    const ndcY = 1 - ((py + 0.5) / height) * 2;
+    const dx = fx + ndcX * cam.tanHalfFovX * rx + ndcY * cam.tanHalfFovY * ux;
+    const dy = fy + ndcX * cam.tanHalfFovX * ry + ndcY * cam.tanHalfFovY * uy;
+    const dz = fz + ndcX * cam.tanHalfFovX * rz + ndcY * cam.tanHalfFovY * uz;
+    const denom = dx * nbx + dy * nby + dz * nbz;
+    if (Math.abs(denom) < 1e-4) return null;
+    const num = (pcx - cpx) * nbx + (pcy - cpy) * nby + (pcz - cpz) * nbz;
+    const t = num / denom;
+    if (t <= 0) return null;
+    return [cpx + t * dx, cpy + t * dy, cpz + t * dz];
+  };
+
+  const cNdcX = ((cx + 0.5) / width) * 2 - 1;
+  const cNdcY = 1 - ((cy + 0.5) / height) * 2;
+  const xView = cNdcX * cam.tanHalfFovX * zCenter;
+  const yView = cNdcY * cam.tanHalfFovY * zCenter;
+  const pcx = cpx + xView * rx + yView * ux + zCenter * fx;
+  const pcy = cpy + xView * ry + yView * uy + zCenter * fy;
+  const pcz = cpz + xView * rz + yView * uz + zCenter * fz;
+
+  let vx = cpx - pcx;
+  let vy = cpy - pcy;
+  let vz = cpz - pcz;
+  const vLen = Math.hypot(vx, vy, vz) || 1;
+  vx /= vLen;
+  vy /= vLen;
+  vz /= vLen;
+
+  const ndotv = Math.abs(nbx * vx + nby * vy + nbz * vz);
+  if (ndotv < 0.16) return null; // Skip extreme >81deg horizon slivers
+
+  const pL = rayPointOnTangentPlane(cx - 1, cy, pcx, pcy, pcz);
+  const pR = rayPointOnTangentPlane(cx + 1, cy, pcx, pcy, pcz);
+  const pU = rayPointOnTangentPlane(cx, cy - 1, pcx, pcy, pcz);
+  const pD = rayPointOnTangentPlane(cx, cy + 1, pcx, pcy, pcz);
+  if (!pL || !pR || !pU || !pD) return null;
+
+  const txX = (pR[0] - pL[0]) * 0.5;
+  const txY = (pR[1] - pL[1]) * 0.5;
+  const txZ = (pR[2] - pL[2]) * 0.5;
+  const tyX = (pD[0] - pU[0]) * 0.5;
+  const tyY = (pD[1] - pU[1]) * 0.5;
+  const tyZ = (pD[2] - pU[2]) * 0.5;
+
+  const lenTx = Math.hypot(txX, txY, txZ);
+  if (lenTx < 1e-6) return null;
+  const e1x = txX / lenTx;
+  const e1y = txY / lenTx;
+  const e1z = txZ / lenTx;
+
+  let e2x = nby * e1z - nbz * e1y;
+  let e2y = nbz * e1x - nbx * e1z;
+  let e2z = nbx * e1y - nby * e1x;
+  const e2Len = Math.hypot(e2x, e2y, e2z);
+  if (e2Len < 1e-6) return null;
+  e2x /= e2Len;
+  e2y /= e2Len;
+  e2z /= e2Len;
+
+  const ty1 = tyX * e1x + tyY * e1y + tyZ * e1z;
+  const ty2 = tyX * e2x + tyY * e2y + tyZ * e2z;
+  if (Math.abs(ty2) < 1e-6) return null;
+
+  // Clamp foreshortening aspect correction to <= 4.5x for numerical stability
+  const absTy2 = Math.max(lenTx / 4.5, Math.min(lenTx * 4.5, Math.abs(ty2))) * Math.sign(ty2);
+  const scale = Math.sqrt(lenTx * Math.abs(absTy2));
+
+  return {
+    a11: scale / lenTx,
+    a21: (-scale * ty1) / (lenTx * absTy2),
+    a22: scale / absTy2,
+  };
+}
+
+// Precompute 2px..3px disk offsets for true 3D concave contact seam detection
+const CONTACT_DISK_OFFSETS: ReadonlyArray<readonly [number, number]> = (() => {
+  const out: Array<readonly [number, number]> = [];
+  for (let dy = -3; dy <= 3; dy++) {
+    for (let dx = -3; dx <= 3; dx++) {
+      const r2 = dx * dx + dy * dy;
+      if (r2 >= 4 && r2 <= 9) {
+        out.push([dx, dy]);
+      }
+    }
+  }
+  return out;
+})();
 
 export function evaluateLensBuffers(params: {
   registered: readonly RegisteredLensObject[];
@@ -151,19 +281,30 @@ export function evaluateLensBuffers(params: {
   faults: readonly Fault[];
 } {
   const { registered, buffers, profile } = params;
-  const { width, height } = buffers;
+  const { width, height, heroCamera } = buffers;
   const totalPixels = width * height;
   const maxId = registered.reduce((acc, r) => Math.max(acc, r.objectId), 0);
 
   const regById = new Map<number, RegisteredLensObject>();
   for (const r of registered) regById.set(r.objectId, r);
 
-  // Decode 24-bit integer ObjectID map & 16-bit depth meters map once
+  const [cpx, cpy, cpz] = heroCamera.pos;
+  const [rx, ry, rz] = heroCamera.right;
+  const [ux, uy, uz] = heroCamera.up;
+  const [fx, fy, fz] = heroCamera.forward;
+
+  // Decode 24-bit integer ObjectID map, 16-bit depth meters map, world normals, world positions & beauty luma once
   const idMap = new Int32Array(totalPixels);
   const depthM = new Float32Array(totalPixels);
   const normX = new Float32Array(totalPixels);
   const normY = new Float32Array(totalPixels);
   const normZ = new Float32Array(totalPixels);
+  const worldX = new Float32Array(totalPixels);
+  const worldY = new Float32Array(totalPixels);
+  const worldZ = new Float32Array(totalPixels);
+  const roughMap = new Float32Array(totalPixels);
+  const albLinMap = new Float32Array(totalPixels);
+  const beaLinMap = new Float32Array(totalPixels);
 
   const pixelsByObj = new Map<number, number[]>();
   const bboxByObj = new Map<number, [number, number, number, number]>();
@@ -182,7 +323,8 @@ export function evaluateLensBuffers(params: {
     idMap[p] = id;
 
     const d16 = (buffers.linearDepthRgba[o] << 8) | buffers.linearDepthRgba[o + 1];
-    depthM[p] = buffers.near + (d16 / 65535) * (buffers.far - buffers.near);
+    const zView = buffers.near + (d16 / 65535) * (buffers.far - buffers.near);
+    depthM[p] = zView;
 
     const nx = (buffers.worldNormalRgba[o] / 255) * 2 - 1;
     const ny = (buffers.worldNormalRgba[o + 1] / 255) * 2 - 1;
@@ -192,6 +334,28 @@ export function evaluateLensBuffers(params: {
     normY[p] = ny / nLen;
     normZ[p] = nz / nLen;
 
+    roughMap[p] = buffers.roughMetalRgba[o] / 255;
+    albLinMap[p] = linearLumaFromSrgbBytes(
+      buffers.albedoRgba[o],
+      buffers.albedoRgba[o + 1],
+      buffers.albedoRgba[o + 2],
+    );
+    beaLinMap[p] = linearLumaFromSrgbBytes(
+      buffers.beautyRgba[o],
+      buffers.beautyRgba[o + 1],
+      buffers.beautyRgba[o + 2],
+    );
+
+    const x = p % width;
+    const y = Math.floor(p / width);
+    const ndcX = ((x + 0.5) / width) * 2 - 1;
+    const ndcY = 1 - ((y + 0.5) / height) * 2;
+    const xView = ndcX * heroCamera.tanHalfFovX * zView;
+    const yView = ndcY * heroCamera.tanHalfFovY * zView;
+    worldX[p] = cpx + xView * rx + yView * ux + zView * fx;
+    worldY[p] = cpy + xView * ry + yView * uy + zView * fy;
+    worldZ[p] = cpz + xView * rz + yView * uz + zView * fz;
+
     if (id === 0) continue; // Sky / background clear color
     const bucket = pixelsByObj.get(id);
     if (!bucket || id > maxId) {
@@ -199,8 +363,6 @@ export function evaluateLensBuffers(params: {
       continue;
     }
     bucket.push(p);
-    const x = p % width;
-    const y = Math.floor(p / width);
     const bb = bboxByObj.get(id)!;
     if (x < bb[0]) bb[0] = x;
     if (y < bb[1]) bb[1] = y;
@@ -224,6 +386,56 @@ export function evaluateLensBuffers(params: {
 
   const [sun0x, sun0y, sun0z] = buffers.sunDir0;
   const [sun90x, sun90y, sun90z] = buffers.sunDir90;
+
+  // Macroscopic 8x8 coplanar block irradiance map (filters out 2px grout lines & micro-bump facets
+  // so 100%-sunlit open ground skirts and 100%-shadowed canopy soffits are distinguished from true lit+shadow spans)
+  const blockShadingByObj = new Map<number, number[]>();
+  const sceneDielectricBlocks: number[] = [];
+  for (const r of registered) blockShadingByObj.set(r.objectId, []);
+
+  for (let by0 = 2; by0 + 7 < height - 2; by0 += 8) {
+    for (let bx0 = 2; bx0 + 7 < width - 2; bx0 += 8) {
+      const centerId = idMap[(by0 + 3) * width + (bx0 + 3)];
+      if (centerId <= 0 || centerId > maxId) continue;
+      const cReg = regById.get(centerId);
+      if (!cReg || !cReg.isSolid) continue;
+
+      let cnt = 0;
+      let beaSum = 0;
+      let albSum = 0;
+      for (let dy = 0; dy < 8; dy++) {
+        const row = (by0 + dy) * width;
+        for (let dx = 0; dx < 8; dx++) {
+          const p = row + bx0 + dx;
+          if (idMap[p] !== centerId) continue;
+          // Exclude 3px contact AO borders from macroscopic direct/shadow irradiance blocks
+          if (
+            idMap[p - 3] !== centerId ||
+            idMap[p + 3] !== centerId ||
+            idMap[p - 3 * width] !== centerId ||
+            idMap[p + 3 * width] !== centerId
+          ) {
+            continue;
+          }
+          beaSum += beaLinMap[p];
+          albSum += albLinMap[p];
+          cnt++;
+        }
+      }
+      if (cnt >= 36) {
+        const blkRatio = (beaSum / cnt) / Math.max(albSum / cnt, 0.03);
+        blockShadingByObj.get(centerId)!.push(blkRatio);
+        if (cReg.opticalClass === 'dielectric') {
+          sceneDielectricBlocks.push(blkRatio);
+        }
+      }
+    }
+  }
+
+  const sceneLitBlockRef =
+    sceneDielectricBlocks.length >= 8
+      ? quantile(Float64Array.from(sceneDielectricBlocks).sort(), 0.85)
+      : 1.0;
 
   const audits: LensObjectAudit[] = [];
 
@@ -252,8 +464,20 @@ export function evaluateLensBuffers(params: {
 
     // Separate interior pixels (1px eroded away from ObjectID silhouette boundaries to prevent MSAA edge contamination)
     const interiorPx: number[] = [];
-    const contactJunctionShading: number[] = [];
-    const contactJunctionNormals: Array<[number, number, number]> = [];
+    const localContactDrops: number[] = [];
+
+    const maxContactDepthDelta = profile.shading.contactMaxDepthDeltaM;
+    const LOCAL_AO_DIRS: ReadonlyArray<readonly [number, number]> = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ];
+    const LOCAL_AO_STEPS: readonly number[] = [7, 11, 16];
 
     for (const p of pxList) {
       const x = p % width;
@@ -274,40 +498,79 @@ export function evaluateLensBuffers(params: {
         interiorPx.push(p);
       }
 
-      // Check 3px neighborhood for true 3D physical concave contact junction with another solid mesh
-      if (isInterior4 && x >= 4 && x < width - 4 && y >= 4 && y < height - 4) {
+      // Check 3px neighborhood for true 3D physical CONCAVE contact junction with an adjacent solid mesh,
+      // pairing each seam pixel against nearby (7..16px) interior baseline pixels on the same coplanar face
+      // so cast shadows elsewhere on tall columns/walls never corrupt local contact AO measurement.
+      if (reg.isSolid && isInterior4 && x >= 3 && x < width - 3 && y >= 3 && y < height - 3) {
         const myDepth = depthM[p];
         const mx = normX[p];
         const my = normY[p];
         const mz = normZ[p];
-        let touchesGroundedNeighbor = false;
-        const offsets = [-3, 3, -3 * width, 3 * width, -2 - 2 * width, 2 + 2 * width];
-        for (const off of offsets) {
-          const np = p + off;
+        const wx = worldX[p];
+        const wy = worldY[p];
+        const wz = worldZ[p];
+
+        let touchesConcaveSolid = false;
+        for (const [dx, dy] of CONTACT_DISK_OFFSETS) {
+          const np = p + dy * width + dx;
           const nid = idMap[np];
-          if (nid !== 0 && nid !== reg.objectId) {
-            const dz = Math.abs(depthM[np] - myDepth);
-            const ndot = mx * normX[np] + my * normY[np] + mz * normZ[np];
-            if (dz <= 0.14 && ndot < 0.82) {
-              touchesGroundedNeighbor = true;
-              break;
-            }
+          if (nid === 0 || nid === reg.objectId) continue;
+          const nReg = regById.get(nid);
+          if (!nReg || !nReg.isSolid) continue;
+
+          const dz = Math.abs(depthM[np] - myDepth);
+          if (dz > maxContactDepthDelta) continue;
+
+          const nnx = normX[np];
+          const nny = normY[np];
+          const nnz = normZ[np];
+          const ndot = mx * nnx + my * nny + mz * nnz;
+          if (ndot >= 0.82) continue;
+
+          // True 3D concavity test: neighbor surface bends into forward halfspace of my normal (and vice versa),
+          // strictly excluding 270deg outer convex ledges/steps!
+          const vxToN = worldX[np] - wx;
+          const vyToN = worldY[np] - wy;
+          const vzToN = worldZ[np] - wz;
+          const intoMyHalf = vxToN * mx + vyToN * my + vzToN * mz;
+          const intoNbHalf = -(vxToN * nnx + vyToN * nny + vzToN * nnz);
+          if (intoMyHalf >= -0.008 && intoNbHalf >= -0.008 && intoMyHalf + intoNbHalf >= 0.004) {
+            touchesConcaveSolid = true;
+            break;
           }
         }
-        if (touchesGroundedNeighbor) {
-          const po = p * 4;
-          const albL = linearLumaFromSrgbBytes(
-            buffers.albedoRgba[po],
-            buffers.albedoRgba[po + 1],
-            buffers.albedoRgba[po + 2],
-          );
-          const beaL = linearLumaFromSrgbBytes(
-            buffers.beautyRgba[po],
-            buffers.beautyRgba[po + 1],
-            buffers.beautyRgba[po + 2],
-          );
-          contactJunctionShading.push(beaL / Math.max(albL, 0.03));
-          contactJunctionNormals.push([mx, my, mz]);
+
+        if (touchesConcaveSolid) {
+          const sJunc = beaLinMap[p] / Math.max(albLinMap[p], 0.03);
+          let baseSum = 0;
+          let baseCnt = 0;
+
+          for (const [ux, uy] of LOCAL_AO_DIRS) {
+            for (const step of LOCAL_AO_STEPS) {
+              const bx = x + ux * step;
+              const by = y + uy * step;
+              if (bx < 6 || bx >= width - 6 || by < 6 || by >= height - 6) continue;
+              const bp = by * width + bx;
+              if (idMap[bp] !== reg.objectId) continue;
+              if (
+                idMap[bp - 5] !== reg.objectId ||
+                idMap[bp + 5] !== reg.objectId ||
+                idMap[bp - 5 * width] !== reg.objectId ||
+                idMap[bp + 5 * width] !== reg.objectId
+              ) {
+                continue;
+              }
+              if (normX[bp] * mx + normY[bp] * my + normZ[bp] * mz < 0.88) continue;
+              if (Math.abs(depthM[bp] - myDepth) > 0.45) continue;
+              baseSum += beaLinMap[bp] / Math.max(albLinMap[bp], 0.03);
+              baseCnt++;
+            }
+          }
+
+          if (baseCnt >= 2) {
+            const sBaseLocal = baseSum / baseCnt;
+            localContactDrops.push((sBaseLocal - sJunc) / Math.max(sBaseLocal, 0.05));
+          }
         }
       }
     }
@@ -323,6 +586,7 @@ export function evaluateLensBuffers(params: {
     const beautyLinArr = new Float64Array(nAct);
     const relightLinArr = new Float64Array(nAct);
     const shadingRatioArr = new Float64Array(nAct);
+    const signedDotSun0Arr = new Float64Array(nAct);
 
     let midMetalCount = 0;
     let blackCrushCount = 0;
@@ -333,9 +597,17 @@ export function evaluateLensBuffers(params: {
 
     const albLaplacians: number[] = [];
     const normLaplacians: number[] = [];
-    const terminatorGrads: number[] = [];
+    const transmissiveGrads: number[] = [];
+    const grazingOrHalfBeaLin: number[] = [];
 
-    // Accumulate lit vs shadow linear RGB ratios for warm-key / cool-shadow ΔHue
+    // Edge/curvature vs flat face-interior samples for Rule 5A
+    const edgeRoughs: number[] = [];
+    const flatRoughs: number[] = [];
+    const edgeAlbNorms: number[] = [];
+    const flatAlbNorms: number[] = [];
+    const edgeAlbLins: number[] = [];
+    const flatAlbLins: number[] = [];
+
     const pixelShadingRecords: Array<{
       p: number;
       sRatio: number;
@@ -353,6 +625,8 @@ export function evaluateLensBuffers(params: {
     for (let i = 0; i < nAct; i++) {
       const p = activePx[i];
       const o = p * 4;
+      const x = p % width;
+      const y = Math.floor(p / width);
 
       const ar = buffers.albedoRgba[o];
       const ag = buffers.albedoRgba[o + 1];
@@ -364,7 +638,7 @@ export function evaluateLensBuffers(params: {
       albMaxChanSrgbArr[i] = Math.max(ar, ag, ab);
       albLinArr[i] = albLin;
 
-      const rough = buffers.roughMetalRgba[o] / 255;
+      const rough = roughMap[p];
       const metal = buffers.roughMetalRgba[o + 1] / 255;
       roughArr[i] = rough;
       metalArr[i] = metal;
@@ -373,7 +647,7 @@ export function evaluateLensBuffers(params: {
       const br = buffers.beautyRgba[o];
       const bg = buffers.beautyRgba[o + 1];
       const bb = buffers.beautyRgba[o + 2];
-      const beaLin = linearLumaFromSrgbBytes(br, bg, bb);
+      const beaLin = beaLinMap[p];
       beautyLinArr[i] = beaLin;
 
       const rr = buffers.relight90Rgba[o];
@@ -389,8 +663,31 @@ export function evaluateLensBuffers(params: {
       const nx = normX[p];
       const ny = normY[p];
       const nz = normZ[p];
-      dotSun0Sum += Math.max(0, nx * sun0x + ny * sun0y + nz * sun0z);
+      const ndotl0 = nx * sun0x + ny * sun0y + nz * sun0z;
+      signedDotSun0Arr[i] = ndotl0;
+      dotSun0Sum += Math.max(0, ndotl0);
       dotSun90Sum += Math.max(0, nx * sun90x + ny * sun90y + nz * sun90z);
+
+      // Grazing / Sun-Half-Angle Specular Pixel Detection (`N*V <= 0.35` or `N*H >= 0.92`)
+      let vx = cpx - worldX[p];
+      let vy = cpy - worldY[p];
+      let vz = cpz - worldZ[p];
+      const vLen = Math.hypot(vx, vy, vz) || 1;
+      vx /= vLen;
+      vy /= vLen;
+      vz /= vLen;
+      const ndotv = Math.max(0, nx * vx + ny * vy + nz * vz);
+      let hx = sun0x + vx;
+      let hy = sun0y + vy;
+      let hz = sun0z + vz;
+      const hLen = Math.hypot(hx, hy, hz) || 1;
+      hx /= hLen;
+      hy /= hLen;
+      hz /= hLen;
+      const ndoth = ndotl0 > 0.03 ? Math.max(0, nx * hx + ny * hy + nz * hz) : 0;
+      if (ndotv <= 0.35 || ndoth >= 0.92) {
+        grazingOrHalfBeaLin.push(beaLin);
+      }
 
       const sRatio = beaLin / Math.max(albLin, 0.03);
       shadingRatioArr[i] = sRatio;
@@ -410,10 +707,29 @@ export function evaluateLensBuffers(params: {
         dotSun90: nx * sun90x + ny * sun90y + nz * sun90z,
       });
 
-      // Local 4-neighbor Laplacians on coplanar interior pixels
-      const x = p % width;
-      const y = Math.floor(p / width);
-      if (x > 1 && x < width - 2 && y > 1 && y < height - 2) {
+      // Adaptive in-object spatial reflection gradient for `transmissive` surfaces (up to +-4px span)
+      if (reg.opticalClass === 'transmissive') {
+        let rStep = 0;
+        while (rStep < 4 && x + rStep + 1 < width && idMap[p + rStep + 1] === reg.objectId) rStep++;
+        let lStep = 0;
+        while (lStep < 4 && x - lStep - 1 >= 0 && idMap[p - lStep - 1] === reg.objectId) lStep++;
+        let dStep = 0;
+        while (dStep < 4 && y + dStep + 1 < height && idMap[p + (dStep + 1) * width] === reg.objectId) dStep++;
+        let uStep = 0;
+        while (uStep < 4 && y - uStep - 1 >= 0 && idMap[p - (uStep + 1) * width] === reg.objectId) uStep++;
+
+        if (rStep + lStep >= 2 || dStep + uStep >= 2) {
+          const gx = rStep + lStep >= 2 ? Math.abs(beaLinMap[p + rStep] - beaLinMap[p - lStep]) : 0;
+          const gy =
+            dStep + uStep >= 2
+              ? Math.abs(beaLinMap[p + dStep * width] - beaLinMap[p - uStep * width])
+              : 0;
+          transmissiveGrads.push(Math.hypot(gx, gy));
+        }
+      }
+
+      // Local 4-neighbor Laplacians on coplanar interior pixels + geometric edge curvature classification
+      if (x > 2 && x < width - 3 && y > 2 && y < height - 3) {
         const pl = p - 1;
         const pr = p + 1;
         const pu = p - width;
@@ -436,12 +752,38 @@ export function evaluateLensBuffers(params: {
             const avgNy = 0.25 * (normY[pl] + normY[pr] + normY[pu] + normY[pd]);
             const avgNz = 0.25 * (normZ[pl] + normZ[pr] + normZ[pu] + normZ[pd]);
             normLaplacians.push(Math.hypot(nx - avgNx, ny - avgNy, nz - avgNz));
+          }
 
-            const sl = linearLumaFromSrgbBytes(buffers.beautyRgba[pl * 4], buffers.beautyRgba[pl * 4 + 1], buffers.beautyRgba[pl * 4 + 2]) / Math.max(alL, 0.04);
-            const sr = linearLumaFromSrgbBytes(buffers.beautyRgba[pr * 4], buffers.beautyRgba[pr * 4 + 1], buffers.beautyRgba[pr * 4 + 2]) / Math.max(alR, 0.04);
-            const su = linearLumaFromSrgbBytes(buffers.beautyRgba[pu * 4], buffers.beautyRgba[pu * 4 + 1], buffers.beautyRgba[pu * 4 + 2]) / Math.max(alU, 0.04);
-            const sd = linearLumaFromSrgbBytes(buffers.beautyRgba[pd * 4], buffers.beautyRgba[pd * 4 + 1], buffers.beautyRgba[pd * 4 + 2]) / Math.max(alD, 0.04);
-            terminatorGrads.push(Math.hypot(sr - sl, sd - su) * 0.5);
+          // Geometric normal curvature within 2px inside the same ObjectID (for Rule 5A edge/curvature coupling)
+          if (profile.microSurface.structuredCraft.enabled && reg.isSolid) {
+            let maxTurn = 0;
+            const curNeighbors = [pl, pr, pu, pd, p - 2, p + 2, p - 2 * width, p + 2 * width];
+            for (const q of curNeighbors) {
+              if (idMap[q] === reg.objectId && Math.abs(depthM[q] - depthM[p]) < 0.08) {
+                const turn = 1 - (nx * normX[q] + ny * normY[q] + nz * normZ[q]);
+                if (turn > maxTurn) maxTurn = turn;
+              }
+            }
+            const albNorm = albSrgb / 255;
+            if (maxTurn >= 0.055) {
+              edgeRoughs.push(rough);
+              edgeAlbNorms.push(albNorm);
+              edgeAlbLins.push(albLin);
+            } else if (
+              maxTurn <= 0.015 &&
+              x >= 4 &&
+              x < width - 4 &&
+              y >= 4 &&
+              y < height - 4 &&
+              idMap[p - 4] === reg.objectId &&
+              idMap[p + 4] === reg.objectId &&
+              idMap[p - 4 * width] === reg.objectId &&
+              idMap[p + 4 * width] === reg.objectId
+            ) {
+              flatRoughs.push(rough);
+              flatAlbNorms.push(albNorm);
+              flatAlbLins.push(albLin);
+            }
           }
         }
       }
@@ -455,6 +797,7 @@ export function evaluateLensBuffers(params: {
     const sortedBeaLin = Float64Array.from(beautyLinArr).sort();
     const sortedRelLin = Float64Array.from(relightLinArr).sort();
     const sortedShading = Float64Array.from(shadingRatioArr).sort();
+    const sortedDotSun0 = Float64Array.from(signedDotSun0Arr).sort();
 
     const metallicMedian = round3(quantile(sortedMetal, 0.5));
     const effectiveClass: OpticalClass =
@@ -473,7 +816,6 @@ export function evaluateLensBuffers(params: {
     const roughnessMedian = round3(quantile(sortedRough, 0.5));
     const roughnessIqr = round3(quantile(sortedRough, 0.75) - quantile(sortedRough, 0.25));
 
-    // 85%-trimmed mean on Laplacians so 1px 3D geometric bevel creases don't masquerade as intra-face noise
     albLaplacians.sort((a, b) => a - b);
     normLaplacians.sort((a, b) => a - b);
     const trimMean = (arr: readonly number[], keepFrac = 0.85): number => {
@@ -486,29 +828,50 @@ export function evaluateLensBuffers(params: {
     const albedoHfNoise = round3(trimMean(albLaplacians, 0.85));
     const normalMicroHf = round3(trimMean(normLaplacians, 0.85));
 
-    // Shading clusters, terminator gradient sharpness, and warm-key / cool-shadow ΔHue
+    // === Rule 3A: Lighting Dynamic Ratio (P90/P10) & Warm-Key / Cool-Shadow Delta-Hue ===
     const { clusters: lumaClusters, bimodalSharpness } = countShadingClusters(sortedShading);
     const sP10 = quantile(sortedShading, 0.1);
     const sP90 = quantile(sortedShading, 0.9);
-    const sSpan = sP90 - sP10;
+    const keyShadowRatio = round3(sP90 / Math.max(sP10, 0.01));
+    const ndotlP15 = quantile(sortedDotSun0, 0.15);
+    const ndotlP85 = quantile(sortedDotSun0, 0.85);
+
+    const objBlocks = blockShadingByObj.get(reg.objectId) ?? [];
+    const sortedObjBlocks = objBlocks.length >= 4 ? Float64Array.from(objBlocks).sort() : null;
+    const blockP10 = sortedObjBlocks ? quantile(sortedObjBlocks, 0.1) : sP10;
+    const blockP90 = sortedObjBlocks ? quantile(sortedObjBlocks, 0.9) : sP90;
+
+    const hasSunlitRegion = Math.max(blockP90, sP90) >= 0.72 * sceneLitBlockRef;
+    const hasShadowedRegion = blockP10 <= 0.76 * sceneLitBlockRef;
+    const spansCastShadow =
+      sortedObjBlocks !== null &&
+      hasSunlitRegion &&
+      hasShadowedRegion &&
+      blockP90 - blockP10 >= 0.18 &&
+      blockP90 / Math.max(blockP10, 0.02) >= 1.28;
+    const spansGeometricTerminator =
+      hasSunlitRegion && ndotlP85 >= 0.28 && ndotlP15 <= -0.05;
+
     const hasLitAndShadow =
-      sSpan >= 0.28 &&
-      sP90 / Math.max(sP10, 0.05) >= 1.55 &&
-      screenSharePct >= profile.largeSurfaceSharePct;
+      reg.isSolid &&
+      effectiveClass === 'dielectric' &&
+      screenSharePct >= profile.litShadowSharePct &&
+      (spansCastShadow || spansGeometricTerminator);
     const terminatorGrad = round3(bimodalSharpness);
 
     let shadowKeyHueShiftDeg = 0;
     if (hasLitAndShadow) {
-      const sMid = 0.5 * (sP10 + sP90);
+      const litCut = quantile(sortedShading, 0.65);
+      const shdCut = quantile(sortedShading, 0.35);
       let litR = 0, litG = 0, litB = 0, litN = 0;
       let shdR = 0, shdG = 0, shdB = 0, shdN = 0;
       for (const rec of pixelShadingRecords) {
-        if (rec.sRatio >= sMid + 0.08 * sSpan) {
+        if (rec.sRatio >= litCut) {
           litR += rec.cr;
           litG += rec.cg;
           litB += rec.cb;
           litN++;
-        } else if (rec.sRatio <= sMid - 0.08 * sSpan) {
+        } else if (rec.sRatio <= shdCut) {
           shdR += rec.cr;
           shdG += rec.cg;
           shdB += rec.cb;
@@ -518,52 +881,261 @@ export function evaluateLensBuffers(params: {
       if (litN > 8 && shdN > 8) {
         const litHc = rgbToHueChroma(litR / litN, litG / litN, litB / litN);
         const shdHc = rgbToHueChroma(shdR / shdN, shdG / shdN, shdB / shdN);
-        if (litHc.chroma >= 0.03 && shdHc.chroma >= 0.03) {
+        if (litHc.chroma >= 0.012 && shdHc.chroma >= 0.012) {
           shadowKeyHueShiftDeg = round1(circularHueDistanceDeg(litHc.hueDeg, shdHc.hueDeg));
         }
       }
     }
 
-    // Contact AO drop near true 3D grounded concave junctions
+    // === Rule 3B: Full-Scale Concave Contact AO Drop (local-paired 7..16px baseline, >= 0.5% screen share) ===
     let contactAoDrop = 0;
     let hasGroundedContactSeam = false;
-    if (contactJunctionShading.length >= 30 && interiorPx.length >= 120) {
-      let jnx = 0, jny = 0, jnz = 0;
-      for (const [nx, ny, nz] of contactJunctionNormals) {
-        jnx += nx;
-        jny += ny;
-        jnz += nz;
-      }
-      const jLen = Math.hypot(jnx, jny, jnz) || 1;
-      jnx /= jLen;
-      jny /= jLen;
-      jnz /= jLen;
+    if (reg.isSolid && localContactDrops.length >= 16 && interiorPx.length >= 48) {
+      hasGroundedContactSeam = true;
+      const sortedDrops = Float64Array.from(localContactDrops).sort();
+      contactAoDrop = round3(quantile(sortedDrops, 0.55));
+    }
 
-      // Baseline interior pixels on the same face orientation (>= 6px away from any other ObjectID)
-      const baselineShading: number[] = [];
-      for (const rec of pixelShadingRecords) {
-        const p = rec.p;
-        const x = p % width;
-        const y = Math.floor(p / width);
-        if (x < 7 || x >= width - 7 || y < 7 || y >= height - 7) continue;
-        if (normX[p] * jnx + normY[p] * jny + normZ[p] * jnz < 0.88) continue;
-        if (
-          idMap[p - 6] === reg.objectId &&
-          idMap[p + 6] === reg.objectId &&
-          idMap[p - 6 * width] === reg.objectId &&
-          idMap[p + 6 * width] === reg.objectId
-        ) {
-          baselineShading.push(rec.beaL / Math.max(rec.albL, 0.03));
+    // === Rule 4: Transmissive Reflection Contrast/Gradient & Grazing Fresnel Specular ===
+    let transmissiveContrast = 0;
+    let transmissiveGradP75 = 0;
+    if (effectiveClass === 'transmissive') {
+      transmissiveContrast = round3(
+        quantile(sortedBeaLin, 0.95) / Math.max(quantile(sortedBeaLin, 0.15), 1e-4),
+      );
+      if (transmissiveGrads.length > 0) {
+        const sortedTGrads = Float64Array.from(transmissiveGrads).sort();
+        transmissiveGradP75 = round3(quantile(sortedTGrads, 0.75));
+      }
+    }
+
+    let grazingBeautyP95 = round3(quantile(sortedBeaLin, 0.95));
+    const minGrazingPx = Math.max(24, Math.floor(nAct * 0.03));
+    const hasGrazingOrHalfAnglePixels = grazingOrHalfBeaLin.length >= minGrazingPx;
+    if (hasGrazingOrHalfAnglePixels) {
+      const sortedGrazing = Float64Array.from(grazingOrHalfBeaLin).sort();
+      grazingBeautyP95 = round3(Math.max(grazingBeautyP95, quantile(sortedGrazing, 0.95)));
+    }
+
+    // === Rule 5: Structured Craft Over Isotropic Cloud Noise (Photoreal Large Solid Surfaces >= 2.0%) ===
+    const isLargeSurface = screenSharePct >= profile.largeSurfaceSharePct;
+    let edgeRoughnessDelta = 0;
+    let edgeAlbedoDelta = 0;
+    let structureAnisotropyP85 = 0;
+
+    if (
+      profile.microSurface.structuredCraft.enabled &&
+      isLargeSurface &&
+      reg.isSolid &&
+      effectiveClass !== 'emissive' &&
+      effectiveClass !== 'transmissive'
+    ) {
+      if (edgeRoughs.length >= 30 && flatRoughs.length >= 60) {
+        const sER = Float64Array.from(edgeRoughs).sort();
+        const sFR = Float64Array.from(flatRoughs).sort();
+        edgeRoughnessDelta = round3(Math.abs(quantile(sER, 0.5) - quantile(sFR, 0.5)));
+
+        const sEAN = Float64Array.from(edgeAlbNorms).sort();
+        const sFAN = Float64Array.from(flatAlbNorms).sort();
+        const sEAL = Float64Array.from(edgeAlbLins).sort();
+        const sFAL = Float64Array.from(flatAlbLins).sort();
+        edgeAlbedoDelta = round3(
+          Math.max(
+            Math.abs(quantile(sEAN, 0.5) - quantile(sFAN, 0.5)),
+            Math.abs(quantile(sEAL, 0.5) - quantile(sFAL, 0.5)),
+          ),
+        );
+      }
+
+      // Local 8x8 strided (3px stride = 22x22px patch) centered & perspective-de-foreshortened structure tensor
+      // Spanning >1 correlation wavelength of fine Perlin noise ensures isotropic 3D cloud noise scores < 0.30,
+      // while tile grout grids, formwork seams, wood planks, corrugation ribs, and brushed grain score >= 0.55.
+      if (bboxPx) {
+        const [bxMin, byMin, bxMax, byMax] = bboxPx;
+        const roughCoherences: number[] = [];
+        const normCoherences: number[] = [];
+
+        const rg1Buf = new Float64Array(64);
+        const rg2Buf = new Float64Array(64);
+        const ng1Buf = new Float64Array(64 * 3);
+        const ng2Buf = new Float64Array(64 * 3);
+        const STRIDE = 3;
+        const SPAN = 7 * STRIDE; // 21px (8x8 sample grid)
+
+        for (let by0 = Math.max(2, byMin); by0 + SPAN <= Math.min(height - 3, byMax); by0 += 12) {
+          for (let bx0 = Math.max(2, bxMin); bx0 + SPAN <= Math.min(width - 3, bxMax); bx0 += 12) {
+            let validCount = 0;
+            let nbxSum = 0;
+            let nbySum = 0;
+            let nbzSum = 0;
+            let zSum = 0;
+            const blockPixels: number[] = [];
+
+            for (let sy = 0; sy < 8; sy++) {
+              const row = (by0 + sy * STRIDE) * width;
+              for (let sx = 0; sx < 8; sx++) {
+                const p = row + bx0 + sx * STRIDE;
+                if (idMap[p] !== reg.objectId) continue;
+                const pl = p - 1;
+                const pr = p + 1;
+                const pu = p - width;
+                const pd = p + width;
+                if (
+                  idMap[pl] !== reg.objectId ||
+                  idMap[pr] !== reg.objectId ||
+                  idMap[pu] !== reg.objectId ||
+                  idMap[pd] !== reg.objectId
+                ) {
+                  continue;
+                }
+                const dAvg = 0.25 * (depthM[pl] + depthM[pr] + depthM[pu] + depthM[pd]);
+                if (Math.abs(depthM[p] - dAvg) >= 0.04) continue;
+
+                const pnx = normX[p];
+                const pny = normY[p];
+                const pnz = normZ[p];
+                // Exclude 3D geometric mesh bevel creases from interior surface texture blocks
+                if (
+                  1 - (pnx * normX[pl] + pny * normY[pl] + pnz * normZ[pl]) >= 0.035 ||
+                  1 - (pnx * normX[pr] + pny * normY[pr] + pnz * normZ[pr]) >= 0.035 ||
+                  1 - (pnx * normX[pu] + pny * normY[pu] + pnz * normZ[pu]) >= 0.035 ||
+                  1 - (pnx * normX[pd] + pny * normY[pd] + pnz * normZ[pd]) >= 0.035
+                ) {
+                  continue;
+                }
+
+                blockPixels.push(p);
+                nbxSum += pnx;
+                nbySum += pny;
+                nbzSum += pnz;
+                zSum += depthM[p];
+                validCount++;
+              }
+            }
+
+            if (validCount < 36) continue;
+            const nbLen = Math.hypot(nbxSum, nbySum, nbzSum) || 1;
+            const xform = computeBlockTangentTransform(
+              bx0 + SPAN * 0.5,
+              by0 + SPAN * 0.5,
+              zSum / validCount,
+              nbxSum / nbLen,
+              nbySum / nbLen,
+              nbzSum / nbLen,
+              width,
+              height,
+              heroCamera,
+            );
+            if (!xform) continue;
+
+            let meanRg1 = 0;
+            let meanRg2 = 0;
+            let meanNg1x = 0, meanNg2x = 0;
+            let meanNg1y = 0, meanNg2y = 0;
+            let meanNg1z = 0, meanNg2z = 0;
+
+            for (let k = 0; k < validCount; k++) {
+              const p = blockPixels[k];
+              const pl = p - 1;
+              const pr = p + 1;
+              const pu = p - width;
+              const pd = p + width;
+
+              const drx = 0.5 * (roughMap[pr] - roughMap[pl]);
+              const dry = 0.5 * (roughMap[pd] - roughMap[pu]);
+              const rg1 = xform.a11 * drx;
+              const rg2 = xform.a21 * drx + xform.a22 * dry;
+              rg1Buf[k] = rg1;
+              rg2Buf[k] = rg2;
+              meanRg1 += rg1;
+              meanRg2 += rg2;
+
+              const dnxX = 0.5 * (normX[pr] - normX[pl]);
+              const dnxY = 0.5 * (normX[pd] - normX[pu]);
+              const ng1x = xform.a11 * dnxX;
+              const ng2x = xform.a21 * dnxX + xform.a22 * dnxY;
+
+              const dnyX = 0.5 * (normY[pr] - normY[pl]);
+              const dnyY = 0.5 * (normY[pd] - normY[pu]);
+              const ng1y = xform.a11 * dnyX;
+              const ng2y = xform.a21 * dnyX + xform.a22 * dnyY;
+
+              const dnzX = 0.5 * (normZ[pr] - normZ[pl]);
+              const dnzY = 0.5 * (normZ[pd] - normZ[pu]);
+              const ng1z = xform.a11 * dnzX;
+              const ng2z = xform.a21 * dnzX + xform.a22 * dnzY;
+
+              ng1Buf[k * 3] = ng1x;
+              ng2Buf[k * 3] = ng2x;
+              ng1Buf[k * 3 + 1] = ng1y;
+              ng2Buf[k * 3 + 1] = ng2y;
+              ng1Buf[k * 3 + 2] = ng1z;
+              ng2Buf[k * 3 + 2] = ng2z;
+
+              meanNg1x += ng1x;
+              meanNg2x += ng2x;
+              meanNg1y += ng1y;
+              meanNg2y += ng2y;
+              meanNg1z += ng1z;
+              meanNg2z += ng2z;
+            }
+
+            meanRg1 /= validCount;
+            meanRg2 /= validCount;
+            meanNg1x /= validCount;
+            meanNg2x /= validCount;
+            meanNg1y /= validCount;
+            meanNg2y /= validCount;
+            meanNg1z /= validCount;
+            meanNg2z /= validCount;
+
+            let rCxx = 0, rCxy = 0, rCyy = 0;
+            let nCxx = 0, nCxy = 0, nCyy = 0;
+
+            for (let k = 0; k < validCount; k++) {
+              const cr1 = rg1Buf[k] - meanRg1;
+              const cr2 = rg2Buf[k] - meanRg2;
+              rCxx += cr1 * cr1;
+              rCxy += cr1 * cr2;
+              rCyy += cr2 * cr2;
+
+              const cnx1 = ng1Buf[k * 3] - meanNg1x;
+              const cnx2 = ng2Buf[k * 3] - meanNg2x;
+              const cny1 = ng1Buf[k * 3 + 1] - meanNg1y;
+              const cny2 = ng2Buf[k * 3 + 1] - meanNg2y;
+              const cnz1 = ng1Buf[k * 3 + 2] - meanNg1z;
+              const cnz2 = ng2Buf[k * 3 + 2] - meanNg2z;
+
+              nCxx += cnx1 * cnx1 + cny1 * cny1 + cnz1 * cnz1;
+              nCxy += cnx1 * cnx2 + cny1 * cny2 + cnz1 * cnz2;
+              nCyy += cnx2 * cnx2 + cny2 * cny2 + cnz2 * cnz2;
+            }
+
+            const rTracePerPx = (rCxx + rCyy) / validCount;
+            if (rTracePerPx >= 0.000045) {
+              const rEps = 0.00003 * validCount;
+              const rDiff = Math.hypot(rCxx - rCyy, 2 * rCxy);
+              roughCoherences.push(rDiff / (rCxx + rCyy + rEps));
+            }
+
+            const nTracePerPx = (nCxx + nCyy) / validCount;
+            if (nTracePerPx >= 0.00014) {
+              const nEps = 0.00008 * validCount;
+              const nDiff = Math.hypot(nCxx - nCyy, 2 * nCxy);
+              normCoherences.push(nDiff / (nCxx + nCyy + nEps));
+            }
+          }
         }
-      }
 
-      if (baselineShading.length >= 50) {
-        hasGroundedContactSeam = true;
-        contactJunctionShading.sort((a, b) => a - b);
-        baselineShading.sort((a, b) => a - b);
-        const medJunction = quantile(contactJunctionShading, 0.4);
-        const medBase = quantile(baselineShading, 0.55);
-        contactAoDrop = round3((medBase - medJunction) / Math.max(medBase, 0.05));
+        let roughP85 = 0;
+        if (roughCoherences.length >= 3) {
+          roughP85 = quantile(Float64Array.from(roughCoherences).sort(), 0.85);
+        }
+        let normP85 = 0;
+        if (normCoherences.length >= 3) {
+          normP85 = quantile(Float64Array.from(normCoherences).sort(), 0.85);
+        }
+        structureAnisotropyP85 = round3(Math.max(roughP85, normP85));
       }
     }
 
@@ -593,9 +1165,28 @@ export function evaluateLensBuffers(params: {
     const bakedShadowFreezeShare =
       sun90FacingCount >= 30 ? round3(frozenDarkCount / sun90FacingCount) : 0;
 
-    const isLargeSurface = screenSharePct >= profile.largeSurfaceSharePct;
-
     // === Evaluate Bounds Per ObjectID ===
+    if (effectiveClass === 'transmissive') {
+      const minContrast = profile.optics.transmissiveContrastMin;
+      const minGradP75 = profile.optics.transmissiveGradP75Min;
+      if (transmissiveContrast < minContrast || transmissiveGradP75 < minGradP75) {
+        faults.push({
+          stage: 'LENS',
+          rule: 'TRANSMISSIVE_AND_GRAZING_OPTICS',
+          status: 'FAIL',
+          mesh: reg.mesh,
+          material: reg.material,
+          worldPos: reg.worldPos,
+          screenSharePct,
+          measured: { transmissiveContrast, transmissiveGradP75 },
+          expectedBand: `P95/P15 >= ${minContrast} & gradP75 >= ${minGradP75}`,
+          bboxPx,
+          physicalCause: `Transmissive surface "${reg.mesh}" (${screenSharePct}% screen share) lacks live reflection dynamics (P95/P15=${transmissiveContrast} vs >=${minContrast}, gradP75=${transmissiveGradP75} vs >=${minGradP75} — flat cardboard window or sticker puddle).`,
+          owner: 'MATERIAL',
+        });
+      }
+    }
+
     if (effectiveClass === 'dielectric') {
       const [sLo, sHi] = profile.albedo.dielectricSrgbBand;
       const [lLo, lHi] = profile.albedo.dielectricLinearBand;
@@ -721,76 +1312,156 @@ export function evaluateLensBuffers(params: {
         });
       }
 
-      if (hasLitAndShadow) {
-        const [tLo, tHi] = profile.shading.terminatorGradBand;
-        if (terminatorGrad < tLo || terminatorGrad > tHi) {
+      // Rule 4B: Grazing Fresnel Specular Response (photoreal smooth <= 0.45 roughness or metallic surfaces)
+      if (
+        profile.optics.grazingSpecularEnabled &&
+        hasGrazingOrHalfAnglePixels &&
+        (roughnessMedian <= profile.optics.grazingMaxRoughness || effectiveClass === 'metal')
+      ) {
+        const rawGrazingTarget = albedoLinearMedian * profile.optics.grazingBeautyOverAlbedoMin;
+        // Cap post-AgX 8-bit sRGB tone-mapped target at 0.78 linear (~230 sRGB, ~2.4 HDR pre-AgX) so high-F0 silver/white stays physically reachable
+        const effectiveGrazingTarget = round3(Math.min(rawGrazingTarget, 0.78));
+        if (grazingBeautyP95 < effectiveGrazingTarget) {
           faults.push({
             stage: 'LENS',
-            rule: 'SHADING_TERMINATOR_PROFILE',
+            rule: 'TRANSMISSIVE_AND_GRAZING_OPTICS',
             status: 'FAIL',
             mesh: reg.mesh,
             material: reg.material,
             worldPos: reg.worldPos,
             screenSharePct,
-            measured: terminatorGrad,
-            expectedBand: profile.shading.terminatorGradBand,
+            measured: {
+              grazingBeautyP95,
+              albedoLinearMedian,
+              roughnessMedian,
+            },
+            expectedBand: `grazingBeautyP95 >= ${effectiveGrazingTarget}`,
             bboxPx,
-            physicalCause: `Mesh "${reg.mesh}" shading plateau concentration (${terminatorGrad}) lies outside ${profile.lensId} terminator profile [${tLo}, ${tHi}].`,
+            physicalCause: `Mesh "${reg.mesh}" (roughness=${roughnessMedian}, class=${effectiveClass}) lacks grazing Fresnel / specular response at N*V<=0.35 or N*H>=0.92 (P95=${grazingBeautyP95} < ${effectiveGrazingTarget} — dead-Lambertian chalk response).`,
             owner: 'MATERIAL',
           });
         }
+      }
 
-        const [cLo, cHi] = profile.shading.lumaClusterCountBand;
-        if (lumaClusters < cLo || lumaClusters > cHi) {
+      // Rule 5: Structured Craft Over Isotropic Noise (photoreal solid surfaces >= 2.0%)
+      if (
+        profile.microSurface.structuredCraft.enabled &&
+        isLargeSurface &&
+        reg.isSolid
+      ) {
+        const sc = profile.microSurface.structuredCraft;
+        const passesEdgeCoupling =
+          edgeRoughnessDelta >= sc.minEdgeRoughnessDelta ||
+          edgeAlbedoDelta >= sc.minEdgeAlbedoDelta;
+        const passesAnisotropy = structureAnisotropyP85 >= sc.minStructureAnisotropyP85;
+
+        if (!passesEdgeCoupling && !passesAnisotropy) {
           faults.push({
             stage: 'LENS',
-            rule: 'CEL_VALUE_CLUSTERS',
+            rule: 'STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE',
             status: 'FAIL',
             mesh: reg.mesh,
             material: reg.material,
             worldPos: reg.worldPos,
             screenSharePct,
-            measured: lumaClusters,
-            expectedBand: profile.shading.lumaClusterCountBand,
+            measured: {
+              edgeRoughnessDelta,
+              edgeAlbedoDelta,
+              structureAnisotropyP85,
+            },
+            expectedBand: `|dRough_edge| >= ${sc.minEdgeRoughnessDelta} OR |dAlbedo_edge| >= ${sc.minEdgeAlbedoDelta} OR structureAnisotropyP85 >= ${sc.minStructureAnisotropyP85}`,
             bboxPx,
-            physicalCause: `Mesh "${reg.mesh}" exhibits ${lumaClusters} shading value cluster(s), outside ${profile.lensId} target [${cLo}, ${cHi}].`,
-            owner: 'LIGHT',
+            physicalCause: `Large photoreal solid "${reg.mesh}" (${screenSharePct}% screen share) uses unstructured isotropic cloud noise (|dRough_edge|=${edgeRoughnessDelta}, |dAlbedo_edge|=${edgeAlbedoDelta}, structureAnisotropyP85=${structureAnisotropyP85} < ${sc.minStructureAnisotropyP85}); author directional grout/grain/streak craft or edge/curvature wear coupling.`,
+            owner: 'MATERIAL',
           });
         }
+      }
 
+      // Rule 3A + Terminator / Cel Clusters
+      if (hasLitAndShadow) {
+        if (isLargeSurface) {
+          const [tLo, tHi] = profile.shading.terminatorGradBand;
+          if (terminatorGrad < tLo || terminatorGrad > tHi) {
+            faults.push({
+              stage: 'LENS',
+              rule: 'SHADING_TERMINATOR_PROFILE',
+              status: 'FAIL',
+              mesh: reg.mesh,
+              material: reg.material,
+              worldPos: reg.worldPos,
+              screenSharePct,
+              measured: terminatorGrad,
+              expectedBand: profile.shading.terminatorGradBand,
+              bboxPx,
+              physicalCause: `Mesh "${reg.mesh}" shading plateau concentration (${terminatorGrad}) lies outside ${profile.lensId} terminator profile [${tLo}, ${tHi}].`,
+              owner: 'MATERIAL',
+            });
+          }
+
+          const [cLo, cHi] = profile.shading.lumaClusterCountBand;
+          if (lumaClusters < cLo || lumaClusters > cHi) {
+            faults.push({
+              stage: 'LENS',
+              rule: 'CEL_VALUE_CLUSTERS',
+              status: 'FAIL',
+              mesh: reg.mesh,
+              material: reg.material,
+              worldPos: reg.worldPos,
+              screenSharePct,
+              measured: lumaClusters,
+              expectedBand: profile.shading.lumaClusterCountBand,
+              bboxPx,
+              physicalCause: `Mesh "${reg.mesh}" exhibits ${lumaClusters} shading value cluster(s), outside ${profile.lensId} target [${cLo}, ${cHi}].`,
+              owner: 'LIGHT',
+            });
+          }
+        }
+
+        const minRatio = profile.shading.keyShadowRatioMin;
         const [hLo, hHi] = profile.shading.shadowKeyHueShiftDegBand;
-        if (shadowKeyHueShiftDeg < hLo || shadowKeyHueShiftDeg > hHi) {
+        const ratioFail = keyShadowRatio < minRatio;
+        const hueFail = shadowKeyHueShiftDeg < hLo || shadowKeyHueShiftDeg > hHi;
+
+        if (ratioFail || hueFail) {
+          const reasons: string[] = [];
+          if (ratioFail) {
+            reasons.push(`P90/P10 lighting dynamic ratio=${keyShadowRatio} (< ${minRatio})`);
+          }
+          if (hueFail) {
+            reasons.push(`warm-key/cool-shadow deltaHue=${shadowKeyHueShiftDeg}deg (outside [${hLo}, ${hHi}]deg)`);
+          }
           faults.push({
             stage: 'LENS',
-            rule: 'SHADOW_KEY_HUE_SHIFT',
+            rule: 'KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM',
             status: 'FAIL',
             mesh: reg.mesh,
             material: reg.material,
             worldPos: reg.worldPos,
             screenSharePct,
-            measured: shadowKeyHueShiftDeg,
-            expectedBand: profile.shading.shadowKeyHueShiftDegBand,
+            measured: { keyShadowRatio, shadowKeyHueShiftDeg },
+            expectedBand: `keyShadowRatio >= ${minRatio} & deltaHue in [${hLo}, ${hHi}]deg`,
             bboxPx,
-            physicalCause: `Mesh "${reg.mesh}" key-to-shadow hue shift ΔHue=${shadowKeyHueShiftDeg}deg lies outside [${hLo}, ${hHi}]deg (missing warm-key / cool-shadow chromatic separation).`,
+            physicalCause: `Solid mesh "${reg.mesh}" (${screenSharePct}% screen share) fails key/shadow contrast separation: ${reasons.join('; ')}.`,
             owner: 'LIGHT',
           });
         }
       }
 
-      if (hasGroundedContactSeam && profile.shading.contactAoDropMin > 0 && isLargeSurface) {
+      // Rule 3B: Full-Scale Concave Contact AO Seam (>= 0.5% screen share!)
+      if (hasGroundedContactSeam && profile.shading.contactAoDropMin > 0) {
         if (contactAoDrop < profile.shading.contactAoDropMin) {
           faults.push({
             stage: 'LENS',
-            rule: 'CONTACT_AO_JUNCTION',
+            rule: 'KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM',
             status: 'FAIL',
             mesh: reg.mesh,
             material: reg.material,
             worldPos: reg.worldPos,
             screenSharePct,
-            measured: contactAoDrop,
-            expectedBand: [profile.shading.contactAoDropMin, 0.85],
+            measured: { contactAoDrop },
+            expectedBand: [profile.shading.contactAoDropMin, 0.9],
             bboxPx,
-            physicalCause: `Grounded receiver "${reg.mesh}" lacks contact AO darkening at 3D junctions (drop=${(contactAoDrop * 100).toFixed(1)}% < ${(profile.shading.contactAoDropMin * 100).toFixed(1)}%).`,
+            physicalCause: `Solid mesh "${reg.mesh}" (${screenSharePct}% screen share) lacks 3D concave contact AO darkening within 3px of adjacent solid seam (drop=${(contactAoDrop * 100).toFixed(1)}% < ${(profile.shading.contactAoDropMin * 100).toFixed(1)}%).`,
             owner: 'LIGHT',
           });
         }
@@ -852,7 +1523,7 @@ export function evaluateLensBuffers(params: {
           bboxPx,
           physicalCause: frozenBakedPatch
             ? `Mesh "${reg.mesh}" retains ${(bakedShadowFreezeShare * 100).toFixed(1)}% frozen dark shadow patch on faces directly illuminated by the +90deg rotated sun (illegal baked-in shadow).`
-            : `Directional mesh "${reg.mesh}" shows near-zero lighting response (ΔL=${relightMeanDelta}) when rotating sun azimuth +90deg (unlit / baked lightmap freeze).`,
+            : `Directional mesh "${reg.mesh}" shows near-zero lighting response (deltaL=${relightMeanDelta}) when rotating sun azimuth +90deg (unlit / baked lightmap freeze).`,
           owner: 'LIGHT',
         });
       }
@@ -881,8 +1552,15 @@ export function evaluateLensBuffers(params: {
         normalMicroHf,
         terminatorGrad,
         lumaClusters,
+        keyShadowRatio,
         shadowKeyHueShiftDeg,
         contactAoDrop,
+        transmissiveContrast,
+        transmissiveGradP75,
+        grazingBeautyP95,
+        edgeRoughnessDelta,
+        edgeAlbedoDelta,
+        structureAnisotropyP85,
         relightBlackCrushShare,
         relightWhiteClipShare,
         relightMeanDelta,
