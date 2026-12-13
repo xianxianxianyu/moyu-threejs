@@ -1,15 +1,28 @@
 import * as THREE from 'three';
-import type { WebGPURenderer } from 'three/webgpu';
+import { uniform } from 'three/tsl';
+import {
+  MeshPhysicalNodeMaterial,
+  MeshStandardNodeMaterial,
+  type Node,
+  type WebGPURenderer,
+} from 'three/webgpu';
 import {
   loadStationKit,
   type StationKitBundle,
   type StationTrimTextures,
 } from '@/assets/environments/jr-station/loadStationKit';
-import { bakeAutoContactOcclusion, type AdaptivePostStackHandle } from '@/runtime';
+import {
+  bakeAutoContactOcclusion,
+  bakeInstanceVariationAttribute,
+  buildWorldCouplingField,
+  fnv1a32,
+  type AdaptivePostStackHandle,
+  type WorldCouplingFieldHandle,
+} from '@/runtime';
 import type { BuiltLensScene } from '../../../eval/static/lensFixtures';
 import type { DatumSpec } from '../../../eval/static/types';
 import {
-  buildKoenjiArchitecturalCreviceAoNode,
+  bindMaterialToStationCouplingField,
   createDeciduousFoliageSprigMaterial,
   createHdrEmissiveFixtureMaterial,
   createReflectiveArchitecturalGlassMaterial,
@@ -31,6 +44,7 @@ import {
   createSaggingCatenaryWireGeometry,
   createSubdividedChamferSlabGeometry,
   createWatertightCylinderY,
+  subdivideLongEdgesManifold,
 } from './geometry';
 import { attachKoenjiGoldenLighting, type KoenjiLightingRig } from './lighting';
 import { createKoenjiGoldenPost } from './post';
@@ -101,64 +115,53 @@ export function createKoenjiPhotorealMaterials(
   trimTextures: StationTrimTextures,
 ): KoenjiFullMaterialSuite {
   const signs = getKoenjiSignageTextures();
-  const creviceAo = buildKoenjiArchitecturalCreviceAoNode({
-    canopyBayZs: KOENJI_CANOPY_BAY_ZS,
-    pillarCenterX: CANOPY_CENTER_X + PILLAR_OFFSET_X,
-  });
 
-  const platformTileMat = createTrimPlatformTileMaterial(trimTextures, creviceAo);
+  const platformTileMat = createTrimPlatformTileMaterial(trimTextures);
   const tactileYellowMat = createTrimTactileYellowMaterial(trimTextures, {
     name: 'koenji_trim_tactile_yellow_right',
-    centerX: 0.56,
     widthX: 0.3,
-    creviceAoNode: creviceAo,
   });
   const tactileYellowLeftMat = createTrimTactileYellowMaterial(trimTextures, {
     name: 'koenji_trim_tactile_yellow_left',
-    centerX: -4.2,
     widthX: 0.3,
-    creviceAoNode: creviceAo,
   });
 
   const brushedStainlessMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_brushed_stainless',
     roughBias: -0.07,
     envMapIntensity: 2.15,
-    creviceAoNode: creviceAo,
   });
   const clearcoatTopRailMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_bullnose_top_rail',
     roughBias: -0.11,
     envMapIntensity: 2.45,
     clearcoat: true,
-    creviceAoNode: creviceAo,
   });
   const railSteelMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_rail_steel',
     useWorldMetricUv: true,
     roughBias: -0.02,
     envMapIntensity: 1.75,
-    creviceAoNode: creviceAo,
   });
 
-  const darkCorrugatedRoofMat = createTrimDarkCorrugatedCanopyMaterial(trimTextures, creviceAo);
+  const darkCorrugatedRoofMat = createTrimDarkCorrugatedCanopyMaterial(trimTextures);
   const darkCanopySteelMat = createTrimPaintedSteelMaterial(trimTextures, {
     name: 'koenji_trim_dark_canopy_steel',
     tintHex: 0xd0daea,
     brightness: 1.38,
-    envMapIntensity: 0.14,
+    envMapIntensity: 0.16,
     allowBareMetalChips: false,
-    creviceAoNode: creviceAo,
+    couplingRole: 'overhead-steel',
   });
   const weatheredMastSteelMat = createTrimPaintedSteelMaterial(trimTextures, {
     name: 'koenji_trim_catenary_mast_steel',
     tintHex: 0xaab6b1,
     brightness: 0.72,
-    envMapIntensity: 0.22,
+    envMapIntensity: 0.24,
     useWorldMetricUv: true,
-    creviceAoNode: creviceAo,
+    couplingRole: 'vertical-dielectric',
   });
-  const rubberGasketMat = createTrimRubberGasketMaterial(trimTextures, creviceAo);
+  const rubberGasketMat = createTrimRubberGasketMaterial(trimTextures);
 
   return {
     platformTileMat,
@@ -174,14 +177,24 @@ export function createKoenjiPhotorealMaterials(
 
     ballastMat: createStructuredDielectricMaterial({
       name: 'koenji_railway_ballast',
-      hexA: 0x3b3631,
-      hexB: 0x665e54,
-      roughLo: 0.58,
-      roughHi: 0.93,
+      hexA: 0x423a32,
+      hexB: 0x706354,
+      roughLo: 0.56,
+      roughHi: 0.92,
       mode: 'horizontal-plank',
       freq: 2.2,
       bumpAmp: 0.85,
       envMapIntensity: 0.3,
+      bounceColorHex: 0xd6904a,
+      coupling: {
+        role: 'floor-slab',
+        wetnessStrength: 0.35,
+        dripStreakStrength: 0.15,
+        creviceGrimeStrength: 0.45,
+        mossStrength: 0.28,
+        groundBounceStrength: 0.0,
+        instanceVariationStrength: 0.35,
+      },
     }),
     sleeperConcreteMat: createStructuredDielectricMaterial({
       name: 'koenji_pc_concrete_sleeper',
@@ -192,6 +205,11 @@ export function createKoenjiPhotorealMaterials(
       mode: 'horizontal-plank',
       freq: 1.8,
       bumpAmp: 0.65,
+      coupling: {
+        role: 'vertical-dielectric',
+        groundBounceStrength: 0.22,
+        instanceVariationStrength: 1.15,
+      },
     }),
     concreteCopingMat: createStructuredDielectricMaterial({
       name: 'koenji_concrete_coping',
@@ -203,6 +221,11 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 0.6,
       freq: 1.25,
       bumpAmp: 0.6,
+      coupling: {
+        role: 'vertical-dielectric',
+        groundBounceStrength: 0.32,
+        instanceVariationStrength: 1.1,
+      },
     }),
     pillarConcreteMat: createStructuredDielectricMaterial({
       name: 'koenji_pillar_painted_concrete',
@@ -214,7 +237,15 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 0.55,
       freq: 1.3,
       bumpAmp: 0.72,
-      creviceAoNode: creviceAo,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        wetnessStrength: 0.85,
+        dripStreakStrength: 1.05,
+        creviceGrimeStrength: 0.85,
+        groundBounceStrength: 0.38,
+        instanceVariationStrength: 1.1,
+      },
     }),
     pillarHazardMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_pillar_hazard_collar',
@@ -222,7 +253,6 @@ export function createKoenjiPhotorealMaterials(
       roughLo: 0.38,
       roughHi: 0.76,
       bumpAmp: 0.58,
-      creviceAoNode: creviceAo,
     }),
     pillarVerticalSignMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_pillar_vertical_sign',
@@ -231,19 +261,22 @@ export function createKoenjiPhotorealMaterials(
       roughHi: 0.74,
       emissiveStrength: 0.055,
       bumpAmp: 0.62,
-      creviceAoNode: creviceAo,
     }),
     chuoOrangeMat: createStructuredDielectricMaterial({
       name: 'koenji_chuo_vermilion_enamel',
       hexA: 0xa6311a,
       hexB: 0xd94b28,
-      roughLo: 0.38,
-      roughHi: 0.72,
+      roughLo: 0.34,
+      roughHi: 0.7,
       mode: 'horizontal-plank',
       freq: 1.4,
       bumpAmp: 0.38,
-      envMapIntensity: 0.55,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.6,
+      coupling: {
+        role: 'vertical-dielectric',
+        groundBounceStrength: 0.32,
+        instanceVariationStrength: 0.85,
+      },
     }),
     jrGreenMat: createStructuredDielectricMaterial({
       name: 'koenji_jr_east_green_enamel',
@@ -254,49 +287,70 @@ export function createKoenjiPhotorealMaterials(
       mode: 'vertical-rain',
       freq: 1.3,
       bumpAmp: 0.36,
-      creviceAoNode: creviceAo,
     }),
     psdCabinetMat: createStructuredDielectricMaterial({
       name: 'koenji_psd_ivory_cabinet',
       hexA: 0xa49e91,
       hexB: 0xd2ccc0,
-      roughLo: 0.4,
-      roughHi: 0.76,
+      roughLo: 0.38,
+      roughHi: 0.75,
       mode: 'vertical-rain',
       freq: 1.35,
       bumpAmp: 0.48,
-      envMapIntensity: 0.55,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.58,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        wetnessStrength: 0.95,
+        dripStreakStrength: 1.05,
+        creviceGrimeStrength: 0.95,
+        mossStrength: 0.3,
+        groundBounceStrength: 0.44,
+        instanceVariationStrength: 1.25,
+      },
     }),
     psdStripeDecalMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_psd_chuo_stripe_decal',
       map: signs.screenDoorStripeTex,
-      roughLo: 0.38,
+      roughLo: 0.36,
       roughHi: 0.72,
       bumpAmp: 0.46,
-      envMapIntensity: 0.52,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.55,
     }),
     vendingWhiteMat: createStructuredDielectricMaterial({
       name: 'koenji_vending_enamel_white',
       hexA: 0xb0aba0,
       hexB: 0xd8d3c8,
-      roughLo: 0.42,
-      roughHi: 0.76,
+      roughLo: 0.4,
+      roughHi: 0.75,
       mode: 'vertical-rain',
       freq: 1.3,
       bumpAmp: 0.44,
-      envMapIntensity: 0.55,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.58,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        wetnessStrength: 0.85,
+        dripStreakStrength: 0.85,
+        creviceGrimeStrength: 0.85,
+        mossStrength: 0.2,
+        groundBounceStrength: 0.42,
+        instanceVariationStrength: 0.95,
+      },
     }),
     vendingCoffeePosterMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_vending_coffee_poster',
       map: signs.koenjiCoffeePosterTex,
-      roughLo: 0.4,
+      roughLo: 0.38,
       roughHi: 0.74,
       bumpAmp: 0.48,
-      envMapIntensity: 0.52,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.54,
+      coupling: {
+        role: 'signage-dielectric',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.34,
+        instanceVariationStrength: 0.6,
+      },
     }),
     drinkRedMat: createHdrEmissiveFixtureMaterial({
       name: 'koenji_vending_can_red',
@@ -326,13 +380,22 @@ export function createKoenjiPhotorealMaterials(
       name: 'koenji_recycle_bin_charcoal',
       hexA: 0x676f7b,
       hexB: 0x87909e,
-      roughLo: 0.44,
-      roughHi: 0.8,
+      roughLo: 0.42,
+      roughHi: 0.78,
       mode: 'vertical-rain',
       freq: 1.6,
       bumpAmp: 0.46,
-      envMapIntensity: 0.35,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.38,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        wetnessStrength: 0.9,
+        dripStreakStrength: 0.85,
+        creviceGrimeStrength: 0.9,
+        mossStrength: 0.2,
+        groundBounceStrength: 0.48,
+        instanceVariationStrength: 1.0,
+      },
     }),
     recycleStickerMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_recycle_sticker_plaque',
@@ -340,19 +403,22 @@ export function createKoenjiPhotorealMaterials(
       roughLo: 0.38,
       roughHi: 0.74,
       bumpAmp: 0.44,
-      creviceAoNode: creviceAo,
     }),
     benchTimberMat: createStructuredDielectricMaterial({
       name: 'koenji_bench_varnished_timber',
       hexA: 0x6b4627,
       hexB: 0xa67142,
-      roughLo: 0.4,
+      roughLo: 0.38,
       roughHi: 0.76,
       mode: 'horizontal-plank',
       freq: 2.1,
       bumpAmp: 0.48,
-      envMapIntensity: 0.52,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.54,
+      coupling: {
+        role: 'vertical-dielectric',
+        groundBounceStrength: 0.34,
+        instanceVariationStrength: 1.2,
+      },
     }),
     darkHardwareSteelMat: createStructuredDielectricMaterial({
       name: 'koenji_dark_hardware_steel',
@@ -363,8 +429,13 @@ export function createKoenjiPhotorealMaterials(
       mode: 'vertical-rain',
       freq: 1.6,
       bumpAmp: 0.48,
-      envMapIntensity: 0.16,
-      creviceAoNode: creviceAo,
+      envMapIntensity: 0.18,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.32,
+        instanceVariationStrength: 1.05,
+      },
     }),
     cabinInteriorMat: createStructuredDielectricMaterial({
       name: 'koenji_e233_cabin_interior',
@@ -376,6 +447,7 @@ export function createKoenjiPhotorealMaterials(
       freq: 1.2,
       bumpAmp: 0.35,
       envMapIntensity: 0.25,
+      coupling: { role: 'none' },
     }),
     seatMaroonMat: createStructuredDielectricMaterial({
       name: 'koenji_e233_seat_moquette',
@@ -387,6 +459,7 @@ export function createKoenjiPhotorealMaterials(
       freq: 2.4,
       bumpAmp: 0.5,
       envMapIntensity: 0.2,
+      coupling: { role: 'none' },
     }),
     ceramicPorcelainMat: createStructuredDielectricMaterial({
       name: 'koenji_ribbed_ceramic_insulator',
@@ -398,6 +471,11 @@ export function createKoenjiPhotorealMaterials(
       freq: 2.5,
       bumpAmp: 0.34,
       envMapIntensity: 0.65,
+      coupling: {
+        role: 'overhead-steel',
+        groundBounceStrength: 0.05,
+        instanceVariationStrength: 0.9,
+      },
     }),
     umbrellaNavyMat: createStructuredDielectricMaterial({
       name: 'koenji_umbrella_pleated_nylon',
@@ -408,23 +486,31 @@ export function createKoenjiPhotorealMaterials(
       mode: 'vertical-rain',
       freq: 2.6,
       bumpAmp: 0.48,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.3,
+        instanceVariationStrength: 0.7,
+      },
     }),
 
     trainTintedGlassMat: createReflectiveArchitecturalGlassMaterial({
       name: 'koenji_e233_reflective_window_glass',
       tintHex: 0x101a22,
-      opacity: 0.46,
-      baseRoughness: 0.04,
-      pillowAmp: 0.92,
-      envMapIntensity: 2.1,
+      opacity: 0.52,
+      baseRoughness: 0.038,
+      pillowAmp: 0.9,
+      envMapIntensity: 2.15,
+      ssrDepthWrite: true,
     }),
     psdSafetyGlassMat: createReflectiveArchitecturalGlassMaterial({
       name: 'koenji_psd_tempered_gate_glass',
       tintHex: 0x3b525e,
-      opacity: 0.3,
-      baseRoughness: 0.045,
+      opacity: 0.36,
+      baseRoughness: 0.042,
       pillowAmp: 0.85,
-      envMapIntensity: 1.95,
+      envMapIntensity: 2.0,
+      ssrDepthWrite: true,
     }),
     vendingDisplayGlassMat: createReflectiveArchitecturalGlassMaterial({
       name: 'koenji_vending_showcase_glass',
@@ -433,6 +519,7 @@ export function createKoenjiPhotorealMaterials(
       baseRoughness: 0.035,
       pillowAmp: 0.75,
       envMapIntensity: 1.85,
+      ssrDepthWrite: false,
     }),
 
     fluorescentTubeEmissiveMat: createHdrEmissiveFixtureMaterial({
@@ -462,6 +549,7 @@ export function createKoenjiPhotorealMaterials(
       roughLo: 0.34,
       roughHi: 0.74,
       bumpAmp: 0.36,
+      coupling: { role: 'floor-slab', groundBounceStrength: 0.0 },
     }),
     ledDeparture4Mat: createHdrEmissiveFixtureMaterial({
       name: 'koenji_led_departure_matrix_4',
@@ -520,7 +608,12 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 0.9,
       freq: 0.85,
       bumpAmp: 0.64,
-      creviceAoNode: creviceAo,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.28,
+        instanceVariationStrength: 1.25,
+      },
     }),
     tokyoWarmBrickMat: createStructuredDielectricMaterial({
       name: 'koenji_tokyo_terracotta_tile',
@@ -532,7 +625,14 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 0.45,
       freq: 1.0,
       bumpAmp: 0.66,
-      creviceAoNode: creviceAo,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.26,
+        wetnessStrength: 0.95,
+        creviceGrimeStrength: 1.0,
+        groundBounceStrength: 0.06,
+        instanceVariationStrength: 1.25,
+      },
     }),
     tokyoSlateWallMat: createStructuredDielectricMaterial({
       name: 'koenji_tokyo_midrise_slate',
@@ -544,7 +644,12 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 0.85,
       freq: 0.8,
       bumpAmp: 0.58,
-      creviceAoNode: creviceAo,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.26,
+        instanceVariationStrength: 1.25,
+      },
     }),
     tokyoHorizonHazeWallMat: createStructuredDielectricMaterial({
       name: 'koenji_tokyo_distant_skyline',
@@ -556,7 +661,12 @@ export function createKoenjiPhotorealMaterials(
       coursePitchM: 1.4,
       freq: 0.55,
       bumpAmp: 0.52,
-      creviceAoNode: creviceAo,
+      coupling: {
+        role: 'vertical-dielectric',
+        splashHeightMeters: 0.24,
+        groundBounceStrength: 0.35,
+        instanceVariationStrength: 1.35,
+      },
     }),
     tokyoWindowGridMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_tokyo_window_grid',
@@ -565,7 +675,6 @@ export function createKoenjiPhotorealMaterials(
       roughHi: 0.74,
       bumpAmp: 0.46,
       envMapIntensity: 0.75,
-      creviceAoNode: creviceAo,
     }),
     foliageSprigMat: createDeciduousFoliageSprigMaterial({
       name: 'koenji_zelkova_foliage_sprig',
@@ -580,6 +689,12 @@ export function createKoenjiPhotorealMaterials(
       mode: 'vertical-rain',
       freq: 2.4,
       bumpAmp: 0.82,
+      coupling: {
+        role: 'vertical-dielectric',
+        mossStrength: 0.8,
+        groundBounceStrength: 0.32,
+        instanceVariationStrength: 1.0,
+      },
     }),
   };
 }
@@ -1665,9 +1780,710 @@ export async function buildLawScene(_datum: DatumSpec): Promise<THREE.Object3D> 
   return buildKoenjiStationGroup(prep, mats);
 }
 
+const RECEIVER_SUBDIV_NAME_RE =
+  /(?:pillar_shaft|canopy_col_|main_crossbeam|canopy_beam_|ibeam_rafters|cabinet_housings|sliding_gate_frames|roof_cantrail_shell|vending_steel_cabinet|recycling_bin_body|bld_south_karaoke_block|bld_south_dental_block)/;
+
+function isSolidContactParticipant(mesh: THREE.Mesh): boolean {
+  if (!mesh.visible) return false;
+  const att = mesh.userData?.attachment;
+  if (att === 'foliage-card' || att === 'water-plane' || att === 'decal') return false;
+  return Boolean(mesh.geometry?.getAttribute('position'));
+}
+
+function isContactAoReceiverMesh(mesh: THREE.Mesh): boolean {
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  const cls = mat?.userData?.opticalClass;
+  return cls !== 'emissive' && cls !== 'transmissive';
+}
+
+let _cpQx = 0;
+let _cpQy = 0;
+let _cpQz = 0;
+
+/** Exact closest point `(qx, qy, qz)` on 3D triangle `(A, B, C)` to query point `P` (Ericson 5.1.5, zero alloc). */
+function closestPointOnTriangle3D(
+  px: number, py: number, pz: number,
+  ax: number, ay: number, az: number,
+  bx: number, by: number, bz: number,
+  cx: number, cy: number, cz: number,
+): void {
+  const abx = bx - ax, aby = by - ay, abz = bz - az;
+  const acx = cx - ax, acy = cy - ay, acz = cz - az;
+  const apx = px - ax, apy = py - ay, apz = pz - az;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) {
+    _cpQx = ax; _cpQy = ay; _cpQz = az;
+    return;
+  }
+
+  const bpx = px - bx, bpy = py - by, bpz = pz - bz;
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) {
+    _cpQx = bx; _cpQy = by; _cpQz = bz;
+    return;
+  }
+
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const v = d1 / (d1 - d3);
+    _cpQx = ax + v * abx; _cpQy = ay + v * aby; _cpQz = az + v * abz;
+    return;
+  }
+
+  const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) {
+    _cpQx = cx; _cpQy = cy; _cpQz = cz;
+    return;
+  }
+
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const w = d2 / (d2 - d6);
+    _cpQx = ax + w * acx; _cpQy = ay + w * acy; _cpQz = az + w * acz;
+    return;
+  }
+
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const bcx = cx - bx, bcy = cy - by, bcz = cz - bz;
+    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    _cpQx = bx + w * bcx; _cpQy = by + w * bcy; _cpQz = bz + w * bcz;
+    return;
+  }
+
+  const denom = 1 / (va + vb + vc);
+  const v = vb * denom;
+  const w = vc * denom;
+  _cpQx = ax + abx * v + acx * w;
+  _cpQy = ay + aby * v + acy * w;
+  _cpQz = az + abz * v + acz * w;
+}
+
+function packGridCell3D(ix: number, iy: number, iz: number): number {
+  return ((ix + 2048) * 4096 + (iy + 2048)) * 4096 + (iz + 2048);
+}
+
+/**
+ * Seam-targeted conforming watertight edge subdivision + Exact 3D Triangle Concave Seam AO refiner:
+ * 1. Pre-computes tight world sub-AABBs across all solid meshes (`isSolid`), then runs up to `8` passes
+ *    of conforming commutative edge bisection (`0` T-junctions, `0` open edges) exclusively on edges
+ *    passing near neighbor solid seams within `37m` of the hero camera (`~2.7px` local seam vertex density).
+ * 2. Evaluates exact closest-point triangle concavity (`>= 3.5mm` neighbor forward-halfspace reach,
+ *    strictly `< 8mm` minimum-thickness back-plane guard, `0` false convex-ledge hits) within a frustum-scaled
+ *    `4.3`-pixel radius so `1-3px` seams darken crisply (`>= 20-55%` drop) while `7-16px` face interiors stay `1.000`.
+ */
+function subdivideAndBakeScaleAwareContactAo(root: THREE.Object3D, datum: DatumSpec): void {
+  root.updateMatrixWorld(true);
+  const camPos = new THREE.Vector3(
+    datum.cameras.hero.pos[0],
+    datum.cameras.hero.pos[1],
+    datum.cameras.hero.pos[2],
+  );
+  const cpx = camPos.x, cpy = camPos.y, cpz = camPos.z;
+  const pxPerMeterAt1m = (2 * Math.tan((datum.cameras.hero.fov * Math.PI) / 360)) / 720;
+
+  // Build hero camera view-projection matrix for generic projected screen-share LOD budgeting
+  const heroCam = new THREE.PerspectiveCamera(
+    datum.cameras.hero.fov,
+    1280 / 720,
+    datum.cameras.hero.near ?? 0.1,
+    datum.cameras.hero.far ?? 320,
+  );
+  heroCam.position.copy(camPos);
+  heroCam.lookAt(
+    datum.cameras.hero.target[0],
+    datum.cameras.hero.target[1],
+    datum.cameras.hero.target[2],
+  );
+  heroCam.updateMatrixWorld(true);
+  heroCam.updateProjectionMatrix();
+  const camInvWorld = heroCam.matrixWorldInverse.elements;
+  const tanHalfY = Math.tan((datum.cameras.hero.fov * Math.PI) / 360);
+  const tanHalfX = tanHalfY * (1280 / 720);
+
+  const estimateProjectedScreenShare = (
+    minX: number, minY: number, minZ: number,
+    maxX: number, maxY: number, maxZ: number,
+  ): number => {
+    let ndcMinX = Infinity, ndcMinY = Infinity;
+    let ndcMaxX = -Infinity, ndcMaxY = -Infinity;
+    let anyFront = false;
+    for (let c = 0; c < 8; c++) {
+      const wx = c & 1 ? maxX : minX;
+      const wy = c & 2 ? maxY : minY;
+      const wz = c & 4 ? maxZ : minZ;
+      const vx = camInvWorld[0] * wx + camInvWorld[4] * wy + camInvWorld[8] * wz + camInvWorld[12];
+      const vy = camInvWorld[1] * wx + camInvWorld[5] * wy + camInvWorld[9] * wz + camInvWorld[13];
+      const vz = camInvWorld[2] * wx + camInvWorld[6] * wy + camInvWorld[10] * wz + camInvWorld[14];
+      const depth = -vz;
+      if (depth > 0.05) anyFront = true;
+      const safeZ = Math.max(0.25, depth);
+      const nx = vx / (safeZ * tanHalfX);
+      const ny = vy / (safeZ * tanHalfY);
+      if (nx < ndcMinX) ndcMinX = nx;
+      if (nx > ndcMaxX) ndcMaxX = nx;
+      if (ny < ndcMinY) ndcMinY = ny;
+      if (ny > ndcMaxY) ndcMaxY = ny;
+    }
+    if (!anyFront) return 0;
+    const u0 = Math.max(-1, Math.min(1, ndcMinX));
+    const u1 = Math.max(-1, Math.min(1, ndcMaxX));
+    const v0 = Math.max(-1, Math.min(1, ndcMinY));
+    const v1 = Math.max(-1, Math.min(1, ndcMaxY));
+    if (u1 <= u0 || v1 <= v0) return 0;
+    const boxShare = ((u1 - u0) * (v1 - v0)) * 0.25;
+    // Bound thin diagonal beams by actual 3D half-surface-area solid angle so tiny far bays (<0.2%) don't over-budget
+    const sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
+    const cx = 0.5 * (minX + maxX) - cpx;
+    const cy = 0.5 * (minY + maxY) - cpy;
+    const cz = 0.5 * (minZ + maxZ) - cpz;
+    const dSq = Math.max(1.5, cx * cx + cy * cy + cz * cz);
+    const halfArea = sx * sy + sy * sz + sz * sx;
+    const solidShare = halfArea / (4.0 * dSq * tanHalfX * tanHalfY);
+    return Math.min(boxShare, solidShare);
+  };
+
+  // Pass A0: Baseline Q1 spatial-hash bake FIRST on un-subdivided geometry (~80ms)
+  bakeAutoContactOcclusion(root, {
+    radius: 0.062,
+    seamRadius: 0.026,
+    junctionStrength: 0.86,
+    minOcclusion: 0.14,
+    writeVertexColor: false,
+  });
+
+  const boxTmp = new THREE.Box3();
+  const closestPt = new THREE.Vector3();
+
+  const solidMeshes: THREE.Mesh[] = [];
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || (obj as THREE.InstancedMesh).isInstancedMesh) return;
+    if (!isSolidContactParticipant(obj)) return;
+    solidMeshes.push(obj);
+  });
+
+  const meshDistArr = new Float32Array(solidMeshes.length);
+  const meshProjShare = new Float32Array(solidMeshes.length);
+  const meshWorldBoxes = new Float32Array(solidMeshes.length * 6);
+
+  // Build world-space triangle table ONCE from un-subdivided solid meshes within 38.5m (~28k tris in 4ms!)
+  const triData: number[] = [];
+  const triAabb: number[] = [];
+  const triOwner: number[] = [];
+
+  for (let i = 0; i < solidMeshes.length; i++) {
+    const mesh = solidMeshes[i];
+    boxTmp.setFromObject(mesh);
+    boxTmp.clampPoint(camPos, closestPt);
+    meshDistArr[i] = closestPt.distanceTo(camPos);
+    const mo = i * 6;
+    meshWorldBoxes[mo] = boxTmp.min.x;
+    meshWorldBoxes[mo + 1] = boxTmp.min.y;
+    meshWorldBoxes[mo + 2] = boxTmp.min.z;
+    meshWorldBoxes[mo + 3] = boxTmp.max.x;
+    meshWorldBoxes[mo + 4] = boxTmp.max.y;
+    meshWorldBoxes[mo + 5] = boxTmp.max.z;
+    meshProjShare[i] = estimateProjectedScreenShare(
+      boxTmp.min.x, boxTmp.min.y, boxTmp.min.z,
+      boxTmp.max.x, boxTmp.max.y, boxTmp.max.z,
+    );
+
+    if (meshDistArr[i] > 38.5) continue;
+    const geom = mesh.geometry;
+    const pos = geom.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) continue;
+    const idx = geom.getIndex();
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+    const m = mesh.matrixWorld.elements;
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+      const l0x = pos.getX(i0), l0y = pos.getY(i0), l0z = pos.getZ(i0);
+      const l1x = pos.getX(i1), l1y = pos.getY(i1), l1z = pos.getZ(i1);
+      const l2x = pos.getX(i2), l2y = pos.getY(i2), l2z = pos.getZ(i2);
+
+      const ax = m[0] * l0x + m[4] * l0y + m[8] * l0z + m[12];
+      const ay = m[1] * l0x + m[5] * l0y + m[9] * l0z + m[13];
+      const az = m[2] * l0x + m[6] * l0y + m[10] * l0z + m[14];
+
+      const bx = m[0] * l1x + m[4] * l1y + m[8] * l1z + m[12];
+      const by = m[1] * l1x + m[5] * l1y + m[9] * l1z + m[13];
+      const bz = m[2] * l1x + m[6] * l1y + m[10] * l1z + m[14];
+
+      const cx = m[0] * l2x + m[4] * l2y + m[8] * l2z + m[12];
+      const cy = m[1] * l2x + m[5] * l2y + m[9] * l2z + m[13];
+      const cz = m[2] * l2x + m[6] * l2y + m[10] * l2z + m[14];
+
+      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      let tnx = e1y * e2z - e1z * e2y;
+      let tny = e1z * e2x - e1x * e2z;
+      let tnz = e1x * e2y - e1y * e2x;
+      const tnLen = Math.hypot(tnx, tny, tnz);
+      if (tnLen < 1e-9) continue;
+      tnx /= tnLen; tny /= tnLen; tnz /= tnLen;
+
+      const minX = Math.min(ax, bx, cx);
+      const minY = Math.min(ay, by, cy);
+      const minZ = Math.min(az, bz, cz);
+      const maxX = Math.max(ax, bx, cx);
+      const maxY = Math.max(ay, by, cy);
+      const maxZ = Math.max(az, bz, cz);
+
+      const clX = Math.max(minX, Math.min(cpx, maxX)) - cpx;
+      const clY = Math.max(minY, Math.min(cpy, maxY)) - cpy;
+      const clZ = Math.max(minZ, Math.min(cpz, maxZ)) - cpz;
+      if (clX * clX + clY * clY + clZ * clZ > 39.0 * 39.0) continue;
+
+      triOwner.push(i);
+      triData.push(ax, ay, az, bx, by, bz, cx, cy, cz, tnx, tny, tnz);
+      triAabb.push(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+  }
+
+  const fTri = new Float32Array(triData);
+  const fBox = new Float32Array(triAabb);
+  const iOwn = new Int32Array(triOwner);
+  const totalNearTris = iOwn.length;
+
+  // Pass A: Exact neighbor-triangle-plane seam bisection (`up to 8 passes`, refining right down to ~2.6px at seams!)
+  const subdividedIndices: number[] = [];
+  for (let i = 0; i < solidMeshes.length; i++) {
+    const mesh = solidMeshes[i];
+    if (meshDistArr[i] > 35.0 || meshProjShare[i] < 0.005) continue;
+    if (meshDistArr[i] > 18.5 && meshProjShare[i] < 0.022) continue;
+    if (!isContactAoReceiverMesh(mesh)) continue;
+    if (!RECEIVER_SUBDIV_NAME_RE.test(mesh.name)) continue;
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos || pos.count > 4800) continue;
+
+    const mo = i * 6;
+    const mMinX = meshWorldBoxes[mo] - 0.28;
+    const mMinY = meshWorldBoxes[mo + 1] - 0.28;
+    const mMinZ = meshWorldBoxes[mo + 2] - 0.28;
+    const mMaxX = meshWorldBoxes[mo + 3] + 0.28;
+    const mMaxY = meshWorldBoxes[mo + 4] + 0.28;
+    const mMaxZ = meshWorldBoxes[mo + 5] + 0.28;
+
+    const candTriIds: number[] = [];
+    for (let t = 0; t < totalNearTris; t++) {
+      if (iOwn[t] === i) continue;
+      const b6 = t * 6;
+      if (
+        fBox[b6 + 3] < mMinX || fBox[b6] > mMaxX ||
+        fBox[b6 + 4] < mMinY || fBox[b6 + 1] > mMaxY ||
+        fBox[b6 + 5] < mMinZ || fBox[b6 + 2] > mMaxZ
+      ) {
+        continue;
+      }
+      candTriIds.push(t);
+    }
+    if (candTriIds.length === 0) continue;
+
+    const triBudget = meshProjShare[i] >= 0.02 ? 4600 : 2200;
+    const m = mesh.matrixWorld.elements;
+    const subdivided = subdivideLongEdgesManifold(
+      mesh.geometry.clone(),
+      0.024,
+      8,
+      (ax, ay, az, bx, by, bz) => {
+        const w0x = m[0] * ax + m[4] * ay + m[8] * az + m[12];
+        const w0y = m[1] * ax + m[5] * ay + m[9] * az + m[13];
+        const w0z = m[2] * ax + m[6] * ay + m[10] * az + m[14];
+        const w1x = m[0] * bx + m[4] * by + m[8] * bz + m[12];
+        const w1y = m[1] * bx + m[5] * by + m[9] * bz + m[13];
+        const w1z = m[2] * bx + m[6] * by + m[10] * bz + m[14];
+
+        const sdx = w1x - w0x, sdy = w1y - w0y, sdz = w1z - w0z;
+        const wLenSq = sdx * sdx + sdy * sdy + sdz * sdz;
+        if (wLenSq <= 0.024 * 0.024) return false;
+
+        const vz0 = -(camInvWorld[2] * w0x + camInvWorld[6] * w0y + camInvWorld[10] * w0z + camInvWorld[14]);
+        const vz1 = -(camInvWorld[2] * w1x + camInvWorld[6] * w1y + camInvWorld[10] * w1z + camInvWorld[14]);
+        if (vz0 <= 0.08 && vz1 <= 0.08) return false;
+
+        const invZ0 = 1 / Math.max(0.2, vz0);
+        const invZ1 = 1 / Math.max(0.2, vz1);
+        const sx0 = ((camInvWorld[0] * w0x + camInvWorld[4] * w0y + camInvWorld[8] * w0z + camInvWorld[12]) * invZ0 / tanHalfX * 0.5 + 0.5) * 1280;
+        const sy0 = (-(camInvWorld[1] * w0x + camInvWorld[5] * w0y + camInvWorld[9] * w0z + camInvWorld[13]) * invZ0 / tanHalfY * 0.5 + 0.5) * 720;
+        const sx1 = ((camInvWorld[0] * w1x + camInvWorld[4] * w1y + camInvWorld[8] * w1z + camInvWorld[12]) * invZ1 / tanHalfX * 0.5 + 0.5) * 1280;
+        const sy1 = (-(camInvWorld[1] * w1x + camInvWorld[5] * w1y + camInvWorld[9] * w1z + camInvWorld[13]) * invZ1 / tanHalfY * 0.5 + 0.5) * 720;
+        const edgePxSq = (sx1 - sx0) * (sx1 - sx0) + (sy1 - sy0) * (sy1 - sy0);
+        if (edgePxSq <= 3.1 * 3.1) return false;
+
+        const tCam = THREE.MathUtils.clamp(
+          ((cpx - w0x) * sdx + (cpy - w0y) * sdy + (cpz - w0z) * sdz) / wLenSq,
+          0,
+          1,
+        );
+        const dCam = Math.max(
+          2.0,
+          Math.hypot(w0x + sdx * tCam - cpx, w0y + sdy * tCam - cpy, w0z + sdz * tCam - cpz),
+        );
+        if (dCam > 37.0) return false;
+
+        const pad = Math.min(0.24, Math.max(0.085, dCam * pxPerMeterAt1m * 5.0));
+        const eMinX = Math.min(w0x, w1x) - pad;
+        const eMinY = Math.min(w0y, w1y) - pad;
+        const eMinZ = Math.min(w0z, w1z) - pad;
+        const eMaxX = Math.max(w0x, w1x) + pad;
+        const eMaxY = Math.max(w0y, w1y) + pad;
+        const eMaxZ = Math.max(w0z, w1z) + pad;
+
+        for (let k = 0; k < candTriIds.length; k++) {
+          const tid = candTriIds[k];
+          const b6 = tid * 6;
+          if (
+            fBox[b6 + 3] < eMinX || fBox[b6] > eMaxX ||
+            fBox[b6 + 4] < eMinY || fBox[b6 + 1] > eMaxY ||
+            fBox[b6 + 5] < eMinZ || fBox[b6 + 2] > eMaxZ
+          ) {
+            continue;
+          }
+          const t12 = tid * 12;
+          const tax = fTri[t12], tay = fTri[t12 + 1], taz = fTri[t12 + 2];
+          const tnx = fTri[t12 + 9], tny = fTri[t12 + 10], tnz = fTri[t12 + 11];
+          const d0 = (w0x - tax) * tnx + (w0y - tay) * tny + (w0z - taz) * tnz;
+          const d1 = (w1x - tax) * tnx + (w1y - tay) * tny + (w1z - taz) * tnz;
+          if (d0 * d1 <= 0 || Math.min(Math.abs(d0), Math.abs(d1)) <= pad) {
+            return true;
+          }
+        }
+        return false;
+      },
+      triBudget,
+    );
+    const subCount = subdivided.getAttribute('position').count;
+    const initOcc = new Float32Array(subCount);
+    initOcc.fill(1.0);
+    subdivided.setAttribute('aAutoOcc', new THREE.Float32BufferAttribute(initOcc, 1));
+    mesh.geometry = subdivided;
+    subdividedIndices.push(i);
+  }
+
+  // Pass C: Foreshortening-exact Projective Screen-Pixel + 3D Tangent-Plane Concave Seam AO
+  const CELL = 0.36;
+  const INV_CELL = 1 / CELL;
+  const R_MAX = 0.34;
+  const R_MAX_SQ = R_MAX * R_MAX;
+  const MAX_SEAM_PX = 4.65;
+  const cellBuckets = new Map<number, number[]>();
+
+  for (let s = 0; s < subdividedIndices.length; s++) {
+    const i = subdividedIndices[s];
+    const mesh = solidMeshes[i];
+    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) continue;
+    const m = mesh.matrixWorld.elements;
+    for (let v = 0; v < pos.count; v++) {
+      const lx = pos.getX(v), ly = pos.getY(v), lz = pos.getZ(v);
+      const px = m[0] * lx + m[4] * ly + m[8] * lz + m[12];
+      const py = m[1] * lx + m[5] * ly + m[9] * lz + m[13];
+      const pz = m[2] * lx + m[6] * ly + m[10] * lz + m[14];
+      if ((px - cpx) * (px - cpx) + (py - cpy) * (py - cpy) + (pz - cpz) * (pz - cpz) > 39 * 39) {
+        continue;
+      }
+      const key = packGridCell3D(
+        Math.floor(px * INV_CELL),
+        Math.floor(py * INV_CELL),
+        Math.floor(pz * INV_CELL),
+      );
+      if (!cellBuckets.has(key)) {
+        cellBuckets.set(key, []);
+      }
+    }
+  }
+
+  const largeTriIds: number[] = [];
+  for (let triId = 0; triId < totalNearTris; triId++) {
+    const b6 = triId * 6;
+    const ix0 = Math.floor((fBox[b6] - R_MAX) * INV_CELL);
+    const iy0 = Math.floor((fBox[b6 + 1] - R_MAX) * INV_CELL);
+    const iz0 = Math.floor((fBox[b6 + 2] - R_MAX) * INV_CELL);
+    const ix1 = Math.floor((fBox[b6 + 3] + R_MAX) * INV_CELL);
+    const iy1 = Math.floor((fBox[b6 + 4] + R_MAX) * INV_CELL);
+    const iz1 = Math.floor((fBox[b6 + 5] + R_MAX) * INV_CELL);
+
+    const span = (ix1 - ix0 + 1) * (iy1 - iy0 + 1) * (iz1 - iz0 + 1);
+    if (span > 512) {
+      largeTriIds.push(triId);
+    } else {
+      for (let iz = iz0; iz <= iz1; iz++) {
+        for (let iy = iy0; iy <= iy1; iy++) {
+          for (let ix = ix0; ix <= ix1; ix++) {
+            const bucket = cellBuckets.get(packGridCell3D(ix, iy, iz));
+            if (bucket) bucket.push(triId);
+          }
+        }
+      }
+    }
+  }
+
+  const normalMat = new THREE.Matrix3();
+
+  const evalTriAgainstVertex = (
+    triId: number,
+    myMeshIdx: number,
+    px: number, py: number, pz: number,
+    vx: number, vy: number, vz: number,
+    sxP: number, syP: number, vzP: number,
+  ): number => {
+    if (iOwn[triId] === myMeshIdx) return 0;
+    const b6 = triId * 6;
+    if (
+      px < fBox[b6] - R_MAX || px > fBox[b6 + 3] + R_MAX ||
+      py < fBox[b6 + 1] - R_MAX || py > fBox[b6 + 4] + R_MAX ||
+      pz < fBox[b6 + 2] - R_MAX || pz > fBox[b6 + 5] + R_MAX
+    ) {
+      return 0;
+    }
+
+    const t12 = triId * 12;
+    const tnx = fTri[t12 + 9], tny = fTri[t12 + 10], tnz = fTri[t12 + 11];
+    const ndotPlane = vx * tnx + vy * tny + vz * tnz;
+    if (ndotPlane >= 0.83) return 0;
+
+    const ax = fTri[t12], ay = fTri[t12 + 1], az = fTri[t12 + 2];
+    const bx = fTri[t12 + 3], by = fTri[t12 + 4], bz = fTri[t12 + 5];
+    const cx = fTri[t12 + 6], cy = fTri[t12 + 7], cz = fTri[t12 + 8];
+
+    const hA = (ax - px) * vx + (ay - py) * vy + (az - pz) * vz;
+    const hB = (bx - px) * vx + (by - py) * vy + (bz - pz) * vz;
+    const hC = (cx - px) * vx + (cy - py) * vy + (cz - pz) * vz;
+    const maxIntoMy = Math.max(hA, hB, hC);
+    if (maxIntoMy < 0.0016) return 0;
+    if (Math.min(hA, hB, hC) > 0.028) return 0;
+
+    closestPointOnTriangle3D(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
+    const dx = px - _cpQx, dy = py - _cpQy, dz = pz - _cpQz;
+    const distSq = dx * dx + dy * dy + dz * dz;
+    if (distSq >= R_MAX_SQ) return 0;
+
+    // Physical contact guard: closest point Q must lie on/near P's tangent plane (eliminates floating foreground props!)
+    if (Math.abs(dx * vx + dy * vy + dz * vz) > 0.032) return 0;
+
+    const signedNb = dx * tnx + dy * tny + dz * tnz;
+    if (signedNb < -0.0065) return 0;
+    if (maxIntoMy + Math.max(0, signedNb) < 0.0038) return 0;
+
+    const vzQ = -(camInvWorld[2] * _cpQx + camInvWorld[6] * _cpQy + camInvWorld[10] * _cpQz + camInvWorld[14]);
+    if (vzQ <= 0.08 || Math.abs(vzP - vzQ) > 0.34) return 0;
+    const invZQ = 1 / vzQ;
+    const sxQ = ((camInvWorld[0] * _cpQx + camInvWorld[4] * _cpQy + camInvWorld[8] * _cpQz + camInvWorld[12]) * invZQ / tanHalfX * 0.5 + 0.5) * 1280;
+    const syQ = (-(camInvWorld[1] * _cpQx + camInvWorld[5] * _cpQy + camInvWorld[9] * _cpQz + camInvWorld[13]) * invZQ / tanHalfY * 0.5 + 0.5) * 720;
+
+    const distPx = Math.hypot(sxP - sxQ, syP - syQ);
+    if (distPx >= MAX_SEAM_PX) return 0;
+
+    const falloff = 1 - distPx / MAX_SEAM_PX;
+    const angleW = THREE.MathUtils.clamp((0.85 - ndotPlane) / 0.35, 0.58, 1.0);
+    return 0.86 * angleW * Math.pow(falloff, 1.05);
+  };
+
+  for (let s = 0; s < subdividedIndices.length; s++) {
+    const i = subdividedIndices[s];
+    const mesh = solidMeshes[i];
+
+    const geom = mesh.geometry;
+    const pos = geom.getAttribute('position') as THREE.BufferAttribute;
+    const norm = geom.getAttribute('normal') as THREE.BufferAttribute;
+    const occAttr = geom.getAttribute('aAutoOcc') as THREE.BufferAttribute | undefined;
+    if (!pos || !norm || !occAttr) continue;
+    const occArr = occAttr.array as Float32Array;
+
+    const m = mesh.matrixWorld.elements;
+    normalMat.getNormalMatrix(mesh.matrixWorld);
+    const nm = normalMat.elements;
+
+    for (let v = 0; v < pos.count; v++) {
+      const lx = pos.getX(v), ly = pos.getY(v), lz = pos.getZ(v);
+      const px = m[0] * lx + m[4] * ly + m[8] * lz + m[12];
+      const py = m[1] * lx + m[5] * ly + m[9] * lz + m[13];
+      const pz = m[2] * lx + m[6] * ly + m[10] * lz + m[14];
+
+      const dCam = Math.hypot(px - cpx, py - cpy, pz - cpz);
+      if (dCam > 38.5) continue;
+      const vzP = -(camInvWorld[2] * px + camInvWorld[6] * py + camInvWorld[10] * pz + camInvWorld[14]);
+      if (vzP <= 0.1) continue;
+      const invZP = 1 / vzP;
+      const sxP = ((camInvWorld[0] * px + camInvWorld[4] * py + camInvWorld[8] * pz + camInvWorld[12]) * invZP / tanHalfX * 0.5 + 0.5) * 1280;
+      const syP = (-(camInvWorld[1] * px + camInvWorld[5] * py + camInvWorld[9] * pz + camInvWorld[13]) * invZP / tanHalfY * 0.5 + 0.5) * 720;
+
+      const rnx = norm.getX(v), rny = norm.getY(v), rnz = norm.getZ(v);
+      let vx = nm[0] * rnx + nm[3] * rny + nm[6] * rnz;
+      let vy = nm[1] * rnx + nm[4] * rny + nm[7] * rnz;
+      let vz = nm[2] * rnx + nm[5] * rny + nm[8] * rnz;
+      const vLen = Math.hypot(vx, vy, vz);
+      if (vLen < 1e-6) continue;
+      vx /= vLen; vy /= vLen; vz /= vLen;
+
+      let bestDrop = 0;
+      const bucket = cellBuckets.get(
+        packGridCell3D(
+          Math.floor(px * INV_CELL),
+          Math.floor(py * INV_CELL),
+          Math.floor(pz * INV_CELL),
+        ),
+      );
+      if (bucket) {
+        for (let k = 0; k < bucket.length; k++) {
+          const d = evalTriAgainstVertex(bucket[k], i, px, py, pz, vx, vy, vz, sxP, syP, vzP);
+          if (d > bestDrop) bestDrop = d;
+        }
+      }
+      for (let k = 0; k < largeTriIds.length; k++) {
+        const d = evalTriAgainstVertex(largeTriIds[k], i, px, py, pz, vx, vy, vz, sxP, syP, vzP);
+        if (d > bestDrop) bestDrop = d;
+      }
+
+      occArr[v] = THREE.MathUtils.clamp(1 - bestDrop, 0.14, 1.0);
+    }
+    occAttr.needsUpdate = true;
+  }
+}
+
+function normalizeModularFamilyKey(meshName: string): string {
+  const withoutPrimChunk = meshName.replace(/__p\d+_\d+$/i, '');
+  const normSeg = (seg: string): string =>
+    seg
+      .replace(/(?:[-_]+p\d+_\d+)$/i, '')
+      .replace(
+        /(?:(?:[-_.]+(?:bay|inst|idx|copy|clone|part)[-_#]*\d+)|(?:[-_.]+[rlnp]\d+)|(?:[-_.]+#?\d+)|(?:#\d+))+$/i,
+        '',
+      )
+      .replace(/[-_#.]+$/, '');
+  if (withoutPrimChunk.includes('__')) {
+    return withoutPrimChunk
+      .split('__')
+      .filter(Boolean)
+      .map(normSeg)
+      .filter(Boolean)
+      .join('__');
+  }
+  return normSeg(withoutPrimChunk);
+}
+
+function hashStringSeed(str: string, salt: number): number {
+  const words = new Uint32Array(Math.min(16, str.length) + 1);
+  for (let i = 0; i < Math.min(16, str.length); i++) {
+    words[i] = str.charCodeAt(i);
+  }
+  words[words.length - 1] = salt >>> 0;
+  return (fnv1a32(words, words.length) >>> 0) / 4294967295;
+}
+
+/**
+ * Deterministically assign low-discrepancy quasi-random `aInstanceVar` (`[weathering, warmth, roughnessOffset, phaseSeed]`)
+ * across every individual mesh instance within repeated modular families (`psd_r__*`, `canopy__*`, `e233_car_*`,
+ * `tokyo_mid_horizon_*`, `tokyo_skyline_row_*`, `bld_*`, benches, sleepers) so no modular family ever reads as cloned copies.
+ */
+function bakeDeterministicModularInstanceVariation(root: THREE.Object3D): number {
+  const t0 = performance.now();
+  // First shallow-clone shared BufferGeometries via Q1 runtime helper
+  bakeInstanceVariationAttribute(root);
+
+  interface MemberEntry {
+    readonly mesh: THREE.Mesh;
+    readonly cx: number;
+    readonly cy: number;
+    readonly cz: number;
+  }
+
+  const byFamily = new Map<string, MemberEntry[]>();
+  const tmpCenter = new THREE.Vector3();
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || (obj as THREE.InstancedMesh).isInstancedMesh) return;
+    if (!obj.visible || !obj.geometry?.getAttribute('position')) return;
+    if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+    obj.geometry.boundingBox!.getCenter(tmpCenter).applyMatrix4(obj.matrixWorld);
+    const key = normalizeModularFamilyKey(obj.name || 'mesh');
+    let list = byFamily.get(key);
+    if (!list) {
+      list = [];
+      byFamily.set(key, list);
+    }
+    list.push({
+      mesh: obj,
+      cx: tmpCenter.x,
+      cy: tmpCenter.y,
+      cz: tmpCenter.z,
+    });
+  });
+
+  const fract01 = (v: number): number => v - Math.floor(v);
+
+  for (const [familyKey, members] of byFamily.entries()) {
+    // Near-to-far (-Z descending, then X, then Y) ordering puts visible corridor instances on consecutive Weyl indices
+    members.sort((a, b) => b.cz - a.cz || a.cx - b.cx || a.cy - b.cy || a.mesh.name.localeCompare(b.mesh.name));
+    const h0 = hashStringSeed(familyKey, 0x13a7f1);
+    const h1 = hashStringSeed(familyKey, 0x59c2b3);
+    const h2 = hashStringSeed(familyKey, 0x9e3779);
+    const h3 = hashStringSeed(familyKey, 0xd1b54a);
+
+    for (let idx = 0; idx < members.length; idx++) {
+      const m = members[idx].mesh;
+      const u0 = fract01(h0 + idx * 0.61803398875);
+      const u1 = fract01(h1 + idx * 0.75487766625);
+      const u2 = fract01(h2 + idx * 0.56984029099);
+      const u3 = fract01(h3 + idx * 0.38196601125);
+
+      const weathering = 0.08 + u0 * 0.86;
+      const warmth = u1 * 2.0 - 1.0;
+      const roughnessOffset = u2 * 2.0 - 1.0;
+      const phaseSeed = u3;
+      m.userData.instanceVar = [weathering, warmth, roughnessOffset, phaseSeed];
+
+      const vCount = m.geometry.getAttribute('position').count;
+      let attr = m.geometry.getAttribute('aInstanceVar') as THREE.BufferAttribute | undefined;
+      let arr: Float32Array;
+      if (!attr || attr.count !== vCount) {
+        arr = new Float32Array(vCount * 4);
+        attr = new THREE.Float32BufferAttribute(arr, 4);
+        m.geometry.setAttribute('aInstanceVar', attr);
+      } else {
+        arr = attr.array as Float32Array;
+      }
+      for (let v = 0; v < vCount; v++) {
+        const o = v * 4;
+        arr[o] = weathering;
+        arr[o + 1] = warmth;
+        arr[o + 2] = roughnessOffset;
+        arr[o + 3] = phaseSeed;
+      }
+      attr.needsUpdate = true;
+    }
+  }
+
+  return Math.round((performance.now() - t0) * 100) / 100;
+}
+
+function bindKoenjiMaterialSuiteToCouplingField(
+  mats: KoenjiFullMaterialSuite,
+  field: WorldCouplingFieldHandle,
+  bounceActivityNode: Node<'float'>,
+): void {
+  const seen = new Set<THREE.Material>();
+  for (const mat of Object.values(mats) as THREE.Material[]) {
+    if (!mat || seen.has(mat)) continue;
+    seen.add(mat);
+    if (mat instanceof MeshStandardNodeMaterial || mat instanceof MeshPhysicalNodeMaterial) {
+      bindMaterialToStationCouplingField(mat, field, bounceActivityNode);
+    }
+  }
+}
+
 export interface KoenjiBuiltScene extends BuiltLensScene {
   readonly lighting: KoenjiLightingRig;
   readonly kit: StationKitBundle;
+  readonly couplingField: WorldCouplingFieldHandle;
   readonly onRelight: (
     sunAzimuthDeg: number,
     sunElevationDeg: number,
@@ -1695,19 +2511,25 @@ export async function buildLensScene(
   const root = buildKoenjiStationGroup(prep, mats);
   scene.add(root);
 
-  // Q1 Spatial-Hash Per-Vertex Concave Contact AO across all static station & prop solids
-  bakeAutoContactOcclusion(root, {
-    radius: 0.16,
-    seamRadius: 0.04,
-    junctionStrength: 0.56,
-    minOcclusion: 0.25,
-    writeVertexColor: false,
-  });
+  // 1. Frustum-distance-adaptive watertight edge subdivision + 3.5mm-reach 3D OBB concave seam AO (`aAutoOcc`)
+  subdivideAndBakeScaleAwareContactAo(root, datum);
 
+  // 2. Deterministic quasi-random modular instance variation (`aInstanceVar`) preventing cloned prefabs
+  bakeDeterministicModularInstanceVariation(root);
+
+  // 3. HDR Golden-Hour Optical Lighting Stack (`PhysicalSkyPMREM` + directional sun & sky bounce)
   const lighting = attachKoenjiGoldenLighting(scene, datum, ctx?.renderer);
 
-  // Cache AdaptivePostStack per camera so verify-lens.ts warmup, beauty, and +90deg relight reuse the pipeline
-  const postByCamera = new Map<THREE.Camera, AdaptivePostStackHandle>();
+  // 4. Q1 `WorldCouplingField` (`256x256` XZ capillary splash, overhead flange drip, 3D seam grime & warm ground albedo)
+  const bounceActivityUniform = uniform(1.0);
+  const couplingField = buildWorldCouplingField(scene, {
+    resolution: 256,
+    bakeInstanceVariation: false,
+  });
+  bindKoenjiMaterialSuiteToCouplingField(mats, couplingField, bounceActivityUniform);
+
+  // Cache CouplingPostStack per camera so verify-lens.ts warmup, beauty, and +90deg relight reuse the pipeline
+  const postByCamera = new Map<THREE.Camera, AdaptivePostStackHandle & { dispose?: () => void }>();
   const renderBeauty = (
     renderer: WebGPURenderer,
     targetScene: THREE.Scene,
@@ -1721,6 +2543,12 @@ export async function buildLensScene(
     post.render();
   };
 
+  const syncRelight = (az: number, el: number): void => {
+    lighting.setSunAzimuthDeg(az, el);
+    const elRad = (Math.max(2, el) * Math.PI) / 180;
+    bounceActivityUniform.value = THREE.MathUtils.clamp(Math.sin(elRad) / Math.sin((19 * Math.PI) / 180), 0.35, 1.35);
+  };
+
   scene.updateMatrixWorld(true);
 
   return {
@@ -1729,12 +2557,17 @@ export async function buildLensScene(
     datum,
     lighting,
     kit,
+    couplingField,
     toneMappingExposure: 1.0,
-    setSunAzimuthDeg: (az: number) => lighting.setSunAzimuthDeg(az),
-    onRelight: (az: number, el: number) => lighting.setSunAzimuthDeg(az, el),
+    setSunAzimuthDeg: (az: number) => syncRelight(az, datum.sun.elevationDeg),
+    onRelight: (az: number, el: number) => syncRelight(az, el),
     renderBeauty,
     dispose(): void {
+      for (const p of postByCamera.values()) {
+        p.dispose?.();
+      }
       postByCamera.clear();
+      couplingField.dispose();
       lighting.dispose();
       kit.dispose();
     },

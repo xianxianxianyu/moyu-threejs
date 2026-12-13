@@ -704,6 +704,261 @@ function buildGeometryFromArrays(
   return geom;
 }
 
+/**
+ * Watertight 1-to-4 uniform triangle midpoint subdivision.
+ * Uses exact commutative IEEE-754 float32 edge midpoints `0.5 * (pA + pB)` so shared manifold edges
+ * stay bit-identical (`openEdges === 0`), preserving exact silhouette, thickness, and bevel creases
+ * while giving `bakeAutoContactOcclusion` dense vertices along mid-span structural junctions.
+ */
+/**
+ * Conforming, 100% watertight (`openEdges === 0`) edge-length-driven manifold triangle subdivider.
+ * Every edge with Euclidean length `> maxEdgeM` is split at its exact commutative IEEE-754 float32
+ * midpoint `0.5 * (pA + pB)`. Because the split predicate `|pA - pB| > maxEdgeM` and midpoint depend
+ * solely on the two shared edge endpoints, adjacent manifold triangles always split shared edges
+ * identically (`0` T-junctions, `0` open edges, `0` degenerate tris, small bevels untouched!).
+ */
+export type ManifoldEdgeSplitFilter = (
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  lenSq: number,
+) => boolean;
+
+export function subdivideLongEdgesManifold(
+  src: THREE.BufferGeometry,
+  maxEdgeM: number,
+  maxPasses = 3,
+  edgeFilter?: ManifoldEdgeSplitFilter,
+  maxTriangles = 6000,
+): THREE.BufferGeometry {
+  const threshSq = maxEdgeM * maxEdgeM;
+  let curr = src;
+
+  for (let passIdx = 0; passIdx < maxPasses; passIdx++) {
+    const pos = curr.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return curr;
+    const norm = curr.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    const uvAttr = curr.getAttribute('uv') as THREE.BufferAttribute | undefined;
+    const idx = curr.getIndex();
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+    if (triCount <= 0 || triCount >= maxTriangles) return curr;
+
+    const pOut: number[] = [];
+    const nOut: number[] = [];
+    const uOut: number[] = [];
+    let anySplit = false;
+
+    type VRec = readonly [number, number, number, number, number, number, number, number];
+    const readV = (vi: number): VRec => [
+      pos.getX(vi),
+      pos.getY(vi),
+      pos.getZ(vi),
+      norm ? norm.getX(vi) : 0,
+      norm ? norm.getY(vi) : 1,
+      norm ? norm.getZ(vi) : 0,
+      uvAttr ? uvAttr.getX(vi) : 0,
+      uvAttr ? uvAttr.getY(vi) : 0,
+    ];
+    const midV = (a: VRec, b: VRec): VRec => {
+      const swap =
+        a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])));
+      const lo = swap ? b : a;
+      const hi = swap ? a : b;
+      const nx = 0.5 * (a[3] + b[3]);
+      const ny = 0.5 * (a[4] + b[4]);
+      const nz = 0.5 * (a[5] + b[5]);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      return [
+        0.5 * (lo[0] + hi[0]),
+        0.5 * (lo[1] + hi[1]),
+        0.5 * (lo[2] + hi[2]),
+        nx / nl,
+        ny / nl,
+        nz / nl,
+        0.5 * (a[6] + b[6]),
+        0.5 * (a[7] + b[7]),
+      ];
+    };
+    const testSplit = (a: VRec, b: VRec): boolean => {
+      const swap =
+        a[0] > b[0] || (a[0] === b[0] && (a[1] > b[1] || (a[1] === b[1] && a[2] > b[2])));
+      const lo = swap ? b : a;
+      const hi = swap ? a : b;
+      const dx = hi[0] - lo[0];
+      const dy = hi[1] - lo[1];
+      const dz = hi[2] - lo[2];
+      const lSq = dx * dx + dy * dy + dz * dz;
+      if (lSq <= threshSq) return false;
+      return edgeFilter ? edgeFilter(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2], lSq) : true;
+    };
+    const emit = (a: VRec, b: VRec, c: VRec): void => {
+      for (const v of [a, b, c]) {
+        pOut.push(v[0], v[1], v[2]);
+        nOut.push(v[3], v[4], v[5]);
+        uOut.push(v[6], v[7]);
+      }
+    };
+
+    for (let t = 0; t < triCount; t++) {
+      const v0 = readV(idx ? idx.getX(t * 3) : t * 3);
+      const v1 = readV(idx ? idx.getX(t * 3 + 1) : t * 3 + 1);
+      const v2 = readV(idx ? idx.getX(t * 3 + 2) : t * 3 + 2);
+
+      const s01 = testSplit(v0, v1);
+      const s12 = testSplit(v1, v2);
+      const s20 = testSplit(v2, v0);
+      const count = (s01 ? 1 : 0) + (s12 ? 1 : 0) + (s20 ? 1 : 0);
+
+      if (count === 0) {
+        emit(v0, v1, v2);
+        continue;
+      }
+      anySplit = true;
+
+      if (count === 3) {
+        const m01 = midV(v0, v1);
+        const m12 = midV(v1, v2);
+        const m20 = midV(v2, v0);
+        emit(v0, m01, m20);
+        emit(m01, v1, m12);
+        emit(m20, m12, v2);
+        emit(m01, m12, m20);
+      } else if (count === 1) {
+        // Rotate cyclic (A, B, C) so split edge is A-B
+        const [a, b, c] = s01 ? [v0, v1, v2] : s12 ? [v1, v2, v0] : [v2, v0, v1];
+        const mab = midV(a, b);
+        emit(a, mab, c);
+        emit(mab, b, c);
+      } else {
+        // count === 2: rotate cyclic (A, B, C) so unsplit edge is C-A (split edges are A-B and B-C)
+        const [a, b, c] = !s20 ? [v0, v1, v2] : !s01 ? [v1, v2, v0] : [v2, v0, v1];
+        const mab = midV(a, b);
+        const mbc = midV(b, c);
+        emit(mab, b, mbc);
+        emit(a, mab, mbc);
+        emit(a, mbc, c);
+      }
+    }
+
+    if (!anySplit) break;
+
+    const next = new THREE.BufferGeometry();
+    next.setAttribute('position', new THREE.Float32BufferAttribute(pOut, 3));
+    next.setAttribute('normal', new THREE.Float32BufferAttribute(nOut, 3));
+    next.setAttribute('uv', new THREE.Float32BufferAttribute(uOut, 2));
+    next.computeBoundingBox();
+    next.computeBoundingSphere();
+    curr = next;
+  }
+
+  return curr;
+}
+
+export function subdivideManifoldTriangles(
+  src: THREE.BufferGeometry,
+  passes = 1,
+): THREE.BufferGeometry {
+  let curr = src;
+  for (let passIdx = 0; passIdx < passes; passIdx++) {
+    const pos = curr.getAttribute('position') as THREE.BufferAttribute | undefined;
+    if (!pos) return curr;
+    const norm = curr.getAttribute('normal') as THREE.BufferAttribute | undefined;
+    const uvAttr = curr.getAttribute('uv') as THREE.BufferAttribute | undefined;
+    const idx = curr.getIndex();
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+    if (triCount <= 0) return curr;
+
+    const outVerts = triCount * 12;
+    const pOut = new Float32Array(outVerts * 3);
+    const nOut = new Float32Array(outVerts * 3);
+    const uOut = new Float32Array(outVerts * 2);
+
+    let w = 0;
+    const putVert = (
+      px: number,
+      py: number,
+      pz: number,
+      nx: number,
+      ny: number,
+      nz: number,
+      uu: number,
+      uv: number,
+    ): void => {
+      const o3 = w * 3;
+      const o2 = w * 2;
+      pOut[o3] = px;
+      pOut[o3 + 1] = py;
+      pOut[o3 + 2] = pz;
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      nOut[o3] = nx / nLen;
+      nOut[o3 + 1] = ny / nLen;
+      nOut[o3 + 2] = nz / nLen;
+      uOut[o2] = uu;
+      uOut[o2 + 1] = uv;
+      w++;
+    };
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+      const ax = pos.getX(i0), ay = pos.getY(i0), az = pos.getZ(i0);
+      const bx = pos.getX(i1), by = pos.getY(i1), bz = pos.getZ(i1);
+      const cx = pos.getX(i2), cy = pos.getY(i2), cz = pos.getZ(i2);
+
+      const nax = norm ? norm.getX(i0) : 0, nay = norm ? norm.getY(i0) : 1, naz = norm ? norm.getZ(i0) : 0;
+      const nbx = norm ? norm.getX(i1) : 0, nby = norm ? norm.getY(i1) : 1, nbz = norm ? norm.getZ(i1) : 0;
+      const ncx = norm ? norm.getX(i2) : 0, ncy = norm ? norm.getY(i2) : 1, ncz = norm ? norm.getZ(i2) : 0;
+
+      const uax = uvAttr ? uvAttr.getX(i0) : 0, uay = uvAttr ? uvAttr.getY(i0) : 0;
+      const ubx = uvAttr ? uvAttr.getX(i1) : 0, uby = uvAttr ? uvAttr.getY(i1) : 0;
+      const ucx = uvAttr ? uvAttr.getX(i2) : 0, ucy = uvAttr ? uvAttr.getY(i2) : 0;
+
+      const abx = 0.5 * (ax + bx), aby = 0.5 * (ay + by), abz = 0.5 * (az + bz);
+      const bcx = 0.5 * (bx + cx), bcy = 0.5 * (by + cy), bcz = 0.5 * (bz + cz);
+      const cax = 0.5 * (cx + ax), cay = 0.5 * (cy + ay), caz = 0.5 * (cz + az);
+
+      const nabx = 0.5 * (nax + nbx), naby = 0.5 * (nay + nby), nabz = 0.5 * (naz + nbz);
+      const nbcx = 0.5 * (nbx + ncx), nbcy = 0.5 * (nby + ncy), nbcz = 0.5 * (nbz + ncz);
+      const ncax = 0.5 * (ncx + nax), ncay = 0.5 * (ncy + nay), ncaz = 0.5 * (ncz + naz);
+
+      const uabx = 0.5 * (uax + ubx), uaby = 0.5 * (uay + uby);
+      const ubcx = 0.5 * (ubx + ucx), ubcy = 0.5 * (uby + ucy);
+      const ucax = 0.5 * (ucx + uax), ucay = 0.5 * (ucy + uay);
+
+      // Sub-tri 1: (A, AB, CA)
+      putVert(ax, ay, az, nax, nay, naz, uax, uay);
+      putVert(abx, aby, abz, nabx, naby, nabz, uabx, uaby);
+      putVert(cax, cay, caz, ncax, ncay, ncaz, ucax, ucay);
+      // Sub-tri 2: (AB, B, BC)
+      putVert(abx, aby, abz, nabx, naby, nabz, uabx, uaby);
+      putVert(bx, by, bz, nbx, nby, nbz, ubx, uby);
+      putVert(bcx, bcy, bcz, nbcx, nbcy, nbcz, ubcx, ubcy);
+      // Sub-tri 3: (CA, BC, C)
+      putVert(cax, cay, caz, ncax, ncay, ncaz, ucax, ucay);
+      putVert(bcx, bcy, bcz, nbcx, nbcy, nbcz, ubcx, ubcy);
+      putVert(cx, cy, cz, ncx, ncy, ncz, ucx, ucy);
+      // Sub-tri 4: (AB, BC, CA)
+      putVert(abx, aby, abz, nabx, naby, nabz, uabx, uaby);
+      putVert(bcx, bcy, bcz, nbcx, nbcy, nbcz, ubcx, ubcy);
+      putVert(cax, cay, caz, ncax, ncay, ncaz, ucax, ucay);
+    }
+
+    const next = new THREE.BufferGeometry();
+    next.setAttribute('position', new THREE.BufferAttribute(pOut, 3));
+    next.setAttribute('normal', new THREE.BufferAttribute(nOut, 3));
+    next.setAttribute('uv', new THREE.BufferAttribute(uOut, 2));
+    next.computeBoundingBox();
+    next.computeBoundingSphere();
+    curr = next;
+  }
+  return curr;
+}
+
 export interface SolidPartSpec {
   readonly name: string;
   readonly geometry: THREE.BufferGeometry;

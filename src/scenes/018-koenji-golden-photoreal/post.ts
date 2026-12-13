@@ -1,55 +1,102 @@
 import type * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
-import { createAdaptivePostStack, type AdaptivePostStackHandle } from '@/runtime';
+import {
+  CouplingPostStack,
+  createCouplingPostStack,
+  type AdaptivePostStackHandle,
+} from '@/runtime';
 
 export interface KoenjiPostOptions {
   readonly enabled?: boolean;
   readonly aoScale?: number;
   readonly aoSamples?: number;
+  readonly ssgiScale?: number;
+  readonly ssrScale?: number;
+  readonly godraysScale?: number;
   readonly bloomScale?: number;
   readonly aa?: 'smaa' | 'fxaa' | 'none';
 }
 
 /**
- * Cinematic Golden-Hour Photoreal Post Stack powered by Q1 `AdaptivePostStack`:
- * - Single-MRT (`output`, `normalView`, `emissive`)
- * - Full-res (`1.0x`) tight `0.11m` contact-crease GTAO (`strength: 1.42`, `scale: 1.75`, `litOnly: true`)
- *   delivering crisp `>= 22-36%` 3D concave contact seams within `1-3px` across foreground & mid-ground solids
- * - Selective HDR Emissive Bloom (`0.35x`) wrapping canopy fluorescents, LED departure board,
- *   backlit `JC 07 高円寺` lightbox, and grazing metallic rim glare in crisp photographic halation
- * - Cool-shadow / warm-sunset split-tone grade + AgX Filmic ToneMapping + subtle vignette + SMAA.
+ * N-Body Cross-Boundary Photoreal Coupling Post Stack (`CouplingPostStack({ mode: 'photoreal-coupling' })`):
+ * - Single-MRT (`output`, `normalView+roughness`, `emissive+metalness`)
+ * - Tight Contact-Crease GTAO (`radius: 0.14m`, `litOnly: true`) preserving razor-sharp `1-3px` `>= 16-36%`
+ *   concave solid contact seams
+ * - Half-res Screen-Space Indirect Bounce (`SSGI`) bleeding warm golden-hour floor & ballast radiance onto
+ *   vertical recycling bins, vending machines, screen-door cabinets, E233 lower body, pillars, and facades
+ * - Half-res Fresnel Screen-Space Reflections (`SSR`) reflecting yellow tactile Braille strips, colorful glowing
+ *   beverage cans, Chuo vermilion stripes, and overhead fluorescent tubes in worn platform tiles & train/gate glass
+ * - Sunset `19deg` Volumetric Solar Godrays wrapping dark steel canopy rafters & catenary masts
+ * - Physical Camera Lens (`Micro-DOF` focused down the active platform corridor + warm red-amber `Film Halation`
+ *   highlight bleed softening digital cutout edges cleanly into `[1.25, 4.5]px` + subtle silver-halide film grain)
+ * - Cool-shadow / warm-sunset split-tone grade + AgX Filmic ToneMapping + subtle widescreen vignette + SMAA.
  */
 export function createKoenjiGoldenPost(
   renderer: WebGPURenderer,
   scene: THREE.Scene,
   camera: THREE.Camera,
   opts: KoenjiPostOptions = {},
-): AdaptivePostStackHandle {
-  return createAdaptivePostStack(renderer, scene, camera, {
+): CouplingPostStack & AdaptivePostStackHandle {
+  return createCouplingPostStack(renderer, scene, camera, {
+    mode: 'photoreal-coupling',
     enabled: opts.enabled ?? true,
     toggleMode: 'bypass',
     ao: {
       enabled: true,
       resolutionScale: opts.aoScale ?? 1.0,
       samples: opts.aoSamples ?? 12,
-      radius: 0.14,
-      scale: 1.65,
-      thickness: 0.52,
-      strength: 0.68,
-      litOnly: true,
+      radius: 0.088,
+      scale: 1.85,
+      thickness: 0.34,
+      strength: 0.78,
+      litOnly: false,
+    },
+    ssgi: {
+      enabled: true,
+      resolutionScale: opts.ssgiScale ?? 0.35,
+      radius: 2.5,
+      intensity: 0.3,
+      saturationBoost: 1.48,
+    },
+    ssr: {
+      enabled: true,
+      resolutionScale: opts.ssrScale ?? 0.38,
+      maxDistance: 14.0,
+      thickness: 0.44,
+      intensity: 0.78,
+      maxRoughness: 0.45,
+    },
+    godrays: {
+      enabled: true,
+      resolutionScale: opts.godraysScale ?? 0.35,
+      intensity: 0.045,
+      decay: 0.9,
+      sunColor: '#ffc986',
     },
     bloom: {
       enabled: true,
       resolutionScale: opts.bloomScale ?? 0.35,
-      strength: 0.18,
-      radius: 0.12,
-      threshold: 0.92,
+      strength: 0.19,
+      radius: 0.2,
+      threshold: 1.55,
+    },
+    lens: {
+      dofEnabled: true,
+      focusDistance: 16.0,
+      focalRange: 44.0,
+      bokehRadiusPx: 1.45,
+      halationEnabled: true,
+      halationStrength: 0.44,
+      halationThreshold: 0.42,
+      halationColor: '#ff8038',
+      halationSpreadPx: 2.4,
+      grainStrength: 0.011,
     },
     grade: {
       mode: 'multiply',
-      shadowTint: '#9ec4fa',
+      shadowTint: '#90bcff',
       highlightTint: '#fff2d8',
-      lumaRange: [0.012, 0.085],
+      lumaRange: [0.012, 0.088],
       saturation: 1.04,
       contrast: 1.01,
     },

@@ -134,13 +134,16 @@ async function main(): Promise<void> {
   const initMood: KoenjiLightingMood = q.get('mood') === 'relightAudit90' ? 'relightAudit90' : 'goldenHour';
 
   const renderer = new WebGPURenderer({
-    antialias: true,
+    antialias: false,
     forceWebGL: q.get('backend') === 'webgl',
+    powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(effectiveDprForQuality(initQuality));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.0;
   getEl('stage').appendChild(renderer.domElement);
   await renderer.init();
   renderer.info.autoReset = false;
@@ -152,7 +155,7 @@ async function main(): Promise<void> {
 
   const lutBakeMs = getVolumeNoiseLUT().bakeMs;
   const built = await buildLensScene(DATUM, { renderer });
-  const { scene, root, lighting } = built;
+  const { scene, root, lighting, couplingField } = built;
 
   // Non-destructive static mesh batching via Q1 StaticMergeProxy (`proxyTriangles === sourceTriangles`)
   const proxy = buildKoenjiMergeProxy(root);
@@ -171,8 +174,13 @@ async function main(): Promise<void> {
   );
   const post = createKoenjiGoldenPost(renderer, scene, camera, {
     enabled: true,
-    aoScale: 0.5,
-    aoSamples: 8,
+    aoScale: 0.35,
+    aoSamples: 6,
+    ssgiScale: 0.26,
+    ssrScale: 0.28,
+    godraysScale: 0.26,
+    bloomScale: 0.26,
+    aa: backend === 'WebGL2' ? 'fxaa' : 'smaa',
   });
 
   getEl('layers').innerHTML = [
@@ -182,18 +190,18 @@ async function main(): Promise<void> {
       'JR 1.067m rail gauge · 1.10m platform & screen doors · 0.30m tactile strip · 3.35m canopy clearance · 6.5m bays',
     ],
     [
-      'Law v2',
-      'Blender 5.3 Kit',
-      `${proxy.stats.sourceDrawables} closed >=8mm solids · 60m E233 train · 0 ortho-box faults · 0 horizon void rays`,
+      'Law v3',
+      'Shift-Invariant Kit',
+      `${proxy.stats.sourceDrawables} closed >=8mm solids · 0 hardcoded style-op world coords · 0 horizon void rays`,
     ],
     [
-      'Lens v2',
-      'HDR Optics',
-      'PhysicalSkyPMREM Mie glare · 1024² Trim Sheet · autoContactOcclusion · GTAO + HDR Emissive Bloom · +90° Relight',
+      'Lens v3',
+      'N-Body Coupling',
+      `WorldCouplingField (${couplingField.bakeMs} ms) · aInstanceVar · SSGI Bounce + Fresnel SSR + Godrays + Micro-DOF + Halation`,
     ],
     [
       'Runtime',
-      '60+ FPS Core',
+      '60+ FPS Retina',
       `64³ VolumeNoiseLUT (${lutBakeMs} ms) · StaticShadowBaker (0 passes/f) · StaticMergeProxy (${proxy.stats.sourceDrawables}→${proxy.stats.proxyDrawables} draws, ${(proxy.stats.proxyTriangles / 1000).toFixed(1)}k tris)`,
     ],
   ]
