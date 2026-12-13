@@ -1,7 +1,8 @@
 {
   "lensId": "photoreal",
-  "description": "Per-ObjectID physical PBR bounds: dielectric/metal reflectance, anti-plastic roughness IQR, contact AO darkening, and +90deg relight stability.",
+  "description": "Per-ObjectID physical PBR bounds v2: dielectric/metal reflectance, structured craft over isotropic noise, transmissive & grazing Fresnel optics, full-scale >=0.5% concave contact AO, key/shadow dynamic ratio & warm-cool hue separation, and +90deg relight stability.",
   "minScreenSharePct": 0.5,
+  "litShadowSharePct": 1.5,
   "largeSurfaceSharePct": 2.0,
   "albedo": {
     "dielectricSrgbBand": [35, 235],
@@ -13,13 +14,28 @@
   },
   "microSurface": {
     "largeSurfaceRoughnessIqrBand": [0.05, 0.55],
-    "normalMicroHfBand": [0.002, 0.45]
+    "normalMicroHfBand": [0.002, 0.45],
+    "structuredCraft": {
+      "enabled": true,
+      "minEdgeRoughnessDelta": 0.06,
+      "minEdgeAlbedoDelta": 0.04,
+      "minStructureAnisotropyP85": 0.55
+    }
   },
   "shading": {
-    "terminatorGradBand": [0.02, 0.99],
-    "lumaClusterCountBand": [1, 16],
-    "shadowKeyHueShiftDegBand": [0, 180],
-    "contactAoDropMin": 0.04
+    "terminatorGradBand": [0.04, 0.85],
+    "lumaClusterCountBand": [1, 8],
+    "keyShadowRatioMin": 2.4,
+    "shadowKeyHueShiftDegBand": [6, 180],
+    "contactAoDropMin": 0.16,
+    "contactMaxDepthDeltaM": 0.12
+  },
+  "optics": {
+    "transmissiveContrastMin": 2.2,
+    "transmissiveGradP75Min": 0.015,
+    "grazingSpecularEnabled": true,
+    "grazingMaxRoughness": 0.45,
+    "grazingBeautyOverAlbedoMin": 1.4
   },
   "relight": {
     "azimuthDeltaDeg": 90,

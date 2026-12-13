@@ -22,7 +22,7 @@ export interface Fault {
   readonly worldPos?: Vec3Tuple;
   readonly screenSharePct?: number;
   readonly measured: number | string | Readonly<Record<string, number>>;
-  readonly expectedBand: Band2 | string;
+  readonly expectedBand: Band2 | string | Readonly<Record<string, number>>;
   readonly bboxPx?: BBoxPx;
   readonly physicalCause: string;
   readonly owner: FaultOwner;
@@ -92,12 +92,30 @@ export interface DatumSpec {
   readonly sceneGlb?: string;
   readonly sceneModule?: string;
   readonly attachments?: Readonly<Record<string, DatumAttachmentOverride>>;
+  /** Defaults to `true` for all real scenes; `false` allowed only in tiny unit self-test fixtures. */
+  readonly horizonClosure?: boolean;
+}
+
+export interface LensStructuredCraftProfile {
+  readonly enabled: boolean;
+  readonly minEdgeRoughnessDelta: number;
+  readonly minEdgeAlbedoDelta: number;
+  readonly minStructureAnisotropyP85: number;
+}
+
+export interface LensOpticsProfile {
+  readonly transmissiveContrastMin: number;
+  readonly transmissiveGradP75Min: number;
+  readonly grazingSpecularEnabled: boolean;
+  readonly grazingMaxRoughness: number;
+  readonly grazingBeautyOverAlbedoMin: number;
 }
 
 export interface LensProfile {
   readonly lensId: LensId;
   readonly description: string;
   readonly minScreenSharePct: number;
+  readonly litShadowSharePct: number;
   readonly largeSurfaceSharePct: number;
   readonly albedo: {
     readonly dielectricSrgbBand: Band2;
@@ -110,13 +128,17 @@ export interface LensProfile {
   readonly microSurface: {
     readonly largeSurfaceRoughnessIqrBand: Band2;
     readonly normalMicroHfBand: Band2;
+    readonly structuredCraft: LensStructuredCraftProfile;
   };
   readonly shading: {
     readonly terminatorGradBand: Band2;
     readonly lumaClusterCountBand: Band2;
+    readonly keyShadowRatioMin: number;
     readonly shadowKeyHueShiftDegBand: Band2;
     readonly contactAoDropMin: number;
+    readonly contactMaxDepthDeltaM: number;
   };
+  readonly optics: LensOpticsProfile;
   readonly relight: {
     readonly azimuthDeltaDeg: 90;
     readonly maxBlackCrushShare: number;
@@ -133,6 +155,9 @@ export interface LawMeshAudit {
   readonly supportParent: string | null;
   readonly grounded: boolean;
   readonly triangles: number;
+  readonly surfaceAreaM2: number;
+  readonly orthoTriadAreaShare: number;
+  readonly bevelCreaseMPerM2: number;
   readonly minThicknessMm: number;
   readonly embedMm: number;
   readonly worldPos: Vec3Tuple;
@@ -156,6 +181,14 @@ export interface LawScaleDensityAudit {
   readonly microCreaseEdges: number;
 }
 
+export interface LawHorizonClosureAudit {
+  readonly checked: boolean;
+  readonly totalRays: number;
+  readonly missedRays: number;
+  readonly subHorizonVoidShare: number;
+  readonly pass: boolean;
+}
+
 export interface LawReport {
   readonly sceneId: string;
   readonly stage: 'LAW';
@@ -163,6 +196,7 @@ export interface LawReport {
   readonly durationMs: number;
   readonly coverage: CoverageLedger;
   readonly scaleDensity: LawScaleDensityAudit;
+  readonly horizonClosure: LawHorizonClosureAudit;
   readonly gauges: readonly LawGaugeAudit[];
   readonly meshes: readonly LawMeshAudit[];
   readonly faults: readonly Fault[];
@@ -191,8 +225,15 @@ export interface LensObjectAudit {
     readonly normalMicroHf: number;
     readonly terminatorGrad: number;
     readonly lumaClusters: number;
+    readonly keyShadowRatio: number;
     readonly shadowKeyHueShiftDeg: number;
     readonly contactAoDrop: number;
+    readonly transmissiveContrast: number;
+    readonly transmissiveGradP75: number;
+    readonly grazingBeautyP95: number;
+    readonly edgeRoughnessDelta: number;
+    readonly edgeAlbedoDelta: number;
+    readonly structureAnisotropyP85: number;
     readonly relightBlackCrushShare: number;
     readonly relightWhiteClipShare: number;
     readonly relightMeanDelta: number;
@@ -235,6 +276,14 @@ function readNumber(obj: Record<string, unknown>, key: string, ctx: string): num
   const val = obj[key];
   if (typeof val !== 'number' || !Number.isFinite(val)) {
     throw new Error(`${ctx}.${key}: expected finite number`);
+  }
+  return val;
+}
+
+function readBoolean(obj: Record<string, unknown>, key: string, ctx: string): boolean {
+  const val = obj[key];
+  if (typeof val !== 'boolean') {
+    throw new Error(`${ctx}.${key}: expected boolean`);
   }
   return val;
 }
@@ -381,6 +430,10 @@ export function parseDatumSpec(raw: unknown, ctx = 'datum.json'): DatumSpec {
     }
   }
 
+  if (raw.horizonClosure !== undefined && typeof raw.horizonClosure !== 'boolean') {
+    throw new Error(`${ctx}.horizonClosure: expected boolean when specified`);
+  }
+
   return {
     sceneId: readString(raw, 'sceneId', ctx),
     title: readString(raw, 'title', ctx),
@@ -401,6 +454,7 @@ export function parseDatumSpec(raw: unknown, ctx = 'datum.json'): DatumSpec {
     sceneGlb: typeof raw.sceneGlb === 'string' ? raw.sceneGlb : undefined,
     sceneModule: typeof raw.sceneModule === 'string' ? raw.sceneModule : undefined,
     attachments,
+    horizonClosure: typeof raw.horizonClosure === 'boolean' ? raw.horizonClosure : undefined,
   };
 }
 
@@ -410,16 +464,26 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
   if (!isLensId(lensId)) throw new Error(`${ctx}.lensId: expected "photoreal" | "anime"`);
   if (!isRecord(raw.albedo)) throw new Error(`${ctx}.albedo: expected object`);
   if (!isRecord(raw.microSurface)) throw new Error(`${ctx}.microSurface: expected object`);
+  if (!isRecord(raw.microSurface.structuredCraft)) {
+    throw new Error(`${ctx}.microSurface.structuredCraft: expected object`);
+  }
   if (!isRecord(raw.shading)) throw new Error(`${ctx}.shading: expected object`);
+  if (!isRecord(raw.optics)) throw new Error(`${ctx}.optics: expected object`);
   if (!isRecord(raw.relight)) throw new Error(`${ctx}.relight: expected object`);
   if (raw.relight.azimuthDeltaDeg !== 90) {
     throw new Error(`${ctx}.relight.azimuthDeltaDeg: expected 90`);
   }
 
+  const sc = raw.microSurface.structuredCraft;
+  const scCtx = `${ctx}.microSurface.structuredCraft`;
+  const op = raw.optics;
+  const opCtx = `${ctx}.optics`;
+
   return {
     lensId,
     description: readString(raw, 'description', ctx),
     minScreenSharePct: readNumber(raw, 'minScreenSharePct', ctx),
+    litShadowSharePct: readNumber(raw, 'litShadowSharePct', ctx),
     largeSurfaceSharePct: readNumber(raw, 'largeSurfaceSharePct', ctx),
     albedo: {
       dielectricSrgbBand: readBand2(raw.albedo, 'dielectricSrgbBand', `${ctx}.albedo`),
@@ -432,12 +496,27 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
     microSurface: {
       largeSurfaceRoughnessIqrBand: readBand2(raw.microSurface, 'largeSurfaceRoughnessIqrBand', `${ctx}.microSurface`),
       normalMicroHfBand: readBand2(raw.microSurface, 'normalMicroHfBand', `${ctx}.microSurface`),
+      structuredCraft: {
+        enabled: readBoolean(sc, 'enabled', scCtx),
+        minEdgeRoughnessDelta: readNumber(sc, 'minEdgeRoughnessDelta', scCtx),
+        minEdgeAlbedoDelta: readNumber(sc, 'minEdgeAlbedoDelta', scCtx),
+        minStructureAnisotropyP85: readNumber(sc, 'minStructureAnisotropyP85', scCtx),
+      },
     },
     shading: {
       terminatorGradBand: readBand2(raw.shading, 'terminatorGradBand', `${ctx}.shading`),
       lumaClusterCountBand: readBand2(raw.shading, 'lumaClusterCountBand', `${ctx}.shading`),
+      keyShadowRatioMin: readNumber(raw.shading, 'keyShadowRatioMin', `${ctx}.shading`),
       shadowKeyHueShiftDegBand: readBand2(raw.shading, 'shadowKeyHueShiftDegBand', `${ctx}.shading`),
       contactAoDropMin: readNumber(raw.shading, 'contactAoDropMin', `${ctx}.shading`),
+      contactMaxDepthDeltaM: readNumber(raw.shading, 'contactMaxDepthDeltaM', `${ctx}.shading`),
+    },
+    optics: {
+      transmissiveContrastMin: readNumber(op, 'transmissiveContrastMin', opCtx),
+      transmissiveGradP75Min: readNumber(op, 'transmissiveGradP75Min', opCtx),
+      grazingSpecularEnabled: readBoolean(op, 'grazingSpecularEnabled', opCtx),
+      grazingMaxRoughness: readNumber(op, 'grazingMaxRoughness', opCtx),
+      grazingBeautyOverAlbedoMin: readNumber(op, 'grazingBeautyOverAlbedoMin', opCtx),
     },
     relight: {
       azimuthDeltaDeg: 90,
