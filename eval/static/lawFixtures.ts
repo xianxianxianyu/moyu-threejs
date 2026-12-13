@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createChamferBoxGeometry } from './geometryMath';
+import type { StyleSourceInput } from './styleSourceAudit';
 import type { AttachmentKind, DatumSpec } from './types';
 
 export interface LawFixtureCase {
@@ -9,6 +10,7 @@ export interface LawFixtureCase {
   readonly expectedMesh?: string;
   readonly expectedOwner?: 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT';
   readonly datum: DatumSpec;
+  readonly styleSources?: readonly StyleSourceInput[];
   readonly build: () => THREE.Group;
 }
 
@@ -677,8 +679,98 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     },
   };
 
+  // 10. NEW Positive (Law v3): Shift-invariant Q3 style op using frequency tiling, normal vectors & WorldCouplingField uniforms
+  const posShiftInvariantStyleOp: LawFixtureCase = {
+    id: 'pos_style_op_world_coupling_field',
+    expectPass: true,
+    datum: { ...baseDatum, sceneId: 'pos_style_op_world_coupling_field' },
+    styleSources: [
+      {
+        filePath: 'src/styles/photoreal-gritty/ops/shiftInvariantCouplingPbr.ts',
+        sourceText: `
+          import { cameraPosition, clamp, dot, float, mix, normalWorld, positionWorld, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+          import { lutFbm } from '@/runtime';
+
+          export function createShiftInvariantCoupledConcrete(couplingTex: THREE.DataTexture) {
+            const p = positionWorld;
+            const uMinXZ = uniform(vec2(-24.0, -48.0));
+            const uSizeXZ = uniform(vec2(48.0, 96.0));
+            const fieldUv = clamp(p.xz.sub(uMinXZ).div(uSizeXZ), 0.0, 1.0);
+            const couplingSample = texture(couplingTex, fieldUv);
+
+            const tileNoise = lutFbm(p.mul(1.85), 3).mul(0.5).add(0.5);
+            const streak = lutFbm(vec3(p.x.mul(6.4), p.y.mul(0.6), p.z.mul(6.4)), 3);
+            const slopeMask = clamp(dot(normalWorld, vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
+            const upAlign = smoothstep(0.35, 0.85, normalWorld.y);
+            const viewDir = cameraPosition.sub(p).normalize();
+            const fresnel = float(1.0).sub(clamp(dot(normalWorld, viewDir), 0.0, 1.0));
+            return mix(tileNoise, couplingSample.r, slopeMask.mul(upAlign)).add(streak.mul(0.05)).add(fresnel.mul(0.1));
+          }
+        `,
+      },
+    ],
+    build: () => buildPositiveStationBayGroup(),
+  };
+
+  // 11. NEW Negative 9 (Law v3): Hardcoded scene world XYZ coordinate offsets in Q3 style op (`NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS`)
+  const negHardcodedWorldOffsetsStyleOp: LawFixtureCase = {
+    id: 'neg_style_op_hardcoded_world_offsets',
+    expectPass: false,
+    expectedRule: 'NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS',
+    expectedMesh: 'src/styles/anime-ghibli/ops/fakeContactOffsets.ts',
+    expectedOwner: 'MATERIAL',
+    datum: { ...baseDatum, sceneId: 'neg_style_op_hardcoded_world_offsets' },
+    styleSources: [
+      {
+        filePath: 'src/styles/anime-ghibli/ops/fakeContactOffsets.ts',
+        sourceText: `
+          import { float, max, min, positionWorld, smoothstep } from 'three/tsl';
+
+          export function paintFakeStationContactLines() {
+            const p = positionWorld;
+            const dCol = max(p.x.add(2.85).abs().sub(0.26), float(0.0));
+            const dVend = max(p.z.add(2.06).abs().sub(1.16), float(0.0));
+            const dDeck = p.y.sub(1.099).abs();
+            return smoothstep(0.0, 0.045, dDeck.add(min(dCol, dVend)));
+          }
+        `,
+      },
+    ],
+    build: () => buildPositiveStationBayGroup(),
+  };
+
+  // 12. NEW Negative 10 (Law v3): Scene-specific coordinate bay table in Q3 style op (`NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS`)
+  const negCoordTableStyleOp: LawFixtureCase = {
+    id: 'neg_style_op_coordinate_bay_table',
+    expectPass: false,
+    expectedRule: 'NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS',
+    expectedMesh: 'src/styles/photoreal-gritty/ops/fakeBayTablePbr.ts',
+    expectedOwner: 'MATERIAL',
+    datum: { ...baseDatum, sceneId: 'neg_style_op_coordinate_bay_table' },
+    styleSources: [
+      {
+        filePath: 'src/styles/photoreal-gritty/ops/fakeBayTablePbr.ts',
+        sourceText: `
+          import { abs, min, positionWorld, smoothstep } from 'three/tsl';
+
+          export function buildBayTableCreviceAo(opts: { readonly canopyBayZs: readonly number[] }) {
+            const p = positionWorld;
+            let dBayZ = abs(p.z.sub(opts.canopyBayZs[0] ?? 0));
+            for (let i = 1; i < opts.canopyBayZs.length; i++) {
+              dBayZ = min(dBayZ, abs(p.z.sub(opts.canopyBayZs[i])));
+            }
+            const laneGate = smoothstep(-2.1, -1.75, p.x);
+            return dBayZ.mul(laneGate);
+          }
+        `,
+      },
+    ],
+    build: () => buildPositiveStationBayGroup(),
+  };
+
   return [
     positive,
+    posShiftInvariantStyleOp,
     negPaperWall,
     negFloatingSign,
     negDeepCollision,
@@ -687,5 +779,7 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     negNanVertex,
     negOrthoBoxCanopy,
     negHorizonVoidLeak,
+    negHardcodedWorldOffsetsStyleOp,
+    negCoordTableStyleOp,
   ];
 }

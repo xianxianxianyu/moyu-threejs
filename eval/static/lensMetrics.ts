@@ -1,6 +1,7 @@
 import type {
   BBoxPx,
   Fault,
+  LensInstanceFamilyAudit,
   LensObjectAudit,
   LensProfile,
   OpticalClass,
@@ -71,6 +72,43 @@ function round3(n: number): number {
 
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
+}
+
+function stdDev(vals: readonly number[]): number {
+  if (vals.length < 2) return 0;
+  let sum = 0;
+  for (const v of vals) sum += v;
+  const mean = sum / vals.length;
+  let sq = 0;
+  for (const v of vals) {
+    const d = v - mean;
+    sq += d * d;
+  }
+  return Math.sqrt(sq / vals.length);
+}
+
+function normalizeInstanceSegment(seg: string): string {
+  return seg
+    .replace(/(?:[-_]+p\d+_\d+)$/i, '')
+    .replace(
+      /(?:(?:[-_.]+(?:bay|inst|idx|copy|clone|part)[-_#]*\d+)|(?:[-_.]+[rlnp]\d+)|(?:[-_.]+#?\d+)|(?:#\d+))+$/i,
+      '',
+    )
+    .replace(/[-_#.]+$/, '');
+}
+
+/**
+ * Normalize repeated modular instance mesh names to their canonical family identifier by stripping
+ * trailing numeric/bay indices (e.g. `screen_door_01`, `canopy_bay_03`, `door#2`,
+ * `psd_r_2__psd_cabinet_housings_1` -> `psd_r__psd_cabinet_housings`).
+ */
+export function normalizeInstanceFamilyId(meshName: string): string {
+  const withoutPrimChunk = meshName.replace(/__p\d+_\d+$/i, '');
+  if (withoutPrimChunk.includes('__')) {
+    const parts = withoutPrimChunk.split('__').filter(Boolean);
+    return parts.map(normalizeInstanceSegment).filter(Boolean).join('__');
+  }
+  return normalizeInstanceSegment(withoutPrimChunk);
 }
 
 function rgbToHueChroma(rLin: number, gLin: number, bLin: number): { hueDeg: number; chroma: number } {
@@ -277,6 +315,7 @@ export function evaluateLensBuffers(params: {
   profile: LensProfile;
 }): {
   unknownObjectIdPixels: number;
+  instanceFamilies: readonly LensInstanceFamilyAudit[];
   objects: readonly LensObjectAudit[];
   faults: readonly Fault[];
 } {
@@ -305,6 +344,9 @@ export function evaluateLensBuffers(params: {
   const roughMap = new Float32Array(totalPixels);
   const albLinMap = new Float32Array(totalPixels);
   const beaLinMap = new Float32Array(totalPixels);
+  const beaRLinMap = new Float32Array(totalPixels);
+  const beaGLinMap = new Float32Array(totalPixels);
+  const beaBLinMap = new Float32Array(totalPixels);
 
   const pixelsByObj = new Map<number, number[]>();
   const bboxByObj = new Map<number, [number, number, number, number]>();
@@ -340,11 +382,13 @@ export function evaluateLensBuffers(params: {
       buffers.albedoRgba[o + 1],
       buffers.albedoRgba[o + 2],
     );
-    beaLinMap[p] = linearLumaFromSrgbBytes(
-      buffers.beautyRgba[o],
-      buffers.beautyRgba[o + 1],
-      buffers.beautyRgba[o + 2],
-    );
+    const bRLin = srgbByteToLinear(buffers.beautyRgba[o]);
+    const bGLin = srgbByteToLinear(buffers.beautyRgba[o + 1]);
+    const bBLin = srgbByteToLinear(buffers.beautyRgba[o + 2]);
+    beaRLinMap[p] = bRLin;
+    beaGLinMap[p] = bGLin;
+    beaBLinMap[p] = bBLin;
+    beaLinMap[p] = 0.2126 * bRLin + 0.7152 * bGLin + 0.0722 * bBLin;
 
     const x = p % width;
     const y = Math.floor(p / width);
@@ -437,7 +481,367 @@ export function evaluateLensBuffers(params: {
       ? quantile(Float64Array.from(sceneDielectricBlocks).sort(), 0.85)
       : 1.0;
 
+  // === Pre-Pass v3-A: 2-Body Cross-Boundary Concave Radiometric Bounce / Color Bleed ===
+  const cbc = profile.crossBoundaryCoupling;
+  const rbCfg = cbc.radiometricBounce;
+  const bouncePairsByReceiver = new Map<
+    number,
+    Map<number, Array<{ irrLift: number; warmLift: number }>>
+  >();
+
+  if (rbCfg.enabled) {
+    const DIRS_8: ReadonlyArray<readonly [number, number]> = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ];
+    for (let y = 36; y < height - 36; y += 2) {
+      for (let x = 36; x < width - 36; x += 2) {
+        const p = y * width + x;
+        const idB = idMap[p];
+        if (idB <= 0 || idB > maxId) continue;
+        const rB = regById.get(idB);
+        if (
+          !rB ||
+          !rB.isSolid ||
+          rB.opticalClass === 'emissive' ||
+          rB.opticalClass === 'transmissive'
+        ) {
+          continue;
+        }
+
+        for (const [dx, dy] of DIRS_8) {
+          const pA2 = (y - dy * 2) * width + (x - dx * 2);
+          const idA = idMap[pA2];
+          if (idA <= 0 || idA > maxId || idA === idB) continue;
+          const rA = regById.get(idA);
+          if (
+            !rA ||
+            !rA.isSolid ||
+            rA.opticalClass === 'emissive' ||
+            rA.opticalClass === 'transmissive'
+          ) {
+            continue;
+          }
+          if (Math.abs(depthM[pA2] - depthM[p]) > rbCfg.maxJunctionDepthDeltaM) continue;
+
+          // Evaluate interior face normals 6px away from seam to ignore 1px 45deg bevel chamfers
+          const pAi = (y - dy * 6) * width + (x - dx * 6);
+          const pBi = (y + dy * 6) * width + (x + dx * 6);
+          if (idMap[pAi] !== idA || idMap[pBi] !== idB) continue;
+
+          const nDot =
+            normX[pAi] * normX[pBi] + normY[pAi] * normY[pBi] + normZ[pAi] * normZ[pBi];
+          if (nDot >= rbCfg.maxNormalDot) continue;
+
+          // True 3D concavity test: each surface bends into the forward halfspace of the other
+          const vxW = worldX[pAi] - worldX[pBi];
+          const vyW = worldY[pAi] - worldY[pBi];
+          const vzW = worldZ[pAi] - worldZ[pBi];
+          const intoB = vxW * normX[pBi] + vyW * normY[pBi] + vzW * normZ[pBi];
+          const intoA = -(vxW * normX[pAi] + vyW * normY[pAi] + vzW * normZ[pAi]);
+          if (intoB < 0.005 || intoA < 0.005) continue;
+
+          let aRad = 0;
+          let aWarm = 0;
+          let aCnt = 0;
+          for (const sA of [5, 9, 13]) {
+            const pa = (y - dy * sA) * width + (x - dx * sA);
+            if (idMap[pa] !== idA) continue;
+            if (
+              normX[pa] * normX[pAi] + normY[pa] * normY[pAi] + normZ[pa] * normZ[pAi] <
+              0.9
+            ) {
+              continue;
+            }
+            aRad += beaLinMap[pa];
+            aWarm +=
+              (beaRLinMap[pa] - beaBLinMap[pa]) /
+              (beaRLinMap[pa] + beaGLinMap[pa] + beaBLinMap[pa] + 0.02);
+            aCnt++;
+          }
+          if (aCnt < 2) continue;
+          aRad /= aCnt;
+          aWarm /= aCnt;
+
+          // Receiver B lower 4-18px bounce zone vs un-bounced 22-34px upper/far shadow zone
+          let bNearIrr = 0;
+          let bNearWarm = 0;
+          let bNearCnt = 0;
+          for (const sB of [5, 9, 13, 17]) {
+            const pb = (y + dy * sB) * width + (x + dx * sB);
+            if (idMap[pb] !== idB) continue;
+            if (
+              normX[pb] * normX[pBi] + normY[pb] * normY[pBi] + normZ[pb] * normZ[pBi] <
+              0.9
+            ) {
+              continue;
+            }
+            if (Math.abs(depthM[pb] - depthM[pBi]) > 0.45) continue;
+            bNearIrr += beaLinMap[pb] / Math.max(albLinMap[pb], 0.03);
+            bNearWarm +=
+              (beaRLinMap[pb] - beaBLinMap[pb]) /
+              (beaRLinMap[pb] + beaGLinMap[pb] + beaBLinMap[pb] + 0.02);
+            bNearCnt++;
+          }
+
+          let bFarIrr = 0;
+          let bFarRad = 0;
+          let bFarWarm = 0;
+          let bFarCnt = 0;
+          for (const sB of [22, 28, 34]) {
+            const pb = (y + dy * sB) * width + (x + dx * sB);
+            if (idMap[pb] !== idB) continue;
+            if (
+              normX[pb] * normX[pBi] + normY[pb] * normY[pBi] + normZ[pb] * normZ[pBi] <
+              0.9
+            ) {
+              continue;
+            }
+            if (Math.abs(depthM[pb] - depthM[pBi]) > 0.75) continue;
+            bFarIrr += beaLinMap[pb] / Math.max(albLinMap[pb], 0.03);
+            bFarRad += beaLinMap[pb];
+            bFarWarm +=
+              (beaRLinMap[pb] - beaBLinMap[pb]) /
+              (beaRLinMap[pb] + beaGLinMap[pb] + beaBLinMap[pb] + 0.02);
+            bFarCnt++;
+          }
+          if (bNearCnt < 2 || bFarCnt < 2) continue;
+
+          bNearIrr /= bNearCnt;
+          bNearWarm /= bNearCnt;
+          bFarIrr /= bFarCnt;
+          bFarRad /= bFarCnt;
+          bFarWarm /= bFarCnt;
+
+          if (
+            aRad >= Math.max(0.06, bFarRad * 1.35) &&
+            aWarm - bFarWarm >= rbCfg.minDonorWarmAdvantage
+          ) {
+            let donorMap = bouncePairsByReceiver.get(idB);
+            if (!donorMap) {
+              donorMap = new Map();
+              bouncePairsByReceiver.set(idB, donorMap);
+            }
+            let list = donorMap.get(idA);
+            if (!list) {
+              list = [];
+              donorMap.set(idA, list);
+            }
+            list.push({
+              irrLift: (bNearIrr - bFarIrr) / Math.max(bFarIrr, 0.05),
+              warmLift: bNearWarm - bFarWarm,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // === Pre-Pass v3-B: 2-Body High-Contrast Silhouette Optical Spread & Sunlit Light-Wrap ===
+  const ssCfg = cbc.silhouetteSpread;
+  const lwCfg = cbc.sunlitLightWrap;
+  const silhouetteSpreadsByObj = new Map<number, number[]>();
+  const darkSideWrapsByObj = new Map<number, number[]>();
+  const allSilhouetteSpreads: Array<{ fgId: number; spreadPx: number }> = [];
+
+  if (ssCfg.enabled) {
+    const SCAN_DIRS: ReadonlyArray<readonly [number, number]> = [
+      [1, 0],
+      [0, 1],
+    ];
+    for (let y = 10; y < height - 10; y += 2) {
+      for (let x = 10; x < width - 10; x += 2) {
+        const p0 = y * width + x;
+        const idA = idMap[p0];
+        for (const [dx, dy] of SCAN_DIRS) {
+          const step = dy * width + dx;
+          const idB = idMap[p0 + step];
+          if (idA === idB) continue;
+
+          let cleanRun = true;
+          for (let k = -6; k <= 0; k++) {
+            if (idMap[p0 + k * step] !== idA) {
+              cleanRun = false;
+              break;
+            }
+          }
+          if (!cleanRun) continue;
+          for (let k = 1; k <= 7; k++) {
+            if (idMap[p0 + k * step] !== idB) {
+              cleanRun = false;
+              break;
+            }
+          }
+          if (!cleanRun) continue;
+
+          const dA = idA === 0 ? buffers.far : depthM[p0 - 4 * step];
+          const dB = idB === 0 ? buffers.far : depthM[p0 + 5 * step];
+          if (Math.abs(dA - dB) < ssCfg.minDepthDeltaM) continue;
+
+          const lA0 = beaLinMap[p0 - 6 * step];
+          const lA1 = beaLinMap[p0 - 5 * step];
+          const lA2 = beaLinMap[p0 - 4 * step];
+          const lA = lA0 + lA1 + lA2 - Math.min(lA0, lA1, lA2) - Math.max(lA0, lA1, lA2);
+
+          const lB0 = beaLinMap[p0 + 5 * step];
+          const lB1 = beaLinMap[p0 + 6 * step];
+          const lB2 = beaLinMap[p0 + 7 * step];
+          const lB = lB0 + lB1 + lB2 - Math.min(lB0, lB1, lB2) - Math.max(lB0, lB1, lB2);
+
+          const contrast = Math.abs(lB - lA);
+          if (contrast < ssCfg.minContrastBeautyLin) continue;
+
+          const darkL = Math.min(lA, lB);
+          const aIsDark = lA <= lB;
+          const uAt = (k: number): number =>
+            Math.max(0, Math.min(1, (beaLinMap[p0 + k * step] - darkL) / contrast));
+
+          let darkSideWrap = 0;
+          let brightSideSoft = 0;
+          if (aIsDark) {
+            for (let k = -4; k <= -1; k++) darkSideWrap += uAt(k);
+            for (let k = 2; k <= 5; k++) brightSideSoft += 1 - uAt(k);
+          } else {
+            for (let k = -4; k <= -1; k++) brightSideSoft += 1 - uAt(k);
+            for (let k = 2; k <= 5; k++) darkSideWrap += uAt(k);
+          }
+          const spreadPx = 1.0 + 3.0 * (darkSideWrap + brightSideSoft);
+
+          const fgId = dA <= dB ? idA : idB;
+          if (fgId > 0 && fgId <= maxId) {
+            let sList = silhouetteSpreadsByObj.get(fgId);
+            if (!sList) {
+              sList = [];
+              silhouetteSpreadsByObj.set(fgId, sList);
+            }
+            sList.push(spreadPx);
+            allSilhouetteSpreads.push({ fgId, spreadPx });
+
+            const fgIsDark = (fgId === idA && aIsDark) || (fgId === idB && !aIsDark);
+            if (lwCfg.enabled && fgIsDark && Math.max(lA, lB) >= lwCfg.minBrightDonorLin) {
+              let wList = darkSideWrapsByObj.get(fgId);
+              if (!wList) {
+                wList = [];
+                darkSideWrapsByObj.set(fgId, wList);
+              }
+              wList.push(darkSideWrap);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  interface InstanceMemberOpticalStats {
+    readonly mesh: string;
+    readonly screenSharePct: number;
+    readonly worldPos: Vec3Tuple;
+    readonly depthMed: number;
+    readonly albedoLinMed: number;
+    readonly roughnessMed: number;
+    readonly warmCoolMed: number;
+    readonly chromaMed: number;
+    readonly ambientIrrMed: number | null;
+  }
+  const instanceMembersByFamily = new Map<string, InstanceMemberOpticalStats[]>();
+
+  const recordInstanceCandidate = (
+    reg: RegisteredLensObject,
+    pxList: readonly number[],
+    screenSharePct: number,
+  ): void => {
+    if (!reg.isSolid) return;
+    if (reg.opticalClass === 'emissive' || reg.opticalClass === 'transmissive') return;
+    if (screenSharePct < profile.instanceVariation.minScreenSharePct) return;
+    const familyId = normalizeInstanceFamilyId(reg.mesh);
+    if (!familyId || familyId === reg.mesh) return;
+
+    const interior: number[] = [];
+    for (const p of pxList) {
+      const x = p % width;
+      const y = Math.floor(p / width);
+      if (x <= 1 || x >= width - 2 || y <= 1 || y >= height - 2) continue;
+      if (
+        idMap[p - 1] === reg.objectId &&
+        idMap[p + 1] === reg.objectId &&
+        idMap[p - width] === reg.objectId &&
+        idMap[p + width] === reg.objectId
+      ) {
+        interior.push(p);
+      }
+    }
+    const samplePx = interior.length >= 16 ? interior : pxList;
+    if (samplePx.length === 0) return;
+
+    const m = samplePx.length;
+    const depths = new Float64Array(m);
+    const albs = new Float64Array(m);
+    const roughs = new Float64Array(m);
+    const warms = new Float64Array(m);
+    const chromas = new Float64Array(m);
+    const ambIrrs: number[] = [];
+    let metalSum = 0;
+
+    for (let i = 0; i < m; i++) {
+      const p = samplePx[i];
+      const o = p * 4;
+      const ar = srgbByteToLinear(buffers.albedoRgba[o]);
+      const ag = srgbByteToLinear(buffers.albedoRgba[o + 1]);
+      const ab = srgbByteToLinear(buffers.albedoRgba[o + 2]);
+      const mx = Math.max(ar, ag, ab);
+      const mn = Math.min(ar, ag, ab);
+
+      depths[i] = depthM[p];
+      albs[i] = albLinMap[p];
+      roughs[i] = roughMap[p];
+      metalSum += buffers.roughMetalRgba[o + 1] / 255;
+
+      // Pure unlit reflectance warm/cool tint (immune to direct sun vs cast shadow & atmospheric depth fog)
+      warms[i] = (ar - ab) / (ar + ag + ab + 0.05);
+      chromas[i] = (mx - mn) / (mx + 0.05);
+
+      const ndotl0 = normX[p] * sun0x + normY[p] * sun0y + normZ[p] * sun0z;
+      if (ndotl0 <= 0.05) {
+        ambIrrs.push(beaLinMap[p] / Math.max(albLinMap[p], 0.03));
+      }
+    }
+
+    const medDepth = quantile(depths.sort(), 0.5);
+    const medAlb = quantile(albs.sort(), 0.5);
+    const medRough = quantile(roughs.sort(), 0.5);
+    const medWarm = quantile(warms.sort(), 0.5);
+    const medChroma = quantile(chromas.sort(), 0.5);
+    const ambientIrrMed =
+      ambIrrs.length >= 32 && metalSum / m < 0.85
+        ? quantile(Float64Array.from(ambIrrs).sort(), 0.5)
+        : null;
+
+    let bucket = instanceMembersByFamily.get(familyId);
+    if (!bucket) {
+      bucket = [];
+      instanceMembersByFamily.set(familyId, bucket);
+    }
+    bucket.push({
+      mesh: reg.mesh,
+      screenSharePct,
+      worldPos: reg.worldPos,
+      depthMed: medDepth,
+      albedoLinMed: medAlb,
+      roughnessMed: medRough,
+      warmCoolMed: medWarm,
+      chromaMed: medChroma,
+      ambientIrrMed,
+    });
+  };
+
   const audits: LensObjectAudit[] = [];
+  let objectsWithCheckedSilhouette = 0;
 
   for (const reg of registered) {
     const pxList = pixelsByObj.get(reg.objectId) ?? [];
@@ -446,6 +850,8 @@ export function evaluateLensBuffers(params: {
     const rawBb = bboxByObj.get(reg.objectId)!;
     const bboxPx: BBoxPx | undefined =
       pixelCount > 0 ? [rawBb[0], rawBb[1], rawBb[2], rawBb[3]] : undefined;
+
+    recordInstanceCandidate(reg, pxList, screenSharePct);
 
     if (screenSharePct < profile.minScreenSharePct) {
       audits.push({
@@ -1529,6 +1935,258 @@ export function evaluateLensBuffers(params: {
       }
     }
 
+    // === v3 Per-Object Cross-Boundary Coupling & Anime Painterly Brushwork Checks ===
+    let bounceIrradianceLift = 0;
+    let bounceWarmBleed = 0;
+    if (rbCfg.enabled && reg.isSolid && effectiveClass !== 'emissive' && effectiveClass !== 'transmissive') {
+      const donorMap = bouncePairsByReceiver.get(reg.objectId);
+      if (donorMap) {
+        let worstDonorId = 0;
+        let worstIrrLift = Infinity;
+        let worstWarmBleed = Infinity;
+        let hasQualifyingDonor = false;
+
+        for (const [donorId, samples] of donorMap.entries()) {
+          if (samples.length < 14) continue;
+          const sIrr = Float64Array.from(samples.map((s) => s.irrLift)).sort();
+          const sWarm = Float64Array.from(samples.map((s) => s.warmLift)).sort();
+          const medIrr = round3(quantile(sIrr, 0.5));
+          const medWarm = round3(quantile(sWarm, 0.5));
+          if (
+            !hasQualifyingDonor ||
+            Math.min(medIrr - rbCfg.minBounceIrradianceLift, medWarm - rbCfg.minBounceWarmBleed) <
+              Math.min(worstIrrLift - rbCfg.minBounceIrradianceLift, worstWarmBleed - rbCfg.minBounceWarmBleed)
+          ) {
+            hasQualifyingDonor = true;
+            worstDonorId = donorId;
+            worstIrrLift = medIrr;
+            worstWarmBleed = medWarm;
+          }
+        }
+
+        if (hasQualifyingDonor) {
+          bounceIrradianceLift = worstIrrLift;
+          bounceWarmBleed = worstWarmBleed;
+          if (
+            bounceIrradianceLift < rbCfg.minBounceIrradianceLift ||
+            bounceWarmBleed < rbCfg.minBounceWarmBleed
+          ) {
+            const donorName = regById.get(worstDonorId)?.mesh ?? `id_${worstDonorId}`;
+            faults.push({
+              stage: 'LENS',
+              rule: 'CROSS_BOUNDARY_COUPLING',
+              status: 'FAIL',
+              mesh: reg.mesh,
+              material: reg.material,
+              worldPos: reg.worldPos,
+              screenSharePct,
+              measured: {
+                bounceIrradianceLift,
+                bounceWarmBleed,
+              },
+              expectedBand: `bounceIrradianceLift >= ${rbCfg.minBounceIrradianceLift} & bounceWarmBleed >= ${rbCfg.minBounceWarmBleed}`,
+              bboxPx,
+              physicalCause:
+                `Shadowed solid "${reg.mesh}" lacks 2-body radiometric bounce / warm color bleed in its 4-18px lower bounce zone adjacent to sunlit warm donor "${donorName}" ` +
+                `(irrLift=${bounceIrradianceLift} vs >=${rbCfg.minBounceIrradianceLift}, warmBleed=${bounceWarmBleed} vs >=${rbCfg.minBounceWarmBleed}); wire WorldCouplingField / SSGI inter-object bounce while keeping 1-3px contact AO.`,
+              owner: 'LIGHT',
+            });
+          }
+        }
+      }
+    }
+
+    let silhouetteSpreadPx = 0;
+    let sunlitDarkSideWrap = 0;
+    const objSilSpreads = silhouetteSpreadsByObj.get(reg.objectId) ?? [];
+    const objDarkWraps = darkSideWrapsByObj.get(reg.objectId) ?? [];
+    if (objSilSpreads.length >= 24 && effectiveClass !== 'emissive' && effectiveClass !== 'transmissive') {
+      objectsWithCheckedSilhouette++;
+      silhouetteSpreadPx = round3(quantile(Float64Array.from(objSilSpreads).sort(), 0.5));
+      if (objDarkWraps.length >= 12) {
+        sunlitDarkSideWrap = round3(quantile(Float64Array.from(objDarkWraps).sort(), 0.5));
+      }
+
+      const [spLo, spHi] = ssCfg.edgeSpreadPxBand;
+      const spreadFail = silhouetteSpreadPx < spLo || silhouetteSpreadPx > spHi;
+      const wrapFail =
+        lwCfg.enabled && objDarkWraps.length >= 12 && sunlitDarkSideWrap < lwCfg.minDarkSideWrap;
+
+      if (spreadFail || wrapFail) {
+        faults.push({
+          stage: 'LENS',
+          rule: 'CROSS_BOUNDARY_COUPLING',
+          status: 'FAIL',
+          mesh: reg.mesh,
+          material: reg.material,
+          worldPos: reg.worldPos,
+          screenSharePct,
+          measured: {
+            silhouetteSpreadPx,
+            sunlitDarkSideWrap,
+            boundarySamples: objSilSpreads.length,
+          },
+          expectedBand: ssCfg.edgeSpreadPxBand,
+          bboxPx,
+          physicalCause:
+            profile.lensId === 'anime'
+              ? `Foreground silhouette "${reg.mesh}" exhibits bare-polygon razor edge transition (${silhouetteSpreadPx}px vs painterly [${spLo}, ${spHi}]px, darkSideWrap=${sunlitDarkSideWrap} vs >=${lwCfg.minDarkSideWrap}); enable CouplingPostStack painterly silhouette dissolution & sunlit light-wrap.`
+              : `High-contrast depth silhouette "${reg.mesh}" exhibits raw aliased digital cutout edge (${silhouetteSpreadPx}px outside [${spLo}, ${spHi}]px); enable CouplingPostStack optical lens halation / micro-DOF integration.`,
+          owner: 'LIGHT',
+        });
+      }
+    }
+
+    let strokeBlock4Delta = 0;
+    let strokePixel1Noise = 0;
+    let strokeCoherenceRatio = 0;
+    if (
+      isLargeSurface &&
+      reg.isSolid &&
+      effectiveClass !== 'emissive' &&
+      effectiveClass !== 'transmissive' &&
+      bboxPx
+    ) {
+      const [bxMin, byMin, bxMax, byMax] = bboxPx;
+      const block4Diffs: number[] = [];
+      const px1Laps: number[] = [];
+
+      for (let ty = Math.max(4, byMin); ty + 16 <= Math.min(height - 4, byMax); ty += 8) {
+        for (let tx = Math.max(4, bxMin); tx + 16 <= Math.min(width - 4, bxMax); tx += 8) {
+          const centerP = (ty + 8) * width + (tx + 8);
+          if (idMap[centerP] !== reg.objectId) continue;
+          const refNx = normX[centerP];
+          const refNy = normY[centerP];
+          const refNz = normZ[centerP];
+          const refD = depthM[centerP];
+
+          let tileOk = true;
+          let minS = Infinity;
+          let maxS = -Infinity;
+          const blkMeans = new Float64Array(16);
+
+          for (let by = 0; by < 4 && tileOk; by++) {
+            for (let bx = 0; bx < 4 && tileOk; bx++) {
+              let sumLuma = 0;
+              for (let dy = 0; dy < 4; dy++) {
+                for (let dx = 0; dx < 4; dx++) {
+                  const p = (ty + by * 4 + dy) * width + (tx + bx * 4 + dx);
+                  if (
+                    idMap[p] !== reg.objectId ||
+                    idMap[p - 2] !== reg.objectId ||
+                    idMap[p + 2] !== reg.objectId ||
+                    idMap[p - 2 * width] !== reg.objectId ||
+                    idMap[p + 2 * width] !== reg.objectId
+                  ) {
+                    tileOk = false;
+                    break;
+                  }
+                  if (refNx * normX[p] + refNy * normY[p] + refNz * normZ[p] < 0.94) {
+                    tileOk = false;
+                    break;
+                  }
+                  if (Math.abs(depthM[p] - refD) > 0.35) {
+                    tileOk = false;
+                    break;
+                  }
+                  const sRatio = beaLinMap[p] / Math.max(albLinMap[p], 0.03);
+                  if (sRatio < minS) minS = sRatio;
+                  if (sRatio > maxS) maxS = sRatio;
+
+                  const o = p * 4;
+                  sumLuma +=
+                    srgbLumaByte(
+                      buffers.beautyRgba[o],
+                      buffers.beautyRgba[o + 1],
+                      buffers.beautyRgba[o + 2],
+                    ) / 255;
+                }
+                if (!tileOk) break;
+              }
+              blkMeans[by * 4 + bx] = sumLuma / 16;
+            }
+          }
+
+          // Exclude tiles straddling a cast-shadow / cel-terminator step
+          if (!tileOk || maxS > minS * 1.48) continue;
+
+          for (let by = 0; by < 4; by++) {
+            for (let bx = 0; bx < 4; bx++) {
+              if (bx + 1 < 4) {
+                block4Diffs.push(Math.abs(blkMeans[by * 4 + bx + 1] - blkMeans[by * 4 + bx]));
+              }
+              if (by + 1 < 4) {
+                block4Diffs.push(Math.abs(blkMeans[(by + 1) * 4 + bx] - blkMeans[by * 4 + bx]));
+              }
+            }
+          }
+          for (let py = 1; py < 15; py += 2) {
+            for (let px = 1; px < 15; px += 2) {
+              const p = (ty + py) * width + (tx + px);
+              const srgbAt = (idx: number): number => {
+                const o = idx * 4;
+                return (
+                  srgbLumaByte(
+                    buffers.beautyRgba[o],
+                    buffers.beautyRgba[o + 1],
+                    buffers.beautyRgba[o + 2],
+                  ) / 255
+                );
+              };
+              px1Laps.push(
+                Math.abs(
+                  srgbAt(p) -
+                    0.25 * (srgbAt(p - 1) + srgbAt(p + 1) + srgbAt(p - width) + srgbAt(p + width)),
+                ),
+              );
+            }
+          }
+        }
+      }
+
+      if (block4Diffs.length >= 96 && px1Laps.length >= 64) {
+        const rawB4 = quantile(Float64Array.from(block4Diffs).sort(), 0.5);
+        const rawP1 = quantile(Float64Array.from(px1Laps).sort(), 0.5);
+        strokeBlock4Delta = round3(rawB4);
+        strokePixel1Noise = round3(rawP1);
+        strokeCoherenceRatio = round3(rawB4 / (rawP1 + 0.0015));
+
+        const pbCfg = cbc.painterlyBrushwork;
+        if (pbCfg.enabled) {
+          const [b4Lo, b4Hi] = pbCfg.block4StrokeDeltaBand;
+          const flatOrBlotchy = rawB4 < b4Lo || rawB4 > b4Hi;
+          const noisyStatic = strokeCoherenceRatio < pbCfg.minStrokeCoherenceRatio;
+
+          if (flatOrBlotchy || noisyStatic) {
+            const detail =
+              rawB4 < b4Lo
+                ? `dead-flat vector plastic cel surface lacking 3-8px gouache brushwork (4px-stroke delta=${strokeBlock4Delta} < ${b4Lo})`
+                : noisyStatic
+                  ? `raw 1px salt-and-pepper noise dominates over coherent 4px brush strokes (coherenceRatio=${strokeCoherenceRatio} < ${pbCfg.minStrokeCoherenceRatio}, 4px=${strokeBlock4Delta}, 1px=${strokePixel1Noise})`
+                  : `excessive blotchy 4px breakup (${strokeBlock4Delta} > ${b4Hi})`;
+            faults.push({
+              stage: 'LENS',
+              rule: 'CROSS_BOUNDARY_COUPLING',
+              status: 'FAIL',
+              mesh: reg.mesh,
+              material: reg.material,
+              worldPos: reg.worldPos,
+              screenSharePct,
+              measured: {
+                strokeBlock4Delta,
+                strokePixel1Noise,
+                strokeCoherenceRatio,
+              },
+              expectedBand: `4pxStrokeDelta in [${b4Lo}, ${b4Hi}] & strokeCoherenceRatio >= ${pbCfg.minStrokeCoherenceRatio}`,
+              bboxPx,
+              physicalCause: `Large anime background surface "${reg.mesh}" (${screenSharePct}% screen share) fails 背景美術 painterly brushwork coherence: ${detail}; author directional gouache washes and Anisotropic Kuwahara stroke filtering.`,
+              owner: 'MATERIAL',
+            });
+          }
+        }
+      }
+    }
+
     audits.push({
       objectId: reg.objectId,
       mesh: reg.mesh,
@@ -1561,6 +2219,13 @@ export function evaluateLensBuffers(params: {
         edgeRoughnessDelta,
         edgeAlbedoDelta,
         structureAnisotropyP85,
+        bounceIrradianceLift,
+        bounceWarmBleed,
+        silhouetteSpreadPx,
+        sunlitDarkSideWrap,
+        strokeBlock4Delta,
+        strokePixel1Noise,
+        strokeCoherenceRatio,
         relightBlackCrushShare,
         relightWhiteClipShare,
         relightMeanDelta,
@@ -1569,8 +2234,160 @@ export function evaluateLensBuffers(params: {
     });
   }
 
+  // Fallback silhouette spread check if scene has >= 24 total high-contrast silhouette samples distributed across thin trusses (< 24 each)
+  if (
+    ssCfg.enabled &&
+    objectsWithCheckedSilhouette === 0 &&
+    allSilhouetteSpreads.length >= 24
+  ) {
+    const medAllSpread = round3(
+      quantile(
+        Float64Array.from(allSilhouetteSpreads.map((s) => s.spreadPx)).sort(),
+        0.5,
+      ),
+    );
+    const [spLo, spHi] = ssCfg.edgeSpreadPxBand;
+    if (medAllSpread < spLo || medAllSpread > spHi) {
+      const countsByFg = new Map<number, number>();
+      for (const s of allSilhouetteSpreads) {
+        countsByFg.set(s.fgId, (countsByFg.get(s.fgId) ?? 0) + 1);
+      }
+      let topFgId = allSilhouetteSpreads[0].fgId;
+      let topCnt = 0;
+      for (const [fid, cnt] of countsByFg.entries()) {
+        if (cnt > topCnt) {
+          topCnt = cnt;
+          topFgId = fid;
+        }
+      }
+      const topReg = regById.get(topFgId);
+      faults.push({
+        stage: 'LENS',
+        rule: 'CROSS_BOUNDARY_COUPLING',
+        status: 'FAIL',
+        mesh: topReg?.mesh ?? '<silhouette_optics>',
+        material: topReg?.material,
+        worldPos: topReg?.worldPos,
+        measured: {
+          silhouetteSpreadPx: medAllSpread,
+          boundarySamples: allSilhouetteSpreads.length,
+        },
+        expectedBand: ssCfg.edgeSpreadPxBand,
+        physicalCause: `High-contrast scene silhouettes (led by "${topReg?.mesh ?? '<silhouette>'}") exhibit un-integrated edge spread ${medAllSpread}px outside [${spLo}, ${spHi}]px.`,
+        owner: 'LIGHT',
+      });
+    }
+  }
+
+  // === v3 Modular Instance Anti-Clone Audit (`INSTANCE_VARIATION`) ===
+  const instanceFamilies: LensInstanceFamilyAudit[] = [];
+  const sortedFamilyEntries = Array.from(instanceMembersByFamily.entries()).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+  for (const [familyId, members] of sortedFamilyEntries) {
+    if (members.length < profile.instanceVariation.minFamilyInstances) continue;
+
+    const albVals = members.map((m) => m.albedoLinMed);
+    const roughVals = members.map((m) => m.roughnessMed);
+    const warmVals = members.map((m) => m.warmCoolMed);
+    const chromaVals = members.map((m) => m.chromaMed);
+    const ambMembers = members.filter(
+      (m): m is InstanceMemberOpticalStats & { readonly ambientIrrMed: number } =>
+        m.ambientIrrMed !== null,
+    );
+
+    const medAlb = quantile(Float64Array.from(albVals).sort(), 0.5);
+    const relAlbedoSpread = round3(stdDev(albVals) / Math.max(0.1, medAlb));
+    const roughnessSpread = round3(stdDev(roughVals));
+    const warmCoolSpread = round3(stdDev(warmVals));
+    const chromaSpread = round3(stdDev(chromaVals));
+
+    // Depth-detrended ambient `beautyLin/albedoLin` spread: removes monotonic distance-fog (`FogExp2`) drift
+    // along the camera view axis while preserving local per-instance WorldCouplingField indirect variation.
+    let ambientIrrSpread = 0;
+    if (ambMembers.length >= Math.max(4, profile.instanceVariation.minFamilyInstances)) {
+      const nAmb = ambMembers.length;
+      const meanZ = ambMembers.reduce((acc, m) => acc + m.depthMed, 0) / nAmb;
+      const meanY = ambMembers.reduce((acc, m) => acc + m.ambientIrrMed, 0) / nAmb;
+      let varZ = 0;
+      let covZY = 0;
+      for (const m of ambMembers) {
+        const dz = m.depthMed - meanZ;
+        varZ += dz * dz;
+        covZY += dz * (m.ambientIrrMed - meanY);
+      }
+      const slope = varZ > 1e-4 ? covZY / varZ : 0;
+      const residuals = ambMembers.map(
+        (m) => m.ambientIrrMed - (meanY + slope * (m.depthMed - meanZ)),
+      );
+      const medAmb = quantile(
+        Float64Array.from(ambMembers.map((m) => m.ambientIrrMed)).sort(),
+        0.5,
+      );
+      // Require intrinsic surface variation to accompany ambient spread when intrinsic variation is near-zero (< 2%),
+      // and scale relative ambient residual stdDev by 0.25 so ~15-18% cast-shadow / Fresnel sky-angle differences
+      // across unvaried cloned bays (~0.038-0.043) never mask identical prefabs.
+      const intrinsicMax = Math.max(relAlbedoSpread, roughnessSpread, warmCoolSpread, chromaSpread);
+      const rawDetrended = stdDev(residuals) / Math.max(0.25, medAmb);
+      ambientIrrSpread = round3(intrinsicMax >= 0.02 ? rawDetrended * 0.25 : 0);
+    }
+
+    const crossInstanceSpread = round3(
+      Math.max(
+        relAlbedoSpread,
+        roughnessSpread,
+        warmCoolSpread,
+        chromaSpread,
+        ambientIrrSpread,
+      ),
+    );
+    const pass = crossInstanceSpread >= profile.instanceVariation.minInstanceSpread;
+    const memberNames = members.map((m) => m.mesh);
+
+    instanceFamilies.push({
+      familyId,
+      members: memberNames,
+      crossInstanceSpread,
+      relAlbedoSpread,
+      roughnessSpread,
+      warmCoolSpread,
+      chromaSpread,
+      ambientIrrSpread,
+      pass,
+    });
+
+    if (!pass) {
+      const previewNames =
+        memberNames.length <= 5
+          ? memberNames.join(', ')
+          : `${memberNames.slice(0, 5).join(', ')} (+${memberNames.length - 5} more)`;
+      faults.push({
+        stage: 'LENS',
+        rule: 'INSTANCE_VARIATION',
+        status: 'FAIL',
+        mesh: familyId,
+        worldPos: members[0].worldPos,
+        measured: {
+          crossInstanceSpread,
+          instanceCount: members.length,
+          relAlbedoSpread,
+          roughnessSpread,
+          warmCoolSpread,
+          chromaSpread,
+          ambientIrrSpread,
+        },
+        expectedBand: [profile.instanceVariation.minInstanceSpread, 1.0],
+        physicalCause:
+          `Modular instance family "${familyId}" (${members.length} visible instances: [${previewNames}]) exhibits near-identical cloned appearance ` +
+          `(crossInstanceSpread=${crossInstanceSpread} < ${profile.instanceVariation.minInstanceSpread}; relAlb=${relAlbedoSpread}, rough=${roughnessSpread}, warmCool=${warmCoolSpread}, chroma=${chromaSpread}, ambIrr=${ambientIrrSpread}); wire per-instance variation via WorldCouplingField or instance attributes.`,
+        owner: 'MATERIAL',
+      });
+    }
+  }
+
   return {
     unknownObjectIdPixels,
+    instanceFamilies,
     objects: audits,
     faults,
   };

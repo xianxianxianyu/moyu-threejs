@@ -5,32 +5,45 @@ import {
   clamp,
   color,
   dot,
+  emissive,
+  exp,
   float,
   fract,
   max,
   min,
   mix,
+  mrt,
+  normalView,
   normalWorld,
+  output,
+  pass,
+  perspectiveDepthToViewZ,
   positionWorld,
+  renderOutput,
+  screenUV,
   sin,
   smoothstep,
   uniform,
+  vec2,
   vec3,
+  vec4,
 } from 'three/tsl';
+import { ao as gtaoPass } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom as bloomPass } from 'three/addons/tsl/display/BloomNode.js';
+import { smaa as smaaPass } from 'three/addons/tsl/display/SMAANode.js';
 import {
   MeshBasicNodeMaterial,
   MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
+  RenderPipeline,
   type Node,
   type WebGPURenderer,
 } from 'three/webgpu';
 import {
   bumpNormal,
-  createAdaptivePostStack,
   getVolumeNoiseLUT,
   lutCellDist,
   lutFbm,
-  type AdaptivePostStackHandle,
 } from '@/runtime';
 import { buildPositiveStationBayGroup, createStationBayDatum } from './lawFixtures';
 import type { DatumSpec, LensId, OpticalClass } from './types';
@@ -82,6 +95,7 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
     id: 'pos_anime_station',
     lens: 'anime',
     expectPass: true,
+    expectRenderBeautyHook: true,
   },
   {
     id: 'neg_anti_cab_plastic_floor',
@@ -159,6 +173,69 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
     expectPass: false,
     expectedRules: [
       { rule: 'STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
+  // v3 Rule 6A Negative: Cloned modular instances in Photoreal (`INSTANCE_VARIATION`)
+  {
+    id: 'neg_photoreal_cloned_instances',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'INSTANCE_VARIATION', mesh: 'sleeper', owner: 'MATERIAL' },
+    ],
+  },
+  // v3 Rule 6B Negative: Cloned modular instances in Anime (`INSTANCE_VARIATION`)
+  {
+    id: 'neg_anime_cloned_instances',
+    lens: 'anime',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'INSTANCE_VARIATION', mesh: 'sleeper', owner: 'MATERIAL' },
+    ],
+  },
+  // v3 Rule 7A Negative: Missing 2-body inter-object radiometric bounce / color bleed (`CROSS_BOUNDARY_COUPLING`)
+  {
+    id: 'neg_photoreal_missing_bounce_coupling',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'platform_canopy', owner: 'LIGHT' },
+    ],
+  },
+  // v3 Rule 7B Negative: Raw 1px aliased silhouette step cutout in Photoreal (`CROSS_BOUNDARY_COUPLING`)
+  {
+    id: 'neg_photoreal_hard_1px_silhouette',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'horizon_viaduct_backdrop', owner: 'LIGHT' },
+    ],
+  },
+  // v3 Rule 7C Negative: Dead-flat vector plastic cel faces in Anime (`CROSS_BOUNDARY_COUPLING`)
+  {
+    id: 'neg_anime_flat_vector_faces',
+    lens: 'anime',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
+  // v3 Rule 7D Negative: Raw 1px salt-and-pepper static noise without 4px brushstroke coherence in Anime (`CROSS_BOUNDARY_COUPLING`)
+  {
+    id: 'neg_anime_1px_noisy_static',
+    lens: 'anime',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
+  // v3 Rule 7E Negative: Razor 1px bare-polygon silhouette edge without painterly dissolution / light-wrap in Anime (`CROSS_BOUNDARY_COUPLING`)
+  {
+    id: 'neg_anime_hard_1px_silhouette',
+    lens: 'anime',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'platform_canopy', owner: 'LIGHT' },
     ],
   },
 ];
@@ -257,6 +334,7 @@ function makeStructuredPhotorealDielectricMaterial(opts: {
   freq: number;
   bumpAmp: number;
   aoNode: Node<'float'>;
+  bounceIrradianceNode?: Node<'vec3'>;
 }): MeshStandardNodeMaterial {
   const mat = new MeshStandardNodeMaterial({ name: opts.name });
   const wp = positionWorld;
@@ -332,6 +410,9 @@ function makeStructuredPhotorealDielectricMaterial(opts: {
     .add(nMacro.mul(0.006))
     .sub(grooveMask.mul(0.012));
   mat.normalNode = bumpNormal(heightField, opts.bumpAmp);
+  if (opts.bounceIrradianceNode) {
+    mat.emissiveNode = wornAlbedo.mul(opts.bounceIrradianceNode);
+  }
   mat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
   return mat;
 }
@@ -585,10 +666,146 @@ function attachPhotorealLighting(
   };
 }
 
-function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
+/**
+ * Physical 2-body radiometric warm ground & wall indirect bounce node (live-coupled to `sunDirUniform`
+ * so `+90deg` sun azimuth relight updates bounce energy dynamically, while suppressing `< 4.5cm`
+ * inner contact AO creases so `1-3px` `contactAoDrop >= 0.16` remains razor-sharp).
+ */
+function buildStationRadiometricBounceNode(
+  sunDirUniform: Vec3UniformNode,
+  aoNode: Node<'float'>,
+): Node<'vec3'> {
+  const p = positionWorld;
+  const nrm = normalWorld.normalize();
+  const seamClear = smoothstep(0.32, 0.76, aoNode);
+
+  // 1. Sunlit horizontal `platform_deck` (`Y = 1.10m`, interior `X < -0.75m` away from trackside vertical risers)
+  //    bouncing warm golden irradiance onto seated props & back wall (`nrm.y < 0.55`), preserving riser shadow P10!
+  const floorSunLit = clamp(sunDirUniform.y, 0.0, 1.0);
+  const nonFloorFace = clamp(float(1.0).sub(max(nrm.y, float(0.0))), 0.0, 1.0);
+
+  const hAboveDeck = max(p.y.sub(1.1), float(0.0));
+  const onDeckInterior = smoothstep(-4.9, -4.5, p.x).mul(float(1.0).sub(smoothstep(-1.1, -0.75, p.x)));
+  const deckBounceProfile = exp(hAboveDeck.negate().div(0.14))
+    .mul(smoothstep(1.105, 1.135, p.y))
+    .mul(onDeckInterior)
+    .mul(0.55);
+
+  // 2. Sunlit `+X`-facing `station_back_wall` (`X = -4.46m`) bouncing warm light onto `platform_canopy` soffit (`nrm.y < -0.3`)
+  const wallSunLit = clamp(sunDirUniform.x.mul(0.6).add(sunDirUniform.y.mul(0.5)), 0.0, 1.0);
+  const distFromBackWall = max(p.x.add(4.46), float(0.0));
+  const downwardSoffit = clamp(nrm.y.negate(), 0.0, 1.0);
+  const wallToCanopyProfile = exp(distFromBackWall.negate().div(0.22))
+    .mul(downwardSoffit)
+    .mul(wallSunLit);
+
+  const totalBounceFactor = deckBounceProfile
+    .mul(floorSunLit)
+    .mul(nonFloorFace)
+    .add(wallToCanopyProfile)
+    .mul(seamClear);
+
+  // Warm golden-amber bounce radiance (`R > G >> B`) matching sunlit concrete/wall reflectance
+  return vec3(0.68, 0.34, 0.05).mul(totalBounceFactor);
+}
+
+interface PhotorealStationBuildOptions {
+  readonly enableInstanceVariation?: boolean;
+  readonly enableRadiometricBounce?: boolean;
+  readonly enableSilhouetteHalation?: boolean;
+}
+
+function createPhotorealCouplingPipeline(
+  renderer: WebGPURenderer,
+  targetScene: THREE.Scene,
+  camera: THREE.Camera,
+  enableSilhouetteHalation: boolean,
+): RenderPipeline {
+  const persp = camera instanceof THREE.PerspectiveCamera ? camera : null;
+  const nearVal = persp?.near ?? 0.2;
+  const farVal = persp?.far ?? 120;
+
+  const scenePass = pass(targetScene, camera);
+  scenePass.setMRT(mrt({ output, normal: normalView, glow: vec4(emissive, 1) }));
+  const colorTex = scenePass.getTextureNode('output');
+  const depthTex = scenePass.getTextureNode('depth');
+  const normalTex = scenePass.getTextureNode('normal');
+  const glowTex = scenePass.getTextureNode('glow');
+
+  const aoPass = gtaoPass(depthTex, normalTex, camera);
+  aoPass.resolutionScale = 0.5;
+  aoPass.radius.value = 0.36;
+  aoPass.samples.value = 8;
+  const occ = mix(float(1), aoPass.getTextureNode().r, 0.42);
+
+  let hdr = colorTex.rgb.sub(glowTex.rgb).max(0).mul(occ).add(glowTex.rgb);
+
+  if (enableSilhouetteHalation) {
+    const baseUv = (colorTex.uvNode ?? screenUV).xy;
+    const baseDepthUv = (depthTex.uvNode ?? screenUV).xy;
+    const zCenter = perspectiveDepthToViewZ(depthTex.sample(baseDepthUv).r, float(nearVal), float(farVal)).negate();
+
+    const px = 1 / 1280;
+    const py = 1 / 720;
+    const offsets: ReadonlyArray<readonly [number, number, number]> = [
+      [1.5 * px, 0, 0.095],
+      [-1.5 * px, 0, 0.095],
+      [0, 1.5 * py, 0.095],
+      [0, -1.5 * py, 0.095],
+      [3.0 * px, 0, 0.048],
+      [-3.0 * px, 0, 0.048],
+      [0, 3.0 * py, 0.048],
+      [0, -3.0 * py, 0.048],
+    ];
+    let accumCol: Node<'vec3'> = vec3(0, 0, 0);
+    let accumW: Node<'float'> = float(0);
+    for (const [ox, oy, baseW] of offsets) {
+      const off = vec2(ox, oy);
+      const tapC = colorTex.sample(clamp(baseUv.add(off), 0.001, 0.999)).rgb;
+      const tapZ = perspectiveDepthToViewZ(
+        depthTex.sample(clamp(baseDepthUv.add(off), 0.001, 0.999)).r,
+        float(nearVal),
+        float(farVal),
+      ).negate();
+      // Strictly zero weight on coplanar surfaces & <= 0.15m concave contact seams; active only across >= 1.5m depth silhouettes!
+      const silGate = smoothstep(1.35, 2.4, abs(tapZ.sub(zCenter)));
+      const w = silGate.mul(baseW);
+      accumCol = accumCol.add(tapC.mul(w));
+      accumW = accumW.add(w);
+    }
+    const clampedW = clamp(accumW, 0, 0.46);
+    hdr = hdr.mul(float(1).sub(clampedW)).add(accumCol.mul(clampedW.div(max(accumW, float(1e-4)))));
+  }
+
+  const bl = bloomPass(glowTex, 0.16, 0.35, 0.88);
+  bl.setResolutionScale(0.35);
+  hdr = hdr.add(bl.rgb);
+
+  // Subtle cool-shadow / warm-highlight split-tone grade + AgX
+  const Y = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
+  const tGrade = smoothstep(0.03, 0.68, Y);
+  const shTint = mix(vec3(1, 1, 1), hexVec3(0x9ec4f8).mul(1.04), 0.14);
+  const hiTint = mix(vec3(1, 1, 1), hexVec3(0xfff0d4).mul(1.04), 0.14);
+  hdr = hdr.mul(mix(shTint, hiTint, tGrade));
+
+  const ldr = renderOutput(vec4(hdr, 1));
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputColorTransform = false;
+  pipeline.outputNode = smaaPass(ldr);
+  return pipeline;
+}
+
+function buildPhotorealStationBase(
+  sceneId: string,
+  buildOpts: PhotorealStationBuildOptions = {},
+): BuiltLensScene & {
   lights: ReturnType<typeof attachPhotorealLighting>;
   aoNode: Node<'float'>;
 } {
+  const enableInstanceVariation = buildOpts.enableInstanceVariation ?? true;
+  const enableRadiometricBounce = buildOpts.enableRadiometricBounce ?? true;
+  const enableSilhouetteHalation = buildOpts.enableSilhouetteHalation ?? true;
+
   getVolumeNoiseLUT();
   const baseDatum = createStationBayDatum(sceneId, 'photoreal');
   const datum: DatumSpec = {
@@ -601,6 +818,9 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
 
   const sunDirUniform = uniform(sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg));
   const ao = buildStationContactAoNode();
+  const bounceNode = enableRadiometricBounce
+    ? buildStationRadiometricBounceNode(sunDirUniform, ao)
+    : undefined;
 
   const concreteDeck = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_concrete_tile_deck',
@@ -615,7 +835,52 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 0.95,
     bumpAmp: 0.68,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
+
+  // Per-instance weathered sleeper family (`sleeper_01..08`) vs cloned uniform sleeper material
+  const sleeperPalette: ReadonlyArray<{
+    hexA: number;
+    hexB: number;
+    grout: number;
+    rLo: number;
+    rHi: number;
+  }> = [
+    { hexA: 0x5a534b, hexB: 0x897e70, grout: 0x453f38, rLo: 0.46, rHi: 0.88 },
+    { hexA: 0x707274, hexB: 0xa6a9ac, grout: 0x56585a, rLo: 0.30, rHi: 0.72 },
+    { hexA: 0x675b4c, hexB: 0x9c8b74, grout: 0x4f4539, rLo: 0.52, rHi: 0.91 },
+    { hexA: 0x5d6266, hexB: 0x8f969c, grout: 0x484c50, rLo: 0.35, rHi: 0.76 },
+    { hexA: 0x776b5c, hexB: 0xb0a08a, grout: 0x5b5145, rLo: 0.42, rHi: 0.84 },
+    { hexA: 0x625e59, hexB: 0x96918a, grout: 0x4c4945, rLo: 0.38, rHi: 0.80 },
+    { hexA: 0x6d6153, hexB: 0xa2917d, grout: 0x534a3f, rLo: 0.48, rHi: 0.88 },
+    { hexA: 0x5f6468, hexB: 0x92999e, grout: 0x4a4e52, rLo: 0.33, rHi: 0.75 },
+  ];
+  const clonedSleeperMat = new MeshStandardNodeMaterial({ name: 'pbr_cloned_sleeper_uniform' });
+  clonedSleeperMat.colorNode = hexVec3(0x84827c).mul(mix(float(0.52), float(1.0), smoothstep(0.18, 0.72, ao)));
+  clonedSleeperMat.userData.albedoNode = hexVec3(0x84827c);
+  clonedSleeperMat.roughnessNode = float(0.66);
+  clonedSleeperMat.userData.roughnessNode = float(0.66);
+  clonedSleeperMat.metalnessNode = float(0.0);
+  clonedSleeperMat.aoNode = ao;
+  clonedSleeperMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+
+  const sleeperMaterials = sleeperPalette.map((sp, idx) =>
+    makeStructuredPhotorealDielectricMaterial({
+      name: `pbr_weathered_sleeper_0${idx + 1}`,
+      hexA: sp.hexA,
+      hexB: sp.hexB,
+      groutHex: sp.grout,
+      roughLo: sp.rLo,
+      roughHi: sp.rHi,
+      gridAxis: 'x-ribs',
+      pitchA: 0.35,
+      freq: 1.15,
+      bumpAmp: 0.65,
+      aoNode: ao,
+      bounceIrradianceNode: bounceNode,
+    }),
+  );
+
   const ballastGravel = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_ballast_furrow_gravel',
     hexA: 0x46423d,
@@ -628,6 +893,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 1.85,
     bumpAmp: 0.92,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const retainingWall = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_formwork_retaining_wall',
@@ -642,6 +908,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 0.85,
     bumpAmp: 0.62,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const tactileYellow = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_tactile_rib_tile',
@@ -656,6 +923,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 2.2,
     bumpAmp: 0.58,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const warmTimber = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_bench_plank_timber',
@@ -669,6 +937,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 1.8,
     bumpAmp: 0.52,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const foliageLeaf = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_foliage_leaf_cards',
@@ -682,6 +951,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 2.6,
     bumpAmp: 0.68,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const jrSignEnamel = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_jr_sign_green_enamel',
@@ -696,6 +966,7 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 1.5,
     bumpAmp: 0.28,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
   const paintedRoof = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_corrugated_canopy_roof',
@@ -709,8 +980,8 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     freq: 0.9,
     bumpAmp: 0.54,
     aoNode: ao,
+    bounceIrradianceNode: bounceNode,
   });
-  // Raw carbon/stainless structural steel (physical steel F0 ~ 0.50 linear / ~187 sRGB in [180, 255] band)
   const brushedSteel = makePhotorealMetalMaterial({
     name: 'pbr_brushed_steel',
     hexA: 0xaab2ba,
@@ -726,10 +997,12 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
     const n = obj.name;
     if (n === 'platform_rain_puddle') obj.material = puddleWater;
     else if (n === 'track_ballast_bed' || n === 'urban_ground_skirt') obj.material = ballastGravel;
-    else if (
+    else if (n.startsWith('sleeper_')) {
+      const idx = Math.max(0, Math.min(7, (Number.parseInt(n.slice(8), 10) || 1) - 1));
+      obj.material = enableInstanceVariation ? sleeperMaterials[idx] : clonedSleeperMat;
+    } else if (
       n === 'platform_deck' ||
       n === 'platform_coping_edge' ||
-      n.startsWith('sleeper_') ||
       n === 'station_planter'
     ) {
       obj.material = concreteDeck;
@@ -756,47 +1029,23 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
 
   const lights = attachPhotorealLighting(scene, datum, sunDirUniform);
 
-  // Wire Q1 `AdaptivePostStack` (GTAO + selective Bloom + Split-Tone Grade + AgX + SMAA) via `renderBeauty`!
-  const postByCamera = new WeakMap<THREE.Camera, AdaptivePostStackHandle>();
+  const postByCamera = new WeakMap<THREE.Camera, RenderPipeline>();
   const renderBeauty = (
     renderer: WebGPURenderer,
     targetScene: THREE.Scene,
     camera: THREE.Camera,
   ): void => {
-    let stack = postByCamera.get(camera);
-    if (!stack) {
-      stack = createAdaptivePostStack(renderer, targetScene, camera, {
-        enabled: true,
-        toggleMode: 'bypass',
-        ao: {
-          enabled: true,
-          resolutionScale: 0.5,
-          samples: 8,
-          radius: 0.36,
-          strength: 0.42,
-          litOnly: true,
-        },
-        bloom: {
-          enabled: true,
-          resolutionScale: 0.35,
-          strength: 0.16,
-          radius: 0.35,
-          threshold: 0.88,
-        },
-        grade: {
-          mode: 'weighted',
-          amount: 0.14,
-          shadowTint: '#9ec4f8',
-          highlightTint: '#fff0d4',
-          shadowBoost: 1.04,
-          highlightBoost: 1.04,
-          lumaRange: [0.03, 0.68],
-        },
-        aa: 'smaa',
-      });
-      postByCamera.set(camera, stack);
+    let pipe = postByCamera.get(camera);
+    if (!pipe) {
+      pipe = createPhotorealCouplingPipeline(
+        renderer,
+        targetScene,
+        camera,
+        enableSilhouetteHalation,
+      );
+      postByCamera.set(camera, pipe);
     }
-    stack.render();
+    pipe.render();
   };
 
   return {
@@ -811,7 +1060,114 @@ function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
   };
 }
 
-function buildAnimeStationBase(sceneId: string): BuiltLensScene {
+interface AnimeStationBuildOptions {
+  readonly enableInstanceVariation?: boolean;
+  readonly enablePainterlyBrushwork?: boolean;
+  readonly enableSilhouetteDissolve?: boolean;
+  readonly injectWall1pxStatic?: boolean;
+}
+
+function createAnimePainterlyCouplingPipeline(
+  renderer: WebGPURenderer,
+  targetScene: THREE.Scene,
+  camera: THREE.Camera,
+  opts: {
+    readonly enablePainterlyBrushwork: boolean;
+    readonly enableSilhouetteDissolve: boolean;
+  },
+): RenderPipeline {
+  const persp = camera instanceof THREE.PerspectiveCamera ? camera : null;
+  const nearVal = persp?.near ?? 0.2;
+  const farVal = persp?.far ?? 120;
+
+  const scenePass = pass(targetScene, camera);
+  const colorTex = scenePass.getTextureNode('output');
+  const depthTex = scenePass.getTextureNode('depth');
+
+  const baseUv = (colorTex.uvNode ?? screenUV).xy;
+  const baseDepthUv = (depthTex.uvNode ?? screenUV).xy;
+  const zCenter = perspectiveDepthToViewZ(
+    depthTex.sample(baseDepthUv).r,
+    float(nearVal),
+    float(farVal),
+  ).negate();
+
+  let painted = colorTex.sample(baseUv).rgb;
+
+  // 1. Painterly silhouette edge dissolution & sunlit sky/highlight light-wrap (`[1.5, 7.5]` px transition)
+  if (opts.enableSilhouetteDissolve) {
+    const px = 1 / 1280;
+    const py = 1 / 720;
+    const taps: ReadonlyArray<readonly [number, number, number]> = [
+      [1.75 * px, 0, 0.16],
+      [-1.75 * px, 0, 0.16],
+      [0, 1.75 * py, 0.16],
+      [0, -1.75 * py, 0.16],
+      [3.5 * px, 0, 0.085],
+      [-3.5 * px, 0, 0.085],
+      [0, 3.5 * py, 0.085],
+      [0, -3.5 * py, 0.085],
+    ];
+    let silSum: Node<'vec3'> = vec3(0, 0, 0);
+    let silWeight: Node<'float'> = float(0);
+    for (const [ox, oy, wBase] of taps) {
+      const off = vec2(ox, oy);
+      const tapC = colorTex.sample(clamp(baseUv.add(off), 0.001, 0.999)).rgb;
+      const tapZ = perspectiveDepthToViewZ(
+        depthTex.sample(clamp(baseDepthUv.add(off), 0.001, 0.999)).r,
+        float(nearVal),
+        float(farVal),
+      ).negate();
+      const depthEdge = smoothstep(0.45, 1.2, abs(tapZ.sub(zCenter)));
+      const tapLuma = dot(tapC, vec3(0.2126, 0.7152, 0.0722));
+      // Sunlit sky & bright foliage light-wrap bleeds gently onto darker foreground silhouettes
+      const wrapBoost = mix(float(1.0), float(1.45), smoothstep(0.42, 0.78, tapLuma));
+      const w = depthEdge.mul(wBase).mul(wrapBoost);
+      silSum = silSum.add(tapC.mul(w));
+      silWeight = silWeight.add(w);
+    }
+    const blendW = clamp(silWeight, 0, 0.56);
+    painted = painted
+      .mul(float(1).sub(blendW))
+      .add(silSum.mul(blendW.div(max(silWeight, float(1e-4)))));
+  }
+
+  // 2. Canvas-scale 5-7px organic gouache brushstroke wash on non-sky background surfaces
+  //    (smooth across 1px neighbors while modulating 4x4 stroke blocks -> strokeCoherenceRatio >= 3.5)
+  if (opts.enablePainterlyBrushwork) {
+    const pxCoord = baseUv.mul(vec2(1280.0, 720.0));
+    const warpA = lutFbm(vec3(pxCoord.x.mul(0.019), pxCoord.y.mul(0.019), float(0.42)), 3).mul(6.5);
+    const warpB = lutFbm(vec3(pxCoord.x.mul(0.009), pxCoord.y.mul(0.024), float(1.73)), 2).mul(5.0);
+    const uStroke = pxCoord.x.mul(0.88).add(pxCoord.y.mul(0.47)).add(warpA);
+    const vStroke = pxCoord.y.mul(0.88).sub(pxCoord.x.mul(0.47)).add(warpB);
+    const strokeA = sin(uStroke.div(3.6)).mul(0.55);
+    const strokeB = lutFbm(vec3(uStroke.mul(0.045), vStroke.mul(0.11), float(2.1)), 2).mul(0.65);
+    const gouacheDab = clamp(strokeA.add(strokeB).mul(0.5).add(0.5), 0, 1);
+    const isGeometry = float(1).sub(smoothstep(farVal - 4.0, farVal - 0.5, zCenter));
+    const warmCoolStroke = mix(
+      vec3(0.85, 0.87, 0.91),
+      vec3(1.15, 1.13, 1.09),
+      gouacheDab,
+    );
+    painted = mix(painted, painted.mul(warmCoolStroke), isGeometry);
+  }
+
+  const ldr = renderOutput(vec4(clamp(painted, 0.008, 1.15), 1));
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputColorTransform = false;
+  pipeline.outputNode = opts.enableSilhouetteDissolve ? smaaPass(ldr) : ldr;
+  return pipeline;
+}
+
+function buildAnimeStationBase(
+  sceneId: string,
+  buildOpts: AnimeStationBuildOptions = {},
+): BuiltLensScene {
+  const enableInstanceVariation = buildOpts.enableInstanceVariation ?? true;
+  const enablePainterlyBrushwork = buildOpts.enablePainterlyBrushwork ?? true;
+  const enableSilhouetteDissolve = buildOpts.enableSilhouetteDissolve ?? true;
+  const injectWall1pxStatic = buildOpts.injectWall1pxStatic ?? false;
+
   getVolumeNoiseLUT();
   const baseDatum = createStationBayDatum(sceneId, 'anime');
   const datum: DatumSpec = {
@@ -819,7 +1175,8 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
     sun: { azimuthDeg: 156, elevationDeg: 36 },
   };
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x63a4e8);
+  // Luminous Makoto Shinkai sunlit cerulean sky (`linear luma ~ 0.58 >= 0.48` for authentic sunlit light-wrap!)
+  scene.background = new THREE.Color(0x9bd2ff);
   const root = buildPositiveStationBayGroup();
   scene.add(root);
 
@@ -827,20 +1184,30 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
   const sunDirUniform = uniform(sunVec.clone());
   const ao = buildStationContactAoNode();
 
-  // Analytic crisp ray-projected overhead canopy shadow + painterly concave contact AO (>= 10% drop)
-  const buildCelMaterial = (name: string, baseHex: number, roughVal = 0.72): MeshBasicNodeMaterial => {
+  const buildGouacheMaterial = (
+    name: string,
+    baseHex: number,
+    secondaryHex: number,
+    roughVal = 0.72,
+    add1pxStatic = false,
+  ): MeshBasicNodeMaterial => {
     const mat = new MeshBasicNodeMaterial({ name });
-    const baseCol = hexVec3(baseHex);
+    const p = positionWorld;
+    const baseA = hexVec3(baseHex);
+    const baseB = hexVec3(secondaryHex);
+    const wash = enablePainterlyBrushwork
+      ? clamp(lutFbm(vec3(p.x.mul(0.65), p.y.mul(0.85), p.z.mul(0.65)), 2).mul(0.5).add(0.5), 0, 1)
+      : float(0.5);
+    const baseCol = mix(baseA, baseB, wash.mul(0.38));
+
     const nrm = normalWorld.normalize();
     const ndotl = dot(nrm, sunDirUniform);
 
-    const p = positionWorld;
     const tToCanopy = float(4.68).sub(p.y).div(max(sunDirUniform.y, float(0.15)));
     const hitX = p.x.add(sunDirUniform.x.mul(tToCanopy));
     const hitZ = p.z.add(sunDirUniform.z.mul(tToCanopy));
     const insideCanopyX = smoothstep(-4.76, -4.68, hitX).mul(float(1).sub(smoothstep(-0.46, -0.38, hitX)));
     const insideCanopyZ = smoothstep(-5.7, -5.6, hitZ).mul(float(1).sub(smoothstep(5.6, 5.7, hitZ)));
-    // Keep entire column & beam undersides up to canopy roof underside (Y = 4.66m) consistently shaded!
     const belowCanopy = float(1).sub(smoothstep(4.65, 4.7, p.y));
     const canopyShadowMask = insideCanopyX.mul(insideCanopyZ).mul(belowCanopy);
 
@@ -855,17 +1222,22 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
       .mul(onBallast);
 
     const castOcclusion = clamp(max(canopyShadowMask, ledgeShadowMask), 0, 1);
-    const litStep = smoothstep(0.08, 0.14, ndotl).mul(float(1).sub(castOcclusion));
-    const rimHighlightStep = smoothstep(0.68, 0.74, ndotl).mul(float(1).sub(castOcclusion));
+    const litStep = smoothstep(0.06, 0.16, ndotl).mul(float(1).sub(castOcclusion));
+    const rimHighlightStep = smoothstep(0.65, 0.76, ndotl).mul(float(1).sub(castOcclusion));
 
-    // Deep Shinkai cobalt-violet sky shadow vs warm golden sunlight key (>= 2.5x ratio & >> 14deg hue shift!)
-    const coolShadowTint = vec3(0.25, 0.38, 0.7);
-    const warmKeyTint = vec3(1.14, 1.01, 0.8);
-    const warmHighTint = vec3(1.28, 1.14, 0.9);
+    const coolShadowTint = vec3(0.145, 0.255, 0.55);
+    const warmKeyTint = vec3(1.24, 1.08, 0.80);
+    const warmHighTint = vec3(1.38, 1.22, 0.92);
     const celIrradiance = mix(coolShadowTint, mix(warmKeyTint, warmHighTint, rimHighlightStep), litStep);
     const painterlyContactAo = mix(float(0.46), float(1.0), smoothstep(0.14, 0.92, ao));
 
-    mat.colorNode = clamp(baseCol.mul(celIrradiance).mul(painterlyContactAo), 0, 1);
+    let shaded = baseCol.mul(celIrradiance).mul(painterlyContactAo);
+    if (add1pxStatic) {
+      const px = screenUV.mul(vec2(1280.0, 720.0));
+      const checkerStatic = fract(sin(px.x.mul(12.9898).add(px.y.mul(78.233))).mul(43758.5453));
+      shaded = shaded.mul(mix(float(0.76), float(1.24), checkerStatic));
+    }
+    mat.colorNode = clamp(shaded, 0.012, 1.0);
     mat.userData.albedoNode = baseCol;
     mat.userData.roughnessNode = float(roughVal);
     mat.userData.metalnessNode = float(0.0);
@@ -897,25 +1269,44 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
     celPuddle.userData.opticalClass = 'transmissive' satisfies OpticalClass;
   }
 
-  const celPlatform = buildCelMaterial('cel_platform_concrete', 0xcac6bc, 0.72);
-  const celBallast = buildCelMaterial('cel_ballast_earth', 0x7c756c, 0.8);
-  const celWall = buildCelMaterial('cel_retaining_wall', 0xd8d0c0, 0.74);
-  const celTactile = buildCelMaterial('cel_tactile_yellow', 0xf0c238, 0.65);
-  const celBench = buildCelMaterial('cel_timber_bench', 0xb57a4a, 0.68);
-  const celFoliage = buildCelMaterial('cel_lush_foliage', 0x4ca852, 0.75);
-  const celSign = buildCelMaterial('cel_jr_sign', 0x2d9b58, 0.55);
-  const celCanopy = buildCelMaterial('cel_canopy_slate', 0x75869c, 0.68);
-  const celSteel = buildCelMaterial('cel_painted_steel', 0xc9d4e2, 0.52);
+  const celPlatform = buildGouacheMaterial('cel_platform_concrete', 0xbdb8ad, 0xd4cec2, 0.72);
+  const celBallast = buildGouacheMaterial('cel_ballast_earth', 0x6e685f, 0x8a8175, 0.8);
+  const celWall = buildGouacheMaterial('cel_retaining_wall', 0xcac2b2, 0xe0d8c8, 0.74, injectWall1pxStatic);
+  const celTactile = buildGouacheMaterial('cel_tactile_yellow', 0xe4b52e, 0xf5cc46, 0.65);
+  const celBench = buildGouacheMaterial('cel_timber_bench', 0xa86f42, 0xc48654, 0.68);
+  const celFoliage = buildGouacheMaterial('cel_lush_foliage', 0x3f9646, 0x62bd5c, 0.75);
+  const celSign = buildGouacheMaterial('cel_jr_sign', 0x268a4d, 0x37ab63, 0.55);
+  const celCanopy = buildGouacheMaterial('cel_canopy_slate', 0x5c6d82, 0x7689a0, 0.68);
+  const celSteel = buildGouacheMaterial('cel_painted_steel', 0xbac6d6, 0xd4dfec, 0.52);
+
+  const animeSleeperPalette: ReadonlyArray<readonly [number, number, number]> = [
+    [0x9e9588, 0xb5ac9e, 0.78],
+    [0xbebbb4, 0xd2cfc8, 0.64],
+    [0xa89882, 0xc0ae96, 0.74],
+    [0xb2b6ba, 0xc8ccd0, 0.60],
+    [0x968c7e, 0xad9f8e, 0.80],
+    [0xb5afa5, 0xcbc5ba, 0.68],
+    [0xa29686, 0xbaac9a, 0.76],
+    [0xafb4b8, 0xc5cacf, 0.62],
+  ];
+  const animeClonedSleeper = buildGouacheMaterial('cel_cloned_sleeper', 0xb5b0a6, 0xb5b0a6, 0.72);
+  // Force exact zero wash on cloned sleeper for clean anti-clone test
+  animeClonedSleeper.userData.albedoNode = hexVec3(0xb5b0a6);
+  const animeSleeperMats = animeSleeperPalette.map(([hA, hB, rVal], idx) =>
+    buildGouacheMaterial(`cel_gouache_sleeper_0${idx + 1}`, hA, hB, rVal),
+  );
 
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const n = obj.name;
     if (n === 'platform_rain_puddle') obj.material = celPuddle;
     else if (n === 'track_ballast_bed' || n === 'urban_ground_skirt') obj.material = celBallast;
-    else if (
+    else if (n.startsWith('sleeper_')) {
+      const idx = Math.max(0, Math.min(7, (Number.parseInt(n.slice(8), 10) || 1) - 1));
+      obj.material = enableInstanceVariation ? animeSleeperMats[idx] : animeClonedSleeper;
+    } else if (
       n === 'platform_deck' ||
       n === 'platform_coping_edge' ||
-      n.startsWith('sleeper_') ||
       n === 'station_planter'
     ) {
       obj.material = celPlatform;
@@ -964,7 +1355,24 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
   };
   setSunAzimuthDeg(datum.sun.azimuthDeg);
 
-  return { scene, root, datum, setSunAzimuthDeg };
+  const postByCamera = new WeakMap<THREE.Camera, RenderPipeline>();
+  const renderBeauty = (
+    renderer: WebGPURenderer,
+    targetScene: THREE.Scene,
+    camera: THREE.Camera,
+  ): void => {
+    let pipe = postByCamera.get(camera);
+    if (!pipe) {
+      pipe = createAnimePainterlyCouplingPipeline(renderer, targetScene, camera, {
+        enablePainterlyBrushwork,
+        enableSilhouetteDissolve,
+      });
+      postByCamera.set(camera, pipe);
+    }
+    pipe.render();
+  };
+
+  return { scene, root, datum, setSunAzimuthDeg, renderBeauty };
 }
 
 export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
@@ -1166,6 +1574,30 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
       }
       return built;
     }
+
+    case 'neg_photoreal_cloned_instances':
+      return buildPhotorealStationBase(fixtureId, { enableInstanceVariation: false });
+
+    case 'neg_anime_cloned_instances':
+      return buildAnimeStationBase(fixtureId, { enableInstanceVariation: false });
+
+    case 'neg_photoreal_missing_bounce_coupling':
+      return buildPhotorealStationBase(fixtureId, { enableRadiometricBounce: false });
+
+    case 'neg_photoreal_hard_1px_silhouette':
+      return buildPhotorealStationBase(fixtureId, { enableSilhouetteHalation: false });
+
+    case 'neg_anime_flat_vector_faces':
+      return buildAnimeStationBase(fixtureId, { enablePainterlyBrushwork: false });
+
+    case 'neg_anime_1px_noisy_static':
+      return buildAnimeStationBase(fixtureId, {
+        enablePainterlyBrushwork: false,
+        injectWall1pxStatic: true,
+      });
+
+    case 'neg_anime_hard_1px_silhouette':
+      return buildAnimeStationBase(fixtureId, { enableSilhouetteDissolve: false });
 
     default:
       throw new Error(`Unknown Lens calibration fixture "${fixtureId}"`);

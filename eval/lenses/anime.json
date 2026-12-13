@@ -1,6 +1,6 @@
 {
   "lensId": "anime",
-  "description": "Per-ObjectID hand-painted cel bounds v2: clean flat color faces, low micro-normal/roughness clutter, 2-4 cel value clusters with >=2.2x key/shadow contrast & >=14deg warm-cool hue shift, >=10% full-scale concave contact AO, reflective transmissive water/glass, and +90deg relight stability.",
+  "description": "N-Body Anime 背景美術 Painterly Background Art bounds v3: gouache/poster-color brushwork (4px-block Kuwahara stroke coherence vs 1px noise, rejecting dead-flat vector plastic), [1.5, 7.5]px painterly silhouette dissolution & sunlit light-wrap, modular instance anti-clone variation, warm-gold/cool-cerulean contrast, >=10% concave contact AO, and +90deg relight stability.",
   "minScreenSharePct": 0.5,
   "litShadowSharePct": 1.5,
   "largeSurfaceSharePct": 2.0,
@@ -10,11 +10,11 @@
     "metalSrgbBand": [140, 255],
     "forbiddenMidMetallicBand": [0.12, 0.85],
     "maxMidMetallicShare": 0.2,
-    "intraFaceHfNoiseBand": [0.0, 0.035]
+    "intraFaceHfNoiseBand": [0.0, 0.14]
   },
   "microSurface": {
-    "largeSurfaceRoughnessIqrBand": [0.0, 0.08],
-    "normalMicroHfBand": [0.0, 0.028],
+    "largeSurfaceRoughnessIqrBand": [0.0, 0.24],
+    "normalMicroHfBand": [0.0, 0.045],
     "structuredCraft": {
       "enabled": false,
       "minEdgeRoughnessDelta": 0.06,
@@ -23,8 +23,8 @@
     }
   },
   "shading": {
-    "terminatorGradBand": [0.55, 1.0],
-    "lumaClusterCountBand": [2, 4],
+    "terminatorGradBand": [0.16, 1.0],
+    "lumaClusterCountBand": [2, 6],
     "keyShadowRatioMin": 2.2,
     "shadowKeyHueShiftDegBand": [14, 180],
     "contactAoDropMin": 0.1,
@@ -36,6 +36,37 @@
     "grazingSpecularEnabled": false,
     "grazingMaxRoughness": 0.45,
     "grazingBeautyOverAlbedoMin": 1.4
+  },
+  "instanceVariation": {
+    "minScreenSharePct": 0.25,
+    "minFamilyInstances": 3,
+    "minInstanceSpread": 0.045
+  },
+  "crossBoundaryCoupling": {
+    "radiometricBounce": {
+      "enabled": false,
+      "maxJunctionDepthDeltaM": 0.15,
+      "maxNormalDot": 0.8,
+      "minDonorWarmAdvantage": 0.08,
+      "minBounceIrradianceLift": 0.035,
+      "minBounceWarmBleed": 0.022
+    },
+    "silhouetteSpread": {
+      "enabled": true,
+      "minContrastBeautyLin": 0.35,
+      "minDepthDeltaM": 0.5,
+      "edgeSpreadPxBand": [1.5, 7.5]
+    },
+    "painterlyBrushwork": {
+      "enabled": true,
+      "block4StrokeDeltaBand": [0.0045, 0.12],
+      "minStrokeCoherenceRatio": 1.35
+    },
+    "sunlitLightWrap": {
+      "enabled": true,
+      "minBrightDonorLin": 0.48,
+      "minDarkSideWrap": 0.035
+    }
   },
   "relight": {
     "azimuthDeltaDeg": 90,
