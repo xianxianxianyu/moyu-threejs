@@ -167,3 +167,19 @@ export {
   fnv1a32,
   prngNext,
 } from './detMath';
+
+export {
+  createPhysicalSkyPMREM,
+  physicalSkySunDirection,
+  type PhysicalSkyPreset,
+  type PhysicalSkyPMREMOptions,
+  type ApplyPhysicalSkySceneOptions,
+  type PhysicalSkyPMREMHandle,
+} from './PhysicalSkyPMREM';
+
+export {
+  bakeAutoContactOcclusion,
+  autoContactAoNode,
+  type AutoContactOcclusionOptions,
+  type AutoContactOcclusionStats,
+} from './autoContactOcclusion';

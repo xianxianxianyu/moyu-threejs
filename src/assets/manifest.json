@@ -1627,5 +1627,106 @@
       "round": "r7",
       "evidence": "src/scenes/016-character-optics-lab/r7/renders/portrait-hero.png"
     }
+  },
+  "jrStation/e233CarModule": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/environments/jr-station/loadStationKit.ts",
+    "source": "src/assets/environments/jr-station/models/jr-e233-car-module.glb",
+    "generator": "tools/blender-env-gen/generate_jr_station_kit.py",
+    "factory": "loadStationKit",
+    "scene": "018-koenji-golden-photoreal",
+    "realDims": [
+      2.972,
+      4.273,
+      20.0
+    ],
+    "triangleCount": 31394,
+    "sizeBytes": 1196984,
+    "description": "20.0m-pitch (19.5m body) JR East E233-0 Series Chuo Line commuter car with curved cantrail roof, 4 recessed double doors/side, rounded-corner rubber-gasket windows, modeled interior cabin with longitudinal seats & straps, AU726B HVAC, PS33D pantograph, and DT71 narrow-gauge (1.067m) wheelsets."
+  },
+  "jrStation/canopyTrussBay": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/environments/jr-station/loadStationKit.ts",
+    "source": "src/assets/environments/jr-station/models/jr-canopy-truss-bay.glb",
+    "generator": "tools/blender-env-gen/generate_jr_station_kit.py",
+    "factory": "loadStationKit",
+    "scene": "018-koenji-golden-photoreal",
+    "realDims": [
+      7.635,
+      4.256,
+      6.502
+    ],
+    "triangleCount": 10332,
+    "sizeBytes": 431680,
+    "description": "6.50m repeatable JR island-platform canopy bay (exact 3.35m beam clearance) with chamfered plinth/pillar/haunch, rolled steel I-beam rafters, 3D open-web diagonal lattice truss with bolted gussets, real 3D ridged corrugated roof deck, cable ladder tray with sagging cable bundles, and dual T8 fluorescent fixtures."
+  },
+  "jrStation/screenDoorBay": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/environments/jr-station/loadStationKit.ts",
+    "source": "src/assets/environments/jr-station/models/jr-screen-door-bay.glb",
+    "generator": "tools/blender-env-gen/generate_jr_station_kit.py",
+    "factory": "loadStationKit",
+    "scene": "018-koenji-golden-photoreal",
+    "realDims": [
+      0.264,
+      1.1,
+      3.25
+    ],
+    "triangleCount": 2212,
+    "sizeBytes": 95532,
+    "description": "3.25m repeatable Japanese half-height automatic platform screen door bay (exact 1.100m top height) with swept bullnose brushed-stainless top cap, concave recessed pocket maintenance handles, optical sensor jambs, beveled aluminum sliding tinted-glass gates, and EPDM rubber bumper strips."
+  },
+  "jrStation/propsClean": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/environments/jr-station/loadStationKit.ts",
+    "source": "src/assets/environments/jr-station/models/jr-props-clean.glb",
+    "generator": "tools/blender-env-gen/generate_jr_station_kit.py",
+    "factory": "loadStationKit",
+    "scene": "018-koenji-golden-photoreal",
+    "realDims": [
+      12.495,
+      5.78,
+      1.1
+    ],
+    "triangleCount": 10790,
+    "sizeBytes": 434124,
+    "prefabs": [
+      "vendingMachine",
+      "recyclingBin",
+      "waitingBench",
+      "stationLightbox",
+      "foldedUmbrella",
+      "catenaryMast"
+    ],
+    "description": "Operational JR station hero props for 018: beverage vending machine with 3D multi-row colorful drink cans/bottles, twin-hole dome-hood recycling bin, curved-slat waiting bench, JC 07 Koenji hanging lightbox, pleated folded black umbrella with J-hook handle, and steel catenary mast with ceramic insulators & pole transformers."
+  },
+  "jrStation/propsRuined": {
+    "status": "candidate",
+    "version": "1.0.0",
+    "file": "src/assets/environments/jr-station/loadStationKit.ts",
+    "source": "src/assets/environments/jr-station/models/jr-props-ruined.glb",
+    "generator": "tools/blender-env-gen/generate_jr_station_kit.py",
+    "factory": "loadStationKit",
+    "scene": "017-koenji-ruins-anime",
+    "realDims": [
+      14.895,
+      5.217,
+      3.189
+    ],
+    "triangleCount": 7632,
+    "sizeBytes": 293924,
+    "prefabs": [
+      "ruinedVendingMachine",
+      "ruinedRecyclingBin",
+      "ruinedHangingSign",
+      "ruinedConcreteSlabs",
+      "gnarledTreeTrunk",
+      "climbingVines"
+    ],
+    "description": "Post-apocalyptic ruined & organic hero props for 017: buckled vending machine with shattered window & spilled cans, battered leaning recycling bin, tilted broken hanging sign with snapped hanger rod, fractured/heaved concrete & tactile slabs with exposed bent rebar, gnarled leaning spline-swept deciduous tree trunk, and 3D climbing vine stems."
   }
 }
