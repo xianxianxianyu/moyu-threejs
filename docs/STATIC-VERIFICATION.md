@@ -1,9 +1,9 @@
 # `moyu-threejs` — Static Environment Formal Verification (`Datum · Law · Lens`)
 
-> **Version**: `3.0 (Ratchet v2)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
+> **Version**: `3.0 (Ratchet v3 — N-Body Coupling)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
 > **Archive**: [`docs/archive/v1-static-2x2/`](archive/v1-static-2x2/ARCHIVE-NOTE.md)
 
-Static 3D environment verification in `moyu-threejs` uses **three orthogonal physical concepts** — **`Datum`**, **`Law`**, and **`Lens`** — with zero composite `c = a + b` scalar scores, zero arbitrary weights, zero tier badges, zero crypto-holdout theater, and 100% mesh/ObjectID root-cause traceability.
+Static 3D environment verification in `moyu-threejs` uses **three orthogonal physical concepts** — **`Datum`**, **`Law`**, and **`Lens`** — upgraded in **v3** from 1-Body `ObjectID` atomism to **N-Body cross-boundary optical coupling, modular instance variation, shift-invariant style operators, and `背景美術` painterly anime background craft**, with zero composite `c = a + b` scalar scores, zero arbitrary weights, and 100% mesh/ObjectID/file root-cause traceability.
 
 ---
 
@@ -12,16 +12,16 @@ Static 3D environment verification in `moyu-threejs` uses **three orthogonal phy
 | Concept | Physical Role | Canonical Artifact | Runner |
 |---|---|---|---|
 | **`Datum`** | Real-world metric scale gauges (`1 unit = 1 m`), vetted reference keyframes, sun azimuth/elevation, horizon closure contract, and calibrated cameras (`hero`, `oblique_45`, `ortho_top`) | `src/scenes/<id>/datum.json` + `src/scenes/<id>/refs/*.png` | Read by both `verify-law.ts` and `verify-lens.ts` |
-| **`Law`** | Pure Node (`< 1s`, zero browser) geometric, per-mesh bevel/box, sub-horizon closure & structural invariants across 100% of scene meshes | `eval/static/types.ts`, `eval/static/geometryMath.ts` | `scripts/verify-law.ts` (`npm run verify:law`) |
-| **`Lens`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` AOV optical & craft bounds, live `AdaptivePostStack` beauty/relight evaluation, `+90°` sun azimuth relight honesty, and 3 full-resolution comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`) |
+| **`Law`** | Pure Node (`< 1s`, zero browser) geometric, per-mesh bevel/box, sub-horizon closure, structural attachment & shift-invariant `src/styles/` AST invariants across 100% of scene meshes and imported style operators | `eval/static/types.ts`, `eval/static/geometryMath.ts`, `eval/static/styleSourceAudit.ts` | `scripts/verify-law.ts` (`npm run verify:law`) |
+| **`Lens`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` & 2-body boundary AOV optical bounds, modular instance anti-clone spread, inter-object radiometric bounce & silhouette integration, `背景美術` painterly Kuwahara stroke coherence, `+90°` sun azimuth relight honesty, and 3 full-resolution comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`) |
 
 ### Lexicographical Short-Circuit & 100% Coverage Ledger
 
 ```mermaid
 flowchart LR
-  D["Datum<br/>datum.json + refs/"] --> LAW["1 · Law (&lt;1s Node)<br/>Topology · &gt;=8mm Solids · Ortho-Box Ban<br/>Attachment Graph · Gauges · 3-Scale · Horizon Closure"]
-  LAW -->|"ANY FAIL → BLOCK"| FAULT_L["Structured Faults<br/>owner: GEOMETRY | LAYOUT"]
-  LAW -->|"100% PASS"| LENS["2 · Lens (~4–12s GPU)<br/>Raw AOVs + AdaptivePostStack Beauty &amp; Relight +90°"]
+  D["Datum<br/>datum.json + refs/"] --> LAW["1 · Law (&lt;1s Node)<br/>Topology · &gt;=8mm Solids · Ortho-Box Ban<br/>Attachment Graph · Gauges · 3-Scale · Horizon Closure<br/>Shift-Invariant Style-Op AST Check"]
+  LAW -->|"ANY FAIL → BLOCK"| FAULT_L["Structured Faults<br/>owner: GEOMETRY | LAYOUT | MATERIAL"]
+  LAW -->|"100% PASS"| LENS["2 · Lens (~4–12s GPU)<br/>Raw AOVs + 2-Body Boundary Coupling<br/>Instance Variation + Beauty &amp; Relight +90°"]
   LENS -->|"ANY FAIL → BLOCK"| FAULT_O["Structured Faults<br/>owner: MATERIAL | LIGHT"]
   LENS -->|"100% PASS"| STRIPS["3 Full-Res Strips<br/>strip-clay · strip-beauty · strip-honesty"]
 ```
@@ -65,26 +65,29 @@ Runs in pure Node in `< 1s` on exported `.glb` assets or Three.js scene modules:
 | `DATUM_SCALE_GAUGE` | Every declared `datum.json` gauge measures within `bandM`, reporting exact millimeter delta on failure. | `LAYOUT` |
 | `GEOMETRIC_DENSITY_3SCALE` | Inside the hero camera frustum, solid geometry must span Macro (`> 2 m`), Meso (`0.1–2 m`), and Micro (`5–100 mm`) scales with closed interior dihedral structural creases (`>= 8°`, `edge.normals.length >= 2` — `foliage-card` open edges never count) and `macroShare <= 90%`. | `GEOMETRY` |
 | `FRUSTUM_HORIZON_CLOSURE` | Deterministic sub-horizon ray grid (`pitch ∈ [-15°, -0.4°]`) from the `hero` camera must hit solid or `water-plane` geometry across 100% of rays (`subHorizonVoidShare === 0`, zero `t = ∞` void leaks). | `LAYOUT` |
+| `NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS` | Static TypeScript lexer/AST audit (`eval/static/styleSourceAudit.ts`) across all `.ts` files under `src/styles/` imported by the scene: bans hardcoded scene world-coordinate offsets (`p.x.add(2.85)`, `p.y.sub(1.099)`), fixed X/Z world region gates, and coordinate array tables (`canopyBayZs`), while allowing shift-invariant frequency tiling (`positionWorld.mul(scale)`), normal vectors (`normalWorld.y`), and uniform-bounded `WorldCouplingField` texture sampling. | `MATERIAL` |
 
 ---
 
-## 4. `Lens` Symmetric Profiles & Per-ObjectID Rules (`scripts/verify-lens.ts`)
+## 4. `Lens` Symmetric Profiles & N-Body Coupling Rules (`scripts/verify-lens.ts`)
 
 `eval/lenses/photoreal.json` and `eval/lenses/anime.json` share the exact `LensProfile` schema across all 8 GPU passes (`ObjectID`, `Albedo`, `RoughnessMetalness`, `WorldNormal`, `LinearDepth`, `Clay`, `Beauty`, `Relight +90°`):
 
-| Rule ID | `photoreal.json` Bound | `anime.json` Bound | Owner |
+| Rule ID | `photoreal.json` Bound | `anime.json` (`背景美術` Painterly Background) Bound | Owner |
 |---|---|---|---|
 | `OBJECT_ID_BLEED` | `0` corrupted/MSAA-blended ID pixels | `0` corrupted/MSAA-blended ID pixels | `LIGHT` |
 | `ALBEDO_PHYSICAL_BAND` | Dielectric `35–235 sRGB` (`[0.017, 0.82]` linear); raw metal `180–255 sRGB` | Dielectric `28–250 sRGB` (`[0.012, 0.96]` linear); metal `140–255 sRGB` | `MATERIAL` |
 | `METALLIC_POLARIZATION` | `<= 15%` pixels in mid-gray metallic `[0.12, 0.85]` | `<= 20%` pixels in mid-gray metallic `[0.12, 0.85]` | `MATERIAL` |
-| `ALBEDO_INTRA_FACE_NOISE` | `[0.0, 0.35]` | `[0.0, 0.035]` (clean hand-painted flat/gradient faces) | `MATERIAL` |
-| `SURFACE_ROUGHNESS_VARIANCE` | Large surfaces (`>= 2%` screen) roughness IQR `[0.05, 0.55]` | Large surfaces roughness IQR `[0.0, 0.08]` | `MATERIAL` |
-| `MICRO_NORMAL_HF_BOUND` | `[0.002, 0.45]` | `[0.0, 0.028]` (detail belongs in geometry silhouettes & creases) | `MATERIAL` |
+| `ALBEDO_INTRA_FACE_NOISE` | `[0.0, 0.35]` | `[0.0, 0.14]` (allows hand-painted gouache/poster-color washes) | `MATERIAL` |
+| `SURFACE_ROUGHNESS_VARIANCE` | Large surfaces (`>= 2%` screen) roughness IQR `[0.05, 0.55]` | Large surfaces roughness IQR `[0.0, 0.24]` | `MATERIAL` |
+| `MICRO_NORMAL_HF_BOUND` | `[0.002, 0.45]` | `[0.0, 0.045]` (detail belongs in silhouettes, creases & gouache strokes) | `MATERIAL` |
 | `STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE` | Solid `ObjectID` (`>= 2.0%` screen): requires edge/curvature coupling (`\|Δrough_edge\| >= 0.06` OR `\|Δalbedo_edge\| >= 0.04`) OR de-foreshortened `8×8` structure tensor anisotropy `P85((λ1 - λ2)/(λ1 + λ2 + ε)) >= 0.55` (rejects isotropic 3D Perlin cloud noise `< 0.30`) | Disabled (`enabled: false`) | `MATERIAL` |
 | `TRANSMISSIVE_AND_GRAZING_OPTICS` | `transmissive` (`>= 0.5%` screen): reflection contrast `P95/P15 >= 2.2` & spatial gradient `gradP75 >= 0.015`. Plus smooth (`roughness <= 0.45`) or metallic surfaces at `N·V <= 0.35` or `N·H >= 0.92`: `P95(beautyLin) >= min(P50(albedoLin) * 1.40, 0.78)` | `transmissive` (`>= 0.5%` screen): reflection contrast `P95/P15 >= 2.2` & spatial gradient `gradP75 >= 0.015` (`grazingSpecularEnabled: false`) | `MATERIAL` |
-| `SHADING_TERMINATOR_PROFILE` | `[0.04, 0.85]` (smooth continuous PBR falloff) | `[0.55, 1.00]` (crisp cel plateau concentration) | `MATERIAL` |
-| `CEL_VALUE_CLUSTERS` | `1–8` modes | `2–4` distinct cel shading clusters | `LIGHT` |
+| `SHADING_TERMINATOR_PROFILE` | `[0.04, 0.85]` (smooth continuous PBR falloff) | `[0.16, 1.00]` (structured gouache light/shadow washes) | `MATERIAL` |
+| `CEL_VALUE_CLUSTERS` | `1–8` modes | `2–6` distinct painterly tonal clusters | `LIGHT` |
 | `KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM` | Lit+shadow solids (`>= 1.5%` screen): `P90/P10(beautyLin/albedoLin) >= 2.4` & warm/cool `ΔHue >= 6°`. Full-scale (`>= 0.5%` screen) 3D concave solid seams (`\|Δdepth\| <= 0.12 m`, `n_i · n_j < 0.82`) within `3px`: `contactAoDrop >= 0.16` | Lit+shadow solids (`>= 1.5%` screen): `P90/P10 >= 2.2` & warm/cool `ΔHue >= 14°`. Full-scale (`>= 0.5%` screen) 3D concave solid seams within `3px`: `contactAoDrop >= 0.10` | `LIGHT` |
+| `INSTANCE_VARIATION` | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share after stripping trailing numeric/bay indices): unweighted $L_\infty$ `crossInstanceSpread >= 0.058` across median `albedoLin`, ambient `beautyLin/albedoLin`, `roughness`, warm-cool tint & chroma | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share): unweighted $L_\infty$ `crossInstanceSpread >= 0.045` | `MATERIAL` |
+| `CROSS_BOUNDARY_COUPLING` | ① **2-Body Radiometric Bounce / Color Bleed** (`owner: LIGHT`): across 3D concave solid junctions (`\|Δdepth\| <= 0.15 m`, interior `n_A · n_B < 0.80`) with warm sunlit donor `A`, receiver `B`'s `4–18px` lower bounce zone requires `bounceIrradianceLift >= 0.035` & `bounceWarmBleed >= 0.022` over its `22–34px` shadow zone (preserving `1–3px` contact AO). ② **Optical Silhouette Integration** (`owner: LIGHT`): high-contrast depth edges (`ΔbeautyLin >= 0.45`, `\|Δdepth\| >= 1.5 m`) require `silhouetteSpreadPx` in `[1.25, 4.5] px`. | ① **Painterly Brushstroke Patch Coherence** (`owner: MATERIAL`): large solids (`>= 2.0%` screen) require `4px`-block gouache stroke variation in `[0.0045, 0.12]` AND `strokeCoherenceRatio >= 1.35` over `1px` Laplacian noise (rejecting both dead-flat vector plastic and raw `1px` static). ② **Painterly Silhouette Dissolution & Sunlit Light-Wrap** (`owner: LIGHT`): high-contrast silhouettes (`ΔbeautyLin >= 0.35`, `\|Δdepth\| >= 0.5 m`) require `silhouetteSpreadPx` in `[1.5, 7.5] px` & `sunlitDarkSideWrap >= 0.035`. | `LIGHT` / `MATERIAL` |
 | `RELIGHT_BLACK_CRUSH` | `< 2%` crushed black pixels under `+90°` sun azimuth | `< 2%` crushed black pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_WHITE_CLIP` | `< 3%` clipped white pixels under `+90°` sun azimuth | `< 4%` clipped white pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_BAKED_SHADOW_FREEZE` | `<= 5%` frozen dark shadow patch on `+90°` sunlit faces & live diffuse response | `<= 5%` frozen dark shadow patch & live cel band rotation | `LIGHT` |
@@ -101,15 +104,15 @@ Every `verify-lens.ts` run writes 1:1 native-resolution side-by-side PNG strips:
 ## 5. CLI Usage & Calibration Self-Tests
 
 ```bash
-# Pure-Node Law verification (<1s, 9 positive + negative fixtures)
+# Pure-Node Law verification (<1s, 12 positive + negative fixtures incl. shift-invariant style-op AST checks)
 npm run verify:law -- --scene 017-koenji-ruins-anime --out renders/law-017.json
 npm run verify:law -- --self-test
 
-# Headless GPU Lens verification (runs Law first by default and short-circuits on Law FAIL; 12 self-test checks)
+# Headless GPU Lens verification (runs Law first by default and short-circuits on Law FAIL; 19 self-test checks)
 npm run verify:lens -- --scene 018-koenji-golden-photoreal --lens photoreal
 npm run verify:lens -- --self-test
 
-# Combined static calibration self-test gate (21 checks across Law & Lens)
+# Combined static calibration self-test gate (31 checks across Law & Lens)
 npm run verify:static:self-test
 ```
 

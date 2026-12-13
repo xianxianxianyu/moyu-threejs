@@ -183,3 +183,39 @@ export {
   type AutoContactOcclusionOptions,
   type AutoContactOcclusionStats,
 } from './autoContactOcclusion';
+
+export {
+  buildWorldCouplingField,
+  sampleWorldCouplingField,
+  applyPhotorealMatterCoupling,
+  applyAnimeWatercolorCoupling,
+  wireMaterialToWorldCouplingField,
+  bakeInstanceVariationAttribute,
+  instanceVariationNode,
+  type WorldCouplingFieldOptions,
+  type WorldCouplingFieldBounds,
+  type WorldCouplingFieldStats,
+  type WorldCouplingFieldUniforms,
+  type WorldCouplingFieldHandle,
+  type InstanceVariationOptions,
+  type InstanceVariationStats,
+  type WorldCouplingSampleNodes,
+  type PhotorealMatterCouplingInput,
+  type AnimeWatercolorCouplingInput,
+  type MatterCouplingOutput,
+} from './WorldCouplingField';
+
+export {
+  CouplingPostStack,
+  createCouplingPostStack,
+  createCouplingRenderBeauty,
+  type CouplingPostMode,
+  type CouplingSSGIConfig,
+  type CouplingSSRConfig,
+  type CouplingGodraysConfig,
+  type CouplingLensOpticsConfig,
+  type AnimeKuwaharaConfig,
+  type AnimeWatercolorEdgeConfig,
+  type AnimeLightWrapConfig,
+  type CouplingPostStackOptions,
+} from './CouplingPostStack';

@@ -1,6 +1,6 @@
 {
   "lensId": "photoreal",
-  "description": "Per-ObjectID physical PBR bounds v2: dielectric/metal reflectance, structured craft over isotropic noise, transmissive & grazing Fresnel optics, full-scale >=0.5% concave contact AO, key/shadow dynamic ratio & warm-cool hue separation, and +90deg relight stability.",
+  "description": "N-Body Photoreal PBR & Coupling bounds v3: per-ObjectID dielectric/metal reflectance, structured craft over isotropic noise, modular instance anti-clone variation, 2-body inter-object radiometric bounce & color bleed (preserving tight 1-3px contact AO), >=1.25px optical silhouette integration (halation/micro-DOF), and +90deg relight stability.",
   "minScreenSharePct": 0.5,
   "litShadowSharePct": 1.5,
   "largeSurfaceSharePct": 2.0,
@@ -36,6 +36,37 @@
     "grazingSpecularEnabled": true,
     "grazingMaxRoughness": 0.45,
     "grazingBeautyOverAlbedoMin": 1.4
+  },
+  "instanceVariation": {
+    "minScreenSharePct": 0.25,
+    "minFamilyInstances": 3,
+    "minInstanceSpread": 0.058
+  },
+  "crossBoundaryCoupling": {
+    "radiometricBounce": {
+      "enabled": true,
+      "maxJunctionDepthDeltaM": 0.15,
+      "maxNormalDot": 0.8,
+      "minDonorWarmAdvantage": 0.08,
+      "minBounceIrradianceLift": 0.035,
+      "minBounceWarmBleed": 0.022
+    },
+    "silhouetteSpread": {
+      "enabled": true,
+      "minContrastBeautyLin": 0.45,
+      "minDepthDeltaM": 1.5,
+      "edgeSpreadPxBand": [1.25, 4.5]
+    },
+    "painterlyBrushwork": {
+      "enabled": false,
+      "block4StrokeDeltaBand": [0.0045, 0.12],
+      "minStrokeCoherenceRatio": 1.35
+    },
+    "sunlitLightWrap": {
+      "enabled": false,
+      "minBrightDonorLin": 0.48,
+      "minDarkSideWrap": 0.035
+    }
   },
   "relight": {
     "azimuthDeltaDeg": 90,

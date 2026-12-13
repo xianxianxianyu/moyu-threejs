@@ -411,6 +411,7 @@ function finalizePayload(params: {
     unknownObjectIdPixels: evalRes.unknownObjectIdPixels,
     strips,
     aovs,
+    instanceFamilies: evalRes.instanceFamilies,
     objects: evalRes.objects,
     faults,
   };
@@ -616,7 +617,9 @@ async function main(): Promise<void> {
   // Lexicographical Short-Circuit: Run Law first unless --skip-law is explicitly set!
   if (!argv.includes('--skip-law')) {
     const lawLoaded = await loadSceneForLaw(CWD_ROOT, sceneArg);
-    const lawReport = evaluateSceneLaw(lawLoaded.root, lawLoaded.datum);
+    const lawReport = evaluateSceneLaw(lawLoaded.root, lawLoaded.datum, {
+      sceneDir: lawLoaded.sceneDir,
+    });
     if (lawReport.status !== 'PASS') {
       const blockedReport: LensReport = {
         sceneId: datum.sceneId,

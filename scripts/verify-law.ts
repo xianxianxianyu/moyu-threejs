@@ -17,6 +17,12 @@ import {
 import { buildLawSelfTestFixtures } from '../eval/static/lawFixtures';
 import { loadSceneForLaw } from '../eval/static/sceneLoader';
 import {
+  buildHardcodedWorldCoordFault,
+  collectSceneImportedStyleSources,
+  scanStyleSourceForHardcodedWorldCoords,
+  type StyleSourceInput,
+} from '../eval/static/styleSourceAudit';
+import {
   isAttachmentKind,
   type AttachmentKind,
   type DatumGaugeSpec,
@@ -26,8 +32,14 @@ import {
   type LawHorizonClosureAudit,
   type LawMeshAudit,
   type LawReport,
+  type LawStyleSourceAudit,
   type Vec3Tuple,
 } from '../eval/static/types';
+
+export interface EvaluateSceneLawOptions {
+  readonly sceneDir?: string;
+  readonly styleSources?: readonly StyleSourceInput[];
+}
 
 const ROOT = process.cwd();
 
@@ -301,7 +313,11 @@ function measureGauge(root: THREE.Object3D, id: string, spec: DatumGaugeSpec): {
   };
 }
 
-export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawReport {
+export function evaluateSceneLaw(
+  root: THREE.Object3D,
+  datum: DatumSpec,
+  options?: EvaluateSceneLawOptions,
+): LawReport {
   const t0 = performance.now();
   root.updateMatrixWorld(true);
 
@@ -919,6 +935,32 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
     if (fault) faults.push(fault);
   }
 
+  // Check 7: NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS (shift-invariance of imported src/styles/ Q3 operators)
+  const mergedStyleSources = new Map<string, string>();
+  if (options?.sceneDir) {
+    for (const s of collectSceneImportedStyleSources(options.sceneDir)) {
+      mergedStyleSources.set(s.filePath, s.sourceText);
+    }
+  }
+  if (options?.styleSources) {
+    for (const s of options.styleSources) {
+      mergedStyleSources.set(s.filePath, s.sourceText);
+    }
+  }
+
+  const styleOpAudits: LawStyleSourceAudit[] = [];
+  for (const [filePath, sourceText] of mergedStyleSources.entries()) {
+    const scanRes = scanStyleSourceForHardcodedWorldCoords(sourceText, filePath);
+    styleOpAudits.push({
+      filePath,
+      hardcodedCoordHits: scanRes.hits.length,
+      pass: scanRes.pass,
+    });
+    if (!scanRes.pass) {
+      faults.push(buildHardcodedWorldCoordFault(scanRes));
+    }
+  }
+
   const meshAudits: LawMeshAudit[] = records.map((rec) => ({
     mesh: rec.name,
     material: rec.materialName,
@@ -952,6 +994,7 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       microCreaseEdges: totalMicroCreases,
     },
     horizonClosure: horizonAudit,
+    styleOps: styleOpAudits,
     gauges: gaugeAudits,
     meshes: meshAudits,
     faults,
@@ -966,7 +1009,7 @@ export function runLawSelfTests(): { pass: boolean; summaryLines: string[] } {
 
   for (const fx of fixtures) {
     const group = fx.build();
-    const report = evaluateSceneLaw(group, fx.datum);
+    const report = evaluateSceneLaw(group, fx.datum, { styleSources: fx.styleSources });
     const coverageFull =
       report.coverage.totalMeshes > 0 &&
       report.coverage.checkedMeshes === report.coverage.totalMeshes;
@@ -1041,7 +1084,7 @@ async function main(): Promise<void> {
   const outPath = outIdx >= 0 && argv[outIdx + 1] ? path.resolve(ROOT, argv[outIdx + 1]) : null;
 
   const loaded = await loadSceneForLaw(ROOT, sceneArg);
-  const report = evaluateSceneLaw(loaded.root, loaded.datum);
+  const report = evaluateSceneLaw(loaded.root, loaded.datum, { sceneDir: loaded.sceneDir });
 
   if (outPath) {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
@@ -1051,6 +1094,7 @@ async function main(): Promise<void> {
   console.log(
     `[LAW] ${report.sceneId}: ${report.status} | coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
       `gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length} | ` +
+      `styleOps=${report.styleOps.filter((s) => s.pass).length}/${report.styleOps.length} | ` +
       `horizonVoid=${report.horizonClosure.missedRays}/${report.horizonClosure.totalRays} | ` +
       `macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% mesoCreases=${report.scaleDensity.mesoCreaseEdges} microCreases=${report.scaleDensity.microCreaseEdges} | ` +
       `${report.durationMs}ms`,

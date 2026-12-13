@@ -111,6 +111,47 @@ export interface LensOpticsProfile {
   readonly grazingBeautyOverAlbedoMin: number;
 }
 
+export interface LensInstanceVariationProfile {
+  readonly minScreenSharePct: number;
+  readonly minFamilyInstances: number;
+  readonly minInstanceSpread: number;
+}
+
+export interface LensRadiometricBounceProfile {
+  readonly enabled: boolean;
+  readonly maxJunctionDepthDeltaM: number;
+  readonly maxNormalDot: number;
+  readonly minDonorWarmAdvantage: number;
+  readonly minBounceIrradianceLift: number;
+  readonly minBounceWarmBleed: number;
+}
+
+export interface LensSilhouetteSpreadProfile {
+  readonly enabled: boolean;
+  readonly minContrastBeautyLin: number;
+  readonly minDepthDeltaM: number;
+  readonly edgeSpreadPxBand: Band2;
+}
+
+export interface LensPainterlyBrushworkProfile {
+  readonly enabled: boolean;
+  readonly block4StrokeDeltaBand: Band2;
+  readonly minStrokeCoherenceRatio: number;
+}
+
+export interface LensSunlitLightWrapProfile {
+  readonly enabled: boolean;
+  readonly minBrightDonorLin: number;
+  readonly minDarkSideWrap: number;
+}
+
+export interface LensCrossBoundaryCouplingProfile {
+  readonly radiometricBounce: LensRadiometricBounceProfile;
+  readonly silhouetteSpread: LensSilhouetteSpreadProfile;
+  readonly painterlyBrushwork: LensPainterlyBrushworkProfile;
+  readonly sunlitLightWrap: LensSunlitLightWrapProfile;
+}
+
 export interface LensProfile {
   readonly lensId: LensId;
   readonly description: string;
@@ -139,6 +180,8 @@ export interface LensProfile {
     readonly contactMaxDepthDeltaM: number;
   };
   readonly optics: LensOpticsProfile;
+  readonly instanceVariation: LensInstanceVariationProfile;
+  readonly crossBoundaryCoupling: LensCrossBoundaryCouplingProfile;
   readonly relight: {
     readonly azimuthDeltaDeg: 90;
     readonly maxBlackCrushShare: number;
@@ -189,6 +232,12 @@ export interface LawHorizonClosureAudit {
   readonly pass: boolean;
 }
 
+export interface LawStyleSourceAudit {
+  readonly filePath: string;
+  readonly hardcodedCoordHits: number;
+  readonly pass: boolean;
+}
+
 export interface LawReport {
   readonly sceneId: string;
   readonly stage: 'LAW';
@@ -197,9 +246,22 @@ export interface LawReport {
   readonly coverage: CoverageLedger;
   readonly scaleDensity: LawScaleDensityAudit;
   readonly horizonClosure: LawHorizonClosureAudit;
+  readonly styleOps: readonly LawStyleSourceAudit[];
   readonly gauges: readonly LawGaugeAudit[];
   readonly meshes: readonly LawMeshAudit[];
   readonly faults: readonly Fault[];
+}
+
+export interface LensInstanceFamilyAudit {
+  readonly familyId: string;
+  readonly members: readonly string[];
+  readonly crossInstanceSpread: number;
+  readonly relAlbedoSpread: number;
+  readonly roughnessSpread: number;
+  readonly warmCoolSpread: number;
+  readonly chromaSpread: number;
+  readonly ambientIrrSpread: number;
+  readonly pass: boolean;
 }
 
 export interface LensObjectAudit {
@@ -234,6 +296,13 @@ export interface LensObjectAudit {
     readonly edgeRoughnessDelta: number;
     readonly edgeAlbedoDelta: number;
     readonly structureAnisotropyP85: number;
+    readonly bounceIrradianceLift: number;
+    readonly bounceWarmBleed: number;
+    readonly silhouetteSpreadPx: number;
+    readonly sunlitDarkSideWrap: number;
+    readonly strokeBlock4Delta: number;
+    readonly strokePixel1Noise: number;
+    readonly strokeCoherenceRatio: number;
     readonly relightBlackCrushShare: number;
     readonly relightWhiteClipShare: number;
     readonly relightMeanDelta: number;
@@ -256,6 +325,7 @@ export interface LensReport {
     readonly honesty: string;
   };
   readonly aovs?: Readonly<Record<string, string>>;
+  readonly instanceFamilies?: readonly LensInstanceFamilyAudit[];
   readonly objects: readonly LensObjectAudit[];
   readonly faults: readonly Fault[];
 }
@@ -469,6 +539,10 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
   }
   if (!isRecord(raw.shading)) throw new Error(`${ctx}.shading: expected object`);
   if (!isRecord(raw.optics)) throw new Error(`${ctx}.optics: expected object`);
+  if (!isRecord(raw.instanceVariation)) throw new Error(`${ctx}.instanceVariation: expected object`);
+  if (!isRecord(raw.crossBoundaryCoupling)) {
+    throw new Error(`${ctx}.crossBoundaryCoupling: expected object`);
+  }
   if (!isRecord(raw.relight)) throw new Error(`${ctx}.relight: expected object`);
   if (raw.relight.azimuthDeltaDeg !== 90) {
     throw new Error(`${ctx}.relight.azimuthDeltaDeg: expected 90`);
@@ -478,6 +552,21 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
   const scCtx = `${ctx}.microSurface.structuredCraft`;
   const op = raw.optics;
   const opCtx = `${ctx}.optics`;
+  const iv = raw.instanceVariation;
+  const ivCtx = `${ctx}.instanceVariation`;
+  const cbc = raw.crossBoundaryCoupling;
+  const rb = cbc.radiometricBounce;
+  const rbCtx = `${ctx}.crossBoundaryCoupling.radiometricBounce`;
+  if (!isRecord(rb)) throw new Error(`${rbCtx}: expected object`);
+  const ss = cbc.silhouetteSpread;
+  const ssCtx = `${ctx}.crossBoundaryCoupling.silhouetteSpread`;
+  if (!isRecord(ss)) throw new Error(`${ssCtx}: expected object`);
+  const pb = cbc.painterlyBrushwork;
+  const pbCtx = `${ctx}.crossBoundaryCoupling.painterlyBrushwork`;
+  if (!isRecord(pb)) throw new Error(`${pbCtx}: expected object`);
+  const lw = cbc.sunlitLightWrap;
+  const lwCtx = `${ctx}.crossBoundaryCoupling.sunlitLightWrap`;
+  if (!isRecord(lw)) throw new Error(`${lwCtx}: expected object`);
 
   return {
     lensId,
@@ -517,6 +606,37 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
       grazingSpecularEnabled: readBoolean(op, 'grazingSpecularEnabled', opCtx),
       grazingMaxRoughness: readNumber(op, 'grazingMaxRoughness', opCtx),
       grazingBeautyOverAlbedoMin: readNumber(op, 'grazingBeautyOverAlbedoMin', opCtx),
+    },
+    instanceVariation: {
+      minScreenSharePct: readNumber(iv, 'minScreenSharePct', ivCtx),
+      minFamilyInstances: readNumber(iv, 'minFamilyInstances', ivCtx),
+      minInstanceSpread: readNumber(iv, 'minInstanceSpread', ivCtx),
+    },
+    crossBoundaryCoupling: {
+      radiometricBounce: {
+        enabled: readBoolean(rb, 'enabled', rbCtx),
+        maxJunctionDepthDeltaM: readNumber(rb, 'maxJunctionDepthDeltaM', rbCtx),
+        maxNormalDot: readNumber(rb, 'maxNormalDot', rbCtx),
+        minDonorWarmAdvantage: readNumber(rb, 'minDonorWarmAdvantage', rbCtx),
+        minBounceIrradianceLift: readNumber(rb, 'minBounceIrradianceLift', rbCtx),
+        minBounceWarmBleed: readNumber(rb, 'minBounceWarmBleed', rbCtx),
+      },
+      silhouetteSpread: {
+        enabled: readBoolean(ss, 'enabled', ssCtx),
+        minContrastBeautyLin: readNumber(ss, 'minContrastBeautyLin', ssCtx),
+        minDepthDeltaM: readNumber(ss, 'minDepthDeltaM', ssCtx),
+        edgeSpreadPxBand: readBand2(ss, 'edgeSpreadPxBand', ssCtx),
+      },
+      painterlyBrushwork: {
+        enabled: readBoolean(pb, 'enabled', pbCtx),
+        block4StrokeDeltaBand: readBand2(pb, 'block4StrokeDeltaBand', pbCtx),
+        minStrokeCoherenceRatio: readNumber(pb, 'minStrokeCoherenceRatio', pbCtx),
+      },
+      sunlitLightWrap: {
+        enabled: readBoolean(lw, 'enabled', lwCtx),
+        minBrightDonorLin: readNumber(lw, 'minBrightDonorLin', lwCtx),
+        minDarkSideWrap: readNumber(lw, 'minDarkSideWrap', lwCtx),
+      },
     },
     relight: {
       azimuthDeltaDeg: 90,
