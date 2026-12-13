@@ -25,8 +25,15 @@ import {
   sunDirectionVector,
   type BuiltLensScene,
 } from './lensFixtures';
-import type { RegisteredLensObject } from './lensMetrics';
-import type { DatumPerspectiveCamera, DatumSpec, OpticalClass, Vec3Tuple } from './types';
+import type { HeroCameraBasis, RegisteredLensObject } from './lensMetrics';
+import {
+  isAttachmentKind,
+  type AttachmentKind,
+  type DatumPerspectiveCamera,
+  type DatumSpec,
+  type OpticalClass,
+  type Vec3Tuple,
+} from './types';
 
 export interface CaptureRequest {
   readonly kind: 'fixture' | 'scene';
@@ -46,6 +53,8 @@ export interface BrowserCapturePayload {
   readonly far: number;
   readonly sunDir0: Vec3Tuple;
   readonly sunDir90: Vec3Tuple;
+  readonly heroCamera: HeroCameraBasis;
+  readonly usedRenderBeautyHook: boolean;
   readonly registered: readonly RegisteredLensObject[];
   readonly objectIdB64: string;
   readonly albedoB64: string;
@@ -103,6 +112,47 @@ function makePerspCam(spec: DatumPerspectiveCamera, aspect: number): THREE.Persp
   return cam;
 }
 
+function extractCameraBasis(cam: THREE.PerspectiveCamera): HeroCameraBasis {
+  cam.updateMatrixWorld(true);
+  const e = cam.matrixWorld.elements;
+  const rx = new THREE.Vector3(e[0], e[1], e[2]).normalize();
+  const uy = new THREE.Vector3(e[4], e[5], e[6]).normalize();
+  const fz = new THREE.Vector3(-e[8], -e[9], -e[10]).normalize();
+  const tanHalfFovY = Math.tan((cam.fov * Math.PI) / 360);
+  const tanHalfFovX = tanHalfFovY * cam.aspect;
+  return {
+    pos: [cam.position.x, cam.position.y, cam.position.z],
+    right: [rx.x, rx.y, rx.z],
+    up: [uy.x, uy.y, uy.z],
+    forward: [fz.x, fz.y, fz.z],
+    tanHalfFovX,
+    tanHalfFovY,
+  };
+}
+
+function resolveAttachment(mesh: THREE.Mesh): AttachmentKind {
+  const raw = mesh.userData?.attachment ?? mesh.userData?.surfaceKind;
+  if (isAttachmentKind(raw)) return raw;
+  return 'rest';
+}
+
+function isSolidAttachment(kind: AttachmentKind): boolean {
+  return kind === 'ground' || kind === 'rest' || kind === 'anchor';
+}
+
+function applyDatumAttachmentOverrides(root: THREE.Object3D, datum: DatumSpec): void {
+  if (!datum.attachments) return;
+  const overrides = datum.attachments;
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && overrides[obj.name]) {
+      obj.userData.attachment = overrides[obj.name].kind;
+      if (overrides[obj.name].parent) {
+        obj.userData.supportParent = overrides[obj.name].parent;
+      }
+    }
+  });
+}
+
 function inferOpticalClass(mat: THREE.Material): OpticalClass {
   const explicit = mat.userData?.opticalClass;
   if (
@@ -136,7 +186,29 @@ function classByteNorm(cls: OpticalClass): number {
   }
 }
 
-async function loadTargetScene(req: CaptureRequest): Promise<BuiltLensScene> {
+interface PostStackLike {
+  render: () => void;
+}
+
+type CreatePostStackFn = (
+  renderer: WebGPURenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+) => PostStackLike;
+
+function buildRenderBeautyFromPostFactory(factory: CreatePostStackFn): BuiltLensScene['renderBeauty'] {
+  const cache = new WeakMap<THREE.Camera, PostStackLike>();
+  return (r, s, cam) => {
+    let stack = cache.get(cam);
+    if (!stack) {
+      stack = factory(r, s, cam);
+      cache.set(cam, stack);
+    }
+    stack.render();
+  };
+}
+
+async function loadTargetScene(req: CaptureRequest, renderer: WebGPURenderer): Promise<BuiltLensScene> {
   if (req.kind === 'fixture') {
     if (!req.fixtureId) throw new Error('Missing fixtureId');
     return buildLensCalibrationFixture(req.fixtureId);
@@ -146,10 +218,16 @@ async function loadTargetScene(req: CaptureRequest): Promise<BuiltLensScene> {
 
   if (req.moduleUrl) {
     const mod = (await import(/* @vite-ignore */ req.moduleUrl)) as Record<string, unknown>;
+    const modPostFactory = [mod.createLensPostStack, mod.createPostStack, mod.createPost].find(
+      (f): f is CreatePostStackFn => typeof f === 'function',
+    );
+
     for (const fnName of ['buildLensScene', 'buildScene', 'createScene', 'buildWorld', 'default']) {
       const fn = mod[fnName];
       if (typeof fn === 'function') {
-        const res = await (fn as (d: DatumSpec) => unknown)(datum);
+        const res = await (
+          fn as (d: DatumSpec, ctx?: { renderer: WebGPURenderer }) => unknown
+        )(datum, { renderer });
         if (
           typeof res === 'object' &&
           res !== null &&
@@ -160,25 +238,61 @@ async function loadTargetScene(req: CaptureRequest): Promise<BuiltLensScene> {
             scene: THREE.Scene;
             root?: THREE.Object3D;
             setSunAzimuthDeg?: (az: number) => void;
+            onRelight?: (
+              sunAzimuthDeg: number,
+              sunElevationDeg: number,
+              renderer: WebGPURenderer,
+            ) => void | Promise<void>;
+            renderBeauty?: (
+              renderer: WebGPURenderer,
+              scene: THREE.Scene,
+              camera: THREE.Camera,
+            ) => void | Promise<void>;
+            postStack?: PostStackLike;
+            createPostStack?: CreatePostStackFn;
+            toneMappingExposure?: number;
+            dispose?: () => void;
           };
+
+          const rootObj = typed.root ?? typed.scene;
+          applyDatumAttachmentOverrides(rootObj, datum);
+
+          let renderBeauty = typed.renderBeauty;
+          if (!renderBeauty && typed.postStack && typeof typed.postStack.render === 'function') {
+            const ps = typed.postStack;
+            renderBeauty = () => {
+              ps.render();
+            };
+          } else if (!renderBeauty && typeof typed.createPostStack === 'function') {
+            renderBeauty = buildRenderBeautyFromPostFactory(typed.createPostStack);
+          } else if (!renderBeauty && modPostFactory) {
+            renderBeauty = buildRenderBeautyFromPostFactory(modPostFactory);
+          }
+
           return {
             scene: typed.scene,
-            root: typed.root ?? typed.scene,
+            root: rootObj,
             datum,
             setSunAzimuthDeg:
               typed.setSunAzimuthDeg ??
               ((az) => rotateSceneDirectionalLights(typed.scene, az, datum.sun.elevationDeg)),
+            onRelight: typed.onRelight,
+            renderBeauty,
+            toneMappingExposure: typed.toneMappingExposure,
+            dispose: typed.dispose,
           };
         }
         if (res instanceof THREE.Object3D) {
           const scene = res instanceof THREE.Scene ? res : new THREE.Scene();
           if (!(res instanceof THREE.Scene)) scene.add(res);
+          applyDatumAttachmentOverrides(res, datum);
           ensureDefaultSunRig(scene, datum);
           return {
             scene,
             root: res,
             datum,
             setSunAzimuthDeg: (az) => rotateSceneDirectionalLights(scene, az, datum.sun.elevationDeg),
+            renderBeauty: modPostFactory ? buildRenderBeautyFromPostFactory(modPostFactory) : undefined,
           };
         }
       }
@@ -190,6 +304,7 @@ async function loadTargetScene(req: CaptureRequest): Promise<BuiltLensScene> {
     const gltf = await loader.loadAsync(req.glbUrl);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9fb8d4);
+    applyDatumAttachmentOverrides(gltf.scene, datum);
     scene.add(gltf.scene);
     ensureDefaultSunRig(scene, datum);
     return {
@@ -271,12 +386,13 @@ async function readTargetPixelsTopDown(
 async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload> {
   const { width, height } = req;
   const renderer = await getRenderer(width, height);
-  const built = await loadTargetScene(req);
+  const built = await loadTargetScene(req, renderer);
   const { scene, root, datum } = built;
   scene.updateMatrixWorld(true);
 
   const aspect = width / height;
   const heroCam = makePerspCam(datum.cameras.hero, aspect);
+  const heroCameraBasis = extractCameraBasis(heroCam);
   const obliqueCam = makePerspCam(datum.cameras.oblique_45, aspect);
 
   const ot = datum.cameras.ortho_top;
@@ -312,6 +428,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     const primaryMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
     const matName = primaryMat?.name || primaryMat?.type || 'default_material';
     const opticalClass = primaryMat ? inferOpticalClass(primaryMat) : 'dielectric';
+    const attachment = resolveAttachment(mesh);
     const box = new THREE.Box3().setFromObject(mesh);
     const center = new THREE.Vector3();
     box.getCenter(center);
@@ -320,6 +437,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
       mesh: mesh.name || `unnamed_mesh_${objectId}`,
       material: matName,
       opticalClass,
+      isSolid: isSolidAttachment(attachment),
       worldPos: [
         Math.round(center.x * 1000) / 1000,
         Math.round(center.y * 1000) / 1000,
@@ -328,7 +446,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     });
   });
 
-  // RenderTarget 1: samples = 0 (strictly un-aliased exact data AOVs)
+  // RenderTarget 1: samples = 0 (strictly un-aliased exact data AOVs, zero post-processing distortion)
   const rtData = new THREE.RenderTarget(width, height, {
     samples: 0,
     minFilter: THREE.NearestFilter,
@@ -338,7 +456,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     depthBuffer: true,
   });
 
-  // Offscreen 2D canvas to read the AgX-tonemapped, sRGB, MSAA screen canvas synchronously after render()
+  // Offscreen 2D canvas to read the AgX-tonemapped, sRGB screen canvas synchronously after render()
   const readbackCanvas = document.createElement('canvas');
   readbackCanvas.width = width;
   readbackCanvas.height = height;
@@ -464,20 +582,48 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     return m;
   }, 0xffffff);
 
-  // Helper for visual AgX tone-mapped MSAA passes rendered directly to screen canvas
-  const renderVisualPass = async (cam: THREE.Camera): Promise<Uint8Array> => {
-    renderer.toneMapping = THREE.AgXToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setRenderTarget(null);
-    renderer.render(scene, cam);
+  const nextAnimationFrame = (): Promise<void> =>
+    new Promise((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+
+  const readScreenCanvasRgba = (): Uint8Array => {
     readbackCtx.clearRect(0, 0, width, height);
     readbackCtx.drawImage(renderer.domElement, 0, 0, width, height);
     const imgData = readbackCtx.getImageData(0, 0, width, height);
     return new Uint8Array(imgData.data.buffer, imgData.data.byteOffset, imgData.data.byteLength);
   };
 
-  // 6. Clay AOV (neutral matte studio clay + crisp 3D structural dihedral crease lines)
+  const prepareVisualOutputState = (): void => {
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = built.toneMappingExposure ?? 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setRenderTarget(null);
+  };
+
+  // Raw visual render without post-processing (strictly used for Clay & secondary orthographic/overview diagnostics)
+  const renderRawVisualPass = async (cam: THREE.Camera): Promise<Uint8Array> => {
+    await nextAnimationFrame();
+    prepareVisualOutputState();
+    renderer.render(scene, cam);
+    return readScreenCanvasRgba();
+  };
+
+  // Beauty visual render invoking scene's exported AdaptivePostStack / renderBeauty hook when provided!
+  // Awaiting requestAnimationFrame advances WebGPURenderer's internal NodeFrame.frameId so PassNode re-renders cleanly.
+  const usedRenderBeautyHook = typeof built.renderBeauty === 'function';
+  const renderBeautyPass = async (cam: THREE.Camera): Promise<Uint8Array> => {
+    await nextAnimationFrame();
+    prepareVisualOutputState();
+    if (built.renderBeauty) {
+      await built.renderBeauty(renderer, scene, cam);
+    } else {
+      renderer.render(scene, cam);
+    }
+    return readScreenCanvasRgba();
+  };
+
+  // 6. Clay AOV (neutral matte studio clay + crisp 3D structural dihedral crease lines — ZERO post-processing!)
   scene.background = new THREE.Color(0xd7dde5);
   const clayMat = new MeshStandardNodeMaterial({
     name: 'diagnostic_matte_clay',
@@ -506,7 +652,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
   }
 
   built.setSunAzimuthDeg(datum.sun.azimuthDeg);
-  const clayRgba = await renderVisualPass(heroCam);
+  const clayRgba = await renderRawVisualPass(heroCam);
 
   for (const { host, lines } of edgeOverlays) {
     host.remove(lines);
@@ -518,25 +664,41 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     mesh.material = origMaterials.get(mesh)!;
   }
 
-  // 7. Beauty (Hero, Oblique 45, Ortho Top) at 0deg baseline sun azimuth
+  // 7. Beauty (Hero via AdaptivePostStack / renderBeauty hook; Oblique 45 & Ortho Top) at baseline sun azimuth
   built.setSunAzimuthDeg(datum.sun.azimuthDeg);
-  // Render once to flush shadow map bake cleanly before reading
-  renderer.setRenderTarget(null);
-  renderer.render(scene, heroCam);
+  await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
 
-  const beautyRgba = await renderVisualPass(heroCam);
-  const oblique45Rgba = await renderVisualPass(obliqueCam);
-  const orthoTopRgba = await renderVisualPass(orthoCam);
+  // Warmup pass to flush shadow maps & MRT post-processing pipeline cleanly before pixel readback
+  await nextAnimationFrame();
+  prepareVisualOutputState();
+  if (built.renderBeauty) {
+    await built.renderBeauty(renderer, scene, heroCam);
+  } else {
+    renderer.render(scene, heroCam);
+  }
 
-  // 8. Relight (+90deg sun azimuth)
+  const beautyRgba = await renderBeautyPass(heroCam);
+  const oblique45Rgba = await renderRawVisualPass(obliqueCam);
+  const orthoTopRgba = await renderRawVisualPass(orthoCam);
+
+  // 8. Relight (+90deg sun azimuth) — invokes onRelight (for synchronous HDR PMREM sky re-bake) + renderBeauty!
   const relightAz = datum.sun.azimuthDeg + 90;
   built.setSunAzimuthDeg(relightAz);
-  renderer.setRenderTarget(null);
-  renderer.render(scene, heroCam);
-  const relight90Rgba = await renderVisualPass(heroCam);
+  await built.onRelight?.(relightAz, datum.sun.elevationDeg, renderer);
+
+  await nextAnimationFrame();
+  prepareVisualOutputState();
+  if (built.renderBeauty) {
+    await built.renderBeauty(renderer, scene, heroCam);
+  } else {
+    renderer.render(scene, heroCam);
+  }
+  const relight90Rgba = await renderBeautyPass(heroCam);
 
   // Restore sun & cleanup
   built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+  await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
+  built.dispose?.();
   renderer.setRenderTarget(null);
   rtData.dispose();
   for (const m of disposableMats) m.dispose();
@@ -553,6 +715,8 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     far,
     sunDir0: [sun0.x, sun0.y, sun0.z],
     sunDir90: [sun90.x, sun90.y, sun90.z],
+    heroCamera: heroCameraBasis,
+    usedRenderBeautyHook,
     registered,
     objectIdB64: uint8ToBase64(objectIdRgba),
     albedoB64: uint8ToBase64(albedoRgba),

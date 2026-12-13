@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright';
-import { createServer, type ViteDevServer } from 'vite';
+import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import type { BrowserCapturePayload, CaptureRequest } from '../eval/static/lensBrowserHarness';
 import { LENS_SELF_TEST_FIXTURES } from '../eval/static/lensFixtures';
 import { evaluateLensBuffers } from '../eval/static/lensMetrics';
@@ -23,7 +23,8 @@ import {
 } from '../eval/static/types';
 import { evaluateSceneLaw } from './verify-law';
 
-const ROOT = process.cwd();
+const CWD_ROOT = process.cwd();
+const EVAL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 interface LensHarnessSession {
   readonly server: ViteDevServer;
@@ -37,11 +38,58 @@ interface LensHarnessSession {
 }
 
 function loadLensProfile(lensId: LensId): LensProfile {
-  const lensPath = path.join(ROOT, 'eval', 'lenses', `${lensId}.json`);
+  const lensPath = path.join(EVAL_ROOT, 'eval', 'lenses', `${lensId}.json`);
   if (!fs.existsSync(lensPath)) {
     throw new Error(`Missing lens profile: ${lensPath}`);
   }
   return parseLensProfile(JSON.parse(fs.readFileSync(lensPath, 'utf8')), lensPath);
+}
+
+function findSceneWorktreeRoot(sceneDir: string): string {
+  let curr = path.resolve(sceneDir);
+  while (true) {
+    if (
+      fs.existsSync(path.join(curr, 'package.json')) &&
+      fs.existsSync(path.join(curr, 'src'))
+    ) {
+      return curr;
+    }
+    const parent = path.dirname(curr);
+    if (parent === curr) break;
+    curr = parent;
+  }
+  return EVAL_ROOT;
+}
+
+function createCrossWorktreeAliasPlugin(sceneWorktreeRoot: string): Plugin {
+  const sceneSrc = path.join(sceneWorktreeRoot, 'src');
+  const evalSrc = path.join(EVAL_ROOT, 'src');
+  const evalHarnessImporter = path.join(EVAL_ROOT, 'eval', 'static', 'lensBrowserHarness.ts');
+  return {
+    name: 'moyu-lens-alias-resolver',
+    async resolveId(source, importer, options) {
+      // Deduplicate `three` across external worktrees so `instanceof THREE.*` & WebGPU nodes share one runtime
+      if (source === 'three' || source.startsWith('three/')) {
+        return this.resolve(source, evalHarnessImporter, {
+          ...options,
+          skipSelf: true,
+        });
+      }
+      if (!source.startsWith('@/')) return null;
+      const sub = source.slice(2);
+      if (sceneSrc !== evalSrc) {
+        const fromScene = await this.resolve(path.join(sceneSrc, sub), importer, {
+          ...options,
+          skipSelf: true,
+        });
+        if (fromScene) return fromScene;
+      }
+      return this.resolve(path.join(evalSrc, sub), importer, {
+        ...options,
+        skipSelf: true,
+      });
+    },
+  };
 }
 
 function base64ToUint8(b64: string): Uint8Array {
@@ -70,14 +118,23 @@ function colorizeObjectIdBuffer(idRgba: Uint8Array, width: number, height: numbe
   return { width, height, rgba: out };
 }
 
-async function startLensHarnessSession(backend: 'webgpu' | 'webgl'): Promise<LensHarnessSession> {
+async function startLensHarnessSession(
+  backend: 'webgpu' | 'webgl',
+  sceneWorktreeRoot = EVAL_ROOT,
+): Promise<LensHarnessSession> {
+  const allowDirs = Array.from(new Set([EVAL_ROOT, CWD_ROOT, sceneWorktreeRoot]));
   const server = await createServer({
-    root: ROOT,
+    root: EVAL_ROOT,
+    configFile: false,
     logLevel: 'error',
+    plugins: [createCrossWorktreeAliasPlugin(sceneWorktreeRoot)],
     server: {
       host: '127.0.0.1',
       port: 0,
       strictPort: false,
+      fs: {
+        allow: allowDirs,
+      },
     },
   });
   await server.listen();
@@ -156,7 +213,7 @@ async function runCaptureAndEvaluate(params: {
   profile: LensProfile;
   outDir: string | null;
   refImageOverride?: RgbaImage | null;
-}): Promise<{ report: LensReport; beautyImg: RgbaImage }> {
+}): Promise<{ report: LensReport; beautyImg: RgbaImage; usedRenderBeautyHook: boolean }> {
   const t0 = performance.now();
   const { session, req, sceneId, profile, outDir } = params;
   session.consoleErrors.length = 0;
@@ -168,7 +225,7 @@ async function runCaptureAndEvaluate(params: {
     return api.captureTarget(r);
   }, req);
 
-  return finalizePayload({
+  const finalized = finalizePayload({
     payload,
     session,
     sceneId,
@@ -177,6 +234,7 @@ async function runCaptureAndEvaluate(params: {
     refImageOverride: params.refImageOverride ?? null,
     t0,
   });
+  return { ...finalized, usedRenderBeautyHook: payload.usedRenderBeautyHook };
 }
 
 function finalizePayload(params: {
@@ -211,6 +269,7 @@ function finalizePayload(params: {
       far: payload.far,
       sunDir0: payload.sunDir0,
       sunDir90: payload.sunDir90,
+      heroCamera: payload.heroCamera,
       objectIdRgba,
       albedoRgba,
       roughMetalRgba,
@@ -324,13 +383,13 @@ function finalizePayload(params: {
     );
 
     strips = {
-      clay: path.relative(ROOT, stripClayPath),
-      beauty: path.relative(ROOT, stripBeautyPath),
-      honesty: path.relative(ROOT, stripHonestyPath),
+      clay: path.relative(CWD_ROOT, stripClayPath),
+      beauty: path.relative(CWD_ROOT, stripBeautyPath),
+      honesty: path.relative(CWD_ROOT, stripHonestyPath),
     };
     const relAovs: Record<string, string> = {};
     for (const [k, abs] of Object.entries(aovFiles)) {
-      relAovs[k] = path.relative(ROOT, abs);
+      relAovs[k] = path.relative(CWD_ROOT, abs);
     }
     aovs = relAovs;
   }
@@ -378,14 +437,14 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
     `  [${shortCircuitOk ? 'PASS' : 'FAIL'}] lexicographical_short_circuit: Law FAIL (${lawCheck.faults[0]?.rule}) blocks Lens before browser launch`,
   );
 
-  // 1. Run all 6 Lens fixtures (running Law first on the underlying station bay geometry!)
+  // 1. Run Law first on the underlying station bay geometry!
   const positiveStation = buildLawSelfTestFixtures()[0];
   const baseLawReport = evaluateSceneLaw(positiveStation.build(), positiveStation.datum);
   if (baseLawReport.status !== 'PASS') {
     throw new Error(`Base station bay failed Law unexpectedly: ${JSON.stringify(baseLawReport.faults)}`);
   }
 
-  const session = await startLensHarnessSession(backend);
+  const session = await startLensHarnessSession(backend, EVAL_ROOT);
   const baselineRefByLens = new Map<LensId, RgbaImage>();
 
   try {
@@ -397,7 +456,7 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
         fx.id === 'neg_anti_cab_plastic_floor';
       const fxOutDir = shouldWriteOut ? path.join(outBaseDir, fx.id) : null;
 
-      const { report, beautyImg } = await runCaptureAndEvaluate({
+      const { report, beautyImg, usedRenderBeautyHook } = await runCaptureAndEvaluate({
         session,
         req: {
           kind: 'fixture',
@@ -419,15 +478,19 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
         report.coverage.totalMeshes > 0 &&
         report.coverage.checkedMeshes === report.coverage.totalMeshes &&
         report.unknownObjectIdPixels === 0;
+      const hookOk = !fx.expectRenderBeautyHook || usedRenderBeautyHook;
 
       if (fx.expectPass) {
-        const ok = report.status === 'PASS' && report.faults.length === 0 && coverageOk;
+        const ok = report.status === 'PASS' && report.faults.length === 0 && coverageOk && hookOk;
         if (!ok) allOk = false;
         const evalCount = report.objects.filter((o) => o.evaluatedOptics).length;
         lines.push(
-          `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id} (${fx.lens} / ${report.backend}): status=${report.status}, coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes}, opticsChecked=${evalCount}, bleedPx=${report.unknownObjectIdPixels} (${report.durationMs}ms)`,
+          `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id} (${fx.lens} / ${report.backend}): status=${report.status}, coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes}, opticsChecked=${evalCount}, postHook=${usedRenderBeautyHook}, bleedPx=${report.unknownObjectIdPixels} (${report.durationMs}ms)`,
         );
         if (!ok) {
+          if (!hookOk) {
+            lines.push(`      expected renderBeauty AdaptivePostStack hook to run, got usedRenderBeautyHook=${usedRenderBeautyHook}`);
+          }
           for (const f of report.faults) {
             lines.push(`      unexpected fault: [${f.rule}] mesh="${f.mesh}" owner=${f.owner}: ${f.physicalCause}`);
           }
@@ -457,12 +520,20 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
   const totalMs = Math.round(performance.now() - t0);
   console.log(`Lens Calibration Self-Test (${LENS_SELF_TEST_FIXTURES.length + 1} checks in ${totalMs}ms):`);
   for (const line of lines) console.log(line);
-  console.log(`  [strips] ${path.relative(ROOT, outBaseDir)}/{pos_photoreal_station,pos_anime_station,neg_anti_cab_plastic_floor}/strip-{clay,beauty,honesty}.png`);
+  console.log(`  [strips] ${path.relative(CWD_ROOT, outBaseDir)}/{pos_photoreal_station,pos_anime_station,neg_anti_cab_plastic_floor}/strip-{clay,beauty,honesty}.png`);
 
   if (!allOk) {
     process.exit(1);
   }
   console.log('PASS: verify-lens self-test 100% per-ObjectID true-positive / true-negative separation.');
+}
+
+function toBrowserUrl(absPath: string): string {
+  const relToEval = path.relative(EVAL_ROOT, absPath);
+  if (!relToEval.startsWith('..') && !path.isAbsolute(relToEval)) {
+    return `/${relToEval.split(path.sep).join('/')}`;
+  }
+  return `/@fs${absPath.split(path.sep).join('/')}`;
 }
 
 function resolveSceneBrowserSource(sceneDir: string, datum: DatumSpec): {
@@ -479,8 +550,7 @@ function resolveSceneBrowserSource(sceneDir: string, datum: DatumSpec): {
   for (const rel of modCandidates) {
     const abs = path.resolve(sceneDir, rel);
     if (fs.existsSync(abs)) {
-      const repoRel = path.relative(ROOT, abs).split(path.sep).join('/');
-      return { moduleUrl: `/${repoRel}` };
+      return { moduleUrl: toBrowserUrl(abs) };
     }
   }
 
@@ -488,8 +558,7 @@ function resolveSceneBrowserSource(sceneDir: string, datum: DatumSpec): {
   for (const rel of glbCandidates) {
     const abs = path.resolve(sceneDir, rel);
     if (fs.existsSync(abs)) {
-      const repoRel = path.relative(ROOT, abs).split(path.sep).join('/');
-      return { glbUrl: `/${repoRel}` };
+      return { glbUrl: toBrowserUrl(abs) };
     }
   }
 
@@ -517,10 +586,10 @@ async function main(): Promise<void> {
   const backend: 'webgpu' | 'webgl' = backendRaw === 'webgl' || backendRaw === 'webgl2' ? 'webgl' : 'webgpu';
 
   const outIdx = argv.indexOf('--out-dir');
-  const outDirArg = outIdx >= 0 && argv[outIdx + 1] ? path.resolve(ROOT, argv[outIdx + 1]) : null;
+  const outDirArg = outIdx >= 0 && argv[outIdx + 1] ? path.resolve(CWD_ROOT, argv[outIdx + 1]) : null;
 
   if (argv.includes('--self-test')) {
-    const selfOutDir = outDirArg ?? path.join(ROOT, 'renders', 'static-eval-selftest');
+    const selfOutDir = outDirArg ?? path.join(EVAL_ROOT, 'renders', 'static-eval-selftest');
     await runLensSelfTest(backend, selfOutDir);
     return;
   }
@@ -532,7 +601,8 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const sceneArg = argv[sceneIdx + 1];
-  const sceneDir = resolveSceneDirectory(ROOT, sceneArg);
+  const sceneDir = resolveSceneDirectory(CWD_ROOT, sceneArg);
+  const sceneWorktreeRoot = findSceneWorktreeRoot(sceneDir);
   const datum = loadDatumFromDir(sceneDir);
 
   const lensIdx = argv.indexOf('--lens');
@@ -541,11 +611,11 @@ async function main(): Promise<void> {
     throw new Error(`Invalid --lens "${String(lensRaw)}". Expected "photoreal" or "anime".`);
   }
   const profile = loadLensProfile(lensRaw);
-  const outDir = outDirArg ?? path.join(ROOT, 'renders', 'static-eval', datum.sceneId);
+  const outDir = outDirArg ?? path.join(EVAL_ROOT, 'renders', 'static-eval', datum.sceneId);
 
   // Lexicographical Short-Circuit: Run Law first unless --skip-law is explicitly set!
   if (!argv.includes('--skip-law')) {
-    const lawLoaded = await loadSceneForLaw(ROOT, sceneArg);
+    const lawLoaded = await loadSceneForLaw(CWD_ROOT, sceneArg);
     const lawReport = evaluateSceneLaw(lawLoaded.root, lawLoaded.datum);
     if (lawReport.status !== 'PASS') {
       const blockedReport: LensReport = {
@@ -579,9 +649,9 @@ async function main(): Promise<void> {
   }
 
   const src = resolveSceneBrowserSource(sceneDir, datum);
-  const session = await startLensHarnessSession(backend);
+  const session = await startLensHarnessSession(backend, sceneWorktreeRoot);
   try {
-    const { report } = await runCaptureAndEvaluate({
+    const { report, usedRenderBeautyHook } = await runCaptureAndEvaluate({
       session,
       req: {
         kind: 'scene',
@@ -600,7 +670,7 @@ async function main(): Promise<void> {
     console.log(
       `[LENS] ${report.sceneId} (${report.lens} / ${report.backend}): ${report.status} | ` +
         `coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
-        `bleedPx=${report.unknownObjectIdPixels} | ${report.durationMs}ms`,
+        `postHook=${usedRenderBeautyHook} | bleedPx=${report.unknownObjectIdPixels} | ${report.durationMs}ms`,
     );
     if (report.strips) {
       console.log(`  strips: ${report.strips.clay}, ${report.strips.beauty}, ${report.strips.honesty}`);

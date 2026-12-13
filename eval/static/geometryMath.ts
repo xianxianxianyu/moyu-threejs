@@ -348,10 +348,43 @@ export function intersectRayTriangle(
   return t > 1e-5 ? t : null;
 }
 
+interface WeldedEdgeBucket {
+  readonly lenM: number;
+  readonly normals: THREE.Vector3[];
+}
+
+function buildWeldedEdgeMap(triangles: readonly WorldTriangle[]): Map<string, WeldedEdgeBucket> {
+  const qKey = (v: THREE.Vector3): string =>
+    `${Math.round(v.x * 10000)},${Math.round(v.y * 10000)},${Math.round(v.z * 10000)}`;
+
+  const map = new Map<string, WeldedEdgeBucket>();
+  for (const tri of triangles) {
+    const verts: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [tri.a, tri.b, tri.c];
+    const keys: readonly [string, string, string] = [qKey(tri.a), qKey(tri.b), qKey(tri.c)];
+    for (let e = 0; e < 3; e++) {
+      const n = (e + 1) % 3;
+      const ku = keys[e];
+      const kw = keys[n];
+      if (ku === kw) continue;
+      const id = ku < kw ? `${ku}|${kw}` : `${kw}|${ku}`;
+      const existing = map.get(id);
+      if (existing) {
+        existing.normals.push(tri.normal);
+      } else {
+        map.set(id, {
+          lenM: verts[e].distanceTo(verts[n]),
+          normals: [tri.normal],
+        });
+      }
+    }
+  }
+  return map;
+}
+
 /**
  * Measure solid thickness (meters) and open-boundary edge share of a triangle soup.
  * Catches:
- * 1. Open single-sided paper walls / canopy planes (openEdgeShare > 0.05 or opposingHitShare < 0.5)
+ * 1. Open single-sided paper walls / canopy planes (openEdgeShare > 0.08 or opposingHitShare < 0.5)
  * 2. Thin <8mm slabs at any 3D orientation (oriented OBB thickness or opposing-face thickness < 0.008m).
  */
 export function measureSolidThickness(
@@ -368,37 +401,12 @@ export function measureSolidThickness(
     return { minThicknessM: 0, openEdgeShare: 1, opposingHitShare: 0, isPaperOpenShell: true };
   }
 
-  // Quantize vertices to 0.1 mm grid so split-normal / UV-seam edges still weld topologically
-  const qKey = (v: THREE.Vector3): string =>
-    `${Math.round(v.x * 10000)},${Math.round(v.y * 10000)},${Math.round(v.z * 10000)}`;
-
-  const edgeCounts = new Map<string, number>();
-  const edgeNormals = new Map<string, THREE.Vector3[]>();
-
-  for (const tri of triangles) {
-    const ka = qKey(tri.a);
-    const kb = qKey(tri.b);
-    const kc = qKey(tri.c);
-    const pairs: Array<[string, string]> = [
-      [ka, kb],
-      [kb, kc],
-      [kc, ka],
-    ];
-    for (const [u, w] of pairs) {
-      if (u === w) continue;
-      const undirected = u < w ? `${u}|${w}` : `${w}|${u}`;
-      edgeCounts.set(undirected, (edgeCounts.get(undirected) ?? 0) + 1);
-      const list = edgeNormals.get(undirected);
-      if (list) list.push(tri.normal);
-      else edgeNormals.set(undirected, [tri.normal]);
-    }
-  }
-
+  const edgeMap = buildWeldedEdgeMap(triangles);
   let openEdges = 0;
-  for (const count of edgeCounts.values()) {
-    if (count === 1) openEdges++;
+  for (const edge of edgeMap.values()) {
+    if (edge.normals.length === 1) openEdges++;
   }
-  const openEdgeShare = edgeCounts.size > 0 ? openEdges / edgeCounts.size : 1;
+  const openEdgeShare = edgeMap.size > 0 ? openEdges / edgeMap.size : 1;
 
   // Sample up to 24 largest-area triangles and cast inward (-normal) rays to measure real opposing wall distance
   const sorted = [...triangles].sort((a, b) => b.area - a.area);
@@ -465,55 +473,27 @@ export interface CreaseEdgeStats {
 }
 
 /**
- * Count true 3D structural dihedral crease edges (angle >= 8 deg between adjacent face normals),
+ * Count true 3D closed structural dihedral crease edges (angle >= 8 deg between adjacent face normals),
  * bucketed into Macro (>2m), Meso (0.1-2m), and Micro (0.005-0.1m).
- * Subdividing a flat coplanar wall yields 0 creases (immune to tessellation gaming).
+ *
+ * Strictly EXCLUDES open boundary edges (`edge.normals.length === 1`) so foliage-card boundaries
+ * never masquerade as structural solid creases, and coplanar subdivisions (`0 deg`) yield 0 creases.
  */
 export function measureStructuralCreaseEdges(triangles: readonly WorldTriangle[]): CreaseEdgeStats {
-  const qKey = (v: THREE.Vector3): string =>
-    `${Math.round(v.x * 10000)},${Math.round(v.y * 10000)},${Math.round(v.z * 10000)}`;
-
-  interface EdgeBucket {
-    lenM: number;
-    normals: THREE.Vector3[];
-  }
-  const map = new Map<string, EdgeBucket>();
-
-  for (const tri of triangles) {
-    const verts: readonly [THREE.Vector3, THREE.Vector3, THREE.Vector3] = [tri.a, tri.b, tri.c];
-    const keys: readonly [string, string, string] = [qKey(tri.a), qKey(tri.b), qKey(tri.c)];
-    for (let e = 0; e < 3; e++) {
-      const n = (e + 1) % 3;
-      const ku = keys[e];
-      const kw = keys[n];
-      if (ku === kw) continue;
-      const id = ku < kw ? `${ku}|${kw}` : `${kw}|${ku}`;
-      const existing = map.get(id);
-      if (existing) {
-        existing.normals.push(tri.normal);
-      } else {
-        map.set(id, {
-          lenM: verts[e].distanceTo(verts[n]),
-          normals: [tri.normal],
-        });
-      }
-    }
-  }
-
-  const cos8Deg = Math.cos((8 * Math.PI) / 180);
+  const map = buildWeldedEdgeMap(triangles);
+  const cos8Deg = Math.cos((8 * Math.PI) / 180) + 1e-6;
   let macroCreases = 0;
   let mesoCreases = 0;
   let microCreases = 0;
 
   for (const edge of map.values()) {
-    let isCrease = edge.normals.length === 1;
-    if (!isCrease && edge.normals.length >= 2) {
-      const n0 = edge.normals[0];
-      for (let i = 1; i < edge.normals.length; i++) {
-        if (n0.dot(edge.normals[i]) <= cos8Deg) {
-          isCrease = true;
-          break;
-        }
+    if (edge.normals.length < 2) continue; // Strictly exclude open boundary edges!
+    let isCrease = false;
+    const n0 = edge.normals[0];
+    for (let i = 1; i < edge.normals.length; i++) {
+      if (n0.dot(edge.normals[i]) <= cos8Deg) {
+        isCrease = true;
+        break;
       }
     }
     if (!isCrease) continue;
@@ -523,4 +503,74 @@ export function measureStructuralCreaseEdges(triangles: readonly WorldTriangle[]
   }
 
   return { macroCreases, mesoCreases, microCreases };
+}
+
+export interface OrthoBevelStats {
+  readonly surfaceAreaM2: number;
+  readonly orthoTriadAreaShare: number;
+  readonly bevelCreaseLenM: number;
+  readonly bevelCreaseMPerM2: number;
+}
+
+/**
+ * Per-mesh orthogonal-box detector (`PER_OBJECT_ORTHO_BOX_BAN`):
+ * - `orthoTriadAreaShare`: fraction of triangle surface area whose face normal lies within 5 deg
+ *   of the mesh's own OBB principal axes `+-X / +-Y / +-Z`.
+ * - `bevelCreaseMPerM2`: total length of closed interior dihedral edges (`edge.normals.length === 2`,
+ *   strictly excluding open boundary edges `normals.length === 1`) with dihedral angle in `[8 deg, 82 deg]`
+ *   (structural bevels/chamfers/curves, excluding 0 deg flat subdivisions and raw 90 deg box corners)
+ *   divided by mesh surface area.
+ */
+export function measureMeshOrthoAndBevelProfile(
+  obb: OrientedBox,
+  triangles: readonly WorldTriangle[],
+): OrthoBevelStats {
+  if (triangles.length === 0) {
+    return {
+      surfaceAreaM2: 0,
+      orthoTriadAreaShare: 0,
+      bevelCreaseLenM: 0,
+      bevelCreaseMPerM2: 0,
+    };
+  }
+
+  const cos5Deg = Math.cos((5 * Math.PI) / 180) - 1e-6;
+  let surfaceAreaM2 = 0;
+  let orthoAreaM2 = 0;
+  const [ax0, ax1, ax2] = obb.axes;
+
+  for (const tri of triangles) {
+    surfaceAreaM2 += tri.area;
+    const maxAxisCos = Math.max(
+      Math.abs(tri.normal.dot(ax0)),
+      Math.abs(tri.normal.dot(ax1)),
+      Math.abs(tri.normal.dot(ax2)),
+    );
+    if (maxAxisCos >= cos5Deg) {
+      orthoAreaM2 += tri.area;
+    }
+  }
+
+  const cos8Deg = Math.cos((8 * Math.PI) / 180) + 1e-6;
+  const cos82Deg = Math.cos((82 * Math.PI) / 180) - 1e-6;
+  const edgeMap = buildWeldedEdgeMap(triangles);
+  let bevelCreaseLenM = 0;
+
+  for (const edge of edgeMap.values()) {
+    if (edge.normals.length !== 2) continue; // Strictly closed interior manifold edge only!
+    const dot = Math.max(-1, Math.min(1, edge.normals[0].dot(edge.normals[1])));
+    if (dot >= cos82Deg && dot <= cos8Deg) {
+      bevelCreaseLenM += edge.lenM;
+    }
+  }
+
+  const orthoTriadAreaShare = surfaceAreaM2 > 0 ? orthoAreaM2 / surfaceAreaM2 : 0;
+  const bevelCreaseMPerM2 = surfaceAreaM2 > 0 ? bevelCreaseLenM / surfaceAreaM2 : 0;
+
+  return {
+    surfaceAreaM2,
+    orthoTriadAreaShare,
+    bevelCreaseLenM,
+    bevelCreaseMPerM2,
+  };
 }

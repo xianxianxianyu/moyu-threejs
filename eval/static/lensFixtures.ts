@@ -1,40 +1,74 @@
 import * as THREE from 'three';
 import {
+  abs,
+  cameraPosition,
   clamp,
   color,
   dot,
   float,
+  fract,
   max,
   min,
   mix,
   normalWorld,
   positionWorld,
+  sin,
   smoothstep,
   uniform,
   vec3,
 } from 'three/tsl';
+import {
+  MeshBasicNodeMaterial,
+  MeshPhysicalNodeMaterial,
+  MeshStandardNodeMaterial,
+  type Node,
+  type WebGPURenderer,
+} from 'three/webgpu';
+import {
+  bumpNormal,
+  createAdaptivePostStack,
+  getVolumeNoiseLUT,
+  lutCellDist,
+  lutFbm,
+  type AdaptivePostStackHandle,
+} from '@/runtime';
+import { buildPositiveStationBayGroup, createStationBayDatum } from './lawFixtures';
+import type { DatumSpec, LensId, OpticalClass } from './types';
 
 function hexVec3(hex: number): Node<'vec3'> {
   const c = new THREE.Color(hex);
   return vec3(c.r, c.g, c.b);
 }
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { bumpNormal, getVolumeNoiseLUT, lutCellDist, lutFbm } from '@/runtime';
-import { buildPositiveStationBayGroup, createStationBayDatum } from './lawFixtures';
-import type { DatumSpec, LensId, OpticalClass } from './types';
 
 export interface BuiltLensScene {
   readonly scene: THREE.Scene;
   readonly root: THREE.Object3D;
   readonly datum: DatumSpec;
   readonly setSunAzimuthDeg: (azimuthDeg: number) => void;
+  readonly onRelight?: (
+    sunAzimuthDeg: number,
+    sunElevationDeg: number,
+    renderer: WebGPURenderer,
+  ) => void | Promise<void>;
+  readonly renderBeauty?: (
+    renderer: WebGPURenderer,
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+  ) => void | Promise<void>;
+  readonly toneMappingExposure?: number;
+  readonly dispose?: () => void;
 }
 
 export interface LensFixtureMeta {
   readonly id: string;
   readonly lens: LensId;
   readonly expectPass: boolean;
-  readonly expectedRules?: ReadonlyArray<{ rule: string; mesh: string; owner: 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT' }>;
+  readonly expectRenderBeautyHook?: boolean;
+  readonly expectedRules?: ReadonlyArray<{
+    rule: string;
+    mesh: string;
+    owner: 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT';
+  }>;
 }
 
 export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
@@ -42,6 +76,7 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
     id: 'pos_photoreal_station',
     lens: 'photoreal',
     expectPass: true,
+    expectRenderBeautyHook: true,
   },
   {
     id: 'pos_anime_station',
@@ -81,6 +116,51 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
       { rule: 'RELIGHT_BAKED_SHADOW_FREEZE', mesh: 'platform_deck', owner: 'LIGHT' },
     ],
   },
+  // NEW Rule 3A Negative: Washed-out flat lighting & missing warm-key/cool-shadow hue separation
+  {
+    id: 'neg_washed_out_key_shadow',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM', mesh: 'platform_coping_edge', owner: 'LIGHT' },
+    ],
+  },
+  // NEW Rule 3B Negative: Foreground prop (`station_planter`, 0.5%..1.9% screen share) missing 3D concave contact AO
+  {
+    id: 'neg_missing_fg_prop_contact_ao',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM', mesh: 'station_planter', owner: 'LIGHT' },
+    ],
+  },
+  // NEW Rule 4A Negative: Flat cardboard/sticker `transmissive` water puddle (`opticalClass === 'transmissive'`)
+  {
+    id: 'neg_flat_transmissive_cardboard',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'TRANSMISSIVE_AND_GRAZING_OPTICS', mesh: 'platform_rain_puddle', owner: 'MATERIAL' },
+    ],
+  },
+  // NEW Rule 4B Negative: Dead-Lambertian chalk column (`roughness <= 0.45`, zero grazing Fresnel/specular lobe)
+  {
+    id: 'neg_dead_grazing_chalk_metal',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'TRANSMISSIVE_AND_GRAZING_OPTICS', mesh: 'rail_inner_l', owner: 'MATERIAL' },
+    ],
+  },
+  // NEW Rule 5 Negative: Pure isotropic 3D Perlin cloud noise pretending to be surface craft
+  {
+    id: 'neg_isotropic_perlin_cloud_craft',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
 ];
 
 export function sunDirectionVector(azimuthDeg: number, elevationDeg: number): THREE.Vector3 {
@@ -93,57 +173,164 @@ export function sunDirectionVector(azimuthDeg: number, elevationDeg: number): TH
   ).normalize();
 }
 
-/** Analytic proximity Contact AO factor in [0.28, 1.0] around grounded & overhead station seams (applied solely to `aoNode` + direct cavity occlusion). */
+/**
+ * Crisp physical proximity Contact AO factor in [0.14, 1.0] (6-10cm cavity falloff) around all grounded &
+ * overhead station concave seams, including foreground props (`station_planter`, `platform_bench`),
+ * sleepers, rails, tactile strip, coping overhang, columns, hanging sign, and horizon wall.
+ */
 function buildStationContactAoNode(): Node<'float'> {
   const p = positionWorld;
-  const dPlatY = p.y.sub(1.1).abs();
-  const dBallastY = p.y.abs();
-  const dCanopyY = p.y.sub(4.64).abs();
-  const dBackWall = p.x.add(4.46).abs();
-  const dRiser = p.x.add(0.4).abs();
-  const dCol1 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.add(3.1).mul(p.z.add(3.1))).sqrt().sub(0.16).max(0);
-  const dCol2 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.sub(3.1).mul(p.z.sub(3.1))).sqrt().sub(0.16).max(0);
-  const dBeamZ = min(p.z.add(3.1).abs().sub(0.13).max(0), p.z.sub(3.1).abs().sub(0.13).max(0));
-  const dPilasters = min(
-    min(p.z.add(4.4).abs(), p.z.add(1.2).abs()),
-    min(p.z.sub(1.8).abs(), p.z.sub(4.6).abs()),
-  ).sub(0.17).max(0);
-  const dBench = p.x.add(3.15).abs().sub(0.29).max(0).add(p.z.add(0.55).abs().sub(0.92).max(0));
-  const dPlanter = p.x.add(3.35).abs().sub(0.44).max(0).add(p.z.sub(1.65).abs().sub(0.62).max(0));
+  const dPlatY = abs(p.y.sub(1.1));
+  const dCopingBottomY = abs(p.y.sub(0.96));
+  const dBallastY = abs(p.y);
+  const dSkirtY = abs(p.y.add(0.04));
+  const dCanopyY = abs(p.y.sub(4.64));
+  const dBeamBottomY = abs(p.y.sub(4.46));
+  const dBackWall = abs(p.x.add(4.46));
+  const dRiser = abs(p.x.add(0.4));
+  const dHorizonZ = abs(p.z.add(45.2));
+  const dCol1 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.add(3.1).mul(p.z.add(3.1))).sqrt().sub(0.145).max(0);
+  const dCol2 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.sub(3.1).mul(p.z.sub(3.1))).sqrt().sub(0.145).max(0);
+  const dFlange1 = abs(p.x.add(2.35)).sub(0.27).max(0).add(abs(p.z.add(3.1)).sub(0.27).max(0));
+  const dFlange2 = abs(p.x.add(2.35)).sub(0.27).max(0).add(abs(p.z.sub(3.1)).sub(0.27).max(0));
+  const dBeamZ = min(abs(p.z.add(3.1)).sub(0.13).max(0), abs(p.z.sub(3.1)).sub(0.13).max(0));
+  const dSignSeam = abs(p.x.add(1.3)).sub(0.78).max(0).add(abs(p.z.add(3.1)).sub(0.07).max(0));
+  const dBench = abs(p.x.add(3.15)).sub(0.29).max(0).add(abs(p.z.add(0.55)).sub(0.925).max(0));
+  const dPlanter = abs(p.x.add(3.35)).sub(0.44).max(0).add(abs(p.z.sub(1.65)).sub(0.625).max(0));
+  // Tactile strip & coping-to-deck perimeter V-grooves (only right at the seam lines, keeping interiors un-darkened!)
+  const dTactileEdge = abs(abs(p.x.add(0.9)).sub(0.15)).add(abs(p.z).sub(5.5).max(0));
+  const dCopingDeckGroove = abs(p.x.add(0.46)).add(abs(p.z).sub(5.95).max(0));
+  // Vertical 2D corner crease lines `(X = -4.46, Z = pz +- 0.17)` where pilasters meet station_back_wall
+  const dWallEndPilaster = dBackWall.add(
+    min(
+      min(abs(abs(p.z.add(4.4)).sub(0.17)), abs(abs(p.z.add(1.2)).sub(0.17))),
+      min(abs(abs(p.z.sub(1.8)).sub(0.17)), abs(abs(p.z.sub(4.6)).sub(0.17))),
+    ),
+  );
+  const dRails = min(abs(p.x.sub(0.834)).sub(0.033).max(0), abs(p.x.sub(1.966)).sub(0.033).max(0));
 
-  const platHoriz = min(dBackWall, min(dCol1, min(dCol2, min(dBench, dPlanter))));
-  const platCorner = smoothstep(0.0, 0.34, dPlatY.add(platHoriz));
-  const ballastCorner = smoothstep(0.0, 0.36, dBallastY.add(dRiser));
-  const canopyCorner = smoothstep(0.0, 0.34, dCanopyY.add(min(dBackWall, dBeamZ)));
-  const pilasterCorner = smoothstep(0.0, 0.26, dBackWall.add(dPilasters));
-  const rawAo = min(min(platCorner, ballastCorner), min(canopyCorner, pilasterCorner));
-  return mix(float(0.22), float(1.0), rawAo);
+  // Periodic sleeper perimeter seam every 1.40m (only at the +-0.12m sleeper walls, keeping sleeper top interior clean!)
+  const slPhase = fract(p.z.add(0.7).div(1.4));
+  const slDistCenter = min(slPhase, float(1).sub(slPhase)).mul(1.4);
+  const dSleeperPerim = abs(slDistCenter.sub(0.12)).add(abs(p.x.sub(1.4)).sub(1.05).max(0));
+
+  const platHoriz = min(
+    min(min(dBackWall, dCopingDeckGroove), min(dCol1, dCol2)),
+    min(min(dFlange1, dFlange2), min(dBench, min(dPlanter, dTactileEdge))),
+  );
+  const platCorner = smoothstep(0.0, 0.085, dPlatY.add(platHoriz));
+  // Column-to-base-flange top junction at Y = 1.160m (where canopy_col_01/02 meet col_flange_01/02!)
+  const colFlangeTopCorner = smoothstep(0.0, 0.08, abs(p.y.sub(1.16)).add(min(dCol1, dCol2)));
+  const copingLipCorner = smoothstep(0.0, 0.075, dCopingBottomY.add(dRiser));
+  const ballastCorner = smoothstep(0.0, 0.095, dBallastY.add(min(dRiser, dSleeperPerim)));
+  const railSleeperCorner = smoothstep(0.0, 0.065, abs(p.y.sub(0.152)).add(dRails).add(slDistCenter.sub(0.12).max(0)));
+  const canopyCorner = smoothstep(0.0, 0.22, dCanopyY.add(min(dBackWall, dBeamZ)));
+  const beamSignCorner = smoothstep(0.0, 0.08, dBeamBottomY.add(min(min(dCol1, dCol2), dSignSeam)));
+  const pilasterCorner = smoothstep(0.0, 0.075, dWallEndPilaster);
+  const horizonCorner = smoothstep(0.0, 0.35, dSkirtY.add(dHorizonZ));
+
+  const rawAo = min(
+    min(
+      min(min(platCorner, colFlangeTopCorner), copingLipCorner),
+      min(ballastCorner, railSleeperCorner),
+    ),
+    min(min(canopyCorner, beamSignCorner), min(pilasterCorner, horizonCorner)),
+  );
+  return mix(float(0.14), float(1.0), rawAo);
 }
 
-function makePhotorealDielectricMaterial(opts: {
+/**
+ * Structured Photoreal Dielectric Craft Material:
+ * Combines directional architectural grout / plank / form-tie seam grooves (high 8x8 structure tensor
+ * anisotropy >= 0.65) AND bevel/orientation wear coupling (`|dRough_edge| >= 0.08`) with multi-scale LUT breakup.
+ */
+function makeStructuredPhotorealDielectricMaterial(opts: {
   name: string;
   hexA: number;
   hexB: number;
+  groutHex: number;
   roughLo: number;
   roughHi: number;
+  gridAxis: 'xz-tiles' | 'yz-courses' | 'z-streaks' | 'x-ribs';
+  pitchA: number;
+  pitchB?: number;
   freq: number;
   bumpAmp: number;
   aoNode: Node<'float'>;
 }): MeshStandardNodeMaterial {
   const mat = new MeshStandardNodeMaterial({ name: opts.name });
-  const p = positionWorld.mul(opts.freq);
-  const nMacro = clamp(lutFbm(p.mul(0.4), 3).mul(0.5).add(0.5), 0, 1);
-  const nMicro = clamp(lutFbm(p.mul(2.4), 3).mul(0.5).add(0.5), 0, 1);
-  const nFineGrain = clamp(lutFbm(positionWorld.mul(16.0), 2).mul(0.5).add(0.5), 0, 1);
-  const cell = clamp(lutCellDist(p.mul(1.5)), 0, 1);
-  const blend = clamp(nMacro.mul(0.5).add(nMicro.mul(0.35)).add(cell.mul(0.15)), 0, 1);
-  const roughContrast = smoothstep(0.22, 0.78, clamp(nMicro.mul(0.6).add(cell.mul(0.4)), 0, 1));
+  const wp = positionWorld;
+  const p = wp.mul(opts.freq);
 
-  mat.colorNode = mix(color(opts.hexA), color(opts.hexB), blend);
-  mat.roughnessNode = mix(float(opts.roughLo), float(opts.roughHi), roughContrast);
+  const nMacro = clamp(lutFbm(p.mul(0.4), 3).mul(0.5).add(0.5), 0, 1);
+  const nMicro = clamp(lutFbm(p.mul(2.1), 3).mul(0.5).add(0.5), 0, 1);
+  const cell = clamp(lutCellDist(p.mul(1.4)), 0, 1);
+
+  // Structured architectural joints / directional streaks
+  let grooveMask: Node<'float'>;
+  let directionalGrain: Node<'float'>;
+  if (opts.gridAxis === 'xz-tiles') {
+    const fx = fract(wp.x.div(opts.pitchA));
+    const fz = fract(wp.z.div(opts.pitchB ?? opts.pitchA));
+    const gx = min(fx, float(1).sub(fx));
+    const gz = min(fz, float(1).sub(fz));
+    grooveMask = float(1).sub(smoothstep(0.014, 0.048, min(gx, gz)));
+    directionalGrain = clamp(lutFbm(vec3(wp.x.mul(2.2), wp.y.mul(2.2), wp.z.mul(14.0)), 3).mul(0.5).add(0.5), 0, 1);
+  } else if (opts.gridAxis === 'yz-courses') {
+    const fy = fract(wp.y.div(opts.pitchA));
+    const fz = fract(wp.z.div(opts.pitchB ?? 1.45));
+    const gy = min(fy, float(1).sub(fy));
+    const gz = min(fz, float(1).sub(fz));
+    grooveMask = float(1).sub(smoothstep(0.016, 0.055, min(gy, gz.mul(1.6))));
+    // Vertical rainwater runoff streaks along Y
+    directionalGrain = clamp(lutFbm(vec3(wp.x.mul(12.0), wp.y.mul(1.4), wp.z.mul(13.5)), 3).mul(0.5).add(0.5), 0, 1);
+  } else if (opts.gridAxis === 'x-ribs') {
+    const fx = fract(wp.x.div(opts.pitchA));
+    const gx = min(fx, float(1).sub(fx));
+    grooveMask = float(1).sub(smoothstep(0.04, 0.16, gx));
+    directionalGrain = clamp(lutFbm(vec3(wp.x.mul(16.0), wp.y.mul(2.5), wp.z.mul(2.0)), 3).mul(0.5).add(0.5), 0, 1);
+  } else {
+    const fx = fract(wp.x.div(opts.pitchA));
+    const gx = min(fx, float(1).sub(fx));
+    grooveMask = float(1).sub(smoothstep(0.025, 0.09, gx));
+    directionalGrain = clamp(lutFbm(vec3(wp.x.mul(15.0), wp.y.mul(8.0), wp.z.mul(1.6)), 3).mul(0.5).add(0.5), 0, 1);
+  }
+
+  // Bevel / angled-chamfer curvature wear mask: 45deg chamfers have max(|nx|,|ny|,|nz|) ~ 0.707 (< 0.92 on flat faces!)
+  const nrm = normalWorld.normalize();
+  const maxAxisN = max(abs(nrm.x), max(abs(nrm.y), abs(nrm.z)));
+  const bevelWearMask = float(1).sub(smoothstep(0.74, 0.95, maxAxisN));
+
+  const baseBlend = clamp(nMacro.mul(0.42).add(directionalGrain.mul(0.42)).add(cell.mul(0.16)), 0, 1);
+  const faceCol = mix(color(opts.hexA), color(opts.hexB), baseBlend);
+  const groovedCol = mix(faceCol, color(opts.groutHex), grooveMask.mul(0.68));
+  const wornAlbedo = clamp(groovedCol.mul(mix(float(1.0), float(1.16), bevelWearMask)), 0.02, 0.8);
+
+  // Subtle direct-cavity self-shadowing right in <6cm tight crevices (preserves clean `albedoNode` in AOV!)
+  const cavityDirectShade = mix(float(0.52), float(1.0), smoothstep(0.18, 0.72, opts.aoNode));
+  mat.colorNode = wornAlbedo.mul(cavityDirectShade);
+  mat.userData.albedoNode = wornAlbedo;
+
+  const roughContrast = smoothstep(
+    0.18,
+    0.82,
+    clamp(directionalGrain.mul(0.62).add(nMicro.mul(0.22)).add(cell.mul(0.16)), 0, 1),
+  );
+  const baseRough = mix(float(opts.roughLo), float(opts.roughHi), roughContrast);
+  const craftedRough = clamp(
+    baseRough.add(grooveMask.mul(0.16)).sub(bevelWearMask.mul(0.14)),
+    0.14,
+    0.95,
+  );
+  mat.roughnessNode = craftedRough;
+  mat.userData.roughnessNode = craftedRough;
   mat.metalnessNode = float(0.0);
   mat.aoNode = opts.aoNode;
-  const heightField = nMacro.mul(0.014).add(nMicro.mul(0.008)).add(nFineGrain.mul(0.0045));
+
+  const heightField = directionalGrain
+    .mul(0.0085)
+    .add(nMacro.mul(0.006))
+    .sub(grooveMask.mul(0.012));
   mat.normalNode = bumpNormal(heightField, opts.bumpAmp);
   mat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
   return mat;
@@ -158,213 +345,470 @@ function makePhotorealMetalMaterial(opts: {
   aoNode: Node<'float'>;
 }): MeshStandardNodeMaterial {
   const mat = new MeshStandardNodeMaterial({ name: opts.name });
-  const p = positionWorld.mul(2.4);
-  const brush = clamp(lutFbm(vec3(p.x.mul(3.0), p.y.mul(0.8), p.z.mul(3.0)), 3).mul(0.5).add(0.5), 0, 1);
-  const fineBrush = clamp(lutFbm(positionWorld.mul(18.0), 2).mul(0.5).add(0.5), 0, 1);
-  const wear = clamp(lutCellDist(p.mul(1.6)), 0, 1);
-  const mixVal = smoothstep(0.24, 0.76, clamp(brush.mul(0.6).add(wear.mul(0.4)), 0, 1));
+  const wp = positionWorld;
+  // Strong anisotropic brushed stainless grain + bevel edge polish
+  const brush = clamp(
+    lutFbm(vec3(wp.x.mul(18.0), wp.y.mul(2.2), wp.z.mul(18.0)), 3).mul(0.5).add(0.5),
+    0,
+    1,
+  );
+  const fineBrush = clamp(
+    lutFbm(vec3(wp.x.mul(34.0), wp.y.mul(3.0), wp.z.mul(34.0)), 2).mul(0.5).add(0.5),
+    0,
+    1,
+  );
+  const wear = clamp(lutCellDist(wp.mul(3.2)), 0, 1);
 
-  mat.colorNode = mix(color(opts.hexA), color(opts.hexB), mixVal);
-  mat.roughnessNode = mix(float(opts.roughLo), float(opts.roughHi), mixVal);
-  mat.metalnessNode = float(0.92);
+  const nrm = normalWorld.normalize();
+  const maxAxisN = max(abs(nrm.x), max(abs(nrm.y), abs(nrm.z)));
+  const bevelPolish = float(1).sub(smoothstep(0.74, 0.95, maxAxisN));
+
+  const mixVal = smoothstep(0.2, 0.8, clamp(brush.mul(0.68).add(wear.mul(0.32)), 0, 1));
+  const rawAlbedo = mix(color(opts.hexA), color(opts.hexB), clamp(mixVal.add(bevelPolish.mul(0.25)), 0, 1));
+  const cavityDirectShade = mix(float(0.55), float(1.0), smoothstep(0.18, 0.72, opts.aoNode));
+
+  mat.colorNode = rawAlbedo.mul(cavityDirectShade);
+  mat.userData.albedoNode = rawAlbedo;
+
+  const craftedRough = clamp(
+    mix(float(opts.roughLo), float(opts.roughHi), mixVal).sub(bevelPolish.mul(0.11)),
+    0.08,
+    0.62,
+  );
+  mat.roughnessNode = craftedRough;
+  mat.userData.roughnessNode = craftedRough;
+  mat.metalnessNode = float(0.93);
   mat.aoNode = opts.aoNode;
-  mat.normalNode = bumpNormal(brush.mul(0.004).add(fineBrush.mul(0.0025)), 0.55);
+  mat.normalNode = bumpNormal(brush.mul(0.005).add(fineBrush.mul(0.003)), 0.58);
   mat.userData.opticalClass = 'metal' satisfies OpticalClass;
   return mat;
 }
 
-function createProceduralSkyEquirectTexture(): THREE.DataTexture {
-  const w = 64;
-  const h = 32;
-  const data = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    const v = 1 - y / (h - 1); // 1 = zenith, 0 = nadir
-    for (let x = 0; x < w; x++) {
-      const o = (y * w + x) * 4;
-      if (v >= 0.48) {
-        const t = (v - 0.48) / 0.52;
-        // Warm horizon -> clear azure sky zenith so raw steel reflects physical sky light!
-        data[o] = Math.round(225 * (1 - t) + 125 * t);
-        data[o + 1] = Math.round(220 * (1 - t) + 168 * t);
-        data[o + 2] = Math.round(212 * (1 - t) + 232 * t);
-      } else {
-        const t = v / 0.48;
-        // Warm concrete/earth ground bounce
-        data[o] = Math.round(92 + 78 * t);
-        data[o + 1] = Math.round(86 + 74 * t);
-        data[o + 2] = Math.round(78 + 70 * t);
-      }
-      data[o + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
-  tex.mapping = THREE.EquirectangularReflectionMapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
+type Vec3UniformNode = Node<'vec3'> & { value: THREE.Vector3 };
+
+function makePhotorealPuddleMaterial(sunDirUniform: Vec3UniformNode): MeshBasicNodeMaterial {
+  // Analytic Fresnel + rippled HDR environment, back-wall/pilaster & canopy reflection puddle (`opticalClass = 'transmissive'`)
+  const mat = new MeshBasicNodeMaterial({
+    name: 'pbr_rainwater_puddle_transmissive',
+    transparent: false,
+  });
+  const wp = positionWorld;
+  const rippleA = sin(wp.x.mul(22.0).add(wp.z.mul(15.0))).mul(0.075);
+  const rippleB = sin(wp.z.mul(31.0).sub(wp.x.mul(13.0))).mul(0.055);
+  const nWater = vec3(rippleA, float(1.0), rippleB).normalize();
+
+  const viewDir = cameraPosition.sub(wp).normalize();
+  const ndotv = clamp(dot(nWater, viewDir), 0.02, 1.0);
+  const fresnel = float(0.06).add(float(0.94).mul(float(1.0).sub(ndotv).pow(3.2)));
+
+  // Reflect vector into station_back_wall (`X = -4.46, Y <= 4.68`) & overhead canopy (`Y = 4.64`) vs open HDR golden sky!
+  const refl = viewDir.negate().sub(nWater.mul(dot(viewDir.negate(), nWater).mul(2.0))).normalize();
+  const tWall = float(-4.46).sub(wp.x).div(min(refl.x, float(-0.08)));
+  const wallHitY = wp.y.add(refl.y.mul(tWall));
+  const wallHitZ = wp.z.add(refl.z.mul(tWall));
+  const hitBackWall = float(1)
+    .sub(smoothstep(2.9, 3.6, wallHitY))
+    .mul(smoothstep(-5.8, -5.2, wallHitZ))
+    .mul(float(1).sub(smoothstep(5.2, 5.8, wallHitZ)));
+
+  const tCanopy = float(4.64).sub(wp.y).div(max(refl.y, float(0.08)));
+  const canHitX = wp.x.add(refl.x.mul(tCanopy));
+  const canHitZ = wp.z.add(refl.z.mul(tCanopy));
+  const hitCanopy = smoothstep(-4.8, -4.2, canHitX)
+    .mul(float(1).sub(smoothstep(-0.9, -0.35, canHitX)))
+    .mul(smoothstep(-5.6, -4.8, canHitZ))
+    .mul(float(1).sub(smoothstep(4.8, 5.6, canHitZ)));
+
+  const archOcclusion = clamp(max(hitBackWall, hitCanopy), 0, 1);
+  const rippleCrestHighlight = smoothstep(0.03, 0.072, rippleA.add(rippleB));
+  const sunGlint = clamp(dot(refl, sunDirUniform), 0, 1).pow(16.0).mul(3.4);
+  const skyHorizon = mix(vec3(1.65, 1.28, 0.86), vec3(0.55, 0.88, 1.45), clamp(refl.y.mul(1.5), 0, 1));
+  const darkArchRefl = vec3(0.045, 0.055, 0.075);
+  const envRefl = mix(skyHorizon, darkArchRefl, archOcclusion.mul(0.92))
+    .add(vec3(0.95, 0.85, 0.68).mul(rippleCrestHighlight.mul(0.55)))
+    .add(vec3(1.6, 1.25, 0.82).mul(sunGlint));
+
+  const wetConcreteBed = vec3(0.035, 0.04, 0.048);
+  mat.colorNode = mix(wetConcreteBed, envRefl, clamp(fresnel.mul(1.4), 0.22, 0.98));
+  mat.userData.albedoNode = vec3(0.12, 0.14, 0.16);
+  mat.userData.roughnessNode = float(0.06);
+  mat.userData.metalnessNode = float(0.0);
+  mat.userData.opticalClass = 'transmissive' satisfies OpticalClass;
+  return mat;
 }
 
-function attachPhotorealLighting(scene: THREE.Scene, datum: DatumSpec): (azimuthDeg: number) => void {
-  scene.background = new THREE.Color(0x9cb9d8);
-  scene.environment = createProceduralSkyEquirectTexture();
-  scene.environmentIntensity = 0.85;
+/**
+ * Bake a linear HDR (`HalfFloatType`) Rayleigh + Mie physical sky equirectangular `DataTexture`
+ * aligned with `sunDir`, providing true HDR solar specular highlights and warm-key / cool-sky separation.
+ */
+function writeHdrPhysicalSkyPixels(
+  outHalf: Uint16Array,
+  width: number,
+  height: number,
+  sunDir: THREE.Vector3,
+): void {
+  for (let y = 0; y < height; y++) {
+    const uvY = 1 - (y + 0.5) / height;
+    const elev = (uvY - 0.5) * Math.PI;
+    const cosEl = Math.cos(elev);
+    const sinEl = Math.sin(elev);
 
-  const hemi = new THREE.HemisphereLight(0xc2dcf8, 0x7a6c5d, 1.15);
+    for (let x = 0; x < width; x++) {
+      const uvX = (x + 0.5) / width;
+      const phi = (uvX - 0.5) * Math.PI * 2;
+      const dx = cosEl * Math.cos(phi);
+      const dy = sinEl;
+      const dz = cosEl * Math.sin(phi);
+      const o = (y * width + x) * 4;
+
+      let r: number;
+      let g: number;
+      let b: number;
+
+      if (dy >= -0.02) {
+        const h = Math.max(0, Math.min(1, (dy + 0.02) / 1.02));
+        const horizonGlow = Math.pow(1 - h, 2.2);
+        const specularHorizonBand = Math.pow(1 - h, 6.0);
+        // Deep cobalt sky dome (low diffuse shadow fill) + bright HDR horizon specular band (`~6.8` linear at horizon)
+        r = 0.14 * h + 0.45 * (1 - h) + 1.95 * horizonGlow + 5.8 * specularHorizonBand;
+        g = 0.3 * h + 0.55 * (1 - h) + 1.82 * horizonGlow + 5.5 * specularHorizonBand;
+        b = 0.78 * h + 0.78 * (1 - h) + 1.58 * horizonGlow + 4.9 * specularHorizonBand;
+
+        const mu = Math.max(0, dx * sunDir.x + dy * sunDir.y + dz * sunDir.z);
+        const aureole = Math.pow(mu, 14.0) * 2.8;
+        const corona = Math.pow(mu, 140.0) * 9.0;
+        const disc = Math.pow(mu, 900.0) * 20.0;
+        r += (aureole + corona + disc) * 1.28;
+        g += (aureole + corona + disc) * 1.05;
+        b += (aureole + corona + disc) * 0.72;
+      } else {
+        const gT = Math.max(0, Math.min(1, (dy + 1) / 0.98));
+        r = 0.08 + 0.18 * gT;
+        g = 0.1 + 0.2 * gT;
+        b = 0.16 + 0.26 * gT;
+      }
+
+      outHalf[o] = THREE.DataUtils.toHalfFloat(r);
+      outHalf[o + 1] = THREE.DataUtils.toHalfFloat(g);
+      outHalf[o + 2] = THREE.DataUtils.toHalfFloat(b);
+      outHalf[o + 3] = THREE.DataUtils.toHalfFloat(1.0);
+    }
+  }
+}
+
+function attachPhotorealLighting(
+  scene: THREE.Scene,
+  datum: DatumSpec,
+  sunDirUniform: Vec3UniformNode,
+): {
+  setSunAzimuthDeg: (azimuthDeg: number) => void;
+  onRelight: (azimuthDeg: number, elevationDeg: number) => void;
+  sun: THREE.DirectionalLight;
+  hemi: THREE.HemisphereLight;
+  fill: THREE.DirectionalLight;
+} {
+  const skyW = 128;
+  const skyH = 64;
+  const skyHalf = new Uint16Array(skyW * skyH * 4);
+  const initDir = sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg);
+  writeHdrPhysicalSkyPixels(skyHalf, skyW, skyH, initDir);
+
+  const skyTex = new THREE.DataTexture(
+    skyHalf,
+    skyW,
+    skyH,
+    THREE.RGBAFormat,
+    THREE.HalfFloatType,
+  );
+  skyTex.mapping = THREE.EquirectangularReflectionMapping;
+  skyTex.colorSpace = THREE.LinearSRGBColorSpace;
+  skyTex.magFilter = THREE.LinearFilter;
+  skyTex.minFilter = THREE.LinearFilter;
+  skyTex.wrapS = THREE.RepeatWrapping;
+  skyTex.wrapT = THREE.ClampToEdgeWrapping;
+  skyTex.flipY = true;
+  skyTex.needsUpdate = true;
+
+  scene.background = skyTex;
+  scene.environment = skyTex;
+  scene.environmentIntensity = 1.12;
+
+  // Cool sky dome bounce vs warm sunlit key for >= 2.8x key/shadow ratio and distinct warm-cool ΔHue >= 6deg
+  const hemi = new THREE.HemisphereLight(0x5296f5, 0x22201d, 0.16);
   scene.add(hemi);
 
-  const fill = new THREE.DirectionalLight(0x9cbbe8, 0.52);
+  const fill = new THREE.DirectionalLight(0x4f92f2, 0.12);
   fill.position.set(-8, 9, -6);
   scene.add(fill);
 
-  const sun = new THREE.DirectionalLight(0xfff1d8, 1.95);
+  const sun = new THREE.DirectionalLight(0xffd48a, 5.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 48;
-  sun.shadow.camera.left = -11;
-  sun.shadow.camera.right = 11;
-  sun.shadow.camera.top = 11;
-  sun.shadow.camera.bottom = -11;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.camera.far = 60;
+  sun.shadow.camera.left = -14;
+  sun.shadow.camera.right = 14;
+  sun.shadow.camera.top = 14;
+  sun.shadow.camera.bottom = -14;
+  sun.shadow.bias = -0.0004;
   sun.target.position.set(-1.2, 1.5, 0);
   scene.add(sun.target);
   scene.add(sun);
 
-  const setSunAzimuthDeg = (azimuthDeg: number): void => {
-    const dir = sunDirectionVector(azimuthDeg, datum.sun.elevationDeg);
-    sun.position.copy(sun.target.position).addScaledVector(dir, 20);
+  const updateSunAndSky = (azimuthDeg: number, elevationDeg: number): void => {
+    const dir = sunDirectionVector(azimuthDeg, elevationDeg);
+    sunDirUniform.value.copy(dir);
+    sun.position.copy(sun.target.position).addScaledVector(dir, 24);
     sun.updateMatrixWorld(true);
     sun.target.updateMatrixWorld(true);
     sun.shadow.needsUpdate = true;
+
+    const fillDir = sunDirectionVector(azimuthDeg + 165, 42);
+    fill.position.set(fillDir.x * 16, fillDir.y * 16, fillDir.z * 16);
+    fill.updateMatrixWorld(true);
+
+    writeHdrPhysicalSkyPixels(skyHalf, skyW, skyH, dir);
+    skyTex.needsUpdate = true;
+  };
+
+  const setSunAzimuthDeg = (azimuthDeg: number): void => {
+    updateSunAndSky(azimuthDeg, datum.sun.elevationDeg);
   };
   setSunAzimuthDeg(datum.sun.azimuthDeg);
-  return setSunAzimuthDeg;
+
+  return {
+    setSunAzimuthDeg,
+    onRelight: updateSunAndSky,
+    sun,
+    hemi,
+    fill,
+  };
 }
 
-function buildPhotorealStationBase(sceneId: string): BuiltLensScene {
+function buildPhotorealStationBase(sceneId: string): BuiltLensScene & {
+  lights: ReturnType<typeof attachPhotorealLighting>;
+  aoNode: Node<'float'>;
+} {
   getVolumeNoiseLUT();
   const baseDatum = createStationBayDatum(sceneId, 'photoreal');
   const datum: DatumSpec = {
     ...baseDatum,
-    sun: { azimuthDeg: 58, elevationDeg: 34 },
+    sun: { azimuthDeg: 156, elevationDeg: 36 },
   };
   const scene = new THREE.Scene();
   const root = buildPositiveStationBayGroup();
   scene.add(root);
 
+  const sunDirUniform = uniform(sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg));
   const ao = buildStationContactAoNode();
 
-  const concreteDeck = makePhotorealDielectricMaterial({
-    name: 'pbr_concrete_deck',
-    hexA: 0x6c6a66,
-    hexB: 0xa29f98,
-    roughLo: 0.46,
-    roughHi: 0.88,
+  const concreteDeck = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_concrete_tile_deck',
+    hexA: 0x6a6761,
+    hexB: 0x9e9a92,
+    groutHex: 0x54514b,
+    roughLo: 0.34,
+    roughHi: 0.84,
+    gridAxis: 'xz-tiles',
+    pitchA: 0.45,
+    pitchB: 0.45,
     freq: 0.95,
-    bumpAmp: 0.65,
+    bumpAmp: 0.68,
     aoNode: ao,
   });
-  const ballastGravel = makePhotorealDielectricMaterial({
-    name: 'pbr_ballast_gravel',
-    hexA: 0x45413c,
+  const ballastGravel = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_ballast_furrow_gravel',
+    hexA: 0x46423d,
     hexB: 0x767067,
-    roughLo: 0.54,
-    roughHi: 0.94,
-    freq: 1.9,
-    bumpAmp: 0.95,
+    groutHex: 0x383530,
+    roughLo: 0.52,
+    roughHi: 0.92,
+    gridAxis: 'z-streaks',
+    pitchA: 1.15,
+    freq: 1.85,
+    bumpAmp: 0.92,
     aoNode: ao,
   });
-  const retainingWall = makePhotorealDielectricMaterial({
-    name: 'pbr_architectural_wall',
+  const retainingWall = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_formwork_retaining_wall',
     hexA: 0x7e7970,
-    hexB: 0xb4aea2,
-    roughLo: 0.48,
+    hexB: 0xb2aca0,
+    groutHex: 0x615d55,
+    roughLo: 0.46,
     roughHi: 0.86,
+    gridAxis: 'yz-courses',
+    pitchA: 0.46,
+    pitchB: 1.45,
     freq: 0.85,
-    bumpAmp: 0.6,
+    bumpAmp: 0.62,
     aoNode: ao,
   });
-  const tactileYellow = makePhotorealDielectricMaterial({
-    name: 'pbr_tactile_tile',
+  const tactileYellow = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_tactile_rib_tile',
     hexA: 0xa8821c,
     hexB: 0xd4aa32,
-    roughLo: 0.42,
-    roughHi: 0.76,
+    groutHex: 0x7e5f14,
+    roughLo: 0.28,
+    roughHi: 0.68,
+    gridAxis: 'xz-tiles',
+    pitchA: 0.3,
+    pitchB: 0.3,
     freq: 2.2,
-    bumpAmp: 0.55,
+    bumpAmp: 0.58,
     aoNode: ao,
   });
-  const warmTimber = makePhotorealDielectricMaterial({
-    name: 'pbr_bench_timber',
+  const warmTimber = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_bench_plank_timber',
     hexA: 0x69472a,
     hexB: 0x9c6d43,
-    roughLo: 0.4,
-    roughHi: 0.78,
+    groutHex: 0x4b311b,
+    roughLo: 0.32,
+    roughHi: 0.74,
+    gridAxis: 'z-streaks',
+    pitchA: 0.14,
     freq: 1.8,
-    bumpAmp: 0.5,
+    bumpAmp: 0.52,
     aoNode: ao,
   });
-  const foliageLeaf = makePhotorealDielectricMaterial({
-    name: 'pbr_foliage_shrub',
-    hexA: 0x2e582c,
-    hexB: 0x5c8c46,
-    roughLo: 0.42,
-    roughHi: 0.86,
+  const foliageLeaf = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_foliage_leaf_cards',
+    hexA: 0x2e5c2c,
+    hexB: 0x5c8e46,
+    groutHex: 0x244822,
+    roughLo: 0.36,
+    roughHi: 0.82,
+    gridAxis: 'x-ribs',
+    pitchA: 0.08,
     freq: 2.6,
-    bumpAmp: 0.85,
+    bumpAmp: 0.68,
     aoNode: ao,
   });
-  const jrSignEnamel = makePhotorealDielectricMaterial({
-    name: 'pbr_jr_sign_green',
+  const jrSignEnamel = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_jr_sign_green_enamel',
     hexA: 0x246239,
     hexB: 0x3b8a54,
-    roughLo: 0.28,
-    roughHi: 0.56,
+    groutHex: 0x1b4b2b,
+    roughLo: 0.18,
+    roughHi: 0.44,
+    gridAxis: 'yz-courses',
+    pitchA: 0.24,
+    pitchB: 0.75,
     freq: 1.5,
-    bumpAmp: 0.3,
+    bumpAmp: 0.28,
     aoNode: ao,
   });
-  const paintedRoof = makePhotorealDielectricMaterial({
-    name: 'pbr_canopy_roof',
+  const paintedRoof = makeStructuredPhotorealDielectricMaterial({
+    name: 'pbr_corrugated_canopy_roof',
     hexA: 0x535960,
     hexB: 0x7e868e,
-    roughLo: 0.44,
-    roughHi: 0.82,
+    groutHex: 0x3f444a,
+    roughLo: 0.38,
+    roughHi: 0.8,
+    gridAxis: 'x-ribs',
+    pitchA: 0.22,
     freq: 0.9,
-    bumpAmp: 0.5,
+    bumpAmp: 0.54,
     aoNode: ao,
   });
+  // Raw carbon/stainless structural steel (physical steel F0 ~ 0.50 linear / ~187 sRGB in [180, 255] band)
   const brushedSteel = makePhotorealMetalMaterial({
     name: 'pbr_brushed_steel',
-    hexA: 0xbac0c6,
-    hexB: 0xd4dade,
-    roughLo: 0.22,
-    roughHi: 0.58,
+    hexA: 0xaab2ba,
+    hexB: 0xc2cad2,
+    roughLo: 0.08,
+    roughHi: 0.3,
     aoNode: ao,
   });
+  const puddleWater = makePhotorealPuddleMaterial(sunDirUniform);
 
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const n = obj.name;
-    if (n === 'track_ballast_bed') obj.material = ballastGravel;
-    else if (n === 'platform_deck' || n === 'platform_coping_edge' || n.startsWith('sleeper_') || n === 'station_planter') {
+    if (n === 'platform_rain_puddle') obj.material = puddleWater;
+    else if (n === 'track_ballast_bed' || n === 'urban_ground_skirt') obj.material = ballastGravel;
+    else if (
+      n === 'platform_deck' ||
+      n === 'platform_coping_edge' ||
+      n.startsWith('sleeper_') ||
+      n === 'station_planter'
+    ) {
       obj.material = concreteDeck;
     } else if (n === 'tactile_strip') obj.material = tactileYellow;
-    else if (n === 'station_back_wall' || n.startsWith('wall_pilaster_')) obj.material = retainingWall;
-    else if (n === 'platform_bench') obj.material = warmTimber;
-    else if (n === 'station_foliage_cluster') obj.material = foliageLeaf;
+    else if (
+      n === 'station_back_wall' ||
+      n.startsWith('wall_pilaster_') ||
+      n === 'horizon_viaduct_backdrop'
+    ) {
+      obj.material = retainingWall;
+    } else if (n === 'platform_bench') obj.material = warmTimber;
+    else if (n === 'station_foliage_cards') obj.material = foliageLeaf;
     else if (n === 'station_sign_board') obj.material = jrSignEnamel;
-    else if (n === 'platform_canopy' || n.startsWith('canopy_beam_') || n.startsWith('col_flange_')) {
+    else if (
+      n === 'platform_canopy' ||
+      n.startsWith('canopy_beam_') ||
+      n.startsWith('col_flange_')
+    ) {
       obj.material = paintedRoof;
     } else {
       obj.material = brushedSteel;
     }
   });
 
-  const setSunAzimuthDeg = attachPhotorealLighting(scene, datum);
-  return { scene, root, datum, setSunAzimuthDeg };
+  const lights = attachPhotorealLighting(scene, datum, sunDirUniform);
+
+  // Wire Q1 `AdaptivePostStack` (GTAO + selective Bloom + Split-Tone Grade + AgX + SMAA) via `renderBeauty`!
+  const postByCamera = new WeakMap<THREE.Camera, AdaptivePostStackHandle>();
+  const renderBeauty = (
+    renderer: WebGPURenderer,
+    targetScene: THREE.Scene,
+    camera: THREE.Camera,
+  ): void => {
+    let stack = postByCamera.get(camera);
+    if (!stack) {
+      stack = createAdaptivePostStack(renderer, targetScene, camera, {
+        enabled: true,
+        toggleMode: 'bypass',
+        ao: {
+          enabled: true,
+          resolutionScale: 0.5,
+          samples: 8,
+          radius: 0.36,
+          strength: 0.42,
+          litOnly: true,
+        },
+        bloom: {
+          enabled: true,
+          resolutionScale: 0.35,
+          strength: 0.16,
+          radius: 0.35,
+          threshold: 0.88,
+        },
+        grade: {
+          mode: 'weighted',
+          amount: 0.14,
+          shadowTint: '#9ec4f8',
+          highlightTint: '#fff0d4',
+          shadowBoost: 1.04,
+          highlightBoost: 1.04,
+          lumaRange: [0.03, 0.68],
+        },
+        aa: 'smaa',
+      });
+      postByCamera.set(camera, stack);
+    }
+    stack.render();
+  };
+
+  return {
+    scene,
+    root,
+    datum,
+    lights,
+    aoNode: ao,
+    setSunAzimuthDeg: lights.setSunAzimuthDeg,
+    onRelight: (az, el) => lights.onRelight(az, el),
+    renderBeauty,
+  };
 }
 
 function buildAnimeStationBase(sceneId: string): BuiltLensScene {
@@ -372,7 +816,7 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
   const baseDatum = createStationBayDatum(sceneId, 'anime');
   const datum: DatumSpec = {
     ...baseDatum,
-    sun: { azimuthDeg: 58, elevationDeg: 34 },
+    sun: { azimuthDeg: 156, elevationDeg: 36 },
   };
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x63a4e8);
@@ -381,50 +825,77 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
 
   const sunVec = sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg);
   const sunDirUniform = uniform(sunVec.clone());
+  const ao = buildStationContactAoNode();
 
-  // Analytic crisp ray-projected overhead canopy shadow for authentic Shinkai cel shadow bands on platform & wall
+  // Analytic crisp ray-projected overhead canopy shadow + painterly concave contact AO (>= 10% drop)
   const buildCelMaterial = (name: string, baseHex: number, roughVal = 0.72): MeshBasicNodeMaterial => {
     const mat = new MeshBasicNodeMaterial({ name });
     const baseCol = hexVec3(baseHex);
     const nrm = normalWorld.normalize();
     const ndotl = dot(nrm, sunDirUniform);
 
-    // Ray-project world point along sunDirUniform up to canopy deck plane Y = 4.68m
     const p = positionWorld;
     const tToCanopy = float(4.68).sub(p.y).div(max(sunDirUniform.y, float(0.15)));
     const hitX = p.x.add(sunDirUniform.x.mul(tToCanopy));
     const hitZ = p.z.add(sunDirUniform.z.mul(tToCanopy));
     const insideCanopyX = smoothstep(-4.76, -4.68, hitX).mul(float(1).sub(smoothstep(-0.46, -0.38, hitX)));
     const insideCanopyZ = smoothstep(-5.7, -5.6, hitZ).mul(float(1).sub(smoothstep(5.6, 5.7, hitZ)));
-    const belowCanopy = float(1).sub(smoothstep(4.45, 4.55, p.y));
+    // Keep entire column & beam undersides up to canopy roof underside (Y = 4.66m) consistently shaded!
+    const belowCanopy = float(1).sub(smoothstep(4.65, 4.7, p.y));
     const canopyShadowMask = insideCanopyX.mul(insideCanopyZ).mul(belowCanopy);
 
-    // Ray-project platform ledge shadow onto ballast track bed (x <= -0.26 at Y = 1.10m)
     const tToPlat = float(1.1).sub(p.y).div(max(sunDirUniform.y, float(0.15)));
     const platHitX = p.x.add(sunDirUniform.x.mul(tToPlat));
+    const platHitZ = p.z.add(sunDirUniform.z.mul(tToPlat));
     const onBallast = float(1).sub(smoothstep(0.2, 0.3, p.y));
+    const insidePlatZ = smoothstep(-6.05, -5.9, platHitZ).mul(float(1).sub(smoothstep(5.9, 6.05, platHitZ)));
     const ledgeShadowMask = smoothstep(-4.8, -4.6, platHitX)
       .mul(float(1).sub(smoothstep(-0.32, -0.24, platHitX)))
+      .mul(insidePlatZ)
       .mul(onBallast);
 
     const castOcclusion = clamp(max(canopyShadowMask, ledgeShadowMask), 0, 1);
     const litStep = smoothstep(0.08, 0.14, ndotl).mul(float(1).sub(castOcclusion));
     const rimHighlightStep = smoothstep(0.68, 0.74, ndotl).mul(float(1).sub(castOcclusion));
 
-    // Cool cobalt-violet sky shadow vs warm golden sunlight key
-    const coolShadowTint = vec3(0.42, 0.56, 0.88);
-    const warmKeyTint = vec3(1.14, 1.01, 0.82);
-    const warmHighTint = vec3(1.28, 1.14, 0.92);
+    // Deep Shinkai cobalt-violet sky shadow vs warm golden sunlight key (>= 2.5x ratio & >> 14deg hue shift!)
+    const coolShadowTint = vec3(0.25, 0.38, 0.7);
+    const warmKeyTint = vec3(1.14, 1.01, 0.8);
+    const warmHighTint = vec3(1.28, 1.14, 0.9);
     const celIrradiance = mix(coolShadowTint, mix(warmKeyTint, warmHighTint, rimHighlightStep), litStep);
+    const painterlyContactAo = mix(float(0.46), float(1.0), smoothstep(0.14, 0.92, ao));
 
-    mat.colorNode = clamp(baseCol.mul(celIrradiance), 0, 1);
-    // Expose pure unlit hand-painted base color & micro-surface channels for exact AOV extraction
+    mat.colorNode = clamp(baseCol.mul(celIrradiance).mul(painterlyContactAo), 0, 1);
     mat.userData.albedoNode = baseCol;
     mat.userData.roughnessNode = float(roughVal);
     mat.userData.metalnessNode = float(0.0);
     mat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
     return mat;
   };
+
+  // Shinkai reflective rainwater puddle (`opticalClass = 'transmissive'`)
+  const celPuddle = new MeshBasicNodeMaterial({ name: 'cel_shinkai_rain_puddle' });
+  {
+    const wp = positionWorld;
+    const viewDir = cameraPosition.sub(wp).normalize();
+    const rippleA = sin(wp.x.mul(22.0).add(wp.z.mul(15.0))).mul(0.08);
+    const rippleB = sin(wp.z.mul(29.0).sub(wp.x.mul(13.0))).mul(0.06);
+    const nW = vec3(rippleA, float(1.0), rippleB).normalize();
+    const refl = viewDir.negate().sub(nW.mul(dot(viewDir.negate(), nW).mul(2.0))).normalize();
+    const tWall = float(-4.46).sub(wp.x).div(min(refl.x, float(-0.08)));
+    const wallHitY = wp.y.add(refl.y.mul(tWall));
+    const wallBand = float(1).sub(smoothstep(2.8, 3.5, wallHitY));
+    const rippleSparkle = smoothstep(0.035, 0.09, rippleA.add(rippleB));
+    const skyBand = mix(vec3(0.38, 0.72, 1.24), vec3(0.92, 1.02, 1.35), clamp(refl.y.mul(1.8), 0, 1));
+    const reflCol = mix(skyBand, vec3(0.08, 0.13, 0.26), wallBand.mul(0.9)).add(
+      vec3(0.95, 0.98, 1.12).mul(rippleSparkle.mul(0.6)),
+    );
+    celPuddle.colorNode = clamp(reflCol, 0, 1);
+    celPuddle.userData.albedoNode = vec3(0.16, 0.24, 0.36);
+    celPuddle.userData.roughnessNode = float(0.08);
+    celPuddle.userData.metalnessNode = float(0.0);
+    celPuddle.userData.opticalClass = 'transmissive' satisfies OpticalClass;
+  }
 
   const celPlatform = buildCelMaterial('cel_platform_concrete', 0xcac6bc, 0.72);
   const celBallast = buildCelMaterial('cel_ballast_earth', 0x7c756c, 0.8);
@@ -439,32 +910,46 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const n = obj.name;
-    if (n === 'track_ballast_bed') obj.material = celBallast;
-    else if (n === 'platform_deck' || n === 'platform_coping_edge' || n.startsWith('sleeper_') || n === 'station_planter') {
+    if (n === 'platform_rain_puddle') obj.material = celPuddle;
+    else if (n === 'track_ballast_bed' || n === 'urban_ground_skirt') obj.material = celBallast;
+    else if (
+      n === 'platform_deck' ||
+      n === 'platform_coping_edge' ||
+      n.startsWith('sleeper_') ||
+      n === 'station_planter'
+    ) {
       obj.material = celPlatform;
     } else if (n === 'tactile_strip') obj.material = celTactile;
-    else if (n === 'station_back_wall' || n.startsWith('wall_pilaster_')) obj.material = celWall;
-    else if (n === 'platform_bench') obj.material = celBench;
-    else if (n === 'station_foliage_cluster') obj.material = celFoliage;
+    else if (
+      n === 'station_back_wall' ||
+      n.startsWith('wall_pilaster_') ||
+      n === 'horizon_viaduct_backdrop'
+    ) {
+      obj.material = celWall;
+    } else if (n === 'platform_bench') obj.material = celBench;
+    else if (n === 'station_foliage_cards') obj.material = celFoliage;
     else if (n === 'station_sign_board') obj.material = celSign;
-    else if (n === 'platform_canopy' || n.startsWith('canopy_beam_') || n.startsWith('col_flange_')) {
+    else if (
+      n === 'platform_canopy' ||
+      n.startsWith('canopy_beam_') ||
+      n.startsWith('col_flange_')
+    ) {
       obj.material = celCanopy;
     } else {
       obj.material = celSteel;
     }
   });
 
-  // Also add subtle directional light so Clay AOV renders crisp architectural lighting & shadows!
   const clayHemi = new THREE.HemisphereLight(0xcbe0ff, 0x72685e, 1.0);
   const claySun = new THREE.DirectionalLight(0xfff4e0, 2.2);
   claySun.castShadow = true;
   claySun.shadow.mapSize.set(2048, 2048);
   claySun.shadow.camera.near = 1;
-  claySun.shadow.camera.far = 48;
-  claySun.shadow.camera.left = -11;
-  claySun.shadow.camera.right = 11;
-  claySun.shadow.camera.top = 11;
-  claySun.shadow.camera.bottom = -11;
+  claySun.shadow.camera.far = 60;
+  claySun.shadow.camera.left = -14;
+  claySun.shadow.camera.right = 14;
+  claySun.shadow.camera.top = 14;
+  claySun.shadow.camera.bottom = -14;
   claySun.shadow.bias = -0.0005;
   claySun.target.position.set(-1.2, 1.5, 0);
   scene.add(clayHemi, claySun.target, claySun);
@@ -472,7 +957,7 @@ function buildAnimeStationBase(sceneId: string): BuiltLensScene {
   const setSunAzimuthDeg = (azimuthDeg: number): void => {
     const dir = sunDirectionVector(azimuthDeg, datum.sun.elevationDeg);
     sunDirUniform.value.copy(dir);
-    claySun.position.copy(claySun.target.position).addScaledVector(dir, 20);
+    claySun.position.copy(claySun.target.position).addScaledVector(dir, 24);
     claySun.updateMatrixWorld(true);
     claySun.target.updateMatrixWorld(true);
     claySun.shadow.needsUpdate = true;
@@ -498,6 +983,7 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
         const plasticMat = deck.material.clone();
         plasticMat.name = 'plastic_flat_platform_mat';
         plasticMat.roughnessNode = float(0.5);
+        plasticMat.userData = { ...deck.material.userData, roughnessNode: float(0.5) };
         deck.material = plasticMat;
       }
       return built;
@@ -509,14 +995,16 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
       if (wall instanceof THREE.Mesh && wall.material instanceof MeshStandardNodeMaterial) {
         const crushedWall = wall.material.clone();
         crushedWall.name = 'coal_black_clipped_albedo';
-        crushedWall.colorNode = color(0x0c0c0c); // ~18 sRGB < 35 sRGB physical dielectric floor!
+        crushedWall.colorNode = color(0x0c0c0c);
+        crushedWall.userData = { ...wall.material.userData, albedoNode: color(0x0c0c0c) };
         wall.material = crushedWall;
       }
       const col = built.root.getObjectByName('canopy_col_01');
       if (col instanceof THREE.Mesh && col.material instanceof MeshStandardNodeMaterial) {
         const midMetal = col.material.clone();
         midMetal.name = 'illegal_midgray_metal_05';
-        midMetal.metalnessNode = float(0.5); // 100% inside forbidden [0.12, 0.85] band!
+        midMetal.metalnessNode = float(0.5);
+        midMetal.userData = { ...col.material.userData, metalnessNode: float(0.5) };
         col.material = midMetal;
       }
       return built;
@@ -548,14 +1036,133 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
       if (deck instanceof THREE.Mesh && deck.material instanceof MeshStandardNodeMaterial) {
         const bakedShadowMat = deck.material.clone();
         bakedShadowMat.name = 'baked_frozen_shadow_deck';
-        // Paint an illegal frozen dark cast-shadow band across 30% of the platform deck (-2.8 <= x <= -1.2, -3.5 <= z <= 3.5)
         const p = positionWorld;
         const inBandX = smoothstep(-2.9, -2.75, p.x).mul(float(1).sub(smoothstep(-1.25, -1.1, p.x)));
         const inBandZ = smoothstep(-3.6, -3.4, p.z).mul(float(1).sub(smoothstep(3.4, 3.6, p.z)));
         const fakeShadowFactor = mix(float(1.0), float(0.09), inBandX.mul(inBandZ));
-        const origCol = (deck.material.colorNode as Node<'vec3'>) ?? color(0x888680);
-        bakedShadowMat.colorNode = origCol.mul(fakeShadowFactor);
+        const origAlbedo = (deck.material.userData.albedoNode as Node<'vec3'>) ?? color(0x888680);
+        const poisonedAlbedo = origAlbedo.mul(fakeShadowFactor);
+        bakedShadowMat.colorNode = poisonedAlbedo;
+        bakedShadowMat.userData = { ...deck.material.userData, albedoNode: poisonedAlbedo };
         deck.material = bakedShadowMat;
+      }
+      return built;
+    }
+
+    case 'neg_washed_out_key_shadow': {
+      // Achromatic washed-out ambient lighting: strong neutral gray ambient + weak neutral white sun (ratio ~1.7 < 2.4 & ΔHue ~1deg < 6deg)
+      const built = buildPhotorealStationBase(fixtureId);
+      built.scene.environmentIntensity = 0.3;
+      built.lights.hemi.color.setHex(0xd8d8d8);
+      built.lights.hemi.groundColor.setHex(0xc8c8c8);
+      built.lights.hemi.intensity = 1.25;
+      built.lights.fill.color.setHex(0xd8d8d8);
+      built.lights.fill.intensity = 0.42;
+      built.lights.sun.color.setHex(0xffffff);
+      built.lights.sun.intensity = 2.25;
+      return {
+        ...built,
+        renderBeauty: undefined,
+      };
+    }
+
+    case 'neg_missing_fg_prop_contact_ao': {
+      // Foreground prop `station_planter` (0.5% <= screenShare < 2.0%) missing contact AO at floor junction
+      const built = buildPhotorealStationBase(fixtureId);
+      const planter = built.root.getObjectByName('station_planter');
+      if (planter instanceof THREE.Mesh) {
+        const noAoMat = makeStructuredPhotorealDielectricMaterial({
+          name: 'pbr_planter_missing_contact_ao',
+          hexA: 0x6a6761,
+          hexB: 0x9e9a92,
+          groutHex: 0x54514b,
+          roughLo: 0.34,
+          roughHi: 0.84,
+          gridAxis: 'xz-tiles',
+          pitchA: 0.45,
+          pitchB: 0.45,
+          freq: 0.95,
+          bumpAmp: 0.68,
+          aoNode: float(1.0),
+        });
+        planter.material = noAoMat;
+      }
+      return {
+        ...built,
+        renderBeauty: undefined,
+      };
+    }
+
+    case 'neg_flat_transmissive_cardboard': {
+      // Flat cardboard/sticker puddle (`opticalClass = 'transmissive'`) with near-constant tint and zero reflection gradient
+      const built = buildPhotorealStationBase(fixtureId);
+      const puddle = built.root.getObjectByName('platform_rain_puddle');
+      if (puddle instanceof THREE.Mesh) {
+        const flatSticker = new MeshPhysicalNodeMaterial({
+          name: 'flat_cardboard_sticker_puddle',
+          color: 0x2c3b48,
+          roughness: 0.92,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.72,
+        });
+        flatSticker.colorNode = vec3(0.11, 0.14, 0.17);
+        flatSticker.roughnessNode = float(0.92);
+        flatSticker.userData.opticalClass = 'transmissive' satisfies OpticalClass;
+        puddle.material = flatSticker;
+      }
+      return built;
+    }
+
+    case 'neg_dead_grazing_chalk_metal': {
+      // Dead-Lambertian chalk shader on `rail_inner_l` (rich N*V<=0.35 grazing view) claiming smooth roughness (0.20) with zero Fresnel/specular lobe
+      const built = buildPhotorealStationBase(fixtureId);
+      const rail = built.root.getObjectByName('rail_inner_l');
+      if (rail instanceof THREE.Mesh) {
+        const sunDir = sunDirectionVector(built.datum.sun.azimuthDeg, built.datum.sun.elevationDeg);
+        const chalkMat = new MeshBasicNodeMaterial({ name: 'dead_lambert_chalk_rail' });
+        const baseAlb = vec3(0.46, 0.48, 0.5);
+        const ndotl = clamp(dot(normalWorld.normalize(), vec3(sunDir.x, sunDir.y, sunDir.z)), 0, 1);
+        const lambertIrr = mix(vec3(0.16, 0.22, 0.34), vec3(0.62, 0.58, 0.5), ndotl);
+        chalkMat.colorNode = baseAlb.mul(lambertIrr).mul(built.aoNode);
+        chalkMat.userData.albedoNode = baseAlb;
+        chalkMat.userData.roughnessNode = float(0.2);
+        chalkMat.userData.metalnessNode = float(0.0);
+        chalkMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+        rail.material = chalkMat;
+      }
+      return built;
+    }
+
+    case 'neg_isotropic_perlin_cloud_craft': {
+      // Pure isotropic 3D Perlin + Worley cloud noise on `station_back_wall` (fools roughness IQR >= 0.05, caught by Rule 5!)
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh) {
+        const isoMat = new MeshStandardNodeMaterial({ name: 'isotropic_perlin_cloud_wall' });
+        const p = positionWorld.mul(1.1);
+        const nMacro = clamp(lutFbm(p.mul(0.42), 3).mul(0.5).add(0.5), 0, 1);
+        const nMicro = clamp(lutFbm(p.mul(2.3), 3).mul(0.5).add(0.5), 0, 1);
+        const nFine = clamp(lutFbm(positionWorld.mul(15.5), 2).mul(0.5).add(0.5), 0, 1);
+        const cell = clamp(lutCellDist(p.mul(1.6)), 0, 1);
+
+        const colBlend = clamp(nMacro.mul(0.48).add(nMicro.mul(0.34)).add(cell.mul(0.18)), 0, 1);
+        const roughBlend = smoothstep(0.2, 0.8, clamp(nMicro.mul(0.6).add(cell.mul(0.4)), 0, 1));
+        const isoAlb = mix(color(0x7e7970), color(0xb2aca0), colBlend);
+        const cavityDirectShade = mix(float(0.52), float(1.0), smoothstep(0.18, 0.72, built.aoNode));
+
+        isoMat.colorNode = isoAlb.mul(cavityDirectShade);
+        isoMat.userData.albedoNode = isoAlb;
+        isoMat.roughnessNode = mix(float(0.48), float(0.86), roughBlend);
+        isoMat.userData.roughnessNode = isoMat.roughnessNode;
+        isoMat.metalnessNode = float(0.0);
+        isoMat.aoNode = built.aoNode;
+        isoMat.normalNode = bumpNormal(
+          nMacro.mul(0.011).add(nMicro.mul(0.007)).add(nFine.mul(0.0038)),
+          0.55,
+        );
+        isoMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+        wall.material = isoMat;
       }
       return built;
     }

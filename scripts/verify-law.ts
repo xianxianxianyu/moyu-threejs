@@ -7,9 +7,11 @@ import {
   computeObbPenetrationM,
   extractWorldTriangles,
   intersectRayTriangle,
+  measureMeshOrthoAndBevelProfile,
   measureSolidThickness,
   measureStructuralCreaseEdges,
   type OrientedBox,
+  type OrthoBevelStats,
   type WorldTriangle,
 } from '../eval/static/geometryMath';
 import { buildLawSelfTestFixtures } from '../eval/static/lawFixtures';
@@ -21,6 +23,7 @@ import {
   type DatumSpec,
   type Fault,
   type LawGaugeAudit,
+  type LawHorizonClosureAudit,
   type LawMeshAudit,
   type LawReport,
   type Vec3Tuple,
@@ -34,6 +37,16 @@ const ANCHOR_EMBED_BAND_M: readonly [number, number] = [0.002, 0.1]; // [2mm, 10
 const MAX_SOLID_PENETRATION_M = 0.1; // > 100mm deep collision ban
 const MAX_MACRO_VISIBLE_SHARE = 0.9; // > 90% featureless macro slab ban
 
+// Per-Object Ortho Box Ban thresholds
+const ORTHO_BAN_MIN_HERO_HIT_SHARE = 0.012; // >= 1.2% hero camera hit share
+const ORTHO_BAN_MIN_SURFACE_AREA_M2 = 2.0; // OR >= 2.0 m^2 surface area
+const ORTHO_BAN_MAX_TRIAD_SHARE = 0.9; // > 0.90 orthogonal triad area share
+const ORTHO_BAN_MIN_BEVEL_M_PER_M2 = 0.35; // < 0.35 m/m^2 closed [8deg, 82deg] bevel creases
+
+// Sub-horizon closure band in world pitch degrees
+const SUB_HORIZON_PITCH_MIN_DEG = -15.0;
+const SUB_HORIZON_PITCH_MAX_DEG = -0.4;
+
 interface MeshRecord {
   readonly mesh: THREE.Mesh;
   readonly name: string;
@@ -44,6 +57,7 @@ interface MeshRecord {
   readonly obb: OrientedBox;
   readonly worldPos: Vec3Tuple;
   readonly triangles: WorldTriangle[];
+  readonly orthoBevel: OrthoBevelStats;
   readonly hasNonFinite: boolean;
   readonly invalidIndexCount: number;
   readonly degenerateCount: number;
@@ -59,6 +73,20 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+function isThreeMesh(v: unknown): v is THREE.Mesh {
+  return (
+    v instanceof THREE.Mesh ||
+    (typeof v === 'object' && v !== null && (v as { isMesh?: unknown }).isMesh === true)
+  );
+}
+
+function isThreeTexture(v: unknown): boolean {
+  return (
+    v instanceof THREE.Texture ||
+    (typeof v === 'object' && v !== null && (v as { isTexture?: unknown }).isTexture === true)
+  );
+}
+
 function getMaterialSummary(mesh: THREE.Mesh): { name: string; requiresUv: boolean; doubleSided: boolean } {
   const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   const names: string[] = [];
@@ -70,7 +98,7 @@ function getMaterialSummary(mesh: THREE.Mesh): { name: string; requiresUv: boole
     if (m.side === THREE.DoubleSide) doubleSided = true;
     const rec = m as unknown as Record<string, unknown>;
     for (const texKey of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap']) {
-      if (rec[texKey] instanceof THREE.Texture) {
+      if (isThreeTexture(rec[texKey])) {
         requiresUv = true;
       }
     }
@@ -90,6 +118,31 @@ function resolveAttachment(mesh: THREE.Mesh): AttachmentKind {
 
 function isSolidAttachment(kind: AttachmentKind): boolean {
   return kind === 'ground' || kind === 'rest' || kind === 'anchor';
+}
+
+/**
+ * Exclude ground/ballast/terrain/floor foundation slabs and thin continuous tracks/rails/wires
+ * from `PER_OBJECT_ORTHO_BOX_BAN` per specification.
+ */
+function isExemptGroundOrContinuousTrack(rec: MeshRecord): boolean {
+  if (rec.attachment === 'ground') return true;
+  const role = rec.mesh.userData?.surfaceRole;
+  if (role === 'terrain' || role === 'floor' || role === 'ballast' || role === 'track') {
+    return true;
+  }
+  if (/(?:^|_)(?:terrain|ballast|ground_slab|floor_slab|subgrade)(?:_|$)/i.test(rec.name)) {
+    return true;
+  }
+  const dims = [
+    rec.obb.halfExtents[0] * 2,
+    rec.obb.halfExtents[1] * 2,
+    rec.obb.halfExtents[2] * 2,
+  ].sort((a, b) => a - b);
+  const [_minD, midD, maxD] = dims;
+  if (maxD >= 4.0 && midD <= 0.25 && maxD / Math.max(midD, 1e-4) >= 20) {
+    return true;
+  }
+  return false;
 }
 
 /** Measure vertical support surface Y of candidate support `sup` directly beneath `child`'s XZ footprint. */
@@ -117,7 +170,6 @@ function measureSupportTopY(child: MeshRecord, sup: MeshRecord): number | null {
         const t = intersectRayTriangle(origin, down, tri);
         if (t !== null) {
           const hitY = probeY - t;
-          // Support top should not be far above child's mid-height
           if (hitY <= ca.max.y + 0.02 && hitY > bestTopY) {
             bestTopY = hitY;
           }
@@ -255,7 +307,7 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
 
   const rawMeshes: THREE.Mesh[] = [];
   root.traverse((obj) => {
-    if (obj instanceof THREE.Mesh && obj.visible) {
+    if (isThreeMesh(obj) && obj.visible) {
       rawMeshes.push(obj);
     }
   });
@@ -297,6 +349,16 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       round3(obb.center.y),
       round3(obb.center.z),
     ];
+    const hasNonFinite = extracted.hasNonFinite || !Number.isFinite(det) || Math.abs(det) < 1e-11;
+    const orthoBevel: OrthoBevelStats =
+      isSolid && !hasNonFinite && extracted.triangles.length > 0
+        ? measureMeshOrthoAndBevelProfile(obb, extracted.triangles)
+        : {
+            surfaceAreaM2: extracted.triangles.reduce((acc, t) => acc + t.area, 0),
+            orthoTriadAreaShare: 0,
+            bevelCreaseLenM: 0,
+            bevelCreaseMPerM2: 0,
+          };
 
     const rec: MeshRecord = {
       mesh,
@@ -308,7 +370,8 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       obb,
       worldPos,
       triangles: extracted.triangles,
-      hasNonFinite: extracted.hasNonFinite || !Number.isFinite(det) || Math.abs(det) < 1e-11,
+      orthoBevel,
+      hasNonFinite,
       invalidIndexCount: extracted.invalidIndexCount,
       degenerateCount: extracted.degenerateCount,
       negDet,
@@ -379,11 +442,12 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
 
   // Check 2b: Calibrated Camera Outward Normal Winding (zero visible backfaces on solids) + Check 5: 3-Scale Density
   const heroSpec = datum.cameras.hero;
+  const heroFar = heroSpec.far ?? 250;
   const heroCam = new THREE.PerspectiveCamera(
     heroSpec.fov,
     16 / 9,
     heroSpec.near ?? 0.2,
-    heroSpec.far ?? 250,
+    heroFar,
   );
   heroCam.position.set(heroSpec.pos[0], heroSpec.pos[1], heroSpec.pos[2]);
   heroCam.lookAt(heroSpec.target[0], heroSpec.target[1], heroSpec.target[2]);
@@ -396,12 +460,15 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
   );
   const heroFrustum = new THREE.Frustum().setFromProjectionMatrix(projScreenMat);
 
-  // Fast pure-Node pinhole ray grid across hero camera (40 x 24 = 960 rays) against all solid triangles
+  // Fast pure-Node pinhole ray grid across hero camera (40 x 24 = 960 rays) against solid triangles
+  // (evaluating solid geometry directly so transparent `foliage-card` quads cannot dilute or shield solid meshes!)
   const gridW = 40;
   const gridH = 24;
+  const totalHeroGridRays = gridW * gridH;
   const rayOrigin = heroCam.position.clone();
   const rayDir = new THREE.Vector3();
   const ndcPt = new THREE.Vector3();
+  const testRay = new THREE.Ray();
 
   const backfaceHitsByMesh = new Map<string, number>();
   const frontHitsByMesh = new Map<string, number>();
@@ -409,8 +476,9 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
   let mesoVisibleAreaWeight = 0;
   let microVisibleAreaWeight = 0;
 
-  // Pre-filter records whose world AABB intersects the hero frustum
-  const frustumRecords = records.filter((r) => heroFrustum.intersectsBox(r.obb.worldAabb));
+  const frustumSolidRecords = records.filter(
+    (r) => r.isSolid && !r.hasNonFinite && heroFrustum.intersectsBox(r.obb.worldAabb),
+  );
 
   for (let gy = 0; gy < gridH; gy++) {
     const ny = 1 - ((gy + 0.5) / gridH) * 2;
@@ -418,16 +486,14 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       const nx = ((gx + 0.5) / gridW) * 2 - 1;
       ndcPt.set(nx, ny, 0.5).unproject(heroCam);
       rayDir.subVectors(ndcPt, rayOrigin).normalize();
+      testRay.set(rayOrigin, rayDir);
 
       let closestT = Infinity;
       let hitRec: MeshRecord | null = null;
       let hitTri: WorldTriangle | null = null;
 
-      for (const rec of frustumRecords) {
-        if (rec.hasNonFinite) continue;
-        // Fast AABB slab test via Three.js Ray
-        const ray = new THREE.Ray(rayOrigin, rayDir);
-        if (!ray.intersectsBox(rec.obb.worldAabb)) continue;
+      for (const rec of frustumSolidRecords) {
+        if (!testRay.intersectsBox(rec.obb.worldAabb)) continue;
         for (const tri of rec.triangles) {
           const t = intersectRayTriangle(rayOrigin, rayDir, tri);
           if (t !== null && t < closestT) {
@@ -440,7 +506,7 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
 
       if (hitRec && hitTri) {
         const dot = hitTri.normal.dot(rayDir);
-        if (hitRec.isSolid && dot > 1e-4) {
+        if (dot > 1e-4) {
           backfaceHitsByMesh.set(hitRec.name, (backfaceHitsByMesh.get(hitRec.name) ?? 0) + 1);
         } else {
           frontHitsByMesh.set(hitRec.name, (frontHitsByMesh.get(hitRec.name) ?? 0) + 1);
@@ -477,10 +543,52 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
     }
   }
 
-  // Check 5: 3-Scale Geometric Density (Hero frustum structural dihedral creases + ray scale distribution)
+  // Check 2c: PER_OBJECT_ORTHO_BOX_BAN (per-mesh un-beveled orthogonal box detector, immune to foliage-card dilution!)
+  for (const rec of records) {
+    if (!rec.isSolid || rec.hasNonFinite || rec.triangles.length === 0) continue;
+    if (isExemptGroundOrContinuousTrack(rec)) continue;
+
+    const heroHits = (frontHitsByMesh.get(rec.name) ?? 0) + (backfaceHitsByMesh.get(rec.name) ?? 0);
+    const heroHitShare = heroHits / totalHeroGridRays;
+    const { surfaceAreaM2, orthoTriadAreaShare, bevelCreaseMPerM2 } = rec.orthoBevel;
+
+    if (
+      heroHitShare >= ORTHO_BAN_MIN_HERO_HIT_SHARE ||
+      surfaceAreaM2 >= ORTHO_BAN_MIN_SURFACE_AREA_M2
+    ) {
+      if (
+        orthoTriadAreaShare > ORTHO_BAN_MAX_TRIAD_SHARE &&
+        bevelCreaseMPerM2 < ORTHO_BAN_MIN_BEVEL_M_PER_M2
+      ) {
+        const triadRounded = round3(orthoTriadAreaShare);
+        const bevelRounded = round3(bevelCreaseMPerM2);
+        const areaRounded = round3(surfaceAreaM2);
+        const screenSharePct = round3(heroHitShare * 100);
+        faults.push({
+          stage: 'LAW',
+          rule: 'PER_OBJECT_ORTHO_BOX_BAN',
+          status: 'FAIL',
+          mesh: rec.name,
+          material: rec.materialName,
+          worldPos: rec.worldPos,
+          screenSharePct,
+          measured: {
+            orthoTriadAreaShare: triadRounded,
+            bevelCreaseMPerM2: bevelRounded,
+            surfaceAreaM2: areaRounded,
+          },
+          expectedBand: `orthoTriadAreaShare <= ${ORTHO_BAN_MAX_TRIAD_SHARE} OR bevelCreaseMPerM2 >= ${ORTHO_BAN_MIN_BEVEL_M_PER_M2}`,
+          physicalCause: `Solid mesh "${rec.name}" (${areaRounded.toFixed(2)} m^2, ${screenSharePct.toFixed(1)}% hero share) is an un-beveled orthogonal box (orthoTriadAreaShare=${triadRounded} > ${ORTHO_BAN_MAX_TRIAD_SHARE}, bevelCreaseMPerM2=${bevelRounded} < ${ORTHO_BAN_MIN_BEVEL_M_PER_M2} m/m^2); model real bevels, profiles, or chamfers.`,
+          owner: 'GEOMETRY',
+        });
+      }
+    }
+  }
+
+  // Check 5: 3-Scale Geometric Density (strictly across solid frustum meshes; foliage-card open edges excluded!)
   let totalMesoCreases = 0;
   let totalMicroCreases = 0;
-  for (const rec of frustumRecords) {
+  for (const rec of frustumSolidRecords) {
     const creases = measureStructuralCreaseEdges(rec.triangles);
     totalMesoCreases += creases.mesoCreases;
     totalMicroCreases += creases.microCreases;
@@ -507,11 +615,89 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
         mesoCreaseEdges: totalMesoCreases,
         microCreaseEdges: totalMicroCreases,
       },
-      expectedBand: 'macroShare <= 0.90 with meso (0.1-2m) & micro (5-100mm) structural creases > 0',
-      physicalCause: `Hero view is dominated by featureless macro slabs (macroShare=${(macroShare * 100).toFixed(1)}%, mesoCreases=${totalMesoCreases}, microCreases=${totalMicroCreases}); add real meso structural framing and micro bevels/trim.`,
+      expectedBand: 'macroShare <= 0.90 with meso (0.1-2m) & micro (5-100mm) closed solid structural creases > 0',
+      physicalCause: `Hero view is dominated by featureless macro slabs (macroShare=${(macroShare * 100).toFixed(1)}%, mesoCreases=${totalMesoCreases}, microCreases=${totalMicroCreases}); add real meso structural framing and micro bevels/trim on solid geometry.`,
       owner: 'GEOMETRY',
     });
   }
+
+  // Check 6: FRUSTUM_HORIZON_CLOSURE (deterministic sub-horizon ray grid across pitch in [-15deg, -0.4deg] from hero camera)
+  const checkHorizon = datum.horizonClosure !== false;
+  let horizonTotalRays = 0;
+  let horizonMissedRays = 0;
+
+  if (checkHorizon && records.length > 0) {
+    // Sort largest solid/water meshes first so ground slabs & horizon skirts early-exit in 1-2 ray tests!
+    const horizonRecords = records
+      .filter((r) => !r.hasNonFinite && (r.isSolid || r.attachment === 'water-plane'))
+      .sort((a, b) => b.orthoBevel.surfaceAreaM2 - a.orthoBevel.surfaceAreaM2);
+
+    const hCols = 48;
+    const hRows = 64;
+    for (let gy = 0; gy < hRows; gy++) {
+      const ny = 1 - ((gy + 0.5) / hRows) * 2;
+      for (let gx = 0; gx < hCols; gx++) {
+        const nx = ((gx + 0.5) / hCols) * 2 - 1;
+        ndcPt.set(nx, ny, 0.5).unproject(heroCam);
+        rayDir.subVectors(ndcPt, rayOrigin).normalize();
+
+        const pitchDeg = (Math.asin(Math.max(-1, Math.min(1, rayDir.y))) * 180) / Math.PI;
+        if (pitchDeg < SUB_HORIZON_PITCH_MIN_DEG || pitchDeg > SUB_HORIZON_PITCH_MAX_DEG) {
+          continue;
+        }
+
+        horizonTotalRays++;
+        testRay.set(rayOrigin, rayDir);
+        let hitSolidOrWater = false;
+
+        for (const rec of horizonRecords) {
+          if (!testRay.intersectsBox(rec.obb.worldAabb)) continue;
+          for (const tri of rec.triangles) {
+            const t = intersectRayTriangle(rayOrigin, rayDir, tri);
+            if (t !== null && t <= heroFar) {
+              hitSolidOrWater = true;
+              break;
+            }
+          }
+          if (hitSolidOrWater) break;
+        }
+
+        if (!hitSolidOrWater) {
+          horizonMissedRays++;
+        }
+      }
+    }
+
+    if (horizonMissedRays > 0) {
+      const rawShare = horizonTotalRays > 0 ? horizonMissedRays / horizonTotalRays : 1;
+      const subHorizonVoidShare = Math.max(0.001, round3(rawShare));
+      faults.push({
+        stage: 'LAW',
+        rule: 'FRUSTUM_HORIZON_CLOSURE',
+        status: 'FAIL',
+        mesh: '<scene-horizon>',
+        measured: {
+          subHorizonVoidShare,
+          missedRays: horizonMissedRays,
+          totalRays: horizonTotalRays,
+        },
+        expectedBand: { maxVoidShare: 0 },
+        physicalCause: `Hero camera sub-horizon band (pitch [${SUB_HORIZON_PITCH_MIN_DEG}deg, ${SUB_HORIZON_PITCH_MAX_DEG}deg]) leaks ${horizonMissedRays}/${horizonTotalRays} rays (${(rawShare * 100).toFixed(1)}%) to infinite void; extend ground skirt or distant horizon backdrop geometry.`,
+        owner: 'LAYOUT',
+      });
+    }
+  }
+
+  const horizonAudit: LawHorizonClosureAudit = {
+    checked: checkHorizon,
+    totalRays: horizonTotalRays,
+    missedRays: horizonMissedRays,
+    subHorizonVoidShare:
+      horizonMissedRays > 0 && horizonTotalRays > 0
+        ? Math.max(0.001, round3(horizonMissedRays / horizonTotalRays))
+        : 0,
+    pass: !checkHorizon || horizonMissedRays === 0,
+  };
 
   // Check 3: Controlled Attachment Graph + >100mm Deep Collision Ban
   const solidRecords = records.filter((r) => r.isSolid);
@@ -524,7 +710,6 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       if (!a.obb.worldAabb.intersectsBox(b.obb.worldAabb)) continue;
       const penM = computeObbPenetrationM(a.obb, b.obb);
       if (penM > MAX_SOLID_PENETRATION_M + 1e-4) {
-        // Attribute to the smaller-volume or non-ground mesh as primary offender
         const volA = a.obb.halfExtents[0] * a.obb.halfExtents[1] * a.obb.halfExtents[2];
         const volB = b.obb.halfExtents[0] * b.obb.halfExtents[1] * b.obb.halfExtents[2];
         const primary =
@@ -626,7 +811,6 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
         });
       }
     } else if (rec.attachment === 'anchor') {
-      // Check structural OBB overlap across all solid neighbors (not only declaredParent, because structural assemblies form multi-node chains)
       const allSolidPeers = solidRecords.filter((cand) => cand.name !== rec.name);
       let bestValidCand: MeshRecord | null = null;
       let bestValidPen = 0;
@@ -654,7 +838,6 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       } else {
         chosenParent.set(rec.name, closestCand?.name ?? null);
         chosenEmbedM.set(rec.name, Number.isFinite(closestPen) ? closestPen : 0);
-        // Only emit ATTACHMENT_ANCHOR_EMBED if not already reported as >100mm deep collision
         if (closestPen <= MAX_SOLID_PENETRATION_M + 1e-4) {
           faults.push({
             stage: 'LAW',
@@ -743,6 +926,9 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
     supportParent: chosenParent.get(rec.name) ?? null,
     grounded: groundedSet.has(rec.name),
     triangles: rec.triangles.length,
+    surfaceAreaM2: round3(rec.orthoBevel.surfaceAreaM2),
+    orthoTriadAreaShare: round3(rec.orthoBevel.orthoTriadAreaShare),
+    bevelCreaseMPerM2: round3(rec.orthoBevel.bevelCreaseMPerM2),
     minThicknessMm: thicknessByMesh.get(rec.name) ?? 0,
     embedMm: round1((chosenEmbedM.get(rec.name) ?? 0) * 1000),
     worldPos: rec.worldPos,
@@ -765,6 +951,7 @@ export function evaluateSceneLaw(root: THREE.Object3D, datum: DatumSpec): LawRep
       mesoCreaseEdges: totalMesoCreases,
       microCreaseEdges: totalMicroCreases,
     },
+    horizonClosure: horizonAudit,
     gauges: gaugeAudits,
     meshes: meshAudits,
     faults,
@@ -788,7 +975,7 @@ export function runLawSelfTests(): { pass: boolean; summaryLines: string[] } {
       const ok = report.status === 'PASS' && report.faults.length === 0 && coverageFull;
       if (!ok) allOk = false;
       lines.push(
-        `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id}: status=${report.status}, coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes}, gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length}, macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% (${report.durationMs}ms)`,
+        `  [${ok ? 'PASS' : 'FAIL'}] ${fx.id}: status=${report.status}, coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes}, gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length}, horizonVoid=${report.horizonClosure.missedRays}/${report.horizonClosure.totalRays}, macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% (${report.durationMs}ms)`,
       );
       if (!ok) {
         for (const f of report.faults) {
@@ -864,6 +1051,7 @@ async function main(): Promise<void> {
   console.log(
     `[LAW] ${report.sceneId}: ${report.status} | coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
       `gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length} | ` +
+      `horizonVoid=${report.horizonClosure.missedRays}/${report.horizonClosure.totalRays} | ` +
       `macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% mesoCreases=${report.scaleDensity.mesoCreaseEdges} microCreases=${report.scaleDensity.microCreaseEdges} | ` +
       `${report.durationMs}ms`,
   );

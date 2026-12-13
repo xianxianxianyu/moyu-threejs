@@ -1,0 +1,715 @@
+{
+  "blenderVersion": "5.3.1",
+  "totalTriangles": 62360,
+  "maxTrianglesBudget": 95000,
+  "totalVertices": 32612,
+  "totalSizeBytes": 2452188,
+  "modules": [
+    {
+      "module": "jr-e233-car-module.glb",
+      "meshCount": 15,
+      "vertices": 16371,
+      "triangles": 31394,
+      "realDimsGltf": [
+        2.972,
+        4.273,
+        20.0
+      ],
+      "minYGltf": 0.0,
+      "minBevelCreaseMPerM2": 1.169,
+      "meshes": [
+        {
+          "mesh": "e233_chuo_orange_stripes",
+          "tris": 1276,
+          "areaM2": 26.445,
+          "minDimMm": 1362.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 25.6
+        },
+        {
+          "mesh": "e233_dt71_bogie_frames",
+          "tris": 704,
+          "areaM2": 19.314,
+          "minDimMm": 410.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.968
+        },
+        {
+          "mesh": "e233_interior_cabin_shell",
+          "tris": 132,
+          "areaM2": 208.745,
+          "minDimMm": 1890.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.837
+        },
+        {
+          "mesh": "e233_longitudinal_seats",
+          "tris": 2160,
+          "areaM2": 56.676,
+          "minDimMm": 535.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 12.864
+        },
+        {
+          "mesh": "e233_narrow_gauge_wheelsets",
+          "tris": 2064,
+          "areaM2": 14.476,
+          "minDimMm": 860.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 12.758
+        },
+        {
+          "mesh": "e233_pantograph_insulators",
+          "tris": 144,
+          "areaM2": 0.289,
+          "minDimMm": 160.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 22.171
+        },
+        {
+          "mesh": "e233_ps33d_pantograph",
+          "tris": 156,
+          "areaM2": 3.213,
+          "minDimMm": 510.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 17.563
+        },
+        {
+          "mesh": "e233_recessed_passenger_doors",
+          "tris": 2688,
+          "areaM2": 31.765,
+          "minDimMm": 1750.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 17.796
+        },
+        {
+          "mesh": "e233_roof_cantrail_shell",
+          "tris": 466,
+          "areaM2": 137.312,
+          "minDimMm": 603.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.29
+        },
+        {
+          "mesh": "e233_rooftop_au726_hvac",
+          "tris": 180,
+          "areaM2": 23.338,
+          "minDimMm": 395.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.169
+        },
+        {
+          "mesh": "e233_stainless_body_shell",
+          "tris": 3808,
+          "areaM2": 240.45,
+          "minDimMm": 2270.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.647
+        },
+        {
+          "mesh": "e233_stanchions_and_straps",
+          "tris": 4224,
+          "areaM2": 41.385,
+          "minDimMm": 1790.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 22.271
+        },
+        {
+          "mesh": "e233_underframe_equipment",
+          "tris": 396,
+          "areaM2": 41.067,
+          "minDimMm": 540.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.76
+        },
+        {
+          "mesh": "e233_window_rubber_gaskets",
+          "tris": 8984,
+          "areaM2": 29.97,
+          "minDimMm": 1940.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 40.688
+        },
+        {
+          "mesh": "e233_window_tinted_glass",
+          "tris": 4012,
+          "areaM2": 59.139,
+          "minDimMm": 950.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 8.008
+        }
+      ],
+      "file": "jr-e233-car-module.glb",
+      "sizeBytes": 1197004,
+      "sizeKB": 1168.9
+    },
+    {
+      "module": "jr-canopy-truss-bay.glb",
+      "meshCount": 13,
+      "vertices": 5474,
+      "triangles": 10332,
+      "realDimsGltf": [
+        7.635,
+        4.256,
+        6.502
+      ],
+      "minYGltf": 0.0,
+      "minBevelCreaseMPerM2": 5.505,
+      "meshes": [
+        {
+          "mesh": "canopy_cable_ladder_tray",
+          "tris": 768,
+          "areaM2": 3.105,
+          "minDimMm": 302.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 55.985
+        },
+        {
+          "mesh": "canopy_corrugated_roof_deck",
+          "tris": 1536,
+          "areaM2": 111.569,
+          "minDimMm": 431.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 7.958
+        },
+        {
+          "mesh": "canopy_fluorescent_tubes",
+          "tris": 288,
+          "areaM2": 2.178,
+          "minDimMm": 36.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 84.496
+        },
+        {
+          "mesh": "canopy_ibeam_rafters",
+          "tris": 1452,
+          "areaM2": 42.398,
+          "minDimMm": 779.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 24.955
+        },
+        {
+          "mesh": "canopy_lattice_truss",
+          "tris": 2244,
+          "areaM2": 8.189,
+          "minDimMm": 900.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 37.141
+        },
+        {
+          "mesh": "canopy_light_housings",
+          "tris": 816,
+          "areaM2": 7.124,
+          "minDimMm": 783.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 18.016
+        },
+        {
+          "mesh": "canopy_longitudinal_purlins",
+          "tris": 1120,
+          "areaM2": 33.949,
+          "minDimMm": 765.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 36.761
+        },
+        {
+          "mesh": "canopy_pillar_collar",
+          "tris": 88,
+          "areaM2": 2.542,
+          "minDimMm": 230.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.429
+        },
+        {
+          "mesh": "canopy_pillar_hazard_collar",
+          "tris": 44,
+          "areaM2": 0.923,
+          "minDimMm": 160.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.765
+        },
+        {
+          "mesh": "canopy_pillar_plinth",
+          "tris": 152,
+          "areaM2": 2.218,
+          "minDimMm": 172.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 12.892
+        },
+        {
+          "mesh": "canopy_pillar_shaft",
+          "tris": 164,
+          "areaM2": 6.55,
+          "minDimMm": 520.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 5.505
+        },
+        {
+          "mesh": "canopy_pillar_sign_bezel",
+          "tris": 88,
+          "areaM2": 1.39,
+          "minDimMm": 240.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 18.144
+        },
+        {
+          "mesh": "canopy_sagging_cable_bundles",
+          "tris": 1572,
+          "areaM2": 2.726,
+          "minDimMm": 142.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 57.473
+        }
+      ],
+      "file": "jr-canopy-truss-bay.glb",
+      "sizeBytes": 431724,
+      "sizeKB": 421.6
+    },
+    {
+      "module": "jr-screen-door-bay.glb",
+      "meshCount": 9,
+      "vertices": 1174,
+      "triangles": 2212,
+      "realDimsGltf": [
+        0.264,
+        1.1,
+        3.25
+      ],
+      "minYGltf": 0.0,
+      "minBevelCreaseMPerM2": 8.717,
+      "meshes": [
+        {
+          "mesh": "psd_bullnose_stainless_top_cap",
+          "tris": 292,
+          "areaM2": 1.042,
+          "minDimMm": 78.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 22.177
+        },
+        {
+          "mesh": "psd_cabinet_housings",
+          "tris": 344,
+          "areaM2": 4.644,
+          "minDimMm": 230.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 8.717
+        },
+        {
+          "mesh": "psd_chuo_warning_stripes",
+          "tris": 220,
+          "areaM2": 0.633,
+          "minDimMm": 250.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 46.097
+        },
+        {
+          "mesh": "psd_floor_guide_track",
+          "tris": 220,
+          "areaM2": 2.27,
+          "minDimMm": 48.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 26.971
+        },
+        {
+          "mesh": "psd_recessed_sensors_and_latches",
+          "tris": 176,
+          "areaM2": 0.647,
+          "minDimMm": 170.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 30.293
+        },
+        {
+          "mesh": "psd_rubber_bumper_strips",
+          "tris": 216,
+          "areaM2": 0.309,
+          "minDimMm": 46.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 76.287
+        },
+        {
+          "mesh": "psd_sliding_gate_frames",
+          "tris": 568,
+          "areaM2": 1.973,
+          "minDimMm": 66.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 39.674
+        },
+        {
+          "mesh": "psd_sliding_gate_glass",
+          "tris": 88,
+          "areaM2": 2.039,
+          "minDimMm": 20.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 11.074
+        },
+        {
+          "mesh": "psd_status_indicator_leds",
+          "tris": 88,
+          "areaM2": 0.042,
+          "minDimMm": 18.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 89.542
+        }
+      ],
+      "file": "jr-screen-door-bay.glb",
+      "sizeBytes": 95540,
+      "sizeKB": 93.3
+    },
+    {
+      "module": "jr-props-clean.glb",
+      "meshCount": 24,
+      "vertices": 5653,
+      "triangles": 10790,
+      "realDimsGltf": [
+        12.495,
+        5.78,
+        1.1
+      ],
+      "minYGltf": 0.0,
+      "minBevelCreaseMPerM2": 4.899,
+      "meshes": [
+        {
+          "mesh": "bench_cast_metal_frame",
+          "tris": 1732,
+          "areaM2": 1.466,
+          "minDimMm": 499.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 42.354
+        },
+        {
+          "mesh": "bench_curved_wood_slats",
+          "tris": 352,
+          "areaM2": 2.493,
+          "minDimMm": 378.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 46.217
+        },
+        {
+          "mesh": "catenary_ceramic_insulators",
+          "tris": 2152,
+          "areaM2": 0.583,
+          "minDimMm": 752.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 69.012
+        },
+        {
+          "mesh": "catenary_mast_and_transformers",
+          "tris": 884,
+          "areaM2": 10.902,
+          "minDimMm": 1100.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 18.517
+        },
+        {
+          "mesh": "lightbox_aluminum_frame_and_hangers",
+          "tris": 364,
+          "areaM2": 3.704,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.165
+        },
+        {
+          "mesh": "lightbox_illuminated_faces",
+          "tris": 88,
+          "areaM2": 3.762,
+          "minDimMm": 162.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.612
+        },
+        {
+          "mesh": "lightbox_jc07_orange_badge",
+          "tris": 176,
+          "areaM2": 0.117,
+          "minDimMm": 178.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 62.213
+        },
+        {
+          "mesh": "lightbox_jr_green_band",
+          "tris": 88,
+          "areaM2": 0.653,
+          "minDimMm": 68.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 51.389
+        },
+        {
+          "mesh": "recycling_bin_body",
+          "tris": 152,
+          "areaM2": 2.617,
+          "minDimMm": 480.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 11.206
+        },
+        {
+          "mesh": "recycling_bin_dome_hood",
+          "tris": 112,
+          "areaM2": 1.167,
+          "minDimMm": 300.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.364
+        },
+        {
+          "mesh": "recycling_bin_hole_collars",
+          "tris": 512,
+          "areaM2": 0.08,
+          "minDimMm": 24.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 123.016
+        },
+        {
+          "mesh": "recycling_bin_plaque",
+          "tris": 44,
+          "areaM2": 0.1,
+          "minDimMm": 20.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 34.646
+        },
+        {
+          "mesh": "umbrella_ferrule_and_shaft",
+          "tris": 72,
+          "areaM2": 0.012,
+          "minDimMm": 24.7,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 133.622
+        },
+        {
+          "mesh": "umbrella_jhook_wood_handle",
+          "tris": 416,
+          "areaM2": 0.025,
+          "minDimMm": 30.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 129.305
+        },
+        {
+          "mesh": "umbrella_pleated_fabric",
+          "tris": 224,
+          "areaM2": 0.176,
+          "minDimMm": 104.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 31.942
+        },
+        {
+          "mesh": "vending_base_and_console",
+          "tris": 372,
+          "areaM2": 1.856,
+          "minDimMm": 722.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 17.412
+        },
+        {
+          "mesh": "vending_display_glass",
+          "tris": 44,
+          "areaM2": 1.322,
+          "minDimMm": 18.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.746
+        },
+        {
+          "mesh": "vending_drinks_blue",
+          "tris": 380,
+          "areaM2": 0.13,
+          "minDimMm": 57.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 73.23
+        },
+        {
+          "mesh": "vending_drinks_gold",
+          "tris": 380,
+          "areaM2": 0.126,
+          "minDimMm": 57.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 73.769
+        },
+        {
+          "mesh": "vending_drinks_green",
+          "tris": 380,
+          "areaM2": 0.13,
+          "minDimMm": 57.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 73.23
+        },
+        {
+          "mesh": "vending_drinks_red",
+          "tris": 456,
+          "areaM2": 0.154,
+          "minDimMm": 57.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 73.407
+        },
+        {
+          "mesh": "vending_shelves_and_can_tops",
+          "tris": 1196,
+          "areaM2": 1.635,
+          "minDimMm": 198.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 46.337
+        },
+        {
+          "mesh": "vending_side_coffee_panels",
+          "tris": 88,
+          "areaM2": 3.757,
+          "minDimMm": 580.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.171
+        },
+        {
+          "mesh": "vending_steel_cabinet",
+          "tris": 126,
+          "areaM2": 8.143,
+          "minDimMm": 720.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.899
+        }
+      ],
+      "file": "jr-props-clean.glb",
+      "sizeBytes": 434032,
+      "sizeKB": 423.9
+    },
+    {
+      "module": "jr-props-ruined.glb",
+      "meshCount": 16,
+      "vertices": 3940,
+      "triangles": 7632,
+      "realDimsGltf": [
+        14.895,
+        5.217,
+        3.189
+      ],
+      "minYGltf": 0.0,
+      "minBevelCreaseMPerM2": 4.819,
+      "meshes": [
+        {
+          "mesh": "ruined_3d_climbing_vine_stems",
+          "tris": 1444,
+          "areaM2": 1.092,
+          "minDimMm": 720.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 73.195
+        },
+        {
+          "mesh": "ruined_bin_battered_body",
+          "tris": 128,
+          "areaM2": 2.777,
+          "minDimMm": 729.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.824
+        },
+        {
+          "mesh": "ruined_bin_dented_hood",
+          "tris": 112,
+          "areaM2": 1.092,
+          "minDimMm": 394.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.68
+        },
+        {
+          "mesh": "ruined_exposed_bent_rebar",
+          "tris": 648,
+          "areaM2": 0.117,
+          "minDimMm": 207.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 122.538
+        },
+        {
+          "mesh": "ruined_fractured_concrete_slabs",
+          "tris": 88,
+          "areaM2": 3.494,
+          "minDimMm": 364.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.68
+        },
+        {
+          "mesh": "ruined_heaved_tactile_tiles",
+          "tris": 88,
+          "areaM2": 0.416,
+          "minDimMm": 132.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 23.848
+        },
+        {
+          "mesh": "ruined_hero_gnarled_tree",
+          "tris": 3212,
+          "areaM2": 15.93,
+          "minDimMm": 3188.7,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 13.692
+        },
+        {
+          "mesh": "ruined_sign_bent_frame_and_rods",
+          "tris": 360,
+          "areaM2": 3.652,
+          "minDimMm": 300.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 14.785
+        },
+        {
+          "mesh": "ruined_sign_cracked_faces",
+          "tris": 88,
+          "areaM2": 3.644,
+          "minDimMm": 268.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.824
+        },
+        {
+          "mesh": "ruined_sign_faded_green_band",
+          "tris": 88,
+          "areaM2": 0.664,
+          "minDimMm": 258.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 50.175
+        },
+        {
+          "mesh": "ruined_vending_buckled_cabinet",
+          "tris": 128,
+          "areaM2": 8.545,
+          "minDimMm": 749.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.819
+        },
+        {
+          "mesh": "ruined_vending_cans_gold",
+          "tris": 152,
+          "areaM2": 0.052,
+          "minDimMm": 87.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 72.159
+        },
+        {
+          "mesh": "ruined_vending_cans_green",
+          "tris": 228,
+          "areaM2": 0.078,
+          "minDimMm": 193.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 72.159
+        },
+        {
+          "mesh": "ruined_vending_cans_red",
+          "tris": 228,
+          "areaM2": 0.078,
+          "minDimMm": 155.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 72.159
+        },
+        {
+          "mesh": "ruined_vending_collapsed_shelves",
+          "tris": 464,
+          "areaM2": 1.049,
+          "minDimMm": 318.1,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 27.636
+        },
+        {
+          "mesh": "ruined_vending_shattered_glass",
+          "tris": 176,
+          "areaM2": 0.354,
+          "minDimMm": 61.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 36.894
+        }
+      ],
+      "file": "jr-props-ruined.glb",
+      "sizeBytes": 293888,
+      "sizeKB": 287.0
+    }
+  ]
+}

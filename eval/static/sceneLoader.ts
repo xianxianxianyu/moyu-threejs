@@ -303,6 +303,20 @@ export function loadDatumFromDir(sceneDir: string): DatumSpec {
   return parseDatumSpec(raw, datumPath);
 }
 
+function isThreeObject3D(v: unknown): v is THREE.Object3D {
+  return (
+    v instanceof THREE.Object3D ||
+    (typeof v === 'object' && v !== null && (v as { isObject3D?: unknown }).isObject3D === true)
+  );
+}
+
+function isThreeMesh(v: unknown): v is THREE.Mesh {
+  return (
+    v instanceof THREE.Mesh ||
+    (typeof v === 'object' && v !== null && (v as { isMesh?: unknown }).isMesh === true)
+  );
+}
+
 export async function loadSceneForLaw(rootDir: string, sceneArg: string): Promise<LoadedSceneBundle> {
   const sceneDir = resolveSceneDirectory(rootDir, sceneArg);
   const datum = loadDatumFromDir(sceneDir);
@@ -324,12 +338,17 @@ export async function loadSceneForLaw(rootDir: string, sceneArg: string): Promis
     for (const fnName of ['buildLawScene', 'buildScene', 'createScene', 'buildWorld', 'default']) {
       const fn = mod[fnName];
       if (typeof fn === 'function') {
-        const res = await (fn as () => unknown)();
-        if (res instanceof THREE.Object3D) {
+        const res = await (fn as (d: DatumSpec) => unknown)(datum);
+        if (isThreeObject3D(res)) {
           root = res;
           break;
         }
-        if (typeof res === 'object' && res !== null && 'root' in res && (res as { root: unknown }).root instanceof THREE.Object3D) {
+        if (
+          typeof res === 'object' &&
+          res !== null &&
+          'root' in res &&
+          isThreeObject3D((res as { root: unknown }).root)
+        ) {
           root = (res as { root: THREE.Object3D }).root;
           break;
         }
@@ -364,7 +383,7 @@ export async function loadSceneForLaw(rootDir: string, sceneArg: string): Promis
   if (datum.attachments) {
     const overrides = datum.attachments;
     root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && overrides[obj.name]) {
+      if (isThreeMesh(obj) && overrides[obj.name]) {
         obj.userData.attachment = overrides[obj.name].kind;
         if (overrides[obj.name].parent) {
           obj.userData.supportParent = overrides[obj.name].parent;
