@@ -21,7 +21,7 @@ import {
   type QualityPreset,
 } from '@/runtime';
 import datum from './datum.json';
-import { buildLensScene } from './lens-scene';
+import { buildLensScene, KOENJI_ADAPTIVE_POST_OPTIONS } from './lens-scene';
 
 type MoodId = 'day' | 'relight';
 
@@ -100,19 +100,23 @@ export interface KoenjiShowcaseState {
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-function populateCatalog(proxyStats: {
-  sourceDrawables: number;
-  proxyDrawables: number;
-  sourceTriangles: number;
-  proxyTriangles: number;
-}): void {
+function populateCatalog(
+  proxyStats: {
+    sourceDrawables: number;
+    proxyDrawables: number;
+    sourceTriangles: number;
+    proxyTriangles: number;
+  },
+  aoMs: number,
+  skyMs: number,
+): void {
   const el = document.getElementById('catalog');
   if (!el) return;
   el.innerHTML = `
-    <li><b>Datum · Gauges</b>: <span class="ok">6/6 exact</span> — <code>1.067m</code> JR narrow rail gauge, <code>1.10m</code> platform &amp; handrail, <code>0.30m</code> tactile strip, <code>3.35m</code> truss clearance, <code>6.50m</code> column bays</li>
-    <li><b>Law · Solids</b>: <span class="ok">100% mesh coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, all solids <code>&gt;= 8mm</code>, 0 deep collisions)</li>
-    <li><b>Lens · Anime Cel</b>: <code>koenjiOvergrownCel</code> 3-tier cel plateaus, warm-sun / cool-teal <code>ΔHue</code>, ray-projected live truss &amp; foliage shadows (+90° relight verified)</li>
-    <li><b>Runtime Core</b>: 64³ <code>VolumeNoiseLUT</code>, <code>StaticMergeProxy</code>, <code>StaticShadowBaker</code>, <code>DirtyPlanarReflector</code>, <code>AdaptivePostStack</code></li>`;
+    <li><b>Datum · Gauges</b>: <span class="ok">6/6 exact</span> — <code>1.067m</code> JR narrow rail gauge, <code>1.10m</code> platform &amp; screen doors, <code>0.30m</code> tactile strip, <code>3.25m</code> truss clearance, <code>6.50m</code> bays, <code>0</code> horizon void rays</li>
+    <li><b>Law · Blender 5.3 Kit</b>: <span class="ok">100% solid coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, 2×20m E233 train, Warren trusses, ruined props, gnarled trees)</li>
+    <li><b>Lens v2 · Shinkai Cel</b>: <code>koenjiOvergrownCel</code> warm-gold / cool-cyan cel plateaus, <code>25cm</code> wet puddle skirt, Beer-Lambert emerald canal, Contact AO (<code>${aoMs}ms</code>)</li>
+    <li><b>Runtime Core</b>: <code>PhysicalSkyPMREM</code> (<code>${skyMs}ms</code>), 64³ <code>VolumeNoiseLUT</code>, <code>StaticMergeProxy</code>, <code>StaticShadowBaker</code>, <code>DirtyPlanarReflector</code>, <code>AdaptivePostStack</code></li>`;
 }
 
 async function main(): Promise<void> {
@@ -166,64 +170,29 @@ async function main(): Promise<void> {
     motionStride: 1,
   });
 
-  // Build verified Lens scene graph and batch static meshes non-destructively via StaticMergeProxy
-  const built = buildLensScene(datum, { planarReflectionTex: reflector.texture });
+  // Build verified Lens v2 scene graph (PhysicalSkyPMREM + Blender 5.3 Kit + AutoContactOcclusion)
+  const built = await buildLensScene(datum, { renderer, planarReflectionTex: reflector.texture });
   const scene = built.scene;
   scene.remove(built.root);
 
   const centerTmp = new THREE.Vector3();
   const proxy = buildStaticMergeProxy(built.root, {
     getChunkKey: (_mesh, _mask, bounds) => `z${Math.floor(bounds.getCenter(centerTmp).z / 16)}`,
-    keepAttributes: ['position', 'normal', 'uv'],
+    keepAttributes: ['position', 'normal', 'uv', 'aAutoOcc', 'aPartColor', 'aTexWeight'],
   });
   scene.add(proxy.root);
   reflector.collectReceivers(proxy.root);
-  populateCatalog(proxy.stats);
+  populateCatalog(
+    proxy.stats,
+    Math.round(built.contactAoStats.elapsedMs),
+    Math.round(built.skyPmrem?.bakeMs ?? 0),
+  );
 
   // Freeze static directional shadows (0 shadow passes/frame in steady state; rebakes on sun relight!)
   const shadowBaker = createStaticShadowBaker(scene);
 
-  // Single-MRT AdaptivePostStack (light anime GTAO + sunlit highlight bloom + Shinkai chroma grade + SMAA)
-  const post = new AdaptivePostStack(renderer, scene, camera, {
-    enabled: true,
-    toggleMode: 'bypass',
-    ao: {
-      enabled: true,
-      resolutionScale: 0.5,
-      samples: 8,
-      radius: 0.42,
-      strength: 0.24,
-      thickness: 0.7,
-      scale: 0.85,
-      litOnly: true,
-    },
-    bloom: {
-      enabled: true,
-      resolutionScale: 0.35,
-      strength: 0.22,
-      radius: 0.5,
-      threshold: 0.62,
-    },
-    grade: {
-      mode: 'weighted',
-      shadowTint: '#4b76c8',
-      highlightTint: '#ffe8b8',
-      amount: 0.22,
-      shadowBoost: 1.24,
-      highlightBoost: 1.18,
-      lumaRange: [0.05, 0.82],
-      saturation: 1.16,
-      contrast: 1.05,
-    },
-    vignette: {
-      shape: 'widescreen',
-      inner: 0.56,
-      outer: 1.38,
-      scale: 1.15,
-      strength: 0.16,
-    },
-    aa: 'smaa',
-  });
+  // Single-MRT AdaptivePostStack (100% parity with `verify-lens.ts` `renderBeauty`!)
+  const post = new AdaptivePostStack(renderer, scene, camera, KOENJI_ADAPTIVE_POST_OPTIONS);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -257,17 +226,13 @@ async function main(): Promise<void> {
     const isRelight = mode === 'relight';
     if (isRelight) {
       built.rigs.moodMix.value = 1;
-      scene.background = built.textures.skyGoldenEquirectTex;
-      scene.environment = built.textures.skyGoldenEquirectTex;
-      built.setSunAzimuthDeg(datum.sun.azimuthDeg + 90, 32);
+      built.onRelight(datum.sun.azimuthDeg + 90, 32, renderer);
       renderer.toneMappingExposure = 0.98;
-      moodBtn.textContent = 'Sun: Relight +90° (Golden 202°)';
+      moodBtn.textContent = 'Sun: Relight +90° (202°)';
     } else {
       built.rigs.moodMix.value = 0;
-      scene.background = built.textures.skyDayEquirectTex;
-      scene.environment = built.textures.skyDayEquirectTex;
-      built.setSunAzimuthDeg(datum.sun.azimuthDeg, datum.sun.elevationDeg);
-      renderer.toneMappingExposure = 1.02;
+      built.onRelight(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
+      renderer.toneMappingExposure = 1.0;
       moodBtn.textContent = 'Sun: Cerulean Afternoon (112°)';
     }
     moodBtn.classList.toggle('active', isRelight);

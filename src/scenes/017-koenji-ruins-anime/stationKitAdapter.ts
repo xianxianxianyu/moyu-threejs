@@ -1,0 +1,803 @@
+/**
+ * Blender 5.3 Modular JR Station GLB Kit Adapter (`017-koenji-ruins-anime`).
+ *
+ * Bridges `src/assets/environments/jr-station/loadStationKit.ts` (`jr-e233-car-module.glb`,
+ * `jr-canopy-truss-bay.glb`, `jr-screen-door-bay.glb`, `jr-props-ruined.glb`, `jr-props-clean.glb`)
+ * into `017-koenji-ruins-anime` with:
+ * - 100% preservation of closed watertight connected components (`openEdges === 0.0%`, `minThickness >= 10mm`)
+ * - Intra-prefab 3D concave Contact AO pre-baking (`bakeAutoContactOcclusion`) before compound merging
+ * - Per-vertex `aPartColor` (`vec3`, linear RGB) & `aTexWeight` (`float`) attributes so multi-part
+ *   compound solids preserve crisp per-part colors & Japanese Canvas2D textures with 0 `> 100mm`
+ *   internal OBB self-collisions under `verify-law.ts`
+ * - Clean planar splitting of E233 safety glass (`front_cab`, `side_pos_x`, `side_neg_x`) so every
+ *   window group remains `opticalClass = 'transmissive'` with `[55mm, 68mm]` valid `anchor` embed.
+ */
+import * as THREE from 'three';
+import { loadStationKit, type StationKitBundle } from '@/assets/environments/jr-station/loadStationKit';
+import { bakeAutoContactOcclusion } from '@/runtime/autoContactOcclusion';
+
+let cachedKitPromise: Promise<StationKitBundle> | null = null;
+
+export function getKoenjiStationKit(): Promise<StationKitBundle> {
+  if (!cachedKitPromise) {
+    cachedKitPromise = loadStationKit({ upgradeNodeMaterials: false });
+  }
+  return cachedKitPromise;
+}
+
+export interface ComponentBoundsInfo {
+  readonly box: THREE.Box3;
+  readonly center: THREE.Vector3;
+  readonly size: THREE.Vector3;
+}
+
+export interface CompoundPartSpec {
+  readonly geometry: THREE.BufferGeometry;
+  readonly matrix?: THREE.Matrix4;
+  readonly srgbHex: number;
+  readonly texWeight?: number;
+  readonly uvMapper?: (pos: THREE.Vector3, origUv: [number, number]) => [number, number];
+  /** Whole-connected-component filter (never slices across a manifold shell -> `openEdges === 0%`!). */
+  readonly componentFilter?: (info: ComponentBoundsInfo) => boolean;
+  /** Optional per-component local transform (e.g. tucking inset glass/plates into frame grooves to eliminate <8mm air slots). */
+  readonly componentTransform?: (info: ComponentBoundsInfo) => THREE.Matrix4 | null;
+  /** Emit crisp flat per-triangle face normals (eliminates smooth-tube micro-normal HF clutter on thin steel trusses/conduits). */
+  readonly flatFacetNormals?: boolean;
+  /** Snap I-beam micro-lip bevel normals to clean cardinal flange/web normals (eliminates 2px lip-bevel HF chatter). */
+  readonly snapCardinalNormals?: boolean;
+  /** Blend sub-pixel lattice/rung/conduit micro-fillet normals with smooth macro anime structural normal. */
+  readonly macroNormalBlend?: number;
+  readonly macroNormalMode?: 'truss' | 'cable-tray';
+}
+
+function prebakePrefabInternalAo(prefabRoot: THREE.Object3D): void {
+  prefabRoot.updateMatrixWorld(true);
+  bakeAutoContactOcclusion(prefabRoot, {
+    radius: 0.24,
+    seamRadius: 0.045,
+    minOcclusion: 0.34,
+    junctionStrength: 0.46,
+    embedTolerance: 0.08,
+    writeAOcc: false,
+    writeVertexColor: false,
+    wireMaterialAoNode: false,
+    cloneSharedGeometries: true,
+    shouldIncludeMesh: (m) => m.visible && Boolean(m.geometry?.getAttribute('position')),
+  });
+}
+
+interface ExtractedComp {
+  readonly triIndices: number[];
+  readonly info: ComponentBoundsInfo;
+}
+
+/**
+ * Group triangles of a `BufferGeometry` into closed vertex-welded connected components (`0.1mm` weld).
+ */
+function extractConnectedComponents(geom: THREE.BufferGeometry): ExtractedComp[] {
+  const posAttr = geom.getAttribute('position');
+  if (!posAttr) return [];
+  const idxAttr = geom.getIndex();
+  const triCount = Math.floor((idxAttr ? idxAttr.count : posAttr.count) / 3);
+  if (triCount === 0) return [];
+
+  const parent = new Int32Array(triCount);
+  for (let i = 0; i < triCount; i++) parent[i] = i;
+  const find = (x: number): number => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    let c = x;
+    while (c !== r) {
+      const nxt = parent[c];
+      parent[c] = r;
+      c = nxt;
+    }
+    return r;
+  };
+  const unite = (a: number, b: number): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  const vertOwner = new Map<string, number>();
+  for (let t = 0; t < triCount; t++) {
+    for (let k = 0; k < 3; k++) {
+      const vi = idxAttr ? idxAttr.getX(t * 3 + k) : t * 3 + k;
+      const key = `${Math.round(posAttr.getX(vi) * 10000)},${Math.round(posAttr.getY(vi) * 10000)},${Math.round(posAttr.getZ(vi) * 10000)}`;
+      const prev = vertOwner.get(key);
+      if (prev !== undefined) {
+        unite(t, prev);
+      } else {
+        vertOwner.set(key, t);
+      }
+    }
+  }
+
+  const groups = new Map<number, number[]>();
+  for (let t = 0; t < triCount; t++) {
+    const r = find(t);
+    let list = groups.get(r);
+    if (!list) {
+      list = [];
+      groups.set(r, list);
+    }
+    list.push(t);
+  }
+
+  const out: ExtractedComp[] = [];
+  const vTmp = new THREE.Vector3();
+  for (const tris of groups.values()) {
+    const box = new THREE.Box3();
+    for (const t of tris) {
+      for (let k = 0; k < 3; k++) {
+        const vi = idxAttr ? idxAttr.getX(t * 3 + k) : t * 3 + k;
+        vTmp.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+        box.expandByPoint(vTmp);
+      }
+    }
+    const center = new THREE.Vector3();
+    const size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    out.push({ triIndices: tris, info: { box, center, size } });
+  }
+  return out;
+}
+
+export function mergeCompoundParts(specs: ReadonlyArray<CompoundPartSpec>): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const partColors: number[] = [];
+  const texWeights: number[] = [];
+  const intraOccs: number[] = [];
+
+  const tmpCol = new THREE.Color();
+  const normalMat = new THREE.Matrix3();
+  const combinedMat = new THREE.Matrix4();
+  const va = new THREE.Vector3();
+  const vb = new THREE.Vector3();
+  const vc = new THREE.Vector3();
+  const na = new THREE.Vector3();
+  const nb = new THREE.Vector3();
+  const nc = new THREE.Vector3();
+
+  for (const spec of specs) {
+    const geom = spec.geometry;
+    const posAttr = geom.getAttribute('position');
+    if (!posAttr) continue;
+    const normAttr = geom.getAttribute('normal');
+    const uvAttr = geom.getAttribute('uv');
+    const occAttr = geom.getAttribute('aAutoOcc');
+    const idxAttr = geom.getIndex();
+
+    tmpCol.setHex(spec.srgbHex, THREE.SRGBColorSpace);
+    const cr = tmpCol.r;
+    const cg = tmpCol.g;
+    const cb = tmpCol.b;
+    const tw = spec.texWeight ?? 0.0;
+
+    const comps =
+      spec.componentFilter || spec.componentTransform
+        ? extractConnectedComponents(geom)
+        : [
+            {
+              triIndices: Array.from(
+                { length: Math.floor((idxAttr ? idxAttr.count : posAttr.count) / 3) },
+                (_, i) => i,
+              ),
+              info: {
+                box: new THREE.Box3(),
+                center: new THREE.Vector3(),
+                size: new THREE.Vector3(),
+              },
+            },
+          ];
+
+    for (const comp of comps) {
+      if (spec.componentFilter && !spec.componentFilter(comp.info)) continue;
+      const compLocalMat = spec.componentTransform ? spec.componentTransform(comp.info) : null;
+
+      let activeMat: THREE.Matrix4 | null = null;
+      if (spec.matrix && compLocalMat) {
+        activeMat = combinedMat.multiplyMatrices(spec.matrix, compLocalMat);
+      } else if (spec.matrix) {
+        activeMat = spec.matrix;
+      } else if (compLocalMat) {
+        activeMat = compLocalMat;
+      }
+      if (activeMat) {
+        normalMat.getNormalMatrix(activeMat);
+      }
+
+      const readV = (vIdx: number, outP: THREE.Vector3, outN: THREE.Vector3): [number, number, number] => {
+        outP.set(posAttr.getX(vIdx), posAttr.getY(vIdx), posAttr.getZ(vIdx));
+        if (normAttr) {
+          outN.set(normAttr.getX(vIdx), normAttr.getY(vIdx), normAttr.getZ(vIdx));
+        } else {
+          outN.set(0, 1, 0);
+        }
+        if (activeMat) {
+          outP.applyMatrix4(activeMat);
+          outN.applyMatrix3(normalMat).normalize();
+        }
+        const u = uvAttr ? uvAttr.getX(vIdx) : 0.5;
+        const v = uvAttr ? uvAttr.getY(vIdx) : 0.5;
+        const occ = occAttr ? occAttr.getX(vIdx) : 1.0;
+        return [u, v, occ];
+      };
+
+      for (const t of comp.triIndices) {
+        const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
+        const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
+        const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+
+        const [u0, v0, o0] = readV(i0, va, na);
+        const [u1, v1, o1] = readV(i1, vb, nb);
+        const [u2, v2, o2] = readV(i2, vc, nc);
+
+        let useFlatN = Boolean(spec.flatFacetNormals);
+        let fnx = 0;
+        let fny = 1;
+        let fnz = 0;
+        const e1x = vb.x - va.x;
+        const e1y = vb.y - va.y;
+        const e1z = vb.z - va.z;
+        const e2x = vc.x - va.x;
+        const e2y = vc.y - va.y;
+        const e2z = vc.z - va.z;
+        const cx = e1y * e2z - e1z * e2y;
+        const cy = e1z * e2x - e1x * e2z;
+        const cz = e1x * e2y - e1y * e2x;
+        const cLen = Math.hypot(cx, cy, cz);
+        if (cLen > 1e-10) {
+          fnx = cx / cLen;
+          fny = cy / cLen;
+          fnz = cz / cLen;
+        } else {
+          useFlatN = false;
+        }
+
+        // Preserve positive CCW winding if activeMat had negative determinant (mirror flip)
+        const flipWinding = activeMat !== null && activeMat.determinant() < 0;
+        if (flipWinding) {
+          fnx = -fnx;
+          fny = -fny;
+          fnz = -fnz;
+        }
+
+        const rawVerts: ReadonlyArray<[THREE.Vector3, THREE.Vector3, number, number, number]> = flipWinding
+          ? [
+              [va, na, u0, v0, o0],
+              [vc, nc, u2, v2, o2],
+              [vb, nb, u1, v1, o1],
+            ]
+          : [
+              [va, na, u0, v0, o0],
+              [vb, nb, u1, v1, o1],
+              [vc, nc, u2, v2, o2],
+            ];
+
+        for (const [p, n, uRaw, vRaw, occ] of rawVerts) {
+          positions.push(p.x, p.y, p.z);
+          let outNx = useFlatN ? fnx : n.x;
+          let outNy = useFlatN ? fny : n.y;
+          let outNz = useFlatN ? fnz : n.z;
+          if (spec.snapCardinalNormals) {
+            const ax = Math.abs(fnx);
+            const ay = Math.abs(fny);
+            const az = Math.abs(fnz);
+            if (ay >= ax && ay >= az) {
+              outNx = 0;
+              outNy = fny >= 0 ? 1 : -1;
+              outNz = 0;
+            } else if (az >= ax) {
+              outNx = 0;
+              outNy = 0;
+              outNz = fnz >= 0 ? 1 : -1;
+            } else {
+              outNx = fnx >= 0 ? 1 : -1;
+              outNy = 0;
+              outNz = 0;
+            }
+          } else if (spec.macroNormalBlend !== undefined && spec.macroNormalBlend > 0) {
+            const blend = spec.macroNormalBlend;
+            let mx: number;
+            let my: number;
+            let mz: number;
+            if (spec.macroNormalMode === 'cable-tray') {
+              mx = (p.x / 0.22) * 0.86;
+              my = (p.y - 3.34) * 1.3 - 0.18;
+              mz = 0.0;
+            } else {
+              mx = (p.x / 3.6) * 0.78;
+              my = (p.y - 3.72) * 1.25 - 0.04;
+              mz = 0.0;
+            }
+            const mLen = Math.hypot(mx, my, mz) || 1;
+            mx /= mLen;
+            my /= mLen;
+            mz /= mLen;
+            outNx = outNx * (1 - blend) + mx * blend;
+            outNy = outNy * (1 - blend) + my * blend;
+            outNz = outNz * (1 - blend) + mz * blend;
+            const oLen = Math.hypot(outNx, outNy, outNz) || 1;
+            outNx /= oLen;
+            outNy /= oLen;
+            outNz /= oLen;
+          }
+          normals.push(outNx, outNy, outNz);
+          const [u, v] = spec.uvMapper ? spec.uvMapper(p, [uRaw, vRaw]) : [uRaw, vRaw];
+          uvs.push(u, v);
+          partColors.push(cr, cg, cb);
+          texWeights.push(tw);
+          intraOccs.push(occ);
+        }
+      }
+    }
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  out.setAttribute('aPartColor', new THREE.Float32BufferAttribute(partColors, 3));
+  out.setAttribute('aTexWeight', new THREE.Float32BufferAttribute(texWeights, 1));
+  out.setAttribute('aIntraOcc', new THREE.Float32BufferAttribute(intraOccs, 1));
+  out.setAttribute('aAutoOcc', new THREE.Float32BufferAttribute(intraOccs.slice(), 1));
+  out.computeBoundingBox();
+  out.computeBoundingSphere();
+  return out;
+}
+
+function findMeshMap(root: THREE.Object3D): Map<string, THREE.Mesh> {
+  const map = new Map<string, THREE.Mesh>();
+  root.updateMatrixWorld(true);
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh) {
+      map.set(obj.name, obj);
+    }
+  });
+  return map;
+}
+
+function scaleAroundPointMatrix(center: THREE.Vector3, sx: number, sy: number, sz: number): THREE.Matrix4 {
+  const t1 = new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z);
+  const sc = new THREE.Matrix4().makeScale(sx, sy, sz);
+  const t2 = new THREE.Matrix4().makeTranslation(center.x, center.y, center.z);
+  return t2.multiply(sc).multiply(t1);
+}
+
+export interface AdaptedE233CarGeometries {
+  readonly runningGear: THREE.BufferGeometry;
+  readonly carbody: THREE.BufferGeometry;
+  readonly glassFrontCab: THREE.BufferGeometry;
+  readonly glassSidePosX: THREE.BufferGeometry;
+  readonly glassSideNegX: THREE.BufferGeometry;
+}
+
+export function buildAdaptedE233CarGeometries(kit: StationKitBundle): AdaptedE233CarGeometries {
+  const car = kit.createE233Car();
+  prebakePrefabInternalAo(car);
+  const byName = findMeshMap(car);
+
+  const getG = (name: string): THREE.BufferGeometry => {
+    const m = byName.get(name);
+    if (!m) throw new Error(`StationKit E233 mesh "${name}" missing`);
+    return m.geometry;
+  };
+
+  const runningGear = mergeCompoundParts([
+    { geometry: getG('e233_narrow_gauge_wheelsets'), srgbHex: 0x7c6858 },
+    { geometry: getG('e233_dt71_bogie_frames'), srgbHex: 0x525d68 },
+    { geometry: getG('e233_underframe_equipment'), srgbHex: 0x4c5762 },
+  ]);
+
+  const mapTrainBodyUv = (p: THREE.Vector3): [number, number] => [
+    p.z * 0.22 + 0.5,
+    Math.max(0.02, Math.min(0.98, (p.y - 0.95) / 2.25)),
+  ];
+
+  const carbody = mergeCompoundParts([
+    { geometry: getG('e233_stainless_body_shell'), srgbHex: 0xa2aaa0, texWeight: 0.72, uvMapper: mapTrainBodyUv },
+    { geometry: getG('e233_recessed_passenger_doors'), srgbHex: 0x9aa298, texWeight: 0.65, uvMapper: mapTrainBodyUv },
+    { geometry: getG('e233_chuo_orange_stripes'), srgbHex: 0xc86438, texWeight: 0.0 },
+    { geometry: getG('e233_window_rubber_gaskets'), srgbHex: 0x747e84, texWeight: 0.0 },
+    { geometry: getG('e233_roof_cantrail_shell'), srgbHex: 0x788e6e, texWeight: 0.0 },
+    { geometry: getG('e233_rooftop_au726_hvac'), srgbHex: 0x98a096, texWeight: 0.0 },
+    { geometry: getG('e233_ps33d_pantograph'), srgbHex: 0x7c8892, texWeight: 0.0 },
+    { geometry: getG('e233_pantograph_insulators'), srgbHex: 0xd6dcd8, texWeight: 0.0 },
+    { geometry: getG('e233_interior_cabin_shell'), srgbHex: 0x727c84, texWeight: 0.0 },
+    { geometry: getG('e233_longitudinal_seats'), srgbHex: 0x92646a, texWeight: 0.0 },
+    { geometry: getG('e233_stanchions_and_straps'), srgbHex: 0x8c969c, texWeight: 0.0 },
+  ]);
+
+  const glassSrc = getG('e233_window_tinted_glass');
+  const glassFrontCab = mergeCompoundParts([
+    {
+      geometry: glassSrc,
+      srgbHex: 0x2b4a66,
+      componentFilter: (info) => info.center.z < -9.6,
+    },
+  ]);
+  const glassSidePosX = mergeCompoundParts([
+    {
+      geometry: glassSrc,
+      srgbHex: 0x2b4a66,
+      componentFilter: (info) => info.center.z >= -9.6 && info.center.x > 0,
+    },
+  ]);
+  const glassSideNegX = mergeCompoundParts([
+    {
+      geometry: glassSrc,
+      srgbHex: 0x2b4a66,
+      componentFilter: (info) => info.center.z >= -9.6 && info.center.x < 0,
+    },
+  ]);
+
+  return {
+    runningGear,
+    carbody,
+    glassFrontCab,
+    glassSidePosX,
+    glassSideNegX,
+  };
+}
+
+export interface AdaptedCanopyKitGeometries {
+  readonly pillarPlain: THREE.BufferGeometry;
+  readonly pillarWithHelicalVines: THREE.BufferGeometry;
+  readonly pillarSignFront: THREE.BufferGeometry;
+  readonly trussOpenSky: THREE.BufferGeometry;
+  readonly trussWithRoofDeck: THREE.BufferGeometry;
+  readonly cableLadderWithConduits: THREE.BufferGeometry;
+  readonly aerialVineDrape: THREE.BufferGeometry;
+}
+
+export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedCanopyKitGeometries {
+  const bay = kit.createCanopyBay();
+  const byName = findMeshMap(bay);
+  // Prebake intra-kit AO on pillars only; keep overhead trusses clean so anime cel plateaus stay razor-sharp!
+  const pillarAoGroup = new THREE.Group();
+  for (const pName of ['canopy_pillar_plinth', 'canopy_pillar_shaft']) {
+    const pm = byName.get(pName);
+    if (pm) pillarAoGroup.add(pm.clone());
+  }
+  prebakePrefabInternalAo(pillarAoGroup);
+  const pillarAoMap = findMeshMap(pillarAoGroup);
+
+  const vinesGrp = kit.createRuinedProp('climbingVines');
+  const vineMesh = findMeshMap(vinesGrp).get('ruined_3d_climbing_vine_stems')!;
+
+  const getG = (name: string): THREE.BufferGeometry => {
+    const m = byName.get(name);
+    if (!m) throw new Error(`StationKit canopy mesh "${name}" missing`);
+    return m.geometry;
+  };
+
+  const mapPillarUv = (p: THREE.Vector3): [number, number] => {
+    const u = Math.abs(p.x) >= Math.abs(p.z) ? p.z + 0.5 : p.x + 0.5;
+    return [u, Math.max(0.02, Math.min(0.98, p.y / 3.16))];
+  };
+
+  const plinthTrimMat = new THREE.Matrix4().makeScale(0.85, 1.0, 0.85);
+  const pillarSpecs: CompoundPartSpec[] = [
+    {
+      geometry: pillarAoMap.get('canopy_pillar_plinth')!.geometry,
+      matrix: plinthTrimMat,
+      srgbHex: 0x8a9288,
+      texWeight: 0.45,
+      uvMapper: mapPillarUv,
+    },
+    { geometry: pillarAoMap.get('canopy_pillar_shaft')!.geometry, srgbHex: 0xb2b8b0, texWeight: 0.82, uvMapper: mapPillarUv },
+  ];
+
+  const pillarPlain = mergeCompoundParts(pillarSpecs);
+  const pillarWithHelicalVines = mergeCompoundParts([
+    ...pillarSpecs,
+    {
+      geometry: vineMesh.geometry,
+      srgbHex: 0x729652,
+      texWeight: 0.0,
+      // Keep the two closed helical pillar-wrapping woody vine stems (`box.min.x > -0.45`)
+      componentFilter: (info) => info.box.min.x > -0.45,
+    },
+  ]);
+
+  const pillarSignFront = mergeCompoundParts([
+    {
+      geometry: getG('canopy_pillar_sign_bezel'),
+      srgbHex: 0xebe7dc,
+      texWeight: 1.0,
+      componentFilter: (info) => info.center.z > 0.1,
+      uvMapper: (p) => [
+        Math.max(0.01, Math.min(0.99, (p.x + 0.12) / 0.24)),
+        Math.max(0.01, Math.min(0.99, (p.y - 1.22) / 1.32)),
+      ],
+    },
+  ]);
+
+  const zTrimMat = new THREE.Matrix4().makeScale(1.0, 1.0, 0.994);
+
+  const openTrussSpecs: CompoundPartSpec[] = [
+    { geometry: getG('canopy_ibeam_rafters'), srgbHex: 0x70808c, macroNormalBlend: 0.94, macroNormalMode: 'truss' },
+    {
+      geometry: getG('canopy_lattice_truss'),
+      srgbHex: 0x768692,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'truss',
+      // Exclude the 4 central pillar knee-brace components (`box.min.y < 3.25m`)
+      componentFilter: (info) => info.box.min.y >= 3.30,
+    },
+    {
+      geometry: getG('canopy_longitudinal_purlins'),
+      matrix: zTrimMat,
+      srgbHex: 0x6c7c88,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'truss',
+    },
+    { geometry: getG('canopy_light_housings'), srgbHex: 0x82909a, macroNormalBlend: 0.94, macroNormalMode: 'truss' },
+  ];
+
+  const trussOpenSky = mergeCompoundParts(openTrussSpecs);
+  const trussWithRoofDeck = mergeCompoundParts([
+    ...openTrussSpecs,
+    {
+      geometry: getG('canopy_corrugated_roof_deck'),
+      matrix: zTrimMat,
+      srgbHex: 0x5c6c74,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'truss',
+    },
+  ]);
+
+  const trayCenterMat = new THREE.Matrix4().compose(
+    new THREE.Vector3(-0.78, 0, 0),
+    new THREE.Quaternion(),
+    new THREE.Vector3(1.0, 1.0, 0.994),
+  );
+  const cableLadderWithConduits = mergeCompoundParts([
+    {
+      geometry: getG('canopy_cable_ladder_tray'),
+      matrix: trayCenterMat,
+      srgbHex: 0x687884,
+      macroNormalBlend: 0.92,
+      macroNormalMode: 'cable-tray',
+    },
+    {
+      geometry: getG('canopy_sagging_cable_bundles'),
+      matrix: trayCenterMat,
+      srgbHex: 0x54606c,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'cable-tray',
+    },
+  ]);
+
+  // Extract the standalone closed 3D catenary vine drape component (`box.min.x <= -0.45`) centered at origin!
+  const vineDrapeMat = new THREE.Matrix4().makeTranslation(0.83, -2.58, 0.22);
+  const aerialVineDrape = mergeCompoundParts([
+    {
+      geometry: vineMesh.geometry,
+      matrix: vineDrapeMat,
+      srgbHex: 0x4d6236,
+      componentFilter: (info) => info.box.min.x <= -0.45,
+    },
+  ]);
+
+  return {
+    pillarPlain,
+    pillarWithHelicalVines,
+    pillarSignFront,
+    trussOpenSky,
+    trussWithRoofDeck,
+    cableLadderWithConduits,
+    aerialVineDrape,
+  };
+}
+
+export interface AdaptedHeroPropsGeometries {
+  readonly ruinedHangingSign: THREE.BufferGeometry;
+  readonly ruinedRecyclingBin: THREE.BufferGeometry;
+  readonly ruinedVendingMachine: THREE.BufferGeometry;
+  readonly ruinedConcreteSlabs: THREE.BufferGeometry;
+  readonly gnarledTreeTrunk: THREE.BufferGeometry;
+  readonly screenDoorBay: THREE.BufferGeometry;
+  readonly waitingBench: THREE.BufferGeometry;
+  readonly catenaryMastLower: THREE.BufferGeometry;
+  readonly catenaryMastUpper: THREE.BufferGeometry;
+}
+
+export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedHeroPropsGeometries {
+  // 1. Crooked Snapped-Rod `JC 07 高円寺` Hanging Station Sign (`ruined_hanging_sign`)
+  //    Mirror local X (`makeScale(-1, 1, 1)`, winding auto-preserved!) so when facing +Z toward the hero camera:
+  //    - Left (`Nakano`) end is HIGH with intact taut hanger rod
+  //    - Right (`Asagaya`) end DROOPS DOWN by -14.5deg with snapped curling rod — matching `hero-01` 1:1!
+  const signGrp = kit.createRuinedProp('ruinedHangingSign');
+  prebakePrefabInternalAo(signGrp);
+  const signMeshes = findMeshMap(signGrp);
+  const signFrameG = signMeshes.get('ruined_sign_bent_frame_and_rods')!.geometry;
+  const signFaceG = signMeshes.get('ruined_sign_cracked_faces')!.geometry;
+  if (!signFaceG.boundingBox) signFaceG.computeBoundingBox();
+  const sfCenter = new THREE.Vector3();
+  signFaceG.boundingBox!.getCenter(sfCenter);
+  const mirrorSignX = new THREE.Matrix4().makeScale(-1, 1, 1);
+  // After X-mirror, the sign slopes down to +X by -0.25 rad (`dy / dx = -tan(0.25)`), so un-rotating by +0.25 flattens it!
+  const cosRoll = Math.cos(0.25);
+  const sinRoll = Math.sin(0.25);
+
+  const ruinedHangingSign = mergeCompoundParts([
+    { geometry: signFrameG, matrix: mirrorSignX, srgbHex: 0xb6c0c6, texWeight: 0.0, flatFacetNormals: true },
+    {
+      geometry: signFaceG,
+      matrix: mirrorSignX,
+      srgbHex: 0xe6e2d6,
+      texWeight: 1.0,
+      flatFacetNormals: true,
+      componentTransform: (info) => {
+        const zPull = info.center.z >= 0 ? -0.012 : 0.012;
+        return new THREE.Matrix4()
+          .makeTranslation(0, 0, zPull)
+          .multiply(scaleAroundPointMatrix(info.center, 1.024, 1.06, 1.35));
+      },
+      uvMapper: (p) => {
+        // `p` is already transformed by `mirrorSignX * compLocalMat` (`x` mirrored around 0)
+        const dx = p.x - -sfCenter.x;
+        const dy = p.y - sfCenter.y;
+        const ux = dx * cosRoll - dy * sinRoll;
+        const uy = dx * sinRoll + dy * cosRoll;
+        const u = Math.max(0.01, Math.min(0.99, ux / 2.04 + 0.5));
+        const v = Math.max(0.01, Math.min(0.99, uy / 0.45 + 0.5));
+        return [u, v];
+      },
+    },
+  ]);
+
+  // 2. Battered 7°-Leaning Recycling Bin (`ruined_recycling_bin`)
+  const binGrp = kit.createRuinedProp('ruinedRecyclingBin');
+  prebakePrefabInternalAo(binGrp);
+  const binMeshes = findMeshMap(binGrp);
+  const ruinedRecyclingBin = mergeCompoundParts([
+    {
+      geometry: binMeshes.get('ruined_bin_battered_body')!.geometry,
+      srgbHex: 0x6e786a,
+      texWeight: 0.75,
+      uvMapper: (p) => [
+        Math.max(0.02, Math.min(0.98, p.x / 0.65 + 0.5)),
+        Math.max(0.02, Math.min(0.98, p.y / 0.72)),
+      ],
+    },
+    { geometry: binMeshes.get('ruined_bin_dented_hood')!.geometry, srgbHex: 0x9aa492, texWeight: 0.0 },
+  ]);
+
+  // 3. Buckled Crushed Vending Machine (`ruined_vending_machine`)
+  const vendGrp = kit.createRuinedProp('ruinedVendingMachine');
+  prebakePrefabInternalAo(vendGrp);
+  const vendMeshes = findMeshMap(vendGrp);
+  const ruinedVendingMachine = mergeCompoundParts([
+    {
+      geometry: vendMeshes.get('ruined_vending_buckled_cabinet')!.geometry,
+      srgbHex: 0xbac0b6,
+      texWeight: 0.86,
+      uvMapper: (p) => [
+        Math.max(0.02, Math.min(0.98, p.x / 1.0 + 0.5)),
+        Math.max(0.02, Math.min(0.98, p.y / 1.8)),
+      ],
+    },
+    { geometry: vendMeshes.get('ruined_vending_collapsed_shelves')!.geometry, srgbHex: 0x9aa4a6, texWeight: 0.0 },
+    { geometry: vendMeshes.get('ruined_vending_cans_red')!.geometry, srgbHex: 0xc84832, texWeight: 0.0 },
+    { geometry: vendMeshes.get('ruined_vending_cans_green')!.geometry, srgbHex: 0x3e9846, texWeight: 0.0 },
+    { geometry: vendMeshes.get('ruined_vending_cans_gold')!.geometry, srgbHex: 0xd4a634, texWeight: 0.0 },
+    { geometry: vendMeshes.get('ruined_vending_shattered_glass')!.geometry, srgbHex: 0x6890ac, texWeight: 0.0 },
+  ]);
+
+  // 4. Voronoi-Fractured Heaved Concrete Platform Slabs + Bonded Tactile Tiles (-18mm mortar embed) + Bent Rebar
+  const slabGrp = kit.createRuinedProp('ruinedConcreteSlabs');
+  prebakePrefabInternalAo(slabGrp);
+  const slabMeshes = findMeshMap(slabGrp);
+  const tactileBondMat = new THREE.Matrix4().makeTranslation(0, -0.018, 0);
+  const ruinedConcreteSlabs = mergeCompoundParts([
+    { geometry: slabMeshes.get('ruined_fractured_concrete_slabs')!.geometry, srgbHex: 0x8e968c },
+    {
+      geometry: slabMeshes.get('ruined_heaved_tactile_tiles')!.geometry,
+      matrix: tactileBondMat,
+      srgbHex: 0xc2b638,
+    },
+    { geometry: slabMeshes.get('ruined_exposed_bent_rebar')!.geometry, srgbHex: 0x7e4e38 },
+  ]);
+
+  // 5. Gnarled Flared-Root Leaning Hero Tree Trunk (`ruined_hero_gnarled_tree`, 3,212 tris)
+  const treeGrp = kit.createRuinedProp('gnarledTreeTrunk');
+  const treeMeshes = findMeshMap(treeGrp);
+  const gnarledTreeTrunk = mergeCompoundParts([
+    { geometry: treeMeshes.get('ruined_hero_gnarled_tree')!.geometry, srgbHex: 0x665240 },
+  ]);
+
+  // 6. Half-Height Platform Screen Door Bay (`jr-screen-door-bay.glb`, exact 1.100m height!)
+  //    Tuck base plinth, top bullnose cap, warning stripes & gate glass 10mm into cabinet body so minThickness >= 16mm!
+  const psdGrp = kit.createScreenDoorBay();
+  prebakePrefabInternalAo(psdGrp);
+  const psdMeshes = findMeshMap(psdGrp);
+  const screenDoorBay = mergeCompoundParts([
+    {
+      geometry: psdMeshes.get('psd_floor_guide_track')!.geometry,
+      srgbHex: 0x384046,
+      componentFilter: (info) => info.size.y >= 0.025,
+      componentTransform: (info) =>
+        new THREE.Matrix4()
+          .makeTranslation(0, info.box.min.y, 0)
+          .multiply(new THREE.Matrix4().makeScale(1, 1.35, 1))
+          .multiply(new THREE.Matrix4().makeTranslation(0, -info.box.min.y, 0)),
+    },
+    { geometry: psdMeshes.get('psd_cabinet_housings')!.geometry, srgbHex: 0xa8b0a4 },
+    {
+      geometry: psdMeshes.get('psd_bullnose_stainless_top_cap')!.geometry,
+      srgbHex: 0x929ea4,
+      componentTransform: (info) =>
+        new THREE.Matrix4()
+          .makeTranslation(0, info.box.max.y, 0)
+          .multiply(new THREE.Matrix4().makeScale(1, 1.35, 1))
+          .multiply(new THREE.Matrix4().makeTranslation(0, -info.box.max.y, 0)),
+    },
+    {
+      geometry: psdMeshes.get('psd_chuo_warning_stripes')!.geometry,
+      srgbHex: 0xc25a32,
+      componentTransform: (info) =>
+        new THREE.Matrix4().makeTranslation(info.center.x >= 0 ? -0.012 : 0.012, 0, 0),
+    },
+    {
+      geometry: psdMeshes.get('psd_sliding_gate_frames')!.geometry,
+      srgbHex: 0x7e8a90,
+      componentTransform: (info) => scaleAroundPointMatrix(info.center, 1.0, 1.0, 1.03),
+    },
+    {
+      geometry: psdMeshes.get('psd_sliding_gate_glass')!.geometry,
+      srgbHex: 0x4c6e84,
+      componentTransform: (info) => scaleAroundPointMatrix(info.center, 1.45, 1.08, 1.08),
+    },
+  ]);
+
+  // 7. Curved-Slat Wooden/Steel Waiting Bench (`prop_waiting_bench`)
+  const benchGrp = kit.createCleanProp('waitingBench');
+  prebakePrefabInternalAo(benchGrp);
+  const benchMeshes = findMeshMap(benchGrp);
+  const waitingBench = mergeCompoundParts([
+    { geometry: benchMeshes.get('bench_cast_metal_frame')!.geometry, srgbHex: 0x3c444a },
+    { geometry: benchMeshes.get('bench_curved_wood_slats')!.geometry, srgbHex: 0x7e5e44 },
+  ]);
+
+  // 8. Steel Catenary Mast + Transformers + Ribbed White Ceramic Insulators (`prop_catenary_mast`)
+  //    Split strictly by closed connected components:
+  //    - `catenaryMastLower`: base plate + vertical tapered column + twin pole transformers & transformer bushings (`box.min.x > -0.35`)
+  //    - `catenaryMastUpper`: cantilevered horizontal cross-arms, stay rods, upper collars & suspension insulators (`box.min.x <= -0.35 || box.min.y >= 4.35`)
+  const mastGrp = kit.createCleanProp('catenaryMast');
+  prebakePrefabInternalAo(mastGrp);
+  const mastMeshes = findMeshMap(mastGrp);
+  const mastSteelG = mastMeshes.get('catenary_mast_and_transformers')!.geometry;
+  const mastInsG = mastMeshes.get('catenary_ceramic_insulators')!.geometry;
+
+  const isLowerMastComp = (info: ComponentBoundsInfo): boolean =>
+    info.box.min.x > -0.30 && info.box.min.y < 4.30;
+
+  const catenaryMastLower = mergeCompoundParts([
+    { geometry: mastSteelG, srgbHex: 0x6e7e8a, componentFilter: isLowerMastComp, flatFacetNormals: true },
+    { geometry: mastInsG, srgbHex: 0xdce2e6, componentFilter: (info) => info.box.max.y <= 4.10, flatFacetNormals: true },
+  ]);
+
+  const catenaryMastUpper = mergeCompoundParts([
+    { geometry: mastSteelG, srgbHex: 0x6e7e8a, componentFilter: (info) => !isLowerMastComp(info), flatFacetNormals: true },
+    { geometry: mastInsG, srgbHex: 0xdce2e6, componentFilter: (info) => info.box.max.y > 4.10, flatFacetNormals: true },
+  ]);
+
+  return {
+    ruinedHangingSign,
+    ruinedRecyclingBin,
+    ruinedVendingMachine,
+    ruinedConcreteSlabs,
+    gnarledTreeTrunk,
+    screenDoorBay,
+    waitingBench,
+    catenaryMastLower,
+    catenaryMastUpper,
+  };
+}

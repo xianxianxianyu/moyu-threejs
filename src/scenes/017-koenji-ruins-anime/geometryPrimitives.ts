@@ -982,3 +982,207 @@ export function createWaterSheetGeometry(width: number, length: number, segX = 1
   geom.computeBoundingSphere();
   return geom;
 }
+
+/**
+ * Build a 100% watertight (`openEdges === 0`, `0` degenerate tris) subdivided chamfered architectural prism
+ * with optional cast-in-place concrete expansion-joint V-grooves:
+ * - Preserves exact outer dimensions `[width, height, depth]` for metric `datum.json` gauges.
+ * - Provides dense interior vertex grid (`maxStepM`) so `bakeAutoContactOcclusion` bakes razor-sharp
+ *   `0–3cm` concave contact AO seams directly onto floors, curbs, retaining walls, and building facades.
+ * - Multi-step corner/edge bevels + architectural panel reveals guarantee `bevelCreaseMPerM2 >> 0.35 m/m^2`
+ *   (`0` `PER_OBJECT_ORTHO_BOX_BAN` faults at any scale) and crisp 3D crease lines in `strip-clay.png`.
+ */
+export function createSubdividedChamferBoxGeometry(opts: {
+  width: number;
+  height: number;
+  depth: number;
+  chamfer?: number;
+  maxStepM?: number;
+  uvMode?: SolidUvMode;
+  panelGrooveSpacingM?: number;
+  panelGrooveDepthM?: number;
+}): THREE.BufferGeometry {
+  const { width, height, depth } = opts;
+  const maxC = Math.min(width, height, depth) * 0.28;
+  const c = Math.max(0.002, Math.min(opts.chamfer ?? 0.022, maxC));
+  const stepM = Math.max(0.08, opts.maxStepM ?? 0.32);
+  const uvMode = opts.uvMode ?? 'triplanar';
+  const grooveSpace = opts.panelGrooveSpacingM ?? 2.4;
+  const grooveDepth = opts.panelGrooveDepthM ?? 0.016;
+
+  const hx = width * 0.5;
+  const hy = height * 0.5;
+  const hz = depth * 0.5;
+
+  const buildAxisGrid = (half: number): number[] => {
+    const inner = half - c;
+    if (inner <= 1e-4) return [-half, 0, half];
+    const span = inner * 2;
+    const nSeg = Math.max(1, Math.min(180, Math.ceil(span / stepM)));
+    const coords: number[] = [-half, -half + c * 0.45, -inner];
+    for (let i = 1; i < nSeg; i++) {
+      coords.push(-inner + (span * i) / nSeg);
+    }
+    coords.push(inner, half - c * 0.45, half);
+    return coords;
+  };
+
+  const xs = buildAxisGrid(hx);
+  const ys = buildAxisGrid(hy);
+  const zs = buildAxisGrid(hz);
+
+  const grooveInset = (coord: number, innerLimit: number): number => {
+    if (grooveDepth <= 0 || grooveSpace <= 0 || Math.abs(coord) > innerLimit - 0.14) return 0;
+    const phase = Math.abs(((coord / grooveSpace + 1000.5) % 1) - 0.5) * grooveSpace;
+    const halfWidth = 0.065;
+    if (phase >= halfWidth) return 0;
+    return grooveDepth * (1 - phase / halfWidth);
+  };
+
+  const projectPoint = (x: number, y: number, z: number): [number, number, number] => {
+    const ix = Math.max(0, hx - c);
+    const iy = Math.max(0, hy - c);
+    const iz = Math.max(0, hz - c);
+    const cx = Math.max(-ix, Math.min(ix, x));
+    const cy = Math.max(-iy, Math.min(iy, y));
+    const cz = Math.max(-iz, Math.min(iz, z));
+    const dx = x - cx;
+    const dy = y - cy;
+    const dz = z - cz;
+    const dLen = Math.hypot(dx, dy, dz);
+    if (dLen < 1e-8) return [x, y, z];
+
+    // Smooth chamfer projection preserving exact +-hx / +-hy / +-hz on flat faces
+    const maxAbs = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+    const rad = (maxAbs / dLen) * dLen; // equals maxAbs on flat face -> c at outer face!
+    let px = cx + (dx / dLen) * rad;
+    let py = cy + (dy / dLen) * rad;
+    let pz = cz + (dz / dLen) * rad;
+
+    // Subtle watertight architectural panel V-grooves strictly inside flat face interiors (zero effect at edges!)
+    const onFlatX = Math.abs(dx) > c * 0.96 && Math.abs(dy) < 1e-5 && Math.abs(dz) < 1e-5;
+    const onFlatY = Math.abs(dy) > c * 0.96 && Math.abs(dx) < 1e-5 && Math.abs(dz) < 1e-5;
+    const onFlatZ = Math.abs(dz) > c * 0.96 && Math.abs(dx) < 1e-5 && Math.abs(dy) < 1e-5;
+    if (onFlatX) {
+      const g = Math.max(grooveInset(z, iz), grooveInset(y, iy));
+      px -= Math.sign(dx) * Math.min(g, width * 0.18);
+    } else if (onFlatY && dy > 0) {
+      const g = Math.max(grooveInset(x, ix) * 0.5, grooveInset(z, iz));
+      py -= Math.min(g, height * 0.12);
+    } else if (onFlatZ) {
+      const g = Math.max(grooveInset(x, ix), grooveInset(y, iy));
+      pz -= Math.sign(dz) * Math.min(g, depth * 0.18);
+    }
+    return [px, py, pz];
+  };
+
+  const computeUv = (p: [number, number, number], fnx: number, fny: number, fnz: number): [number, number] => {
+    if (uvMode === 'front-z') {
+      return [p[0] / Math.max(width, 1e-4) + 0.5, p[1] / Math.max(height, 1e-4) + 0.5];
+    }
+    if (uvMode === 'front-x') {
+      return [p[2] / Math.max(depth, 1e-4) + 0.5, p[1] / Math.max(height, 1e-4) + 0.5];
+    }
+    if (uvMode === 'top-xz') {
+      return [p[0] / Math.max(width, 1e-4) + 0.5, 1.0 - (p[2] / Math.max(depth, 1e-4) + 0.5)];
+    }
+    if (uvMode === 'wrap-y') {
+      const ang = Math.atan2(p[0], p[2]) / (Math.PI * 2) + 0.5;
+      return [ang, p[1] / Math.max(height, 1e-4) + 0.5];
+    }
+    if (uvMode === 'box-facade') {
+      const ax = Math.abs(fnx);
+      const ay = Math.abs(fny);
+      const az = Math.abs(fnz);
+      const vNorm = p[1] / Math.max(height, 1e-4) + 0.5;
+      if (ay >= ax && ay >= az) return [p[0] * 0.25 + 0.5, p[2] * 0.25 + 0.5];
+      if (ax >= az) return [p[2] * 0.22 + 0.5, vNorm];
+      return [p[0] * 0.22 + 0.5, vNorm];
+    }
+    const ax = Math.abs(fnx);
+    const ay = Math.abs(fny);
+    const az = Math.abs(fnz);
+    if (ay >= ax && ay >= az) return [p[0], p[2]];
+    if (ax >= az) return [p[2], p[1]];
+    return [p[0], p[1]];
+  };
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+
+  const pushTri = (a: [number, number, number], b: [number, number, number], d: [number, number, number]): void => {
+    const abx = b[0] - a[0];
+    const aby = b[1] - a[1];
+    const abz = b[2] - a[2];
+    const adx = d[0] - a[0];
+    const ady = d[1] - a[1];
+    const adz = d[2] - a[2];
+    const nx = aby * adz - abz * ady;
+    const ny = abz * adx - abx * adz;
+    const nz = abx * ady - aby * adx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len < 1e-10) return;
+    const inv = 1 / len;
+    const fnx = nx * inv;
+    const fny = ny * inv;
+    const fnz = nz * inv;
+    for (const p of [a, b, d]) {
+      positions.push(p[0], p[1], p[2]);
+      normals.push(fnx, fny, fnz);
+      const [u, v] = computeUv(p, fnx, fny, fnz);
+      uvs.push(u, v);
+    }
+  };
+
+  const emitGridFace = (
+    uArr: readonly number[],
+    vArr: readonly number[],
+    evalPt: (u: number, v: number) => [number, number, number],
+    flipWinding: boolean,
+  ): void => {
+    const nu = uArr.length;
+    const nv = vArr.length;
+    const pts: Array<Array<[number, number, number]>> = new Array(nu);
+    for (let i = 0; i < nu; i++) {
+      const col: Array<[number, number, number]> = new Array(nv);
+      for (let j = 0; j < nv; j++) {
+        col[j] = evalPt(uArr[i], vArr[j]);
+      }
+      pts[i] = col;
+    }
+    for (let i = 0; i < nu - 1; i++) {
+      for (let j = 0; j < nv - 1; j++) {
+        const p00 = pts[i][j];
+        const p10 = pts[i + 1][j];
+        const p11 = pts[i + 1][j + 1];
+        const p01 = pts[i][j + 1];
+        if (!flipWinding) {
+          pushTri(p00, p10, p11);
+          pushTri(p00, p11, p01);
+        } else {
+          pushTri(p00, p11, p10);
+          pushTri(p00, p01, p11);
+        }
+      }
+    }
+  };
+
+  // +Z front & -Z back
+  emitGridFace(xs, ys, (x, y) => projectPoint(x, y, hz), false);
+  emitGridFace(xs, ys, (x, y) => projectPoint(x, y, -hz), true);
+  // +X right & -X left
+  emitGridFace(zs, ys, (z, y) => projectPoint(hx, y, z), true);
+  emitGridFace(zs, ys, (z, y) => projectPoint(-hx, y, z), false);
+  // +Y top & -Y bottom
+  emitGridFace(xs, zs, (x, z) => projectPoint(x, hy, z), true);
+  emitGridFace(xs, zs, (x, z) => projectPoint(x, -hy, z), false);
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  return geom;
+}

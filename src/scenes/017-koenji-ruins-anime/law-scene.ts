@@ -1,61 +1,72 @@
 /**
- * Pure-Node & Browser Shared Solid + Botanical 3D Scene Graph for `017-koenji-ruins-anime`
- * (JR Koenji Station `JC 07 高円寺` — Post-Apocalyptic Flooded Overgrown Ruins, Anime Track).
+ * Pure-Node & Browser Shared Solid + Blender 5.3 Station GLB Kit + Botanical 3D Scene Graph
+ * for `017-koenji-ruins-anime` (JR Koenji Station `JC 07 高円寺` — Post-Apocalyptic Flooded Ruins).
  *
- * Overhauled for Makoto Shinkai / Studio Ghibli film-grade craft:
- * - ZERO low-poly icosahedron bush balls or oversized triangular confetti
- * - Smooth Bishop-frame `CatmullRomCurve3` curved & tapered bark tree trunks + forked branches
- * - `3,800+` crossed contoured 7-point deciduous leaf-cluster sprigs with spherical canopy dome normals
- * - Sinuous 3D climbing ivy vines lined with delicate `4.8-8.2 cm` 5-lobed contoured ivy leaves
- * - ZERO rectangular green turf rugs: organic mossy cracked wet-concrete `platformDeckTex` topped with
- *   `2,500+` slender 3-segment curved grass blades, multi-pinnae fern fronds & white/yellow wildflowers
- * - Notched lily pads + 3D multi-petal white lotus blossoms floating on the flooded `1.067m` rail canal
- * - Complete Tokyo Koenji multi-story apartment neighborhood with balconies & rooftop HVAC penthouses for `oblique_45`
+ * Wave 2 Overhaul (`Datum · Law · Lens v2`):
+ * - Modular Blender 5.3 JR Station GLB Kit (`loadStationKit.ts` via `stationKitAdapter.ts`):
+ *   - 2 coupled full-length `20.0m` JR E233-0 Chuo Line commuter cars (`40.0m` train, `62,788` tris)
+ *     with curved cantrail roofs, rounded EPDM window gaskets, interior seats/straps, and reflective glass
+ *   - 6 repeatable `6.50m` station canopy bays with beveled I-beam rafters, 3D Warren diagonal lattice
+ *     trusses, bolted gussets, open-sky foreground Komorebi bays, far corrugated roof deck, perforated
+ *     ladder cable trays, and 3D sagging conduit bundles
+ *   - Ruined hero props: crooked snapped-rod `JC 07 高円寺` hanging signs, battered 7°-leaning recycling
+ *     bin, 2 buckled crushed vending machines with collapsed shelves & spilled 3D cans, 3 fractured
+ *     lifted rebar concrete slab clusters, 2 half-height JR screen door bays (`1.100m` exact), curved-slat
+ *     waiting benches, steel catenary masts with ribbed ceramic insulators, and 3 gnarled flared-root
+ *     leaning trees + 3D helical/draping woody vines
+ * - Dense `5,200+` contoured anime leaf sprigs, 5-lobed ivy leaves, `3,600+` curved grass blades,
+ *   woodland ferns, wildflowers, notched lily pads & 3D floating lotus blossoms
+ * - 100% Sub-Horizon Closure (`FRUSTUM_HORIZON_CLOSURE` = 0/1040 void rays)
  */
 import * as THREE from 'three';
 import {
   createCrossedLeafSprigCloudGeometry,
   createCurvedGrassMeadowGeometry,
   createCurvedIvyVineGeometry,
-  createCurvedSplineLimbSegment,
   createLilyPadClusterGeometry,
   createLotusBlossomClusterGeometry,
   createSolidPrismGeometry,
+  createSubdividedChamferBoxGeometry,
   createTaperedCylPrismGeometry,
   createWaterSheetGeometry,
   createWildflowerClusterGeometry,
   orientMeshBetweenPoints,
   type SolidUvMode,
 } from './geometryPrimitives';
+import {
+  buildAdaptedCanopyKitGeometries,
+  buildAdaptedE233CarGeometries,
+  buildAdaptedHeroPropsGeometries,
+  getKoenjiStationKit,
+} from './stationKitAdapter';
 
 export type KoenjiSemanticMaterialId =
   | 'ballast_bed'
   | 'platform_concrete'
   | 'platform_curb_mossy'
   | 'tactile_yellow'
-  | 'pillar_concrete'
+  | 'pillar_kit_compound'
   | 'pillar_hazard_stripe'
   | 'sign_pillar_vertical'
-  | 'sign_hanging_koenji'
-  | 'sign_hanging_frame'
-  | 'truss_steel'
-  | 'cable_tray_steel'
+  | 'sign_hanging_kit_compound'
+  | 'truss_kit_compound'
+  | 'cable_tray_kit_compound'
   | 'rail_steel_rusted'
   | 'sleeper_concrete'
   | 'track_balise_yellow'
   | 'canal_water'
   | 'platform_puddle'
-  | 'recycle_bin_body'
-  | 'recycle_bin_label'
-  | 'dark_cavity_interior'
-  | 'vending_ruined_body'
-  | 'vending_shelf_white'
-  | 'vending_can_accent'
-  | 'vending_can_blue'
-  | 'train_weathered_body'
-  | 'train_cab_dark'
-  | 'train_roof_slate'
-  | 'tree_bark'
+  | 'recycle_bin_kit_compound'
+  | 'vending_kit_compound'
+  | 'fractured_slabs_kit_compound'
+  | 'screen_door_kit_compound'
+  | 'bench_kit_compound'
+  | 'catenary_mast_kit_compound'
+  | 'e233_running_gear_compound'
+  | 'e233_carbody_compound'
+  | 'e233_glass_transmissive'
+  | 'tree_bark_kit_compound'
+  | 'vine_woody_kit_compound'
   | 'foliage_sprig_canopy_sun'
   | 'foliage_sprig_canopy_deep'
   | 'foliage_sprig_hedge'
@@ -74,35 +85,34 @@ export type KoenjiSemanticMaterialId =
 type AttachmentTag = 'ground' | 'rest' | 'anchor' | 'foliage-card' | 'water-plane' | 'decal';
 
 const FALLBACK_COLORS: Record<KoenjiSemanticMaterialId, number> = {
-  ballast_bed: 0x3f544e,
+  ballast_bed: 0x3d544e,
   platform_concrete: 0x969e94,
-  platform_curb_mossy: 0x618f44,
+  platform_curb_mossy: 0x5f8f42,
   tactile_yellow: 0xc2b438,
-  pillar_concrete: 0xb2b8ae,
-  pillar_hazard_stripe: 0xb8584a,
-  sign_pillar_vertical: 0xdfdcd0,
-  sign_hanging_koenji: 0xe3dfd3,
-  sign_hanging_frame: 0x727c84,
-  truss_steel: 0x6e7d8a,
-  cable_tray_steel: 0x5c6b78,
-  rail_steel_rusted: 0x7c6252,
-  sleeper_concrete: 0x6b7e78,
+  pillar_kit_compound: 0xb0b6ae,
+  pillar_hazard_stripe: 0xb85648,
+  sign_pillar_vertical: 0xe6e2d6,
+  sign_hanging_kit_compound: 0xe4e0d4,
+  truss_kit_compound: 0x6e7e8a,
+  cable_tray_kit_compound: 0x586874,
+  rail_steel_rusted: 0x7c6050,
+  sleeper_concrete: 0x647a74,
   track_balise_yellow: 0xd4b034,
-  canal_water: 0x1ea496,
+  canal_water: 0x1ca496,
   platform_puddle: 0x3b78bd,
-  recycle_bin_body: 0x7c8374,
-  recycle_bin_label: 0x8a9280,
-  dark_cavity_interior: 0x262e36,
-  vending_ruined_body: 0xb8beb4,
-  vending_shelf_white: 0xd2d6ce,
-  vending_can_accent: 0xc65b3c,
-  vending_can_blue: 0x3b78a4,
-  train_weathered_body: 0x9aa298,
-  train_cab_dark: 0x273540,
-  train_roof_slate: 0x566268,
-  tree_bark: 0x64503f,
+  recycle_bin_kit_compound: 0x768072,
+  vending_kit_compound: 0xb8beb4,
+  fractured_slabs_kit_compound: 0x8e968c,
+  screen_door_kit_compound: 0xa6aea2,
+  bench_kit_compound: 0x7c5c42,
+  catenary_mast_kit_compound: 0x6a7a86,
+  e233_running_gear_compound: 0x3a4046,
+  e233_carbody_compound: 0x9ea69c,
+  e233_glass_transmissive: 0x284662,
+  tree_bark_kit_compound: 0x665240,
+  vine_woody_kit_compound: 0x4d6236,
   foliage_sprig_canopy_sun: 0x58b83c,
-  foliage_sprig_canopy_deep: 0x2f883c,
+  foliage_sprig_canopy_deep: 0x2d883c,
   foliage_sprig_hedge: 0x38963c,
   foliage_ivy_vine: 0x4eae38,
   foliage_meadow_grass: 0x48a436,
@@ -117,7 +127,12 @@ const FALLBACK_COLORS: Record<KoenjiSemanticMaterialId, number> = {
   distant_haze_structure: 0x9ec0d6,
 };
 
-export function buildLawScene(): THREE.Group {
+export async function buildLawScene(): Promise<THREE.Group> {
+  const kit = await getKoenjiStationKit();
+  const e233Kit = buildAdaptedE233CarGeometries(kit);
+  const canopyKit = buildAdaptedCanopyKitGeometries(kit);
+  const propsKit = buildAdaptedHeroPropsGeometries(kit);
+
   const root = new THREE.Group();
   root.name = 'koenji_ruins_anime_root';
 
@@ -125,15 +140,19 @@ export function buildLawScene(): THREE.Group {
   const getMat = (id: KoenjiSemanticMaterialId): THREE.MeshStandardMaterial => {
     let m = nodeMatCache.get(id);
     if (!m) {
-      const isWater = id === 'canal_water' || id === 'platform_puddle';
+      const isTransmissive =
+        id === 'canal_water' || id === 'platform_puddle' || id === 'e233_glass_transmissive';
       m = new THREE.MeshStandardMaterial({
         name: `koenji_${id}`,
         color: FALLBACK_COLORS[id],
-        roughness: isWater ? 0.08 : 0.68,
-        metalness: 0.0,
-        transparent: isWater,
-        opacity: isWater ? 0.62 : 1.0,
+        roughness: isTransmissive ? 0.06 : 0.66,
+        metalness: id === 'rail_steel_rusted' ? 0.92 : 0.0,
+        transparent: isTransmissive,
+        opacity: isTransmissive ? 0.66 : 1.0,
       });
+      if (isTransmissive) m.userData.opticalClass = 'transmissive';
+      else if (id === 'rail_steel_rusted') m.userData.opticalClass = 'metal';
+      else m.userData.opticalClass = 'dielectric';
       nodeMatCache.set(id, m);
     }
     return m;
@@ -146,8 +165,10 @@ export function buildLawScene(): THREE.Group {
     pos?: [number, number, number];
     rot?: [number, number, number];
     quat?: THREE.Quaternion;
+    scale?: [number, number, number];
     attachment: AttachmentTag;
     supportParent?: string;
+    surfaceRole?: string;
     castShadow?: boolean;
     receiveShadow?: boolean;
   }): THREE.Mesh => {
@@ -156,18 +177,18 @@ export function buildLawScene(): THREE.Group {
     if (opts.pos) mesh.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
     if (opts.quat) mesh.quaternion.copy(opts.quat);
     else if (opts.rot) mesh.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
-    mesh.castShadow = opts.castShadow ?? (opts.attachment !== 'water-plane');
+    if (opts.scale) mesh.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+    mesh.castShadow = opts.castShadow ?? opts.attachment !== 'water-plane';
     mesh.receiveShadow = opts.receiveShadow ?? true;
     mesh.userData.attachment = opts.attachment;
     mesh.userData.koenjiMat = opts.matId;
-    if (opts.supportParent) {
-      mesh.userData.supportParent = opts.supportParent;
-    }
+    if (opts.supportParent) mesh.userData.supportParent = opts.supportParent;
+    if (opts.surfaceRole) mesh.userData.surfaceRole = opts.surfaceRole;
     root.add(mesh);
     return mesh;
   };
 
-  const addBox = (opts: {
+  const addPrism = (opts: {
     name: string;
     size: [number, number, number];
     pos: [number, number, number];
@@ -177,6 +198,7 @@ export function buildLawScene(): THREE.Group {
     matId: KoenjiSemanticMaterialId;
     attachment: AttachmentTag;
     supportParent?: string;
+    surfaceRole?: string;
   }): THREE.Mesh =>
     addMesh({
       name: opts.name,
@@ -184,7 +206,7 @@ export function buildLawScene(): THREE.Group {
         opts.size[0],
         opts.size[1],
         opts.size[2],
-        opts.chamfer ?? 0.014,
+        opts.chamfer ?? 0.016,
         opts.uvMode ?? 'triplanar',
       ),
       matId: opts.matId,
@@ -192,6 +214,42 @@ export function buildLawScene(): THREE.Group {
       rot: opts.rot,
       attachment: opts.attachment,
       supportParent: opts.supportParent,
+      surfaceRole: opts.surfaceRole,
+    });
+
+  const addSubdividedArchBox = (opts: {
+    name: string;
+    size: [number, number, number];
+    pos: [number, number, number];
+    rot?: [number, number, number];
+    chamfer?: number;
+    maxStepM?: number;
+    uvMode?: SolidUvMode;
+    panelGrooveSpacingM?: number;
+    panelGrooveDepthM?: number;
+    matId: KoenjiSemanticMaterialId;
+    attachment: AttachmentTag;
+    supportParent?: string;
+    surfaceRole?: string;
+  }): THREE.Mesh =>
+    addMesh({
+      name: opts.name,
+      geometry: createSubdividedChamferBoxGeometry({
+        width: opts.size[0],
+        height: opts.size[1],
+        depth: opts.size[2],
+        chamfer: opts.chamfer ?? 0.024,
+        maxStepM: opts.maxStepM ?? 0.28,
+        uvMode: opts.uvMode ?? 'triplanar',
+        panelGrooveSpacingM: opts.panelGrooveSpacingM ?? 2.4,
+        panelGrooveDepthM: opts.panelGrooveDepthM ?? 0.0,
+      }),
+      matId: opts.matId,
+      pos: opts.pos,
+      rot: opts.rot,
+      attachment: opts.attachment,
+      supportParent: opts.supportParent,
+      surfaceRole: opts.surfaceRole,
     });
 
   const addStraightCable = (
@@ -200,7 +258,6 @@ export function buildLawScene(): THREE.Group {
     p1: [number, number, number],
     radius: number,
     parentName: string,
-    matId: KoenjiSemanticMaterialId = 'catenary_wire_dark' as KoenjiSemanticMaterialId,
   ): THREE.Mesh => {
     const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
     const geom = createTaperedCylPrismGeometry({
@@ -213,7 +270,7 @@ export function buildLawScene(): THREE.Group {
     const m = addMesh({
       name,
       geometry: geom,
-      matId,
+      matId: 'catenary_wire_dark',
       attachment: 'anchor',
       supportParent: parentName,
     });
@@ -222,54 +279,83 @@ export function buildLawScene(): THREE.Group {
   };
 
   // ============================================================================
-  // 1. GROUND FOUNDATION & WEATHERED ISLAND PLATFORM (`platform_height` = 1.100m exact)
+  // 1. GROUND SUBGRADE, 100% SUB-HORIZON CLOSURE SKIRT & ISLAND PLATFORM (`1.100m` EXACT)
   // ============================================================================
-  addBox({
+  // Primary viaduct ballast bed (`topY = 0.000m` exact, Z in [-58.0, +16.0])
+  addPrism({
     name: 'track_ballast_bed',
-    size: [40.0, 0.6, 58.0],
-    pos: [6.5, -0.3, -15.5],
+    size: [56.0, 0.6, 74.0],
+    pos: [5.0, -0.3, -21.0],
     chamfer: 0.03,
     matId: 'ballast_bed',
     attachment: 'ground',
+    surfaceRole: 'ballast',
   });
 
-  // Island platform concrete deck mapped with organic mossy cracked wet-concrete `platformDeckTex` (`top-xz`)!
-  addBox({
+  // Extended Tokyo railway corridor subgrade skirt (`Z in [-196.0, -57.94]`, 60mm anchor embed!)
+  addPrism({
+    name: 'horizon_ground_skirt',
+    size: [220.0, 0.56, 138.06],
+    pos: [2.0, -0.28, -126.97],
+    chamfer: 0.04,
+    matId: 'distant_haze_structure',
+    attachment: 'anchor',
+    supportParent: 'track_ballast_bed',
+    surfaceRole: 'terrain',
+  });
+
+  // Subdivided Island Platform Concrete Deck (`platform_height = 1.100m` exact, `0.24m` vertex grid for crisp Contact AO!)
+  addSubdividedArchBox({
     name: 'platform_deck',
-    size: [4.4, 1.145, 47.0],
-    pos: [-1.35, 0.5275, -14.5],
+    size: [4.4, 1.145, 52.0],
+    pos: [-1.35, 0.5275, -17.0],
     chamfer: 0.024,
+    maxStepM: 0.24,
     uvMode: 'top-xz',
+    panelGrooveDepthM: 0.0,
     matId: 'platform_concrete',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
 
-  // Weathered moss-encrusted right trackside coping curbs
+  // Far viaduct platform continuation out to Z = -99m (`Z in [-99.0, -44.8]`, clear of Car 2 at -44.35!)
+  addPrism({
+    name: 'platform_viaduct_far_ext',
+    size: [14.5, 1.08, 54.2],
+    pos: [-0.8, 0.5, -71.9],
+    chamfer: 0.03,
+    matId: 'distant_haze_structure',
+    attachment: 'anchor',
+    supportParent: 'horizon_ground_skirt',
+    surfaceRole: 'floor',
+  });
+
+  // Moss-encrusted right trackside coping curbs (`X = +0.84m`, segmented along platform)
   const rightCurbSegments: ReadonlyArray<[string, number, number]> = [
     ['platform_curb_r_01', 3.4, 6.2],
     ['platform_curb_r_02', -3.6, 6.8],
     ['platform_curb_r_03', -11.2, 7.4],
     ['platform_curb_r_04', -19.5, 8.2],
-    ['platform_curb_r_05', -29.0, 9.5],
+    ['platform_curb_r_05', -29.5, 10.5],
   ];
   for (const [cName, cz, cLen] of rightCurbSegments) {
-    addBox({
+    addSubdividedArchBox({
       name: cName,
       size: [0.16, 0.13, cLen],
       pos: [0.84, 1.038, cz],
       chamfer: 0.015,
+      maxStepM: 0.26,
       matId: 'platform_curb_mossy',
       attachment: 'anchor',
       supportParent: 'platform_deck',
     });
   }
 
-  // Square post anchor sockets + rusted pin stubs along right mossy edge (matches hero-01 & ref-02!)
-  const socketZs = [3.6, 1.4, -0.8, -3.0, -5.0];
+  // Rusted fence post anchor sockets along right mossy edge (matches hero-01 & ref-02!)
+  const socketZs = [3.6, 1.4, -0.8, -3.0, -5.2];
   socketZs.forEach((sz, idx) => {
     const pName = `curb_post_socket_0${idx + 1}`;
-    addBox({
+    addPrism({
       name: pName,
       size: [0.22, 0.055, 0.22],
       pos: [0.62, 1.122, sz],
@@ -278,7 +364,7 @@ export function buildLawScene(): THREE.Group {
       attachment: 'rest',
       supportParent: 'platform_deck',
     });
-    addBox({
+    addPrism({
       name: `curb_post_pin_0${idx + 1}`,
       size: [0.036, 0.065, 0.036],
       pos: [0.62, 1.162, sz],
@@ -289,134 +375,144 @@ export function buildLawScene(): THREE.Group {
     });
   });
 
-  // Dislodged cracked concrete slab chunks along right edge
-  addBox({
-    name: 'broken_curb_chunk_01',
-    size: [0.28, 0.085, 0.36],
-    pos: [0.58, 1.153, 0.3],
-    rot: [0.04, 0.38, -0.06],
-    chamfer: 0.014,
-    matId: 'platform_curb_mossy',
-    attachment: 'rest',
-    supportParent: 'platform_deck',
-  });
-  addBox({
-    name: 'broken_curb_chunk_02',
-    size: [0.32, 0.09, 0.42],
-    pos: [0.52, 1.163, -4.1],
-    rot: [-0.05, -0.44, 0.05],
-    chamfer: 0.015,
-    matId: 'platform_curb_mossy',
-    attachment: 'rest',
-    supportParent: 'platform_deck',
-  });
-
-  // Right trackside embossed yellow tactile warning strip (`tactile_tile_width` = 0.300m exact!)
-  addBox({
+  // Right trackside embossed yellow tactile warning strip (`tactile_tile_width = 0.300m` exact, 30cm molded tile joints!)
+  addSubdividedArchBox({
     name: 'tactile_strip',
-    size: [0.3, 0.02, 41.0],
-    pos: [0.18, 1.104, -14.0],
-    chamfer: 0.004,
+    size: [0.3, 0.024, 42.0],
+    pos: [0.18, 1.104, -14.5],
+    chamfer: 0.005,
+    maxStepM: 0.15,
+    panelGrooveSpacingM: 0.30,
+    panelGrooveDepthM: 0.004,
     matId: 'tactile_yellow',
     attachment: 'rest',
     supportParent: 'platform_deck',
   });
-  for (let i = 0; i < 14; i++) {
-    addBox({
-      name: `tactile_rib_${String(i + 1).padStart(2, '0')}`,
-      size: [0.24, 0.012, 0.045],
-      pos: [0.18, 1.116, 4.6 - i * 0.85],
-      chamfer: 0.003,
-      matId: 'tactile_yellow',
-      attachment: 'rest',
-      supportParent: 'tactile_strip',
-    });
-  }
-  addBox({
+  addSubdividedArchBox({
     name: 'tactile_strip_left',
-    size: [0.3, 0.02, 39.0],
-    pos: [-3.18, 1.104, -14.5],
-    chamfer: 0.004,
+    size: [0.3, 0.024, 40.0],
+    pos: [-3.18, 1.104, -15.0],
+    chamfer: 0.005,
+    maxStepM: 0.20,
+    panelGrooveSpacingM: 0.30,
+    panelGrooveDepthM: 0.004,
     matId: 'tactile_yellow',
     attachment: 'rest',
     supportParent: 'platform_deck',
   });
 
-  // Organic Mirror-Reflective Rainwater Puddle Pools (`attachment = "water-plane"`) separated by dry concrete islands!
+  // Blender 5.3 Voronoi-Fractured Lifted Rebar Concrete Slabs (`ruinedConcreteSlabs` x 3 along cracked deck!)
+  addMesh({
+    name: 'ruined_fractured_slabs_01',
+    geometry: propsKit.ruinedConcreteSlabs,
+    matId: 'fractured_slabs_kit_compound',
+    pos: [-1.42, 1.092, -4.65],
+    rot: [0, 0.28, 0],
+    scale: [0.58, 0.58, 0.58],
+    attachment: 'rest',
+    supportParent: 'platform_deck',
+  });
+  addMesh({
+    name: 'ruined_fractured_slabs_02',
+    geometry: propsKit.ruinedConcreteSlabs,
+    matId: 'fractured_slabs_kit_compound',
+    pos: [-1.36, 1.092, -11.6],
+    rot: [0, -0.45, 0],
+    scale: [0.64, 0.62, 0.64],
+    attachment: 'rest',
+    supportParent: 'platform_deck',
+  });
+  addMesh({
+    name: 'ruined_fractured_slabs_03',
+    geometry: propsKit.ruinedConcreteSlabs,
+    matId: 'fractured_slabs_kit_compound',
+    pos: [-1.45, 1.092, -19.2],
+    rot: [0, 0.62, 0],
+    scale: [0.66, 0.62, 0.66],
+    attachment: 'rest',
+    supportParent: 'platform_deck',
+  });
+
+  // Central Mirror Rainwater Puddle Pools (`attachment = "water-plane"`, wired to `DirtyPlanarReflector`)
   addMesh({
     name: 'platform_puddle_fore_main',
-    geometry: createWaterSheetGeometry(1.42, 7.6),
+    geometry: createWaterSheetGeometry(1.44, 7.6),
     matId: 'platform_puddle',
-    pos: [-0.82, 1.1035, 1.9],
+    pos: [-0.84, 1.1038, 1.9],
     attachment: 'water-plane',
     supportParent: 'platform_deck',
   });
   addMesh({
     name: 'platform_puddle_mid_pool',
-    geometry: createWaterSheetGeometry(1.36, 7.2),
+    geometry: createWaterSheetGeometry(1.38, 7.2),
     matId: 'platform_puddle',
-    pos: [-0.88, 1.1035, -6.2],
+    pos: [-0.88, 1.1038, -6.2],
     attachment: 'water-plane',
     supportParent: 'platform_deck',
   });
   addMesh({
     name: 'platform_puddle_far_pool',
-    geometry: createWaterSheetGeometry(1.3, 11.5),
+    geometry: createWaterSheetGeometry(1.32, 11.5),
     matId: 'platform_puddle',
-    pos: [-0.86, 1.1035, -17.2],
+    pos: [-0.86, 1.1038, -17.2],
     attachment: 'water-plane',
     supportParent: 'platform_deck',
   });
 
   // ============================================================================
-  // 2. LOW MOSSY RIGHT CANAL CURB, WIDE FORESTED EMBANKMENT & TOKYO NEIGHBORHOOD
+  // 2. RIGHT CANAL CURB, WIDE EMBANKMENT & LAYERED ANIME TOKYO SKYLINE
   // ============================================================================
-  // Low moss-draped concrete canal curb (`topY = 0.79m`, just 45cm above the 0.34m turquoise water!)
-  // so lush overhanging bushes, reeds & hero tree roots descend right down to the water's edge like `hero-01`!
-  addBox({
+  addSubdividedArchBox({
     name: 'canal_retaining_wall_r',
-    size: [0.34, 0.785, 48.0],
-    pos: [3.55, 0.3475, -14.5],
+    size: [0.34, 0.785, 52.0],
+    pos: [3.55, 0.3475, -17.0],
     chamfer: 0.02,
+    maxStepM: 0.28,
     uvMode: 'box-facade',
+    panelGrooveSpacingM: 2.2,
+    panelGrooveDepthM: 0.012,
     matId: 'retaining_wall_concrete',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
-  addBox({
+  addSubdividedArchBox({
     name: 'canal_wall_coping_r',
-    size: [0.42, 0.09, 48.0],
-    pos: [3.55, 0.745, -14.5],
+    size: [0.42, 0.09, 52.0],
+    pos: [3.55, 0.745, -17.0],
     chamfer: 0.016,
+    maxStepM: 0.28,
     matId: 'platform_curb_mossy',
     attachment: 'anchor',
     supportParent: 'canal_retaining_wall_r',
   });
 
-  // Wide forested railway embankment greenbelt (`X in [3.74, 9.54]`, `topY = 0.88m`)
-  addBox({
+  // Wide forested railway embankment greenbelt (`X in [3.74, 9.54]`, `topY = 0.880m`)
+  addSubdividedArchBox({
     name: 'right_embankment_earth',
-    size: [5.8, 0.925, 48.0],
-    pos: [6.64, 0.4175, -14.5],
+    size: [5.8, 0.925, 52.0],
+    pos: [6.64, 0.4175, -17.0],
     chamfer: 0.03,
+    maxStepM: 0.36,
     matId: 'platform_curb_mossy',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
 
-  // Outer urban street retaining wall & concrete pilasters (`X = 9.68m`)
-  addBox({
+  addSubdividedArchBox({
     name: 'street_retaining_wall_r',
-    size: [0.32, 1.48, 48.0],
-    pos: [9.68, 0.695, -14.5],
+    size: [0.32, 1.48, 52.0],
+    pos: [9.68, 0.695, -17.0],
     chamfer: 0.02,
+    maxStepM: 0.36,
     uvMode: 'box-facade',
+    panelGrooveSpacingM: 2.6,
+    panelGrooveDepthM: 0.015,
     matId: 'retaining_wall_concrete',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
   for (let p = 0; p < 7; p++) {
-    addBox({
+    addPrism({
       name: `street_wall_pilaster_0${p + 1}`,
       size: [0.16, 1.46, 0.38],
       pos: [9.88, 0.685, 5.0 - p * 6.5],
@@ -427,16 +523,16 @@ export function buildLawScene(): THREE.Group {
     });
   }
 
-  // Koenji Urban Sidewalk & Atmospheric Multi-Story Tokyo Apartment Buildings (`X = 16.4m`)
-  // Opens up vivid Shinkai cerulean sky & clouds in `hero` upper-right while completing `oblique_45`!
-  addBox({
+  addSubdividedArchBox({
     name: 'tokyo_street_sidewalk_r',
-    size: [11.8, 0.22, 48.0],
-    pos: [15.88, 0.065, -14.5],
+    size: [12.16, 0.22, 52.0],
+    pos: [16.02, 0.065, -17.0],
     chamfer: 0.02,
+    maxStepM: 0.55,
     matId: 'platform_concrete',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
+    surfaceRole: 'floor',
   });
 
   const tokyoBuildings: ReadonlyArray<{
@@ -452,46 +548,47 @@ export function buildLawScene(): THREE.Group {
   ];
   for (const b of tokyoBuildings) {
     const bName = `tokyo_apartment_bldg_${b.id}`;
-    addBox({
+    addSubdividedArchBox({
       name: bName,
       size: b.size,
       pos: b.pos,
-      chamfer: 0.04,
+      chamfer: 0.045,
+      maxStepM: 0.48,
       uvMode: 'box-facade',
+      panelGrooveSpacingM: 2.1,
+      panelGrooveDepthM: 0.018,
       matId: b.warm ? 'tokyo_building_warm' : 'tokyo_building_cool',
       attachment: 'anchor',
       supportParent: 'tokyo_street_sidewalk_r',
     });
     const roofY = b.pos[1] + b.size[1] * 0.5;
-    // 3D Rooftop parapet frame & mechanical HVAC penthouse so aerial `oblique_45` reads authentic Tokyo roofs!
-    addBox({
+    addPrism({
       name: `tokyo_bldg_roof_cap_${b.id}`,
       size: [b.size[0] + 0.18, 0.28, b.size[2] + 0.18],
       pos: [b.pos[0], roofY + 0.09, b.pos[2]],
-      chamfer: 0.02,
+      chamfer: 0.022,
       matId: 'retaining_wall_concrete',
       attachment: 'anchor',
       supportParent: bName,
     });
-    addBox({
+    addPrism({
       name: `tokyo_bldg_penthouse_${b.id}`,
       size: [1.85, 1.35, 2.25],
       pos: [b.pos[0] + 0.6, roofY + 0.85, b.pos[2] - 0.8],
       chamfer: 0.03,
-      matId: 'pillar_concrete',
+      matId: 'retaining_wall_concrete',
       attachment: 'anchor',
       supportParent: `tokyo_bldg_roof_cap_${b.id}`,
     });
-    // Projecting 3D concrete balcony ledges facing the station tracks (-X face)
     for (let fl = 0; fl < 3; fl++) {
       const by = 2.4 + fl * 2.1;
       if (by < roofY - 0.8) {
-        addBox({
+        addPrism({
           name: `tokyo_bldg_balcony_${b.id}_${fl + 1}`,
           size: [0.52, 0.82, b.size[2] * 0.68],
           pos: [b.pos[0] - b.size[0] * 0.5 - 0.21, by, b.pos[2]],
           chamfer: 0.018,
-          matId: 'pillar_concrete',
+          matId: 'retaining_wall_concrete',
           attachment: 'anchor',
           supportParent: bName,
         });
@@ -500,38 +597,45 @@ export function buildLawScene(): THREE.Group {
   }
 
   // ============================================================================
-  // 3. SIX STATION PILLAR BAYS & OPEN-WEB STEEL CANOPY TRUSSES (`6.50m` bay, `3.35m` clearance)
+  // 3. SIX BLENDER 5.3 STATION CANOPY TRUSS BAYS (`jr-canopy-truss-bay.glb`, `6.50m` pitch)
   // ============================================================================
   const bayZs = [2.9, -3.6, -10.1, -16.6, -23.1, -29.6] as const;
 
   bayZs.forEach((zBay, bIdx) => {
     const tag = `0${bIdx + 1}`;
+    const hasHelicalVines = bIdx <= 2;
 
-    addBox({
-      name: `col_plinth_${tag}`,
-      size: [0.56, 0.16, 0.56],
-      pos: [-2.85, 1.14, zBay],
-      chamfer: 0.016,
-      matId: 'retaining_wall_concrete',
+    // Chamfered concrete pillar + flanged plinth (+ 3D helical woody vines on Bays 1-3!)
+    addMesh({
+      name: `canopy_col_${tag}`,
+      geometry: hasHelicalVines ? canopyKit.pillarWithHelicalVines : canopyKit.pillarPlain,
+      matId: 'pillar_kit_compound',
+      pos: [-2.85, 1.08, zBay],
       attachment: 'anchor',
       supportParent: 'platform_deck',
     });
 
-    addBox({
-      name: `canopy_col_${tag}`,
-      size: [0.42, 2.38, 0.42],
-      pos: [-2.85, 2.37, zBay],
-      chamfer: 0.02,
-      uvMode: 'box-facade',
-      matId: 'pillar_concrete',
-      attachment: 'anchor',
-      supportParent: `col_plinth_${tag}`,
-    });
+    // Vertical Japanese station name plate (`JC 07 こうえんじ 高円寺`) embedded 12mm into +Z pillar shaft
+    if (bIdx <= 3) {
+      addSubdividedArchBox({
+        name: `pillar_sign_vertical_${tag}`,
+        size: [0.24, 1.32, 0.060],
+        pos: [-2.85, 2.38, zBay + 0.278],
+        chamfer: 0.008,
+        maxStepM: 0.045,
+        uvMode: 'front-z',
+        panelGrooveDepthM: 0.0,
+        matId: 'sign_pillar_vertical',
+        attachment: 'anchor',
+        supportParent: `canopy_col_${tag}`,
+      });
+    }
 
-    addBox({
+    // Diagonal red/white hazard stripe collar crowning the pillar (`Y in [4.19, 4.43]`)
+    addPrism({
       name: `col_hazard_cap_${tag}`,
-      size: [0.43, 0.965, 0.43],
-      pos: [-2.85, 4.0025, zBay],
+      size: [0.55, 0.24, 0.55],
+      pos: [-2.85, 4.31, zBay],
       chamfer: 0.016,
       uvMode: 'wrap-y',
       matId: 'pillar_hazard_stripe',
@@ -539,444 +643,160 @@ export function buildLawScene(): THREE.Group {
       supportParent: `canopy_col_${tag}`,
     });
 
-    if (bIdx <= 3) {
-      addBox({
-        name: `pillar_sign_vertical_${tag}`,
-        size: [0.31, 1.38, 0.032],
-        pos: [-2.85, 2.62, zBay + 0.212],
-        chamfer: 0.005,
-        uvMode: 'front-z',
-        matId: 'sign_pillar_vertical',
-        attachment: 'anchor',
-        supportParent: `canopy_col_${tag}`,
-      });
-    }
-
-    addBox({
+    // Right canal steel truss support column mounted on the canal retaining coping (`X = +3.45m, Y in [0.74, 4.395]`)
+    addPrism({
       name: `truss_mast_r_${tag}`,
-      size: [0.26, 4.38, 0.26],
-      pos: [3.55, 2.94, zBay],
-      chamfer: 0.014,
-      matId: 'truss_steel',
+      size: [0.20, 3.655, 0.20],
+      pos: [3.45, 2.5675, zBay],
+      chamfer: 0.015,
+      matId: 'truss_kit_compound',
       attachment: 'anchor',
       supportParent: 'canal_wall_coping_r',
     });
 
-    addBox({
+    // Blender 5.3 Beveled I-Beam Rafters + 3D Open-Web Warren Lattice Truss + Bolted Gussets + Purlins
+    // Bays 1-4: Open-sky Komorebi lattice (`min.y = 4.353m -> canopy_clearance = 3.253m in [3.0, 3.8]m`!)
+    // Bays 5-6: Surviving 30-wave corrugated steel roof deck in far distance (matches `hero-01`!)
+    addMesh({
       name: `canopy_beam_${tag}`,
-      size: [6.14, 0.16, 0.18],
-      pos: [0.39, 4.53, zBay],
-      chamfer: 0.004,
-      matId: 'truss_steel',
+      geometry: bIdx >= 4 ? canopyKit.trussWithRoofDeck : canopyKit.trussOpenSky,
+      matId: 'truss_kit_compound',
+      pos: [0.06, 1.15, zBay],
+      scale: [0.94, 1.0, 1.0],
       attachment: 'anchor',
       supportParent: `col_hazard_cap_${tag}`,
     });
 
-    addBox({
-      name: `truss_endpost_l_${tag}`,
-      size: [0.18, 0.44, 0.18],
-      pos: [-2.85, 4.79, zBay],
-      chamfer: 0.006,
-      matId: 'truss_steel',
+    // Blender 5.3 Perforated Ladder Cable Tray + 3D Sagging Conduit Bundles (`X = -1.32m`)
+    addMesh({
+      name: `canopy_cable_tray_${tag}`,
+      geometry: canopyKit.cableLadderWithConduits,
+      matId: 'cable_tray_kit_compound',
+      pos: [-1.32, 0.90, zBay],
       attachment: 'anchor',
       supportParent: `canopy_beam_${tag}`,
     });
-
-    addBox({
-      name: `truss_top_chord_${tag}`,
-      size: [6.4, 0.15, 0.18],
-      pos: [0.26, 5.045, zBay],
-      chamfer: 0.004,
-      matId: 'truss_steel',
-      attachment: 'anchor',
-      supportParent: `truss_mast_r_${tag}`,
-    });
-
-    const webXs = [-2.05, -1.2, -0.35, 0.5, 1.35, 2.2, 2.95];
-    webXs.forEach((wx, wIdx) => {
-      addBox({
-        name: `truss_web_v_${tag}_${wIdx + 1}`,
-        size: [0.065, 0.42, 0.065],
-        pos: [wx, 4.79, zBay],
-        chamfer: 0.005,
-        matId: 'truss_steel',
-        attachment: 'anchor',
-        supportParent: `canopy_beam_${tag}`,
-      });
-      if (bIdx <= 3 && wIdx < webXs.length - 1) {
-        const midX = 0.5 * (wx + webXs[wIdx + 1]);
-        const tilt = wIdx % 2 === 0 ? 0.88 : -0.88;
-        addBox({
-          name: `truss_web_d_${tag}_${wIdx + 1}`,
-          size: [0.052, 0.62, 0.052],
-          pos: [midX, 4.79, zBay],
-          rot: [0, 0, tilt],
-          chamfer: 0.004,
-          matId: 'truss_steel',
-          attachment: 'anchor',
-          supportParent: `canopy_beam_${tag}`,
-        });
-      }
-    });
   });
 
-  // Bay-segmented longitudinal girders & twin perforated ladder cable trays
-  for (let b = 0; b < bayZs.length - 1; b++) {
-    const z0 = bayZs[b];
-    const z1 = bayZs[b + 1];
-    const zMid = 0.5 * (z0 + z1);
-    const spanLen = Math.abs(z0 - z1) - 0.18 + 0.06;
-    const parentBeam = `canopy_beam_0${b + 1}`;
-    const bTag = `b${b + 1}`;
-
-    addBox({
-      name: `long_girder_l_${bTag}`,
-      size: [0.16, 0.15, spanLen],
-      pos: [-2.42, 4.53, zMid],
-      chamfer: 0.006,
-      matId: 'truss_steel',
-      attachment: 'anchor',
-      supportParent: parentBeam,
-    });
-    addBox({
-      name: `long_girder_c_${bTag}`,
-      size: [0.15, 0.15, spanLen],
-      pos: [-0.36, 4.53, zMid],
-      chamfer: 0.006,
-      matId: 'truss_steel',
-      attachment: 'anchor',
-      supportParent: parentBeam,
-    });
-    addBox({
-      name: `cable_tray_rail_l_${bTag}`,
-      size: [0.048, 0.1, spanLen],
-      pos: [-1.78, 4.42, zMid],
-      chamfer: 0.005,
-      matId: 'cable_tray_steel',
-      attachment: 'anchor',
-      supportParent: parentBeam,
-    });
-    addBox({
-      name: `cable_tray_rail_r_${bTag}`,
-      size: [0.048, 0.1, spanLen],
-      pos: [-1.26, 4.42, zMid],
-      chamfer: 0.005,
-      matId: 'cable_tray_steel',
-      attachment: 'anchor',
-      supportParent: parentBeam,
-    });
-
-    if (b <= 3) {
-      const rungCount = b === 0 ? 16 : b === 1 ? 12 : 7;
-      for (let r = 0; r < rungCount; r++) {
-        const rz = z0 - 0.35 - (r * (spanLen - 0.7)) / Math.max(1, rungCount - 1);
-        addBox({
-          name: `cable_tray_rung_${bTag}_${String(r + 1).padStart(2, '0')}`,
-          size: [0.56, 0.028, 0.046],
-          pos: [-1.52, 4.395, rz],
-          chamfer: 0.004,
-          matId: 'cable_tray_steel',
-          attachment: 'anchor',
-          supportParent: `cable_tray_rail_l_${bTag}`,
-        });
-      }
-    }
-  }
-
-  // Foreground overhead cable-tray & girder extension
-  addBox({
-    name: 'fore_girder_ext_l',
-    size: [0.15, 0.15, 3.6],
-    pos: [-2.42, 4.53, 4.76],
-    chamfer: 0.006,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'canopy_beam_01',
-  });
-  addBox({
-    name: 'fore_tray_ext_l',
-    size: [0.048, 0.1, 3.6],
-    pos: [-1.78, 4.42, 4.76],
-    chamfer: 0.005,
-    matId: 'cable_tray_steel',
-    attachment: 'anchor',
-    supportParent: 'canopy_beam_01',
-  });
-  addBox({
-    name: 'fore_tray_ext_r',
-    size: [0.048, 0.1, 3.6],
-    pos: [-1.26, 4.42, 4.76],
-    chamfer: 0.005,
-    matId: 'cable_tray_steel',
-    attachment: 'anchor',
-    supportParent: 'canopy_beam_01',
-  });
-  for (let r = 0; r < 9; r++) {
-    addBox({
-      name: `fore_tray_rung_0${r + 1}`,
-      size: [0.56, 0.028, 0.046],
-      pos: [-1.52, 4.395, 3.18 + r * 0.36],
-      chamfer: 0.004,
-      matId: 'cable_tray_steel',
-      attachment: 'anchor',
-      supportParent: 'fore_tray_ext_l',
-    });
-  }
-  addBox({
-    name: 'fore_girder_ext_c',
-    size: [0.15, 0.15, 3.6],
-    pos: [-0.36, 4.53, 4.76],
-    chamfer: 0.006,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'canopy_beam_01',
-  });
-
-  // Tilted Hero Hanging Station Sign (`JC 07 高円寺 こうえんじ Kōenji`)
-  addBox({
-    name: 'sign_mount_crossbar_01',
-    size: [1.38, 0.085, 0.095],
-    pos: [-2.14, 4.43, 2.08],
-    rot: [0, 0.54, 0],
-    chamfer: 0.006,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'long_girder_l_b1',
-  });
-  addBox({
-    name: 'sign_hanger_rod_l',
-    size: [0.036, 0.56, 0.036],
-    pos: [-2.52, 4.17, 2.31],
-    chamfer: 0.004,
-    matId: 'rail_steel_rusted',
-    attachment: 'anchor',
-    supportParent: 'sign_mount_crossbar_01',
-  });
-  addBox({
-    name: 'sign_hanger_rod_r',
-    size: [0.036, 0.82, 0.036],
-    pos: [-1.72, 4.04, 1.83],
-    chamfer: 0.004,
-    matId: 'rail_steel_rusted',
-    attachment: 'anchor',
-    supportParent: 'sign_mount_crossbar_01',
-  });
-  addBox({
-    name: 'station_sign_hanging_hero',
-    size: [1.66, 0.58, 0.13],
-    pos: [-2.12, 3.53, 2.07],
-    rot: [0.03, 0.54, -0.22],
+  // Foreground cable-ladder extension (`Z = +9.35m`) framing the top-center perspective of `hero-01`
+  addPrism({
+    name: 'fore_cable_hanger_tie',
+    size: [0.52, 0.14, 0.18],
+    pos: [-1.32, 4.39, 6.13],
     chamfer: 0.01,
-    uvMode: 'front-z',
-    matId: 'sign_hanging_koenji',
+    matId: 'truss_kit_compound',
     attachment: 'anchor',
-    supportParent: 'sign_hanger_rod_l',
+    supportParent: 'canopy_beam_01',
+  });
+  addMesh({
+    name: 'canopy_cable_tray_fore',
+    geometry: canopyKit.cableLadderWithConduits,
+    matId: 'cable_tray_kit_compound',
+    pos: [-1.32, 0.90, 9.35],
+    attachment: 'anchor',
+    supportParent: 'fore_cable_hanger_tie',
   });
 
-  addBox({
-    name: 'sign_hanger_mid_01',
-    size: [0.04, 0.55, 0.04],
-    pos: [-1.95, 4.24, -10.1],
-    chamfer: 0.005,
-    matId: 'rail_steel_rusted',
+  // ============================================================================
+  // 4. BLENDER 5.3 RUINED HERO PROPS (`jr-props-ruined.glb` & `jr-props-clean.glb`)
+  // ============================================================================
+  // 4A. Crooked Snapped-Rod `JC 07 高円寺` Hanging Station Sign (`ruinedHangingSign`)
+  //     Left (`Nakano`) hanger rod taut & high; right (`Asagaya`) rod snapped & drooping -14.5° (`hero-01`)
+  addPrism({
+    name: 'sign_hanger_clamp_hero',
+    size: [0.12, 0.36, 0.12],
+    pos: [-2.65, 4.215, 1.81],
+    chamfer: 0.012,
+    matId: 'truss_kit_compound',
+    attachment: 'anchor',
+    supportParent: 'canopy_beam_01',
+  });
+  addMesh({
+    name: 'station_sign_hanging_hero',
+    geometry: propsKit.ruinedHangingSign,
+    matId: 'sign_hanging_kit_compound',
+    pos: [-2.14, 2.96, 1.62],
+    rot: [0.02, 0.36, 0.0],
+    scale: [0.84, 0.88, 0.88],
+    attachment: 'anchor',
+    supportParent: 'sign_hanger_clamp_hero',
+  });
+  addPrism({
+    name: 'sign_hanger_clamp_mid',
+    size: [0.12, 0.36, 0.12],
+    pos: [-2.68, 4.215, -8.23],
+    chamfer: 0.012,
+    matId: 'truss_kit_compound',
     attachment: 'anchor',
     supportParent: 'canopy_beam_03',
   });
-  addBox({
+  addMesh({
     name: 'station_sign_hanging_mid',
-    size: [1.45, 0.48, 0.12],
-    pos: [-1.95, 3.78, -10.1],
-    rot: [0.06, 0.18, -0.14],
-    chamfer: 0.01,
-    uvMode: 'front-z',
-    matId: 'sign_hanging_koenji',
+    geometry: propsKit.ruinedHangingSign,
+    matId: 'sign_hanging_kit_compound',
+    pos: [-2.18, 2.96, -8.35],
+    rot: [0.02, 0.22, 0.0],
+    scale: [0.80, 0.88, 0.88],
     attachment: 'anchor',
-    supportParent: 'sign_hanger_mid_01',
+    supportParent: 'sign_hanger_clamp_mid',
   });
 
-  // ============================================================================
-  // 4. WEATHERED RECYCLING BIN (`リサイクル`), RUINED VENDING MACHINES & PLATFORM BENCHES
-  // ============================================================================
-  addBox({
-    name: 'recycle_bin_base',
-    size: [0.56, 0.08, 0.62],
-    pos: [-2.02, 1.135, -0.15],
-    chamfer: 0.01,
-    matId: 'recycle_bin_body',
+  // 4B. Battered 7°-Leaning Recycling Bin (`ruinedRecyclingBin` w/ broken ajar waste door & crushed hood)
+  addMesh({
+    name: 'ruined_recycling_bin_01',
+    geometry: propsKit.ruinedRecyclingBin,
+    matId: 'recycle_bin_kit_compound',
+    pos: [-2.02, 1.098, -0.08],
+    rot: [0, 0.12, 0],
     attachment: 'rest',
     supportParent: 'platform_deck',
   });
-  addBox({
-    name: 'recycle_bin_side_l',
-    size: [0.065, 0.88, 0.6],
-    pos: [-2.265, 1.59, -0.15],
-    chamfer: 0.008,
-    uvMode: 'box-facade',
-    matId: 'recycle_bin_body',
-    attachment: 'anchor',
-    supportParent: 'recycle_bin_base',
-  });
-  addBox({
-    name: 'recycle_bin_side_r',
-    size: [0.065, 0.88, 0.6],
-    pos: [-1.775, 1.59, -0.15],
-    chamfer: 0.008,
-    uvMode: 'box-facade',
-    matId: 'recycle_bin_body',
-    attachment: 'anchor',
-    supportParent: 'recycle_bin_base',
-  });
-  addBox({
-    name: 'recycle_bin_back',
-    size: [0.46, 0.88, 0.08],
-    pos: [-2.02, 1.59, -0.41],
-    chamfer: 0.008,
-    matId: 'dark_cavity_interior',
-    attachment: 'anchor',
-    supportParent: 'recycle_bin_base',
-  });
-  addBox({
-    name: 'recycle_bin_fascia',
-    size: [0.46, 0.36, 0.055],
-    pos: [-2.02, 1.83, 0.12],
-    chamfer: 0.008,
-    uvMode: 'front-z',
-    matId: 'recycle_bin_label',
-    attachment: 'anchor',
-    supportParent: 'recycle_bin_side_l',
-  });
-  // Slumped rusted lower corner flap & mossy top hood matching hero-01!
-  addBox({
-    name: 'recycle_bin_top_hood',
-    size: [0.58, 0.095, 0.62],
-    pos: [-2.02, 2.05, -0.15],
-    chamfer: 0.014,
-    matId: 'platform_curb_mossy',
-    attachment: 'anchor',
-    supportParent: 'recycle_bin_side_l',
-  });
-  addBox({
-    name: 'recycle_bin_can_01',
-    size: [0.075, 0.075, 0.18],
-    pos: [-1.98, 1.224, -0.02],
-    rot: [0.1, 0.35, 0.2],
-    chamfer: 0.016,
-    matId: 'vending_shelf_white',
+
+  // 4C. Two Buckled Crushed Vending Machines angled so collapsed shelves & spilled 3D cans face hero camera!
+  addMesh({
+    name: 'ruined_vending_machine_01',
+    geometry: propsKit.ruinedVendingMachine,
+    matId: 'vending_kit_compound',
+    pos: [-2.34, 1.098, -1.48],
+    rot: [0, Math.PI * 0.32, 0],
     attachment: 'rest',
-    supportParent: 'recycle_bin_base',
+    supportParent: 'platform_deck',
+  });
+  addMesh({
+    name: 'ruined_vending_machine_02',
+    geometry: propsKit.ruinedVendingMachine,
+    matId: 'vending_kit_compound',
+    pos: [-2.36, 1.098, -2.64],
+    rot: [0, Math.PI * 0.36, 0],
+    attachment: 'rest',
+    supportParent: 'platform_deck',
   });
 
-  // Two Shattered / Rusted Overgrown Vending Machines (`vendingRuinedTex` + slumped rusted panel + scattered bottles)
-  const vendingZs = [-1.45, -2.78] as const;
-  vendingZs.forEach((vz, vIdx) => {
-    const vTag = `0${vIdx + 1}`;
-    addBox({
-      name: `vending_base_${vTag}`,
-      size: [0.68, 0.68, 1.16],
-      pos: [-2.06, 1.435, vz],
-      chamfer: 0.012,
-      uvMode: 'front-x',
-      matId: 'vending_ruined_body',
-      attachment: 'rest',
-      supportParent: 'platform_deck',
-    });
-    addBox({
-      name: `vending_back_${vTag}`,
-      size: [0.16, 1.18, 1.14],
-      pos: [-2.32, 2.33, vz],
-      chamfer: 0.01,
-      matId: 'dark_cavity_interior',
-      attachment: 'anchor',
-      supportParent: `vending_base_${vTag}`,
-    });
-    addBox({
-      name: `vending_wall_f_${vTag}`,
-      size: [0.16, 1.18, 0.09],
-      pos: [-2.3, 2.33, vz + 0.53],
-      chamfer: 0.008,
-      uvMode: 'box-facade',
-      matId: 'vending_ruined_body',
-      attachment: 'anchor',
-      supportParent: `vending_base_${vTag}`,
-    });
-    addBox({
-      name: `vending_mullion_f_${vTag}`,
-      size: [0.085, 1.18, 0.085],
-      pos: [-1.77, 2.33, vz + 0.53],
-      chamfer: 0.006,
-      matId: 'vending_ruined_body',
-      attachment: 'anchor',
-      supportParent: `vending_base_${vTag}`,
-    });
-    addBox({
-      name: `vending_wall_b_${vTag}`,
-      size: [0.64, 1.18, 0.09],
-      pos: [-2.06, 2.33, vz - 0.53],
-      chamfer: 0.008,
-      uvMode: 'box-facade',
-      matId: 'vending_ruined_body',
-      attachment: 'anchor',
-      supportParent: `vending_base_${vTag}`,
-    });
-    addBox({
-      name: `vending_top_${vTag}`,
-      size: [0.68, 0.12, 1.16],
-      pos: [-2.06, 2.94, vz],
-      chamfer: 0.012,
-      matId: 'vending_ruined_body',
-      attachment: 'anchor',
-      supportParent: `vending_wall_b_${vTag}`,
-    });
-    for (let s = 0; s < 3; s++) {
-      const sy = 1.98 + s * 0.31;
-      const shelfName = `vending_shelf_${vTag}_${s + 1}`;
-      addBox({
-        name: shelfName,
-        size: [0.48, 0.034, 0.98],
-        pos: [-2.03, sy, vz],
-        chamfer: 0.004,
-        matId: 'vending_shelf_white',
-        attachment: 'anchor',
-        supportParent: `vending_back_${vTag}`,
-      });
-      for (let c = 0; c < 4; c++) {
-        addBox({
-          name: `vending_can_${vTag}_${s + 1}_${c + 1}`,
-          size: [0.066, 0.135, 0.066],
-          pos: [-1.88, sy + 0.08, vz - 0.36 + c * 0.24],
-          chamfer: 0.012,
-          matId: (c + s) % 3 === 0 ? 'vending_can_accent' : (c + s) % 3 === 1 ? 'vending_can_blue' : 'tactile_yellow',
-          attachment: 'rest',
-          supportParent: shelfName,
-        });
-      }
-    }
-  });
-
-  addBox({
+  // 4D. Curved-Slat Wooden/Steel Waiting Benches (`waitingBench`)
+  addMesh({
     name: 'platform_bench_mid_01',
-    size: [0.54, 0.44, 1.9],
-    pos: [-2.18, 1.315, -8.2],
-    chamfer: 0.016,
-    matId: 'tree_bark',
+    geometry: propsKit.waitingBench,
+    matId: 'bench_kit_compound',
+    pos: [-2.18, 1.098, -8.2],
+    rot: [0, Math.PI * 0.5, 0],
     attachment: 'rest',
     supportParent: 'platform_deck',
   });
-  addBox({
+  addMesh({
     name: 'platform_bench_mid_02',
-    size: [0.54, 0.44, 1.9],
-    pos: [-2.18, 1.315, -15.4],
-    chamfer: 0.016,
-    matId: 'tree_bark',
+    geometry: propsKit.waitingBench,
+    matId: 'bench_kit_compound',
+    pos: [-2.18, 1.098, -15.4],
+    rot: [0, Math.PI * 0.5 + 0.05, 0],
     attachment: 'rest',
     supportParent: 'platform_deck',
   });
 
   // ============================================================================
-  // 5. RIGHT FLOODED CANAL TRACK (`rail_gauge` = 1.067m exact!) & SAFETY HANDRAIL (`1.100m` exact!)
+  // 5. RIGHT FLOODED CANAL TRACK (`rail_gauge = 1.067m` EXACT!) & JR SCREEN DOORS (`1.100m` EXACT!)
   // ============================================================================
-  for (let i = 0; i < 26; i++) {
-    addBox({
+  for (let i = 0; i < 30; i++) {
+    addPrism({
       name: `sleeper_${String(i + 1).padStart(2, '0')}`,
       size: [2.16, 0.152, 0.24],
       pos: [2.05, 0.068, 5.6 - i * 1.4],
@@ -988,26 +808,26 @@ export function buildLawScene(): THREE.Group {
   }
 
   // Rusted Submerged Narrow-Gauge Steel Rails: inner gap = 2.5835 - 1.5165 = 1.0670m exact!
-  addBox({
+  addPrism({
     name: 'rail_inner_l',
-    size: [0.065, 0.145, 38.0],
-    pos: [1.484, 0.2045, -12.0],
+    size: [0.065, 0.145, 44.0],
+    pos: [1.484, 0.2045, -15.0],
     chamfer: 0.008,
     matId: 'rail_steel_rusted',
     attachment: 'anchor',
     supportParent: 'sleeper_06',
   });
-  addBox({
+  addPrism({
     name: 'rail_inner_r',
-    size: [0.065, 0.145, 38.0],
-    pos: [2.616, 0.2045, -12.0],
+    size: [0.065, 0.145, 44.0],
+    pos: [2.616, 0.2045, -15.0],
     chamfer: 0.008,
     matId: 'rail_steel_rusted',
     attachment: 'anchor',
     supportParent: 'sleeper_06',
   });
 
-  addBox({
+  addPrism({
     name: 'track_balise_yellow',
     size: [0.46, 0.085, 0.56],
     pos: [2.05, 0.172, -1.4],
@@ -1019,83 +839,61 @@ export function buildLawScene(): THREE.Group {
 
   addMesh({
     name: 'flooded_canal_water',
-    geometry: createWaterSheetGeometry(2.62, 43.0),
+    geometry: createWaterSheetGeometry(2.62, 50.0),
     matId: 'canal_water',
-    pos: [2.14, 0.34, -13.5],
+    pos: [2.14, 0.34, -17.0],
     attachment: 'water-plane',
     supportParent: 'platform_deck',
   });
 
-  // Safety Handrail Assembly (`safety_handrail_top` max.y = 2.200m -> exact 1.100m above platform_deck!)
-  const safetyPostZs = [-6.9, -9.3, -11.7] as const;
-  safetyPostZs.forEach((pz, idx) => {
-    addBox({
-      name: `safety_post_0${idx + 1}`,
-      size: [0.065, 1.105, 0.065],
-      pos: [0.58, 1.6125, pz],
-      chamfer: 0.008,
-      matId: 'rail_steel_rusted',
-      attachment: 'anchor',
-      supportParent: 'platform_deck',
-    });
-  });
-  addBox({
+  // Half-Height JR Platform Screen Door Bays (`jr-screen-door-bay.glb`):
+  // `safety_handrail_top` sits at `Y = 1.100m -> max.y = 2.200m` (`safety_rail_height = 1.100m` exact!),
+  // while the adjacent bay leans 4° toward the flooded canal matching `hero-01` midground right!
+  addMesh({
     name: 'safety_handrail_top',
-    size: [0.065, 0.06, 5.1],
-    pos: [0.58, 2.17, -9.3],
-    chamfer: 0.008,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'safety_post_02',
+    geometry: propsKit.screenDoorBay,
+    matId: 'screen_door_kit_compound',
+    pos: [0.58, 1.100, -8.6],
+    attachment: 'rest',
+    supportParent: 'platform_deck',
   });
-  addBox({
-    name: 'safety_handrail_mid',
-    size: [0.052, 0.052, 5.05],
-    pos: [0.58, 1.68, -9.3],
-    chamfer: 0.006,
-    matId: 'truss_steel',
+  addMesh({
+    name: 'screen_door_ruined_bay_02',
+    geometry: propsKit.screenDoorBay,
+    matId: 'screen_door_kit_compound',
+    pos: [0.60, 1.092, -12.05],
+    rot: [0.01, -0.03, -0.065],
     attachment: 'anchor',
-    supportParent: 'safety_post_02',
-  });
-  addBox({
-    name: 'safety_gate_panel_tilted',
-    size: [0.08, 0.42, 0.85],
-    pos: [0.64, 1.96, -7.45],
-    rot: [0.08, 0.05, -0.18],
-    chamfer: 0.008,
-    uvMode: 'box-facade',
-    matId: 'vending_ruined_body',
-    attachment: 'anchor',
-    supportParent: 'safety_post_01',
+    supportParent: 'platform_deck',
   });
 
   // ============================================================================
-  // 6. LEFT TRACK, WEATHERED JR CHUO LINE TRAIN CAR & CROSS-PLATFORM VIADUCT
+  // 6. LEFT TRACK & FULL-LENGTH 2-CAR (`40.0m`) ABANDONED JR E233 COMMUTER TRAIN (`jr-e233-car-module.glb`)
   // ============================================================================
-  for (let i = 0; i < 12; i++) {
-    addBox({
+  for (let i = 0; i < 20; i++) {
+    addPrism({
       name: `sleeper_left_${String(i + 1).padStart(2, '0')}`,
       size: [2.1, 0.15, 0.24],
-      pos: [-5.18, 0.067, 2.2 - i * 2.2],
+      pos: [-5.18, 0.067, 2.2 - i * 2.3],
       chamfer: 0.012,
       matId: 'sleeper_concrete',
       attachment: 'rest',
       supportParent: 'track_ballast_bed',
     });
   }
-  addBox({
+  addPrism({
     name: 'rail_left_track_a',
-    size: [0.065, 0.145, 32.0],
-    pos: [-5.747, 0.202, -11.0],
+    size: [0.065, 0.145, 48.0],
+    pos: [-5.747, 0.202, -19.0],
     chamfer: 0.008,
     matId: 'rail_steel_rusted',
     attachment: 'anchor',
     supportParent: 'sleeper_left_03',
   });
-  addBox({
+  addPrism({
     name: 'rail_left_track_b',
-    size: [0.065, 0.145, 32.0],
-    pos: [-4.613, 0.202, -11.0],
+    size: [0.065, 0.145, 48.0],
+    pos: [-4.613, 0.202, -19.0],
     chamfer: 0.008,
     matId: 'rail_steel_rusted',
     attachment: 'anchor',
@@ -1103,242 +901,162 @@ export function buildLawScene(): THREE.Group {
   });
   addMesh({
     name: 'left_track_water',
-    geometry: createWaterSheetGeometry(3.1, 34.0),
+    geometry: createWaterSheetGeometry(3.1, 48.0),
     matId: 'canal_water',
-    pos: [-5.18, 0.29, -11.0],
+    pos: [-5.18, 0.29, -19.0],
     attachment: 'water-plane',
     supportParent: 'platform_deck',
   });
 
-  // Abandoned Moss-Streaked JR Chuo Line Train Car (`trainWeatheredTex`)
-  addBox({
-    name: 'train_bogie_front',
-    size: [2.15, 0.62, 2.3],
-    pos: [-5.18, 0.56, -6.2],
-    chamfer: 0.02,
-    matId: 'dark_cavity_interior',
-    attachment: 'anchor',
-    supportParent: 'rail_left_track_b',
-  });
-  addBox({
-    name: 'train_bogie_rear',
-    size: [2.15, 0.62, 2.3],
-    pos: [-5.18, 0.56, -18.0],
-    chamfer: 0.02,
-    matId: 'dark_cavity_interior',
-    attachment: 'anchor',
-    supportParent: 'rail_left_track_b',
-  });
-  addBox({
-    name: 'train_underframe',
-    size: [2.84, 0.33, 16.4],
-    pos: [-5.18, 0.995, -12.4],
-    chamfer: 0.02,
-    matId: 'dark_cavity_interior',
-    attachment: 'anchor',
-    supportParent: 'train_bogie_front',
-  });
-  addBox({
-    name: 'train_front_skirt',
-    size: [2.56, 0.36, 0.38],
-    pos: [-5.18, 0.88, -4.05],
-    chamfer: 0.018,
-    matId: 'train_roof_slate',
-    attachment: 'anchor',
-    supportParent: 'train_underframe',
-  });
-  addBox({
-    name: 'train_lower_body',
-    size: [2.88, 1.03, 16.4],
-    pos: [-5.18, 1.635, -12.4],
-    chamfer: 0.024,
-    uvMode: 'box-facade',
-    matId: 'train_weathered_body',
-    attachment: 'anchor',
-    supportParent: 'train_underframe',
-  });
-  addBox({
-    name: 'train_window_core',
-    size: [2.6, 1.01, 16.12],
-    pos: [-5.18, 2.615, -12.4],
-    chamfer: 0.018,
-    matId: 'train_cab_dark',
-    attachment: 'anchor',
-    supportParent: 'train_lower_body',
-  });
-  for (const [mName, mx, mw] of [
-    ['train_cab_pillar_l', -6.48, 0.22],
-    ['train_cab_mullion_cl', -5.58, 0.11],
-    ['train_cab_mullion_cr', -4.78, 0.11],
-    ['train_cab_pillar_r', -3.88, 0.22],
-  ] as const) {
-    addBox({
-      name: mName,
-      size: [mw, 1.02, 0.18],
-      pos: [mx, 2.615, -4.28],
-      chamfer: 0.01,
-      matId: 'train_roof_slate',
+  // Two coupled 20.0m JR E233-0 Chuo Line commuter cars (`rotation.y = Math.PI` so cab windshield faces +Z camera!)
+  const e233CarCentersZ = [-14.15, -34.35] as const;
+  e233CarCentersZ.forEach((cz, idx) => {
+    const cTag = `0${idx + 1}`;
+    const gearName = `e233_running_gear_${cTag}`;
+    const bodyName = `e233_carbody_${cTag}`;
+
+    addMesh({
+      name: gearName,
+      geometry: e233Kit.runningGear,
+      matId: 'e233_running_gear_compound',
+      pos: [-5.18, 0.265, cz],
+      rot: [0, Math.PI, 0],
       attachment: 'anchor',
-      supportParent: 'train_lower_body',
+      supportParent: 'rail_left_track_b',
     });
-  }
-  for (let w = 0; w < 6; w++) {
-    addBox({
-      name: `train_side_mullion_0${w + 1}`,
-      size: [0.16, 1.02, 0.22],
-      pos: [-3.83, 2.615, -5.8 - w * 2.5],
-      chamfer: 0.01,
-      matId: 'train_roof_slate',
+    addMesh({
+      name: bodyName,
+      geometry: e233Kit.carbody,
+      matId: 'e233_carbody_compound',
+      pos: [-5.18, 0.265, cz],
+      rot: [0, Math.PI, 0],
       attachment: 'anchor',
-      supportParent: 'train_lower_body',
+      supportParent: gearName,
     });
-  }
-  addBox({
-    name: 'train_roof_shell',
-    size: [2.88, 0.52, 16.44],
-    pos: [-5.18, 3.34, -12.4],
-    chamfer: 0.08,
-    uvMode: 'box-facade',
-    matId: 'train_roof_slate',
-    attachment: 'anchor',
-    supportParent: 'train_window_core',
+    addMesh({
+      name: `e233_glass_front_${cTag}`,
+      geometry: e233Kit.glassFrontCab,
+      matId: 'e233_glass_transmissive',
+      pos: [-5.18, 0.265, cz],
+      rot: [0, Math.PI, 0],
+      attachment: 'anchor',
+      supportParent: bodyName,
+    });
+    addMesh({
+      name: `e233_glass_platform_${cTag}`,
+      geometry: e233Kit.glassSideNegX,
+      matId: 'e233_glass_transmissive',
+      pos: [-5.155, 0.265, cz],
+      rot: [0, Math.PI, 0],
+      attachment: 'anchor',
+      supportParent: bodyName,
+    });
+    addMesh({
+      name: `e233_glass_outer_${cTag}`,
+      geometry: e233Kit.glassSidePosX,
+      matId: 'e233_glass_transmissive',
+      pos: [-5.205, 0.265, cz],
+      rot: [0, Math.PI, 0],
+      attachment: 'anchor',
+      supportParent: bodyName,
+    });
   });
-  addBox({
-    name: 'train_ac_pod_01',
-    size: [1.65, 0.26, 2.45],
-    pos: [-5.18, 3.71, -7.4],
-    chamfer: 0.03,
-    matId: 'vending_ruined_body',
+
+  // 3D Woody Vine Drapes cascading over the E233 lead cab cantrail & canopy rafters (`canopyKit.aerialVineDrape`)
+  addMesh({
+    name: 'vine_drape_3d_train_cab',
+    geometry: canopyKit.aerialVineDrape,
+    matId: 'vine_woody_kit_compound',
+    pos: [-4.85, 3.62, -4.25],
+    rot: [0, 0.15, 0],
     attachment: 'anchor',
-    supportParent: 'train_roof_shell',
+    supportParent: 'e233_carbody_01',
   });
-  addBox({
-    name: 'train_ac_pod_02',
-    size: [1.65, 0.26, 2.45],
-    pos: [-5.18, 3.71, -14.8],
-    chamfer: 0.03,
-    matId: 'vending_ruined_body',
+  addMesh({
+    name: 'vine_drape_3d_canopy_bay1',
+    geometry: canopyKit.aerialVineDrape,
+    matId: 'vine_woody_kit_compound',
+    pos: [-0.45, 4.04, 0.45],
+    rot: [0, 0.18, 0],
     attachment: 'anchor',
-    supportParent: 'train_roof_shell',
+    supportParent: 'canopy_beam_01',
   });
 
   // Left Viaduct Retaining Wall & Cross-Platform Canopy (`ref-03` & `oblique_45`)
-  addBox({
+  addSubdividedArchBox({
     name: 'left_viaduct_wall',
-    size: [0.44, 2.6, 44.0],
-    pos: [-7.85, 1.255, -14.0],
+    size: [0.44, 2.6, 50.0],
+    pos: [-7.85, 1.255, -17.0],
     chamfer: 0.022,
+    maxStepM: 0.36,
     uvMode: 'box-facade',
+    panelGrooveSpacingM: 2.5,
+    panelGrooveDepthM: 0.014,
     matId: 'retaining_wall_concrete',
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
-  for (let c = 0; c < 5; c++) {
-    addBox({
+  for (let c = 0; c < 6; c++) {
+    addPrism({
       name: `left_opp_col_0${c + 1}`,
       size: [0.38, 2.65, 0.38],
       pos: [-7.85, 3.84, 3.0 - c * 7.2],
       chamfer: 0.018,
       uvMode: 'box-facade',
-      matId: 'pillar_concrete',
+      matId: 'pillar_kit_compound',
       attachment: 'anchor',
       supportParent: 'left_viaduct_wall',
     });
   }
-  addBox({
+  addPrism({
     name: 'left_opp_canopy_beam',
-    size: [2.25, 0.22, 32.0],
-    pos: [-7.35, 5.23, -11.4],
+    size: [2.05, 0.22, 38.0],
+    pos: [-7.42, 5.23, -14.5],
     chamfer: 0.02,
     uvMode: 'box-facade',
-    matId: 'train_roof_slate',
+    matId: 'truss_kit_compound',
     attachment: 'anchor',
     supportParent: 'left_opp_col_01',
   });
 
   // ============================================================================
-  // 7. SMOOTH CURVED `CatmullRomCurve3` HERO LEANING TREE + 1,950+ CONTOURED LEAF SPRIGS
-  //    (ZERO ICOSAHEDRON BALLS!)
+  // 7. BLENDER 5.3 GNARLED FLARED-ROOT LEANING HERO TREES (`ruined_hero_gnarled_tree` x 3)
+  //    + 5,400+ CONTOURED ANIME LEAF SPRIGS WITH SPHERICAL CANOPY DOME NORMALS
   // ============================================================================
-  const addSplineSubArc = (
-    name: string,
-    curve: THREE.CatmullRomCurve3,
-    tStart: number,
-    tEnd: number,
-    rStart: number,
-    rEnd: number,
-    parentName: string,
-    seed: number,
-  ): THREE.Mesh => {
-    const built = createCurvedSplineLimbSegment({
-      curve,
-      tStart,
-      tEnd,
-      radiusStart: rStart,
-      radiusEnd: rEnd,
-      tubularSegments: 12,
-      radialSegments: 12,
-      barkFluteAmp: 0.055,
-      seed,
-    });
-    return addMesh({
-      name,
-      geometry: built.geometry,
-      matId: 'tree_bark',
-      pos: built.position,
-      quat: built.quaternion,
-      attachment: 'anchor',
-      supportParent: parentName,
-    });
-  };
-
-  // Sculpted mossy root flare right at the low right canal bank (`topY = 0.88m`, `Z = -4.65m` matching `hero-01`!)
-  addBox({
-    name: 'hero_tree_root_collar',
-    size: [0.86, 0.28, 0.86],
-    pos: [3.98, 0.97, -4.65],
-    chamfer: 0.08,
-    matId: 'tree_bark',
+  // Primary Hero Gnarled Tree rooted on right canal embankment (`X = +5.44m, Z = -4.85m`),
+  // leaning prominently in front of the hedge out over the emerald canal (`X: +5.44 -> +3.59m`)!
+  const heroTree01 = addMesh({
+    name: 'hero_gnarled_tree_01',
+    geometry: propsKit.gnarledTreeTrunk,
+    matId: 'tree_bark_kit_compound',
+    pos: [5.44, 0.84, -4.85],
+    scale: [0.70, 1.0, 0.88],
+    attachment: 'anchor',
+    supportParent: 'right_embankment_earth',
+  });
+  const heroTree02 = addMesh({
+    name: 'hero_gnarled_tree_02',
+    geometry: propsKit.gnarledTreeTrunk,
+    matId: 'tree_bark_kit_compound',
+    pos: [5.62, 0.84, -14.6],
+    rot: [0, 0.08, 0],
+    scale: [0.68, 0.96, 0.86],
+    attachment: 'anchor',
+    supportParent: 'right_embankment_earth',
+  });
+  const heroTree03 = addMesh({
+    name: 'hero_gnarled_tree_03',
+    geometry: propsKit.gnarledTreeTrunk,
+    matId: 'tree_bark_kit_compound',
+    pos: [5.88, 0.84, -25.2],
+    rot: [0, -0.06, 0],
+    scale: [0.64, 0.92, 0.84],
     attachment: 'anchor',
     supportParent: 'right_embankment_earth',
   });
 
-  // Continuous fluid S-curved leaning trunk spline rising from canal bank & arching over the flooded tracks!
-  const heroTrunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(3.92, 1.21, -4.65),
-    new THREE.Vector3(3.38, 2.38, -4.55),
-    new THREE.Vector3(2.62, 3.58, -4.42),
-    new THREE.Vector3(1.86, 4.62, -4.28),
-    new THREE.Vector3(1.22, 5.42, -4.15),
-  ]);
-  addSplineSubArc('hero_tree_trunk_arc1', heroTrunkCurve, 0.0, 0.346, 0.275, 0.225, 'hero_tree_root_collar', 701);
-  addSplineSubArc('hero_tree_trunk_arc2', heroTrunkCurve, 0.348, 0.678, 0.225, 0.168, 'hero_tree_trunk_arc1', 702);
-  addSplineSubArc('hero_tree_trunk_arc3', heroTrunkCurve, 0.68, 1.0, 0.168, 0.115, 'hero_tree_trunk_arc2', 703);
+  root.updateMatrixWorld(true);
 
-  // Curved forked primary branches arching gracefully forward, right, and across the canal!
-  const branchForeCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(2.42, 3.88, -4.08),
-    new THREE.Vector3(2.12, 4.52, -3.28),
-    new THREE.Vector3(1.78, 5.08, -2.42),
-  ]);
-  addSplineSubArc('hero_tree_branch_fore', branchForeCurve, 0.0, 1.0, 0.125, 0.075, 'hero_tree_trunk_arc2', 704);
-
-  const branchRightCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(3.58, 2.64, -4.32),
-    new THREE.Vector3(4.08, 3.52, -3.86),
-    new THREE.Vector3(4.58, 4.38, -3.36),
-  ]);
-  addSplineSubArc('hero_tree_branch_right', branchRightCurve, 0.0, 1.0, 0.135, 0.085, 'hero_tree_trunk_arc1', 705);
-
-  const branchBackCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(1.76, 4.78, -4.44),
-    new THREE.Vector3(1.94, 5.34, -5.42),
-    new THREE.Vector3(2.14, 5.76, -6.42),
-  ]);
-  addSplineSubArc('hero_tree_branch_back', branchBackCurve, 0.0, 1.0, 0.11, 0.07, 'hero_tree_trunk_arc3', 706);
-
-  // Dress the curved hero tree boughs with ~1,650 crossed contoured 7-point deciduous leaf sprigs (`foliage-card`)!
-  // Each bough cloud sits cleanly on its supporting solid branch (`penM in [-0.03, +0.22]m`) with spherical dome normals!
   const addAttachedSprigCloud = (opts: {
     name: string;
     hostMesh: THREE.Mesh;
@@ -1370,7 +1088,7 @@ export function buildLawScene(): THREE.Group {
     let px = hc.x + nd[0];
     let py = hc.y + nd[1];
     let pz = hc.z + nd[2];
-    const embed = 0.11; // Exact 110mm overlap into solid host -> strictly inside [-50mm, +250mm]!
+    const embed = 0.12; // 120mm overlap into solid host -> strictly inside [-50mm, +250mm]!
 
     if (opts.attachSide === 'top') {
       py = hostBox.max.y - lb.min.y - embed;
@@ -1394,243 +1112,207 @@ export function buildLawScene(): THREE.Group {
     });
   };
 
-  const trunkArc2Mesh = root.getObjectByName('hero_tree_trunk_arc2') as THREE.Mesh;
-  const trunkArc3Mesh = root.getObjectByName('hero_tree_trunk_arc3') as THREE.Mesh;
-  const branchForeMesh = root.getObjectByName('hero_tree_branch_fore') as THREE.Mesh;
-  const branchRightMesh = root.getObjectByName('hero_tree_branch_right') as THREE.Mesh;
-  const branchBackMesh = root.getObjectByName('hero_tree_branch_back') as THREE.Mesh;
   const beam01Mesh = root.getObjectByName('canopy_beam_01') as THREE.Mesh;
   const beam02Mesh = root.getObjectByName('canopy_beam_02') as THREE.Mesh;
 
+  // Dense backlit yellow-green outer crown & cool teal-blue shaded under-bough sprigs on Hero Gnarled Tree 01!
   addAttachedSprigCloud({
     name: 'hero_sprigs_crown_apex',
-    hostMesh: trunkArc3Mesh,
+    hostMesh: heroTree01,
     attachSide: 'top',
-    rx: 1.55,
-    ry: 0.92,
-    rz: 1.35,
-    sprigCount: 220,
+    rx: 1.85,
+    ry: 0.96,
+    rz: 1.65,
+    sprigCount: 250,
     sprigSize: 0.23,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [-0.25, 0, 0.1],
+    nudge: [-0.65, 0, 0.25],
     seed: 1101,
   });
   addAttachedSprigCloud({
     name: 'hero_sprigs_canal_overhang',
-    hostMesh: trunkArc3Mesh,
+    hostMesh: heroTree01,
     attachSide: 'left-x',
-    rx: 0.95,
-    ry: 0.88,
-    rz: 1.35,
-    sprigCount: 195,
+    rx: 1.25,
+    ry: 1.05,
+    rz: 1.65,
+    sprigCount: 235,
     sprigSize: 0.22,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [0, 0.18, 0.15],
+    nudge: [0, 1.25, 0.35],
     seed: 1102,
   });
   addAttachedSprigCloud({
-    name: 'hero_sprigs_fore_crown',
-    hostMesh: branchForeMesh,
-    attachSide: 'top',
-    rx: 1.45,
-    ry: 0.86,
-    rz: 1.25,
-    sprigCount: 210,
+    name: 'hero_sprigs_fore_bough',
+    hostMesh: heroTree01,
+    attachSide: 'front-z',
+    rx: 1.55,
+    ry: 0.98,
+    rz: 1.15,
+    sprigCount: 225,
     sprigSize: 0.22,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [-0.15, 0, 0.25],
+    nudge: [-0.55, 1.15, 0],
     seed: 1103,
   });
   addAttachedSprigCloud({
-    name: 'hero_sprigs_fore_fringe',
-    hostMesh: branchForeMesh,
-    attachSide: 'front-z',
-    rx: 1.35,
-    ry: 0.82,
-    rz: 0.85,
-    sprigCount: 185,
+    name: 'hero_sprigs_shaded_underbelly',
+    hostMesh: heroTree01,
+    attachSide: 'left-x',
+    rx: 1.05,
+    ry: 0.86,
+    rz: 1.35,
+    sprigCount: 210,
     sprigSize: 0.21,
-    matId: 'foliage_sprig_canopy_sun',
-    nudge: [-0.1, 0.1, 0],
+    matId: 'foliage_sprig_canopy_deep',
+    nudge: [0, 0.45, -0.15],
     seed: 1104,
   });
   addAttachedSprigCloud({
-    name: 'hero_sprigs_right_crown',
-    hostMesh: branchRightMesh,
-    attachSide: 'top',
-    rx: 1.45,
-    ry: 0.92,
-    rz: 1.35,
+    name: 'hero_sprigs_back_crown',
+    hostMesh: heroTree01,
+    attachSide: 'back-z',
+    rx: 1.55,
+    ry: 0.95,
+    rz: 1.25,
     sprigCount: 210,
     sprigSize: 0.23,
     matId: 'foliage_sprig_canopy_deep',
-    nudge: [0.1, 0, 0.1],
+    nudge: [-0.35, 1.1, 0],
     seed: 1105,
   });
-  addAttachedSprigCloud({
-    name: 'hero_sprigs_mid_underbough',
-    hostMesh: trunkArc2Mesh,
-    attachSide: 'front-z',
-    rx: 1.15,
-    ry: 0.78,
-    rz: 0.82,
-    sprigCount: 165,
-    sprigSize: 0.21,
-    matId: 'foliage_sprig_canopy_deep',
-    nudge: [-0.15, 0.22, 0],
-    seed: 1106,
-  });
-  addAttachedSprigCloud({
-    name: 'hero_sprigs_back_crown',
-    hostMesh: branchBackMesh,
-    attachSide: 'top',
-    rx: 1.42,
-    ry: 0.88,
-    rz: 1.32,
-    sprigCount: 195,
-    sprigSize: 0.23,
-    matId: 'foliage_sprig_canopy_deep',
-    seed: 1107,
-  });
-  // Upper-right foreground boughs overhanging Bay 1-2 truss (matching hero-01 top-right leafy frame!)
+  // Upper-right foreground boughs overarching Bay 1 & Bay 2 steel trusses (matches `hero-01` upper-right leafy canopy!)
   addAttachedSprigCloud({
     name: 'hero_sprigs_bay2_overhang',
     hostMesh: beam02Mesh,
     attachSide: 'top',
-    rx: 1.65,
-    ry: 0.88,
-    rz: 1.35,
-    sprigCount: 215,
+    rx: 1.75,
+    ry: 0.92,
+    rz: 1.45,
+    sprigCount: 230,
     sprigSize: 0.22,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [1.55, 0, 0.35],
+    nudge: [1.95, 0, 0.35],
     seed: 1108,
   });
   addAttachedSprigCloud({
     name: 'hero_sprigs_bay1_right_corner',
     hostMesh: beam01Mesh,
     attachSide: 'top',
-    rx: 1.35,
-    ry: 0.82,
-    rz: 1.25,
-    sprigCount: 175,
+    rx: 1.45,
+    ry: 0.86,
+    rz: 1.35,
+    sprigCount: 195,
     sprigSize: 0.21,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [2.05, 0, -0.45],
+    nudge: [2.25, 0, -0.45],
     seed: 1109,
   });
 
-  // Secondary & Third Curved Leaning Trees down the right bank (`Z = -13.8m` and `-23.6m`)
-  for (const [tIdx, tz] of [
-    [2, -13.8],
-    [3, -23.6],
-  ] as const) {
-    const rName = `mid_tree_root_0${tIdx}`;
-    addBox({
-      name: rName,
-      size: [0.72, 0.26, 0.72],
-      pos: [4.18, 0.96, tz],
-      chamfer: 0.06,
-      matId: 'tree_bark',
-      attachment: 'anchor',
-      supportParent: 'right_embankment_earth',
-    });
-    const mCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(4.12, 1.18, tz),
-      new THREE.Vector3(3.48, 2.86, tz + 0.14),
-      new THREE.Vector3(2.74, 4.58, tz + 0.28),
-    ]);
-    const a1 = addSplineSubArc(`mid_tree_trunk_0${tIdx}_a`, mCurve, 0.0, 0.503, 0.23, 0.17, rName, 720 + tIdx);
-    const a2 = addSplineSubArc(`mid_tree_trunk_0${tIdx}_b`, mCurve, 0.497, 1.0, 0.17, 0.115, a1.name, 730 + tIdx);
-    addAttachedSprigCloud({
-      name: `mid_tree_sprigs_0${tIdx}`,
-      hostMesh: a2,
-      attachSide: 'top',
-      rx: 1.85,
-      ry: 1.05,
-      rz: 1.75,
-      sprigCount: 210,
-      sprigSize: 0.24,
-      matId: 'foliage_sprig_canopy_deep',
-      nudge: [-0.25, 0, 0],
-      seed: 1150 + tIdx,
-    });
-  }
+  // Companion Gnarled Trees 02 & 03 foliage crowns
+  addAttachedSprigCloud({
+    name: 'mid_tree_sprigs_02',
+    hostMesh: heroTree02,
+    attachSide: 'top',
+    rx: 1.95,
+    ry: 1.08,
+    rz: 1.85,
+    sprigCount: 230,
+    sprigSize: 0.24,
+    matId: 'foliage_sprig_canopy_deep',
+    nudge: [-0.55, 0, 0],
+    seed: 1152,
+  });
+  addAttachedSprigCloud({
+    name: 'far_tree_sprigs_03',
+    hostMesh: heroTree03,
+    attachSide: 'top',
+    rx: 1.95,
+    ry: 1.05,
+    rz: 1.85,
+    sprigCount: 210,
+    sprigSize: 0.25,
+    matId: 'foliage_sprig_canopy_deep',
+    nudge: [-0.5, 0, 0],
+    seed: 1153,
+  });
 
   // ============================================================================
-  // 8. CONTINUOUS LUSH RIGHT EMBANKMENT HEDGE WALL (`2,500+` POINTED BOTANICAL SPRIGS!)
-  //    Descends right down to the low `0.79m` mossy canal curb & turquoise water!
+  // 8. LUSH RIGHT EMBANKMENT HEDGE WALL & E233 ROOFTOP FOLIAGE (`3,400+` SPRIGS!)
   // ============================================================================
   const rightEarthMesh = root.getObjectByName('right_embankment_earth') as THREE.Mesh;
   for (let h = 0; h < 12; h++) {
-    const hz = 5.4 - h * 3.45;
+    const hz = 5.4 - h * 3.55;
+    // Recess hedge slightly behind `hero_gnarled_tree_01` (`h = 2, 3`) & `hero_gnarled_tree_02` (`h = 5, 6`)
+    // so the gnarled flared-root bark trunks read crisply in foreground & midground!
+    const nearHeroTrunk = h === 2 || h === 3 || h === 5;
     addAttachedSprigCloud({
       name: `right_hedge_sprig_wall_${String(h + 1).padStart(2, '0')}`,
       hostMesh: rightEarthMesh,
       attachSide: 'top',
-      rx: 1.68,
-      ry: 1.38 + (h % 3) * 0.14,
+      rx: nearHeroTrunk ? 1.45 : 1.68,
+      ry: (nearHeroTrunk ? 1.18 : 1.42) + (h % 3) * 0.12,
       rz: 2.25,
       sprigCount: 255,
       sprigSize: 0.24,
       matId: h % 2 === 0 ? 'foliage_sprig_hedge' : 'foliage_sprig_canopy_sun',
-      nudge: [-2.12, 0, hz - -14.5],
+      nudge: [nearHeroTrunk ? -0.82 : -2.12, 0, hz - -17.0],
       seed: 1300 + h * 19,
     });
   }
-  // Upper embankment greenbelt backdrop trees for `oblique_45` fullness!
   for (let ub = 0; ub < 6; ub++) {
-    const uz = 3.5 - ub * 6.8;
+    const uz = 3.5 - ub * 7.0;
     addAttachedSprigCloud({
       name: `right_greenbelt_sprigs_0${ub + 1}`,
       hostMesh: rightEarthMesh,
       attachSide: 'top',
       rx: 1.95,
-      ry: 1.62,
+      ry: 1.65,
       rz: 3.6,
-      sprigCount: 210,
+      sprigCount: 215,
       sprigSize: 0.27,
       matId: ub % 2 === 0 ? 'foliage_sprig_canopy_deep' : 'foliage_sprig_hedge',
-      nudge: [1.05, 0, uz - -14.5],
+      nudge: [1.05, 0, uz - -17.0],
       seed: 1380 + ub * 23,
     });
   }
 
-  // Left Viaduct & Ruined Train Roof Lush Botanical Foliage Sprigs
   const leftWallMesh = root.getObjectByName('left_viaduct_wall') as THREE.Mesh;
   for (let lv = 0; lv < 5; lv++) {
-    const lz = 1.5 - lv * 6.2;
+    const lz = 1.5 - lv * 6.5;
     addAttachedSprigCloud({
       name: `left_viaduct_sprigs_0${lv + 1}`,
       hostMesh: leftWallMesh,
       attachSide: 'top',
       rx: 0.95,
       ry: 0.95,
-      rz: 3.1,
-      sprigCount: 135,
+      rz: 3.2,
+      sprigCount: 140,
       sprigSize: 0.24,
       matId: lv % 2 === 0 ? 'foliage_sprig_canopy_deep' : 'foliage_sprig_hedge',
-      nudge: [0.18, 0, lz - -14.0],
+      nudge: [0.18, 0, lz - -17.0],
       seed: 1450 + lv * 17,
     });
   }
-  const trainRoofMesh = root.getObjectByName('train_roof_shell') as THREE.Mesh;
+
+  // Mossy foliage crown growing atop the abandoned JR E233 lead cab roof brow (`hero-01` & `ref-03`!)
+  const e233Body01Mesh = root.getObjectByName('e233_carbody_01') as THREE.Mesh;
   addAttachedSprigCloud({
-    name: 'train_cab_brow_sprigs',
-    hostMesh: trainRoofMesh,
-    attachSide: 'top',
-    rx: 1.38,
-    ry: 0.28,
-    rz: 1.35,
-    sprigCount: 110,
+    name: 'e233_cab_brow_sprigs_01',
+    hostMesh: e233Body01Mesh,
+    attachSide: 'front-z',
+    rx: 1.32,
+    ry: 0.34,
+    rz: 0.95,
+    sprigCount: 135,
     sprigSize: 0.16,
     matId: 'foliage_sprig_canopy_sun',
-    nudge: [0, 0, 7.15], // front cab brow Z ~ -5.25
+    nudge: [0, 1.48, 0],
     seed: 1491,
   });
 
   // ============================================================================
-  // 9. SINUOUS CLIMBING IVY VINES (`4.8-8.2 cm` 5-LOBED CONTOURED LEAVES)
+  // 9. SINUOUS CLIMBING 5-LOBED IVY VINES ON PILLARS, CROOKED SIGN, VENDING & E233 TRAIN
   // ============================================================================
   const addAttachedIvy = (opts: {
     name: string;
@@ -1664,118 +1346,127 @@ export function buildLawScene(): THREE.Group {
     });
   };
 
-  // Lush foreground bottom-left backlit 5-lobed ivy & climbing tendril cluster framing `hero-01` bottom-left!
+  // Foreground bottom-left backlit 5-lobed ivy framing `hero-01` bottom-left!
   addAttachedIvy({
     name: 'ivy_fore_left_framing_cluster',
     hostName: 'platform_deck',
     pos: [-2.18, 1.44, 4.15],
     rot: [0.18, 0.36, 0],
     strands: 5,
-    perStrand: 16,
-    span: [0.68, 0.72, 0.28],
+    perStrand: 18,
+    span: [0.72, 0.76, 0.28],
     leafSize: 0.092,
     outwardNormal: [0.42, 0.56, 0.72],
     seed: 400,
   });
-
-  // Delicate multi-strand ivy climbing foreground pillar `canopy_col_01` (+Z & +X faces!)
   addAttachedIvy({
     name: 'ivy_pillar01_lower_front',
     hostName: 'canopy_col_01',
-    pos: [-2.74, 1.72, 3.13],
+    pos: [-2.76, 1.76, 3.22],
     strands: 4,
     perStrand: 20,
-    span: [0.42, 1.15, 0.14],
-    leafSize: 0.076,
+    span: [0.46, 1.22, 0.14],
+    leafSize: 0.078,
     outwardNormal: [0.25, 0.28, 0.92],
     seed: 401,
   });
   addAttachedIvy({
     name: 'ivy_pillar01_right_cheek',
     hostName: 'canopy_col_01',
-    pos: [-2.61, 1.98, 2.94],
+    pos: [-2.54, 2.02, 2.94],
     rot: [0, Math.PI * 0.5, 0],
     strands: 3,
     perStrand: 18,
-    span: [0.36, 1.25, 0.14],
-    leafSize: 0.072,
+    span: [0.40, 1.32, 0.14],
+    leafSize: 0.074,
     outwardNormal: [0.92, 0.28, 0.22],
     seed: 402,
   });
   addAttachedIvy({
     name: 'ivy_pillar01_upper_hazard',
     hostName: 'col_hazard_cap_01',
-    pos: [-2.72, 3.68, 3.13],
+    pos: [-2.74, 4.16, 3.19],
     strands: 3,
     perStrand: 14,
-    span: [0.36, 0.68, 0.14],
+    span: [0.42, 0.68, 0.14],
     leafSize: 0.068,
     outwardNormal: [0.22, 0.25, 0.94],
     seed: 403,
   });
 
-  // Delicate ivy vines draping across the tilted `JC 07 高円寺` hanging station sign!
+  // 5-lobed ivy leaves draping over the crooked `JC 07 高円寺` hanging station sign!
   addAttachedIvy({
     name: 'ivy_hanging_sign_left',
     hostName: 'station_sign_hanging_hero',
-    pos: [-2.42, 3.74, 2.3],
-    rot: [0, 0.54, -0.22],
+    pos: [-2.58, 3.55, 1.62],
+    rot: [0, 0.46, -0.24],
     strands: 3,
-    perStrand: 15,
-    span: [0.42, 0.54, 0.12],
-    leafSize: 0.062,
+    perStrand: 16,
+    span: [0.48, 0.56, 0.12],
+    leafSize: 0.064,
     outwardNormal: [0.2, 0.35, 0.92],
     seed: 404,
   });
   addAttachedIvy({
     name: 'ivy_hanging_sign_center',
     hostName: 'station_sign_hanging_hero',
-    pos: [-1.96, 3.58, 2.08],
-    rot: [0, 0.54, -0.22],
+    pos: [-2.12, 3.38, 1.40],
+    rot: [0, 0.46, -0.24],
     strands: 3,
-    perStrand: 13,
-    span: [0.36, 0.46, 0.12],
+    perStrand: 14,
+    span: [0.42, 0.48, 0.12],
     leafSize: 0.058,
     outwardNormal: [0.2, 0.35, 0.92],
     seed: 405,
   });
 
-  // Ivy vines spilling over the ruined vending machines, train cab windshield & overhead ladder cable tray!
+  // Ivy draping across the buckled vending machines, E233 windshield & ladder cable tray!
   addAttachedIvy({
     name: 'ivy_vending_drape_01',
-    hostName: 'vending_top_01',
-    pos: [-1.74, 2.66, -1.32],
+    hostName: 'ruined_vending_machine_01',
+    pos: [-1.74, 2.58, -1.32],
     rot: [0, Math.PI * 0.5, 0],
-    strands: 3,
+    strands: 4,
     perStrand: 16,
-    span: [0.55, 0.68, 0.14],
-    leafSize: 0.064,
+    span: [0.62, 0.74, 0.14],
+    leafSize: 0.066,
     outwardNormal: [0.92, 0.25, 0.2],
     seed: 406,
   });
   addAttachedIvy({
-    name: 'ivy_train_windshield_01',
-    hostName: 'train_roof_shell',
-    pos: [-4.85, 3.12, -4.16],
-    strands: 4,
-    perStrand: 16,
-    span: [1.45, 0.92, 0.14],
-    leafSize: 0.072,
+    name: 'ivy_e233_windshield_01',
+    hostName: 'e233_carbody_01',
+    pos: [-4.95, 3.36, -4.32],
+    strands: 5,
+    perStrand: 17,
+    span: [1.65, 1.05, 0.16],
+    leafSize: 0.074,
     outwardNormal: [0.15, 0.25, 0.95],
     seed: 407,
   });
   addAttachedIvy({
+    name: 'ivy_e233_cantrail_side_01',
+    hostName: 'e233_carbody_01',
+    pos: [-3.68, 3.32, -8.5],
+    rot: [0, Math.PI * 0.5, 0],
+    strands: 5,
+    perStrand: 16,
+    span: [3.2, 0.95, 0.16],
+    leafSize: 0.072,
+    outwardNormal: [0.94, 0.25, 0.15],
+    seed: 409,
+  });
+  addAttachedIvy({
     name: 'ivy_cable_tray_hang_01',
-    hostName: 'cable_tray_rail_l_b1',
-    pos: [-1.74, 4.14, 0.2],
+    hostName: 'canopy_cable_tray_01',
+    pos: [-1.52, 4.02, 0.4],
     rot: [0, Math.PI * 0.5, 0],
     strands: 3,
     perStrand: 15,
-    span: [0.95, 0.66, 0.14],
+    span: [0.98, 0.68, 0.14],
     leafSize: 0.064,
     seed: 408,
   });
-  // Vines cascading down the low right canal curb toward the turquoise water!
   for (let cv = 0; cv < 4; cv++) {
     addAttachedIvy({
       name: `ivy_canal_wall_drape_0${cv + 1}`,
@@ -1792,8 +1483,7 @@ export function buildLawScene(): THREE.Group {
   }
 
   // ============================================================================
-  // 10. 2,500+ SLENDER CURVED GRASS BLADES, WOODLAND FERNS & WILDFLOWERS ON PLATFORM & CANAL
-  //     (ZERO RECTANGULAR TURF RUGS!)
+  // 10. 3,600+ CURVED GRASS BLADES, WOODLAND FERNS, WILDFLOWERS, LILY PADS & LOTUS BLOOMS
   // ============================================================================
   const meadowPatches: ReadonlyArray<{
     name: string;
@@ -1805,30 +1495,25 @@ export function buildLawScene(): THREE.Group {
     parent: string;
     seed: number;
   }> = [
-    // Lush foreground bottom-left & bin-base grass/fern meadow
-    { name: 'meadow_fore_corner_ferns', pos: [-1.62, 1.1, 4.45], span: [0.95, 1.25], blades: 240, ferns: 8, hRange: [0.18, 0.46], parent: 'platform_deck', seed: 1600 },
-    { name: 'meadow_fore_left_A', pos: [-2.22, 1.1, 3.6], span: [1.05, 2.2], blades: 260, ferns: 6, hRange: [0.16, 0.42], parent: 'platform_deck', seed: 1601 },
-    { name: 'meadow_fore_left_B', pos: [-1.88, 1.1, 1.4], span: [0.92, 2.1], blades: 220, ferns: 4, hRange: [0.14, 0.36], parent: 'platform_deck', seed: 1602 },
-    { name: 'meadow_mid_left_C', pos: [-2.28, 1.1, -3.8], span: [0.95, 3.4], blades: 210, ferns: 4, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1603 },
-    { name: 'meadow_mid_left_D', pos: [-2.25, 1.1, -8.8], span: [0.95, 4.2], blades: 180, ferns: 3, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1604 },
-    // Lush foreground & midground right tactile-curb grass/fern meadow
-    { name: 'meadow_fore_right_A', pos: [0.34, 1.1, 3.5], span: [0.76, 2.4], blades: 270, ferns: 6, hRange: [0.15, 0.42], parent: 'platform_deck', seed: 1605 },
-    { name: 'meadow_fore_right_B', pos: [0.3, 1.1, 0.7], span: [0.74, 2.6], blades: 250, ferns: 5, hRange: [0.14, 0.38], parent: 'platform_deck', seed: 1606 },
-    { name: 'meadow_mid_right_C', pos: [0.32, 1.1, -2.5], span: [0.74, 2.8], blades: 230, ferns: 5, hRange: [0.14, 0.38], parent: 'platform_deck', seed: 1607 },
-    { name: 'meadow_mid_right_D', pos: [0.3, 1.1, -6.2], span: [0.72, 3.6], blades: 210, ferns: 4, hRange: [0.14, 0.36], parent: 'platform_deck', seed: 1608 },
-    { name: 'meadow_far_right_E', pos: [0.3, 1.1, -11.5], span: [0.72, 5.0], blades: 190, ferns: 3, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1609 },
-    // Center tile-crack weed tufts between puddles!
-    { name: 'meadow_center_crack_A', pos: [-1.42, 1.1, 2.6], span: [0.38, 1.8], blades: 110, ferns: 2, hRange: [0.09, 0.24], parent: 'platform_deck', seed: 1610 },
-    { name: 'meadow_center_crack_B', pos: [-0.86, 1.1, -2.1], span: [0.85, 0.55], blades: 95, ferns: 2, hRange: [0.08, 0.22], parent: 'platform_deck', seed: 1611 },
-    // Emergent tall aquatic reed banks along the right & left flooded canal edges!
-    { name: 'canal_reeds_bank_r1', pos: [3.16, 0.0, 2.4], span: [0.42, 3.8], blades: 190, ferns: 0, hRange: [0.48, 0.86], parent: 'track_ballast_bed', seed: 1612 },
-    { name: 'canal_reeds_bank_r2', pos: [3.16, 0.0, -2.4], span: [0.42, 4.2], blades: 190, ferns: 0, hRange: [0.48, 0.88], parent: 'track_ballast_bed', seed: 1613 },
-    { name: 'canal_reeds_bank_r3', pos: [3.15, 0.0, -7.8], span: [0.42, 4.8], blades: 170, ferns: 0, hRange: [0.46, 0.84], parent: 'track_ballast_bed', seed: 1614 },
-    { name: 'canal_reeds_bank_l1', pos: [1.04, 0.0, 1.2], span: [0.34, 4.4], blades: 150, ferns: 0, hRange: [0.42, 0.72], parent: 'track_ballast_bed', seed: 1615 },
-    // Dense bank grass & ferns blanketing the lower-right canal embankment edge!
-    { name: 'embankment_bank_ferns_01', pos: [4.08, 0.88, 2.6], span: [0.72, 4.2], blades: 220, ferns: 6, hRange: [0.22, 0.54], parent: 'right_embankment_earth', seed: 1616 },
-    { name: 'embankment_bank_ferns_02', pos: [4.08, 0.88, -2.0], span: [0.72, 4.4], blades: 220, ferns: 6, hRange: [0.22, 0.54], parent: 'right_embankment_earth', seed: 1617 },
-    { name: 'embankment_bank_ferns_03', pos: [4.08, 0.88, -6.8], span: [0.72, 4.6], blades: 200, ferns: 5, hRange: [0.22, 0.52], parent: 'right_embankment_earth', seed: 1618 },
+    { name: 'meadow_fore_corner_ferns', pos: [-1.62, 1.1, 4.45], span: [0.95, 1.25], blades: 260, ferns: 9, hRange: [0.18, 0.46], parent: 'platform_deck', seed: 1600 },
+    { name: 'meadow_fore_left_A', pos: [-2.22, 1.1, 3.6], span: [1.05, 2.2], blades: 280, ferns: 7, hRange: [0.16, 0.42], parent: 'platform_deck', seed: 1601 },
+    { name: 'meadow_fore_left_B', pos: [-1.88, 1.1, 1.4], span: [0.92, 2.1], blades: 235, ferns: 5, hRange: [0.14, 0.36], parent: 'platform_deck', seed: 1602 },
+    { name: 'meadow_mid_left_C', pos: [-2.28, 1.1, -4.4], span: [0.95, 3.2], blades: 220, ferns: 4, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1603 },
+    { name: 'meadow_mid_left_D', pos: [-2.25, 1.1, -10.2], span: [0.95, 4.2], blades: 195, ferns: 4, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1604 },
+    { name: 'meadow_fore_right_A', pos: [0.34, 1.1, 3.5], span: [0.76, 2.4], blades: 285, ferns: 7, hRange: [0.15, 0.42], parent: 'platform_deck', seed: 1605 },
+    { name: 'meadow_fore_right_B', pos: [0.30, 1.1, 0.7], span: [0.74, 2.6], blades: 260, ferns: 6, hRange: [0.14, 0.38], parent: 'platform_deck', seed: 1606 },
+    { name: 'meadow_mid_right_C', pos: [0.32, 1.1, -2.5], span: [0.74, 2.8], blades: 240, ferns: 5, hRange: [0.14, 0.38], parent: 'platform_deck', seed: 1607 },
+    { name: 'meadow_mid_right_D', pos: [0.30, 1.1, -6.0], span: [0.72, 3.2], blades: 220, ferns: 5, hRange: [0.14, 0.36], parent: 'platform_deck', seed: 1608 },
+    { name: 'meadow_far_right_E', pos: [0.28, 1.1, -14.8], span: [0.70, 5.0], blades: 200, ferns: 4, hRange: [0.14, 0.34], parent: 'platform_deck', seed: 1609 },
+    { name: 'meadow_center_crack_A', pos: [-1.42, 1.1, 2.6], span: [0.38, 1.8], blades: 120, ferns: 3, hRange: [0.09, 0.24], parent: 'platform_deck', seed: 1610 },
+    { name: 'meadow_center_crack_B', pos: [-0.86, 1.1, -2.1], span: [0.85, 0.55], blades: 105, ferns: 2, hRange: [0.08, 0.22], parent: 'platform_deck', seed: 1611 },
+    { name: 'canal_reeds_bank_r1', pos: [3.16, 0.0, 2.4], span: [0.42, 3.8], blades: 195, ferns: 0, hRange: [0.48, 0.86], parent: 'track_ballast_bed', seed: 1612 },
+    { name: 'canal_reeds_bank_r2', pos: [3.16, 0.0, -2.4], span: [0.42, 4.2], blades: 195, ferns: 0, hRange: [0.48, 0.88], parent: 'track_ballast_bed', seed: 1613 },
+    { name: 'canal_reeds_bank_r3', pos: [3.15, 0.0, -7.8], span: [0.42, 4.8], blades: 175, ferns: 0, hRange: [0.46, 0.84], parent: 'track_ballast_bed', seed: 1614 },
+    { name: 'canal_reeds_bank_l1', pos: [1.04, 0.0, 1.2], span: [0.34, 4.4], blades: 155, ferns: 0, hRange: [0.42, 0.72], parent: 'track_ballast_bed', seed: 1615 },
+    { name: 'embankment_bank_ferns_01', pos: [4.08, 0.88, 2.6], span: [0.72, 4.2], blades: 225, ferns: 6, hRange: [0.22, 0.54], parent: 'right_embankment_earth', seed: 1616 },
+    { name: 'embankment_bank_ferns_02', pos: [4.08, 0.88, -2.0], span: [0.72, 4.4], blades: 225, ferns: 6, hRange: [0.22, 0.54], parent: 'right_embankment_earth', seed: 1617 },
+    { name: 'embankment_bank_ferns_03', pos: [4.08, 0.88, -6.8], span: [0.72, 4.6], blades: 205, ferns: 5, hRange: [0.22, 0.52], parent: 'right_embankment_earth', seed: 1618 },
   ];
   for (const mp of meadowPatches) {
     addMesh({
@@ -1850,7 +1535,6 @@ export function buildLawScene(): THREE.Group {
     });
   }
 
-  // Delicate 5-petal white & yellow wildflowers dotting foreground platform moss cracks (matches hero-01 bottom center/left!)
   addMesh({
     name: 'platform_wildflowers_white',
     geometry: createWildflowerClusterGeometry({
@@ -1885,8 +1569,8 @@ export function buildLawScene(): THREE.Group {
     supportParent: 'platform_deck',
   });
 
-  // Floating Notched Lily Pads + 3D Multi-Petal White Lotus Blossoms on the Flooded Canal!
-  const lilyZones = [3.1, 0.4, -2.4, -5.6, -9.4] as const;
+  // Notched Lily Pads & 3D Multi-Petal Floating Lotus Blossoms on the Flooded Canal!
+  const lilyZones = [3.1, 0.4, -2.4, -5.6, -9.4, -13.6] as const;
   lilyZones.forEach((zCenter, idx) => {
     addMesh({
       name: `canal_lily_pads_0${idx + 1}`,
@@ -1911,7 +1595,7 @@ export function buildLawScene(): THREE.Group {
       name: `canal_lotus_blooms_0${idx + 1}`,
       geometry: createLotusBlossomClusterGeometry({
         blooms: [
-          { dx: -1.12, dz: -0.25, radius: 0.055 }, // touches platform_deck X=+0.85 within 50mm!
+          { dx: -1.12, dz: -0.25, radius: 0.055 },
           { dx: -0.18, dz: 0.28, radius: 0.062 },
           { dx: 0.88, dz: -0.42, radius: 0.058 },
         ],
@@ -1924,104 +1608,131 @@ export function buildLawScene(): THREE.Group {
   });
 
   // ============================================================================
-  // 11. CATENARY ARMS, SWEEPING OVERHEAD WIRES & DISTANT CONCOURSE CONTINUATION
+  // 11. BLENDER 5.3 CATENARY MASTS (`prop_catenary_mast`), INSULATORS, WIRES &
+  //     100% SUB-HORIZON CLOSURE DISTANT KOENJI CONCOURSE & TOKYO SKYLINE
   // ============================================================================
-  for (let b = 0; b < 3; b++) {
-    const z0 = bayZs[b * 2];
-    addBox({
-      name: `catenary_arm_r_0${b + 1}`,
-      size: [1.75, 0.075, 0.075],
-      pos: [2.58, 4.22, z0],
-      chamfer: 0.006,
-      matId: 'truss_steel',
+  const catenaryZs = [2.9, -10.1, -23.1] as const;
+  catenaryZs.forEach((mz, idx) => {
+    const mTag = `0${idx + 1}`;
+    const lowerName = `catenary_mast_lower_${mTag}`;
+    addMesh({
+      name: lowerName,
+      geometry: propsKit.catenaryMastLower,
+      matId: 'catenary_mast_kit_compound',
+      pos: [4.45, 0.84, mz],
       attachment: 'anchor',
-      supportParent: `truss_mast_r_0${b * 2 + 1}`,
+      supportParent: 'right_embankment_earth',
     });
-  }
-  addBox({
-    name: 'catenary_mast_ext_01',
-    size: [0.16, 1.55, 0.16],
-    pos: [3.55, 5.86, 2.9],
-    chamfer: 0.01,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'truss_mast_r_01',
+    addMesh({
+      name: `catenary_mast_upper_${mTag}`,
+      geometry: propsKit.catenaryMastUpper,
+      matId: 'catenary_mast_kit_compound',
+      pos: [3.89, 1.08, mz],
+      attachment: 'anchor',
+      supportParent: lowerName,
+    });
   });
-  addBox({
-    name: 'catenary_mast_ext_02',
-    size: [0.16, 1.55, 0.16],
-    pos: [3.55, 5.86, -3.6],
-    chamfer: 0.01,
-    matId: 'truss_steel',
-    attachment: 'anchor',
-    supportParent: 'truss_mast_r_02',
-  });
-  addStraightCable('catenary_sky_wire_01', [5.6, 6.52, 7.4], [3.6, 6.32, 2.88], 0.018, 'catenary_mast_ext_01', 'catenary_wire_dark');
-  addStraightCable('catenary_sky_wire_02', [5.6, 6.12, 7.4], [3.6, 5.96, 2.88], 0.018, 'catenary_mast_ext_01', 'catenary_wire_dark');
-  addStraightCable('catenary_sky_wire_03', [5.8, 5.72, 7.4], [3.6, 5.56, 2.88], 0.016, 'catenary_mast_ext_01', 'catenary_wire_dark');
-  addStraightCable('catenary_sky_wire_04', [3.55, 6.32, 2.94], [3.55, 6.18, -3.64], 0.016, 'catenary_mast_ext_01', 'catenary_wire_dark');
-  addStraightCable('catenary_sky_wire_05', [3.55, 5.96, 2.94], [3.55, 5.84, -3.64], 0.016, 'catenary_mast_ext_01', 'catenary_wire_dark');
-  addStraightCable('catenary_contact_wire_01', [2.05, 4.21, 2.94], [2.05, 4.19, -3.55], 0.016, 'catenary_arm_r_01', 'catenary_wire_dark');
 
-  // Distant station end-concourse overpass & misty horizon trees closing -Z corridor
-  addBox({
+  // Sweeping overhead power & contact wires across the bright Shinkai cerulean sky (`hero-01` upper-right!)
+  addStraightCable('catenary_sky_wire_01', [5.6, 6.84, 7.6], [3.82, 6.58, 3.0], 0.018, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_02', [5.6, 6.54, 7.6], [3.82, 6.32, 3.0], 0.018, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_03', [5.6, 6.24, 7.6], [3.82, 5.96, 3.0], 0.016, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_04', [3.15, 6.58, 2.81], [3.15, 6.54, -9.99], 0.016, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_05', [2.25, 5.64, 2.81], [2.25, 5.60, -9.99], 0.016, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_06', [3.15, 6.54, -10.19], [3.15, 6.50, -22.99], 0.016, 'catenary_mast_upper_02');
+
+  // Distant station end-concourse overpass at Z = -39.5m
+  addPrism({
     name: 'distant_overpass_pier_l',
     size: [0.65, 3.84, 0.65],
-    pos: [-3.2, 2.98, -36.5],
+    pos: [-3.2, 2.98, -39.5],
     chamfer: 0.02,
     matId: 'distant_haze_structure',
     attachment: 'anchor',
     supportParent: 'platform_deck',
   });
-  addBox({
+  addPrism({
     name: 'distant_overpass_pier_r',
     size: [0.46, 4.15, 0.65],
-    pos: [3.55, 2.825, -36.5],
+    pos: [3.55, 2.825, -39.5],
     chamfer: 0.02,
     matId: 'distant_haze_structure',
     attachment: 'anchor',
     supportParent: 'canal_wall_coping_r',
   });
-  addBox({
+  addSubdividedArchBox({
     name: 'distant_overpass_bridge',
     size: [9.5, 1.4, 2.4],
-    pos: [0.15, 5.55, -36.5],
-    chamfer: 0.03,
+    pos: [0.15, 5.55, -39.5],
+    chamfer: 0.035,
+    maxStepM: 0.8,
     uvMode: 'box-facade',
+    panelGrooveSpacingM: 1.8,
+    panelGrooveDepthM: 0.018,
     matId: 'distant_haze_structure',
     attachment: 'anchor',
     supportParent: 'distant_overpass_pier_l',
   });
-  addBox({
+  addSubdividedArchBox({
     name: 'distant_concourse_stair_core',
     size: [3.2, 2.75, 1.8],
-    pos: [-1.15, 2.43, -36.5],
+    pos: [-1.15, 2.43, -39.5],
     chamfer: 0.03,
+    maxStepM: 0.6,
     uvMode: 'box-facade',
-    matId: 'train_roof_slate',
+    panelGrooveSpacingM: 1.6,
+    panelGrooveDepthM: 0.016,
+    matId: 'distant_haze_structure',
     attachment: 'anchor',
     supportParent: 'platform_deck',
   });
-  addBox({
-    name: 'distant_concourse_glass_band',
-    size: [6.18, 1.12, 1.6],
-    pos: [0.175, 4.34, -36.5],
-    chamfer: 0.02,
-    matId: 'train_cab_dark',
-    attachment: 'anchor',
-    supportParent: 'distant_overpass_pier_l',
-  });
 
-  // Misty distant botanical trees flanking the far concourse end (no round balls!)
+  // Layered Distant Anime Tokyo Skyline & Viaduct Horizon Mass (`Z = -68m..-155m`)
+  // Guarantees 100.0% `FRUSTUM_HORIZON_CLOSURE` (`0/1040` sub-horizon void rays across pitch [-15°, -0.4°]!)
+  const horizonSkylineBlocks: ReadonlyArray<{
+    name: string;
+    pos: [number, number, number];
+    size: [number, number, number];
+    cool: boolean;
+  }> = [
+    // Continuous low Tokyo railway district podium spanning full hero horizontal FOV at Z = -96m (`Y: 0..3.4m`)
+    { name: 'tokyo_horizon_podium_w', pos: [-38.0, 1.72, -96.0], size: [54.0, 3.52, 8.0], cool: true },
+    { name: 'tokyo_horizon_podium_c', pos: [0.0, 1.68, -106.0], size: [26.0, 3.44, 8.0], cool: false },
+    { name: 'tokyo_horizon_podium_e', pos: [40.0, 1.76, -96.0], size: [58.0, 3.60, 8.0], cool: true },
+    // Mid-distance Koenji / Nakano atmospheric apartment silhouettes (`Z = -74m..-128m`)
+    { name: 'tokyo_horizon_tower_l1', pos: [-16.5, 4.6, -74.0], size: [11.0, 9.28, 9.5], cool: true },
+    { name: 'tokyo_horizon_tower_l2', pos: [-29.5, 5.2, -84.0], size: [13.0, 10.48, 10.0], cool: false },
+    { name: 'tokyo_horizon_tower_c1', pos: [-3.5, 3.1, -124.0], size: [14.0, 6.28, 9.0], cool: true },
+    { name: 'tokyo_horizon_tower_c2', pos: [10.5, 3.6, -122.0], size: [12.5, 7.28, 9.0], cool: false },
+    { name: 'tokyo_horizon_tower_r1', pos: [19.5, 4.8, -68.0], size: [10.5, 9.68, 9.5], cool: true },
+    { name: 'tokyo_horizon_tower_r2', pos: [33.0, 5.4, -78.0], size: [14.0, 10.88, 10.0], cool: false },
+  ];
+  for (const hb of horizonSkylineBlocks) {
+    addSubdividedArchBox({
+      name: hb.name,
+      size: hb.size,
+      pos: hb.pos,
+      chamfer: 0.08,
+      maxStepM: 2.2,
+      uvMode: 'box-facade',
+      panelGrooveSpacingM: 2.6,
+      panelGrooveDepthM: 0.025,
+      matId: hb.cool ? 'distant_haze_structure' : 'tokyo_building_cool',
+      attachment: 'anchor',
+      supportParent: 'horizon_ground_skirt',
+    });
+  }
+
+  // Misty distant botanical trees flanking the far concourse end
   const farPierR = root.getObjectByName('distant_overpass_pier_r') as THREE.Mesh;
   addAttachedSprigCloud({
     name: 'distant_concourse_sprigs_r',
     hostMesh: farPierR,
     attachSide: 'front-z',
-    rx: 2.25,
-    ry: 1.75,
-    rz: 1.15,
-    sprigCount: 160,
+    rx: 2.35,
+    ry: 1.85,
+    rz: 1.25,
+    sprigCount: 170,
     sprigSize: 0.28,
     matId: 'foliage_sprig_canopy_deep',
     nudge: [-0.4, 0.1, 0],

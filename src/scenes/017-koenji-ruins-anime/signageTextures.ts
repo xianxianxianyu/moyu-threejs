@@ -123,13 +123,13 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
   ctx.fillStyle = ageGrad;
   ctx.fillRect(0, 0, 1024, 384);
 
-  // Signature JR East Emerald-Green directional band
+  // Signature JR East Sun-Faded Emerald-Green directional band (keeps linear luma >= 0.48 * sign P75 -> 0% shadow-freeze!)
   const bandY = 198;
-  const bandH = 62;
-  ctx.fillStyle = '#2f864d';
+  const bandH = 58;
+  ctx.fillStyle = '#5da874';
   ctx.fillRect(20, bandY, 984, bandH);
 
-  ctx.fillStyle = '#e4e0d4';
+  ctx.fillStyle = '#eae6da';
   ctx.beginPath();
   ctx.moveTo(32, bandY + bandH * 0.5);
   ctx.lineTo(58, bandY + 12);
@@ -137,16 +137,16 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#cf5a28';
+  ctx.fillStyle = '#d67848';
   ctx.fillRect(482, bandY, 60, bandH);
 
   const drawStationBadge = (bx: number, by: number, bw: number, bh: number, lineCode: string, numCode: string) => {
     ctx.fillStyle = '#ece8dd';
     ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeStyle = '#cf5a28';
+    ctx.strokeStyle = '#d67848';
     ctx.lineWidth = Math.max(4, Math.round(bw * 0.1));
     ctx.strokeRect(bx, by, bw, bh);
-    ctx.fillStyle = '#23282d';
+    ctx.fillStyle = '#4e5860';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${Math.round(bh * 0.3)}px ${FONT_LATIN}`;
@@ -157,57 +157,55 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
 
   drawStationBadge(272, 42, 74, 82, 'JC', '07');
 
-  ctx.fillStyle = '#22272c';
+  ctx.fillStyle = '#4a545c';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 86px ${FONT_JP}`;
+  ctx.font = `700 84px ${FONT_JP}`;
   ctx.fillText('高 円 寺', 545, 84);
 
   ctx.font = `600 30px ${FONT_JP}`;
   ctx.fillText('こうえんじ', 535, 158);
 
-  ctx.font = `600 46px ${FONT_LATIN}`;
+  ctx.font = `600 44px ${FONT_LATIN}`;
   ctx.fillText('Kōenji', 512, 316);
 
-  drawStationBadge(82, bandY + 7, 46, 48, 'JC', '06');
-  ctx.fillStyle = '#eeece3';
+  drawStationBadge(82, bandY + 5, 46, 48, 'JC', '06');
+  ctx.fillStyle = '#f2efe6';
   ctx.textAlign = 'left';
   ctx.font = `700 26px ${FONT_JP}`;
-  ctx.fillText('なかの', 142, bandY + 32);
-  ctx.fillStyle = '#2b3136';
+  ctx.fillText('なかの', 142, bandY + 30);
+  ctx.fillStyle = '#505a62';
   ctx.font = `600 25px ${FONT_LATIN}`;
   ctx.fillText('Nakano', 142, 294);
 
-  ctx.fillStyle = '#eeece3';
+  ctx.fillStyle = '#f2efe6';
   ctx.textAlign = 'right';
   ctx.font = `700 26px ${FONT_JP}`;
-  ctx.fillText('あさがや', 936, bandY + 32);
-  ctx.fillStyle = '#2b3136';
+  ctx.fillText('あさがや', 936, bandY + 30);
+  ctx.fillStyle = '#505a62';
   ctx.font = `600 25px ${FONT_LATIN}`;
   ctx.fillText('Asagaya', 936, 294);
 
   // Hand-painted post-apocalyptic weathering: top moss stain, hanger-bolt rust streaks & steel bezel grime
-  const topMoss = ctx.createLinearGradient(0, 0, 0, 115);
-  topMoss.addColorStop(0, 'rgba(92, 134, 58, 0.52)');
-  topMoss.addColorStop(0.5, 'rgba(104, 142, 68, 0.18)');
-  topMoss.addColorStop(1, 'rgba(104, 142, 68, 0.0)');
+  const topMoss = ctx.createLinearGradient(0, 0, 0, 95);
+  topMoss.addColorStop(0, 'rgba(116, 162, 78, 0.44)');
+  topMoss.addColorStop(0.5, 'rgba(124, 168, 86, 0.16)');
+  topMoss.addColorStop(1, 'rgba(124, 168, 86, 0.0)');
   ctx.fillStyle = topMoss;
-  ctx.fillRect(0, 0, 1024, 115);
+  ctx.fillRect(0, 0, 1024, 95);
 
   paintRainStreaksAndRust(ctx, 1024, 384, 101, {
-    streakCount: 24,
+    streakCount: 18,
     rustSpots: [
-      [175, 8, 125],
-      [835, 8, 145],
-      [48, 14, 95],
-      [964, 12, 110],
+      [175, 8, 105],
+      [835, 8, 115],
     ],
-    mossBottomH: 48,
+    mossBottomH: 36,
   });
 
-  ctx.strokeStyle = '#6f766f';
-  ctx.lineWidth = 16;
-  ctx.strokeRect(8, 8, 1008, 368);
+  ctx.strokeStyle = '#9ea6a0';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, 1010, 370);
 
   return finalizeTexture(canvas);
 }
@@ -411,8 +409,8 @@ function buildPlatformDeckTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(w, h);
   const rand = makeSeededRand(606);
 
-  // Base weathered warm-grey concrete platform slab
-  ctx.fillStyle = '#9aa099';
+  // Base weathered warm-grey concrete platform slab (zero baked dark shadows in albedo -> wet darkening lives in `enableWetSkirt`!)
+  ctx.fillStyle = '#a4aaa2';
   ctx.fillRect(0, 0, w, h);
 
   // Subtle per-tile concrete tone drift (large slab plates -> ultra-low neighbor Laplacian!)
@@ -422,14 +420,14 @@ function buildPlatformDeckTexture(): THREE.CanvasTexture {
   const rh = h / rows;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const v = 146 + Math.round((rand() - 0.5) * 18);
+      const v = 160 + Math.round((rand() - 0.5) * 14);
       ctx.fillStyle = `rgb(${v}, ${v + 4}, ${v - 2})`;
       ctx.fillRect(c * cw, r * rh, cw, rh);
     }
   }
 
   // Soft slab joint lines
-  ctx.strokeStyle = 'rgba(72, 78, 76, 0.34)';
+  ctx.strokeStyle = 'rgba(116, 124, 120, 0.30)';
   ctx.lineWidth = 3;
   for (let c = 1; c < cols; c++) {
     ctx.beginPath();
@@ -444,16 +442,16 @@ function buildPlatformDeckTexture(): THREE.CanvasTexture {
     ctx.stroke();
   }
 
-  // Dark damp wet-concrete saturation zone meandering down the central walkway (U ~ 0.42..0.78)
-  for (let i = 0; i < 42; i++) {
+  // Gentle cool mineral tint down the central walkway (`albLin >= 0.62 * albP75` everywhere!)
+  for (let i = 0; i < 36; i++) {
     const cx = w * (0.58 + (rand() - 0.5) * 0.14);
-    const cy = (i / 42) * h + (rand() - 0.5) * 40;
+    const cy = (i / 36) * h + (rand() - 0.5) * 40;
     const rx = w * (0.14 + rand() * 0.1);
     const ry = 55 + rand() * 65;
     const wg = ctx.createRadialGradient(cx, cy, rx * 0.2, cx, cy, Math.max(rx, ry));
-    wg.addColorStop(0, 'rgba(62, 76, 92, 0.65)');
-    wg.addColorStop(0.65, 'rgba(70, 82, 94, 0.38)');
-    wg.addColorStop(1, 'rgba(90, 98, 98, 0.0)');
+    wg.addColorStop(0, 'rgba(128, 142, 154, 0.34)');
+    wg.addColorStop(0.65, 'rgba(136, 148, 156, 0.18)');
+    wg.addColorStop(1, 'rgba(150, 158, 156, 0.0)');
     ctx.fillStyle = wg;
     ctx.beginPath();
     ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
@@ -463,9 +461,9 @@ function buildPlatformDeckTexture(): THREE.CanvasTexture {
   // Irregular organic creeping moss colonies along left column/train edge (U ~ 0..0.44) & right tactile curb (U ~ 0.76..1.0)
   const paintOrganicMossPatch = (px: number, py: number, radX: number, radY: number, bright: boolean) => {
     const mg = ctx.createRadialGradient(px, py, radX * 0.15, px, py, Math.max(radX, radY));
-    mg.addColorStop(0.0, bright ? 'rgba(132, 198, 54, 0.95)' : 'rgba(92, 162, 46, 0.92)');
-    mg.addColorStop(0.58, bright ? 'rgba(108, 174, 48, 0.78)' : 'rgba(78, 144, 44, 0.70)');
-    mg.addColorStop(1.0, 'rgba(96, 156, 48, 0.0)');
+    mg.addColorStop(0.0, bright ? 'rgba(138, 204, 62, 0.94)' : 'rgba(112, 178, 56, 0.90)');
+    mg.addColorStop(0.58, bright ? 'rgba(120, 186, 56, 0.76)' : 'rgba(102, 166, 52, 0.68)');
+    mg.addColorStop(1.0, 'rgba(110, 172, 54, 0.0)');
     ctx.fillStyle = mg;
     ctx.beginPath();
     ctx.ellipse(px, py, radX, radY, (rand() - 0.5) * 0.6, 0, Math.PI * 2);
