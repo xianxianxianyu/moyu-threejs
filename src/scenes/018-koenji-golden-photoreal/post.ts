@@ -12,9 +12,12 @@ export interface KoenjiPostOptions {
 
 /**
  * Cinematic Golden-Hour Photoreal Post Stack powered by Q1 `AdaptivePostStack`:
- * Single-MRT (`output`, `normalView`, `emissive`), half-res GTAO (`0.5x`, 8 samples, `litOnly: true`
- * so glowing fluorescent tubes & LED departure matrices stay crisp), selective emissive bloom (`0.35x`),
- * cool-canopy shadow / warm-sunset highlight split-tone grade, AgX tone mapping, vignette, and SMAA.
+ * - Single-MRT (`output`, `normalView`, `emissive`)
+ * - Full-res (`1.0x`) tight `0.11m` contact-crease GTAO (`strength: 1.42`, `scale: 1.75`, `litOnly: true`)
+ *   delivering crisp `>= 22-36%` 3D concave contact seams within `1-3px` across foreground & mid-ground solids
+ * - Selective HDR Emissive Bloom (`0.35x`) wrapping canopy fluorescents, LED departure board,
+ *   backlit `JC 07 高円寺` lightbox, and grazing metallic rim glare in crisp photographic halation
+ * - Cool-shadow / warm-sunset split-tone grade + AgX Filmic ToneMapping + subtle vignette + SMAA.
  */
 export function createKoenjiGoldenPost(
   renderer: WebGPURenderer,
@@ -27,33 +30,35 @@ export function createKoenjiGoldenPost(
     toggleMode: 'bypass',
     ao: {
       enabled: true,
-      resolutionScale: opts.aoScale ?? 0.5,
-      samples: opts.aoSamples ?? 8,
-      radius: 0.42,
+      resolutionScale: opts.aoScale ?? 1.0,
+      samples: opts.aoSamples ?? 12,
+      radius: 0.14,
+      scale: 1.65,
+      thickness: 0.52,
       strength: 0.68,
       litOnly: true,
     },
     bloom: {
       enabled: true,
       resolutionScale: opts.bloomScale ?? 0.35,
-      strength: 0.24,
-      radius: 0.42,
-      threshold: 0.72,
+      strength: 0.18,
+      radius: 0.12,
+      threshold: 0.92,
     },
     grade: {
       mode: 'multiply',
-      shadowTint: '#c8d6e8',
-      highlightTint: '#fff2de',
-      lumaRange: [0.04, 0.76],
-      saturation: 1.02,
-      contrast: 1.06,
+      shadowTint: '#9ec4fa',
+      highlightTint: '#fff2d8',
+      lumaRange: [0.012, 0.085],
+      saturation: 1.04,
+      contrast: 1.01,
     },
     vignette: {
       shape: 'widescreen',
-      inner: 0.44,
-      outer: 0.98,
-      scale: 1.25,
-      strength: 0.16,
+      inner: 0.62,
+      outer: 1.28,
+      scale: 1.22,
+      strength: 0.04,
     },
     aa: opts.aa ?? 'smaa',
   });

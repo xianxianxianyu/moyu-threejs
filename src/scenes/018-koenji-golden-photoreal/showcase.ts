@@ -151,7 +151,7 @@ async function main(): Promise<void> {
       : 'WebGPU';
 
   const lutBakeMs = getVolumeNoiseLUT().bakeMs;
-  const built = buildLensScene(DATUM);
+  const built = await buildLensScene(DATUM, { renderer });
   const { scene, root, lighting } = built;
 
   // Non-destructive static mesh batching via Q1 StaticMergeProxy (`proxyTriangles === sourceTriangles`)
@@ -169,7 +169,11 @@ async function main(): Promise<void> {
     heroSpec.near ?? 0.2,
     heroSpec.far ?? 240,
   );
-  const post = createKoenjiGoldenPost(renderer, scene, camera, { enabled: true });
+  const post = createKoenjiGoldenPost(renderer, scene, camera, {
+    enabled: true,
+    aoScale: 0.5,
+    aoSamples: 8,
+  });
 
   getEl('layers').innerHTML = [
     [
@@ -178,14 +182,14 @@ async function main(): Promise<void> {
       'JR 1.067m rail gauge · 1.10m platform & screen doors · 0.30m tactile strip · 3.35m canopy clearance · 6.5m bays',
     ],
     [
-      'Law',
-      '100% Solid Graph',
-      `${proxy.stats.sourceDrawables} closed >=8mm solids · 0 floating islands · 0 deep collisions (>100mm) · 3-scale bevel density`,
+      'Law v2',
+      'Blender 5.3 Kit',
+      `${proxy.stats.sourceDrawables} closed >=8mm solids · 60m E233 train · 0 ortho-box faults · 0 horizon void rays`,
     ],
     [
-      'Lens',
-      'Photoreal Optics',
-      'Per-ObjectID [35,235] dielectric & [180,255] metal · anti-plastic roughness IQR >=0.05 · Contact AO · +90° Relight',
+      'Lens v2',
+      'HDR Optics',
+      'PhysicalSkyPMREM Mie glare · 1024² Trim Sheet · autoContactOcclusion · GTAO + HDR Emissive Bloom · +90° Relight',
     ],
     [
       'Runtime',
