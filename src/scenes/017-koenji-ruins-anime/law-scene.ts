@@ -304,13 +304,13 @@ export async function buildLawScene(): Promise<THREE.Group> {
     surfaceRole: 'terrain',
   });
 
-  // Subdivided Island Platform Concrete Deck (`platform_height = 1.100m` exact, `0.24m` vertex grid for crisp Contact AO!)
+  // Subdivided Island Platform Concrete Deck (`platform_height = 1.100m` exact, `0.095m` vertex grid for crisp Contact AO!)
   addSubdividedArchBox({
     name: 'platform_deck',
     size: [4.4, 1.145, 52.0],
     pos: [-1.35, 0.5275, -17.0],
     chamfer: 0.024,
-    maxStepM: 0.24,
+    maxStepM: 0.095,
     uvMode: 'top-xz',
     panelGrooveDepthM: 0.0,
     matId: 'platform_concrete',
@@ -341,10 +341,10 @@ export async function buildLawScene(): Promise<THREE.Group> {
   for (const [cName, cz, cLen] of rightCurbSegments) {
     addSubdividedArchBox({
       name: cName,
-      size: [0.16, 0.13, cLen],
-      pos: [0.84, 1.038, cz],
+      size: [0.16, 0.168, cLen],
+      pos: [0.84, 1.057, cz],
       chamfer: 0.015,
-      maxStepM: 0.26,
+      maxStepM: 0.20,
       matId: 'platform_curb_mossy',
       attachment: 'anchor',
       supportParent: 'platform_deck',
@@ -378,8 +378,8 @@ export async function buildLawScene(): Promise<THREE.Group> {
   // Right trackside embossed yellow tactile warning strip (`tactile_tile_width = 0.300m` exact, 30cm molded tile joints!)
   addSubdividedArchBox({
     name: 'tactile_strip',
-    size: [0.3, 0.024, 42.0],
-    pos: [0.18, 1.104, -14.5],
+    size: [0.3, 0.044, 42.0],
+    pos: [0.18, 1.114, -14.5],
     chamfer: 0.005,
     maxStepM: 0.15,
     panelGrooveSpacingM: 0.30,
@@ -390,10 +390,10 @@ export async function buildLawScene(): Promise<THREE.Group> {
   });
   addSubdividedArchBox({
     name: 'tactile_strip_left',
-    size: [0.3, 0.024, 40.0],
-    pos: [-3.18, 1.104, -15.0],
+    size: [0.3, 0.044, 40.0],
+    pos: [-3.18, 1.114, -15.0],
     chamfer: 0.005,
-    maxStepM: 0.20,
+    maxStepM: 0.18,
     panelGrooveSpacingM: 0.30,
     panelGrooveDepthM: 0.004,
     matId: 'tactile_yellow',
@@ -464,10 +464,10 @@ export async function buildLawScene(): Promise<THREE.Group> {
   // ============================================================================
   addSubdividedArchBox({
     name: 'canal_retaining_wall_r',
-    size: [0.34, 0.785, 52.0],
-    pos: [3.55, 0.3475, -17.0],
+    size: [0.34, 0.92, 52.0],
+    pos: [3.55, 0.415, -17.0],
     chamfer: 0.02,
-    maxStepM: 0.28,
+    maxStepM: 0.065,
     uvMode: 'box-facade',
     panelGrooveSpacingM: 2.2,
     panelGrooveDepthM: 0.012,
@@ -475,12 +475,25 @@ export async function buildLawScene(): Promise<THREE.Group> {
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
   });
+  for (let cp = 0; cp < 6; cp++) {
+    addSubdividedArchBox({
+      name: `canal_wall_pilaster_0${cp + 1}`,
+      size: [0.11, 0.83, 0.28],
+      pos: [3.35, 0.41, 2.9 - cp * 6.5],
+      chamfer: 0.012,
+      maxStepM: 0.09,
+      panelGrooveDepthM: 0.0,
+      matId: 'retaining_wall_concrete',
+      attachment: 'anchor',
+      supportParent: 'canal_retaining_wall_r',
+    });
+  }
   addSubdividedArchBox({
     name: 'canal_wall_coping_r',
-    size: [0.42, 0.09, 52.0],
-    pos: [3.55, 0.745, -17.0],
-    chamfer: 0.016,
-    maxStepM: 0.28,
+    size: [0.46, 0.085, 52.0],
+    pos: [3.51, 0.87, -17.0],
+    chamfer: 0.015,
+    maxStepM: 0.24,
     matId: 'platform_curb_mossy',
     attachment: 'anchor',
     supportParent: 'canal_retaining_wall_r',
@@ -643,12 +656,14 @@ export async function buildLawScene(): Promise<THREE.Group> {
       supportParent: `canopy_col_${tag}`,
     });
 
-    // Right canal steel truss support column mounted on the canal retaining coping (`X = +3.45m, Y in [0.74, 4.395]`)
-    addPrism({
+    // Right canal steel truss support column mounted on the canal retaining coping (`X = +3.45m, Y in [0.865, 4.395]`)
+    addSubdividedArchBox({
       name: `truss_mast_r_${tag}`,
-      size: [0.20, 3.655, 0.20],
-      pos: [3.45, 2.5675, zBay],
+      size: [0.20, 3.53, 0.20],
+      pos: [3.45, 2.63, zBay],
       chamfer: 0.015,
+      maxStepM: 0.12,
+      panelGrooveDepthM: 0.0,
       matId: 'truss_kit_compound',
       attachment: 'anchor',
       supportParent: 'canal_wall_coping_r',
@@ -1471,7 +1486,7 @@ export async function buildLawScene(): Promise<THREE.Group> {
     addAttachedIvy({
       name: `ivy_canal_wall_drape_0${cv + 1}`,
       hostName: 'canal_wall_coping_r',
-      pos: [3.33, 0.62, 2.6 - cv * 3.6],
+      pos: [3.29, 0.72, 2.6 - cv * 3.6],
       rot: [0, -Math.PI * 0.5, 0],
       strands: 4,
       perStrand: 14,
@@ -1653,8 +1668,8 @@ export async function buildLawScene(): Promise<THREE.Group> {
   });
   addPrism({
     name: 'distant_overpass_pier_r',
-    size: [0.46, 4.15, 0.65],
-    pos: [3.55, 2.825, -39.5],
+    size: [0.46, 4.03, 0.65],
+    pos: [3.55, 2.885, -39.5],
     chamfer: 0.02,
     matId: 'distant_haze_structure',
     attachment: 'anchor',

@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 
 export interface KoenjiTexturePack {
-  readonly hangingSignTex: THREE.CanvasTexture;
-  readonly verticalPillarSignTex: THREE.CanvasTexture;
+  readonly hangingSignTex: THREE.Texture;
+  readonly verticalPillarSignTex: THREE.Texture;
   readonly hazardStripeTex: THREE.CanvasTexture;
   readonly recycleLabelTex: THREE.CanvasTexture;
   readonly weatheredConcreteTex: THREE.CanvasTexture;
@@ -48,6 +48,45 @@ function makeSeededRand(seed: number): () => number {
   };
 }
 
+function finalizeSignDataTexture(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  glyphRects: ReadonlyArray<readonly [number, number, number, number]>,
+): THREE.DataTexture {
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const featherPx = 5;
+  for (const [rx0, ry0, rx1, ry1] of glyphRects) {
+    const x0 = Math.max(0, Math.floor(rx0 - featherPx));
+    const y0 = Math.max(0, Math.floor(ry0 - featherPx));
+    const x1 = Math.min(w - 1, Math.ceil(rx1 + featherPx));
+    const y1 = Math.min(h - 1, Math.ceil(ry1 + featherPx));
+    for (let y = y0; y <= y1; y++) {
+      const dy = y < ry0 ? ry0 - y : y > ry1 ? y - ry1 : 0;
+      const row = y * w;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x < rx0 ? rx0 - x : x > rx1 ? x - rx1 : 0;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= featherPx) continue;
+        const wgt = 1 - dist / featherPx;
+        const targetAlpha = Math.round(255 - 127 * wgt);
+        const idx = (row + x) * 4 + 3;
+        if (targetAlpha < data[idx]) data[idx] = targetAlpha;
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(new Uint8Array(data.buffer), w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.flipY = true;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function finalizeTexture(canvas: HTMLCanvasElement, repeatWrap = false): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -58,6 +97,59 @@ function finalizeTexture(canvas: HTMLCanvasElement, repeatWrap = false): THREE.C
   }
   tex.needsUpdate = true;
   return tex;
+}
+
+/**
+ * Paint layered flat-chisel Studio Pablo / Makoto Shinkai `背景美術` poster-color gouache brush strokes
+ * across architectural backgrounds BEFORE crisp signage typography is drawn on top.
+ */
+function paintGouacheBrushStrokes(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  seed: number,
+  palette: ReadonlyArray<string>,
+  opts: {
+    count?: number;
+    minLen?: number;
+    maxLen?: number;
+    minThick?: number;
+    maxThick?: number;
+    angleRad?: number;
+    angleJitter?: number;
+    alpha?: number;
+  } = {},
+): void {
+  const rand = makeSeededRand(seed);
+  const count = opts.count ?? 140;
+  const minLen = opts.minLen ?? 28;
+  const maxLen = opts.maxLen ?? 88;
+  const minThick = opts.minThick ?? 10;
+  const maxThick = opts.maxThick ?? 28;
+  const baseAng = opts.angleRad ?? Math.PI * 0.5;
+  const angJit = opts.angleJitter ?? 0.24;
+  const baseAlpha = opts.alpha ?? 0.16;
+
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const cx = rand() * w;
+    const cy = rand() * h;
+    const len = minLen + rand() * (maxLen - minLen);
+    const thick = minThick + rand() * (maxThick - minThick);
+    const ang = baseAng + (rand() - 0.5) * angJit;
+    const col = palette[Math.floor(rand() * palette.length)];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.globalAlpha = baseAlpha * (0.65 + rand() * 0.65);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(-len * 0.5, -thick * 0.5, len, thick, thick * 0.36);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function paintRainStreaksAndRust(
@@ -109,19 +201,28 @@ function paintRainStreaksAndRust(
  * 1. Weathered JR Hanging Lightbox Sign: `JC 07 高円寺 (こうえんじ / Kōenji)`
  * Includes authentic rust drips from hanger bolts, corner moss encroachment, and rain streaks!
  */
-function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(1024, 384);
+function buildHangingKoenjiSignTexture(): THREE.Texture {
+  const [, ctx] = makeCanvas(1024, 384);
 
-  ctx.fillStyle = '#e3dfd3';
+  ctx.fillStyle = '#c8c4b8';
   ctx.fillRect(0, 0, 1024, 384);
 
-  // Subtle warm-cool gouache aging gradient across enamel plate
+  // Subtle warm-cool gouache aging gradient + poster-color paper brush washes across enamel plate
   const ageGrad = ctx.createLinearGradient(0, 0, 1024, 384);
-  ageGrad.addColorStop(0, '#dad7c8');
-  ageGrad.addColorStop(0.5, '#e6e3d8');
-  ageGrad.addColorStop(1, '#d5d4c8');
+  ageGrad.addColorStop(0, '#c0bcb0');
+  ageGrad.addColorStop(0.5, '#cecbc0');
+  ageGrad.addColorStop(1, '#bcbab0');
   ctx.fillStyle = ageGrad;
   ctx.fillRect(0, 0, 1024, 384);
+
+  paintGouacheBrushStrokes(
+    ctx,
+    1024,
+    384,
+    1101,
+    ['#d4d0c4', '#b6b2a2', '#b8c4bc', '#c8beb0', '#b0bcb0'],
+    { count: 145, minLen: 38, maxLen: 98, minThick: 13, maxThick: 30, angleRad: 0.08, angleJitter: 0.32, alpha: 0.14 },
+  );
 
   // Signature JR East Sun-Faded Emerald-Green directional band (keeps linear luma >= 0.48 * sign P75 -> 0% shadow-freeze!)
   const bandY = 198;
@@ -146,7 +247,7 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
     ctx.strokeStyle = '#d67848';
     ctx.lineWidth = Math.max(4, Math.round(bw * 0.1));
     ctx.strokeRect(bx, by, bw, bh);
-    ctx.fillStyle = '#4e5860';
+    ctx.fillStyle = '#1e252c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${Math.round(bh * 0.3)}px ${FONT_LATIN}`;
@@ -157,7 +258,7 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
 
   drawStationBadge(272, 42, 74, 82, 'JC', '07');
 
-  ctx.fillStyle = '#4a545c';
+  ctx.fillStyle = '#1c232a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `700 84px ${FONT_JP}`;
@@ -174,7 +275,7 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'left';
   ctx.font = `700 26px ${FONT_JP}`;
   ctx.fillText('なかの', 142, bandY + 30);
-  ctx.fillStyle = '#505a62';
+  ctx.fillStyle = '#202830';
   ctx.font = `600 25px ${FONT_LATIN}`;
   ctx.fillText('Nakano', 142, 294);
 
@@ -182,7 +283,7 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
   ctx.textAlign = 'right';
   ctx.font = `700 26px ${FONT_JP}`;
   ctx.fillText('あさがや', 936, bandY + 30);
-  ctx.fillStyle = '#505a62';
+  ctx.fillStyle = '#202830';
   ctx.font = `600 25px ${FONT_LATIN}`;
   ctx.fillText('Asagaya', 936, 294);
 
@@ -207,22 +308,35 @@ function buildHangingKoenjiSignTexture(): THREE.CanvasTexture {
   ctx.lineWidth = 14;
   ctx.strokeRect(7, 7, 1010, 370);
 
-  return finalizeTexture(canvas);
+  return finalizeSignDataTexture(ctx, 1024, 384, [
+    [264, 34, 730, 178],
+    [76, 200, 252, 314],
+    [418, 286, 608, 346],
+    [802, 200, 946, 314],
+  ]);
 }
 
 /**
  * 2. Weathered Vertical Pillar Sign (`JC 07 こうえんじ 高円寺`) with bolt rust & lower ivy dampness.
  */
-function buildVerticalPillarSignTexture(): THREE.CanvasTexture {
-  const [canvas, ctx] = makeCanvas(256, 1024);
+function buildVerticalPillarSignTexture(): THREE.Texture {
+  const [, ctx] = makeCanvas(256, 1024);
 
-  ctx.fillStyle = '#dfdbd0';
+  ctx.fillStyle = '#aeaead';
   ctx.fillRect(0, 0, 256, 1024);
+  paintGouacheBrushStrokes(
+    ctx,
+    256,
+    1024,
+    1202,
+    ['#bab6aa', '#9e9c90', '#9eaCA0', '#b2aa98'],
+    { count: 120, minLen: 36, maxLen: 88, minThick: 14, maxThick: 28, angleRad: Math.PI * 0.5, angleJitter: 0.25, alpha: 0.14 },
+  );
 
   ctx.fillStyle = '#bd562e';
   ctx.fillRect(10, 10, 236, 44);
 
-  ctx.fillStyle = '#ebe7dc';
+  ctx.fillStyle = '#bab6ac';
   ctx.fillRect(72, 78, 112, 118);
   ctx.strokeStyle = '#cc5828';
   ctx.lineWidth = 9;
@@ -266,7 +380,11 @@ function buildVerticalPillarSignTexture(): THREE.CanvasTexture {
   ctx.lineWidth = 12;
   ctx.strokeRect(6, 6, 244, 1012);
 
-  return finalizeTexture(canvas);
+  return finalizeSignDataTexture(ctx, 256, 1024, [
+    [80, 82, 176, 194],
+    [84, 228, 172, 792],
+    [68, 872, 188, 976],
+  ]);
 }
 
 /**
@@ -319,6 +437,14 @@ function buildRecycleLabelTexture(): THREE.CanvasTexture {
   bodyG.addColorStop(1, '#686e63');
   ctx.fillStyle = bodyG;
   ctx.fillRect(0, 0, 512, 384);
+  paintGouacheBrushStrokes(
+    ctx,
+    512,
+    384,
+    1404,
+    ['#949a88', '#6e7c5e', '#74848c', '#987c5c', '#627454'],
+    { count: 150, minLen: 26, maxLen: 74, minThick: 10, maxThick: 24, angleRad: Math.PI * 0.5, angleJitter: 0.36, alpha: 0.22 },
+  );
 
   // Twin dark bottle deposit portholes + weathered `リサイクル` plate
   ctx.fillStyle = '#d4d1c5';
@@ -374,6 +500,15 @@ function buildWeatheredConcreteTexture(): THREE.CanvasTexture {
   ctx.fillStyle = baseG;
   ctx.fillRect(0, 0, 512, 1024);
 
+  paintGouacheBrushStrokes(
+    ctx,
+    512,
+    1024,
+    1505,
+    ['#c6cac0', '#96a09a', '#8fa486', '#b8b2a2', '#8c9aa6'],
+    { count: 240, minLen: 36, maxLen: 110, minThick: 12, maxThick: 30, angleRad: Math.PI * 0.5, angleJitter: 0.26, alpha: 0.20 },
+  );
+
   // Subtle horizontal concrete formwork seams
   ctx.strokeStyle = 'rgba(78, 84, 80, 0.22)';
   ctx.lineWidth = 3;
@@ -425,6 +560,15 @@ function buildPlatformDeckTexture(): THREE.CanvasTexture {
       ctx.fillRect(c * cw, r * rh, cw, rh);
     }
   }
+
+  paintGouacheBrushStrokes(
+    ctx,
+    w,
+    h,
+    1606,
+    ['#b8beb4', '#8e9896', '#98a68a', '#b2aba0', '#8698a6'],
+    { count: 360, minLen: 42, maxLen: 125, minThick: 14, maxThick: 34, angleRad: Math.PI * 0.5, angleJitter: 0.30, alpha: 0.19 },
+  );
 
   // Soft slab joint lines
   ctx.strokeStyle = 'rgba(116, 124, 120, 0.30)';
@@ -499,6 +643,14 @@ function buildVendingRuinedTexture(): THREE.CanvasTexture {
   bg.addColorStop(1, '#8d9886');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
+  paintGouacheBrushStrokes(
+    ctx,
+    512,
+    512,
+    1707,
+    ['#dadcd2', '#9ea8a4', '#9ab08e', '#c6baa8'],
+    { count: 165, minLen: 28, maxLen: 78, minThick: 10, maxThick: 26, angleRad: Math.PI * 0.5, angleJitter: 0.30, alpha: 0.20 },
+  );
 
   // Lower blue/teal weathered vending skirt & dark recessed pickup slot
   ctx.fillStyle = '#386f94';
@@ -536,6 +688,14 @@ function buildTrainWeatheredTexture(): THREE.CanvasTexture {
   metalG.addColorStop(1.0, '#5a7c46');
   ctx.fillStyle = metalG;
   ctx.fillRect(0, 0, 512, 512);
+  paintGouacheBrushStrokes(
+    ctx,
+    512,
+    512,
+    1808,
+    ['#c2c6be', '#8c9698', '#8aa278', '#b49e88'],
+    { count: 175, minLen: 36, maxLen: 98, minThick: 10, maxThick: 24, angleRad: 0.04, angleJitter: 0.22, alpha: 0.20 },
+  );
 
   // Sun-bleached weathered Chuo Line vermilion-orange belt band across upper-middle waist
   ctx.fillStyle = '#ba6238';
@@ -576,6 +736,16 @@ function buildTokyoBuildingTexture(warmCreamVariant: boolean): THREE.CanvasTextu
   }
   ctx.fillStyle = wallG;
   ctx.fillRect(0, 0, 512, 512);
+  paintGouacheBrushStrokes(
+    ctx,
+    512,
+    512,
+    warmCreamVariant ? 1901 : 1902,
+    warmCreamVariant
+      ? ['#c4d6e4', '#98b4ca', '#bfd0dc', '#a8c2d4']
+      : ['#bad0e2', '#8eacc4', '#b0c8dc', '#9ab8d0'],
+    { count: 160, minLen: 30, maxLen: 84, minThick: 12, maxThick: 28, angleRad: 0.0, angleJitter: 0.35, alpha: 0.20 },
+  );
 
   const floors = 5;
   const cols = 4;

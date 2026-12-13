@@ -1,25 +1,32 @@
 /**
- * Browser WebGPU / WebGL2 `Lens v2` & Standalone Showcase Scene Builder for `017-koenji-ruins-anime`.
+ * Browser WebGPU / WebGL2 `Lens v3` & Standalone Showcase Scene Builder for `017-koenji-ruins-anime`.
  *
  * Consumed directly by `scripts/verify-lens.ts` (`buildLensScene(datum, { renderer })`) AND the
  * standalone offline showcase (`showcase.ts`), guaranteeing 100% geometric & optical parity across
- * `Law`, `Lens v2`, and `Showcase`:
+ * `Law`, `Lens v3`, and `Showcase`:
  * - `createPhysicalSkyPMREM(renderer, { preset: 'anime-cerulean' })` live HDR sky + cumulus + PMREM IBL
  * - `bakeAutoContactOcclusion(root)` 3D spatial OBB concave contact seams combined with intra-kit AO
+ * - `bakeInstanceVariationAttribute(root)` + `buildWorldCouplingField(root)` N-Body cross-object matter history
+ * - Scene-geometry-scanned `puddleField` & 4-layer `occluderField` DataTextures (zero hardcoded style-op coords)
  * - `DirtyPlanarReflector` live mirror reflections on rainwater puddles & Beer-Lambert flooded canal
- * - `AdaptivePostStack` (`GTAO` + selective warm-sun `Bloom` + Shinkai tonal grade + `SMAA`) exposed
- *   via `renderBeauty(renderer, scene, camera)` (`postHook = true`) and `onRelight(az, el)`!
+ * - `CouplingPostStack({ mode: 'anime-painterly' })` (4-Sector Structure-Tensor Anisotropic Kuwahara
+ *   gouache brushwork + signage protection + watercolor paper edge dissolution + Komorebi light-wrap)
  */
 import * as THREE from 'three';
+import { uniform } from 'three/tsl';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
-  AdaptivePostStack,
   bakeAutoContactOcclusion,
+  bakeInstanceVariationAttribute,
+  buildWorldCouplingField,
+  CouplingPostStack,
   createPhysicalSkyPMREM,
   DirtyPlanarReflector,
-  type AdaptivePostStackOptions,
   type AutoContactOcclusionStats,
+  type CouplingPostStackOptions,
+  type InstanceVariationStats,
   type PhysicalSkyPMREMHandle,
+  type WorldCouplingFieldHandle,
 } from '@/runtime';
 import {
   createKoenjiCanalWaterMaterial,
@@ -28,6 +35,8 @@ import {
   createKoenjiSunUniforms,
   createKoenjiTrainGlassMaterial,
   sunDirectionFromAzEl,
+  type KoenjiOccluderFieldBinding,
+  type KoenjiPuddleFieldBinding,
   type KoenjiSunRigUniforms,
 } from '@/styles/anime-ghibli/ops/koenjiOvergrownCel';
 import { buildLawScene, type KoenjiSemanticMaterialId } from './law-scene';
@@ -56,45 +65,67 @@ export interface KoenjiLensBuildOptions {
   readonly planarReflectionTex?: THREE.Texture | null;
 }
 
-export const KOENJI_ADAPTIVE_POST_OPTIONS: AdaptivePostStackOptions = {
+export const KOENJI_COUPLING_POST_OPTIONS: CouplingPostStackOptions = {
+  mode: 'anime-painterly',
   enabled: true,
   toggleMode: 'bypass',
   ao: {
     enabled: true,
-    resolutionScale: 0.5,
-    samples: 8,
-    radius: 0.10,
-    strength: 0.62,
-    thickness: 0.22,
-    scale: 1.28,
+    resolutionScale: 0.42,
+    samples: 6,
+    radius: 0.17,
+    strength: 0.94,
+    thickness: 0.28,
+    scale: 1.55,
     litOnly: true,
+  },
+  kuwahara: {
+    enabled: true,
+    radiusPx: 4.2,
+    anisotropyStrength: 1.38,
+    sharpness: 11.5,
+    textProtection: 0.95,
+  },
+  watercolorEdge: {
+    enabled: true,
+    edgeAmplitudePx: 1.48,
+    paperScale: 0.15,
+    pigmentRimStrength: 0.32,
+  },
+  lightWrap: {
+    enabled: true,
+    resolutionScale: 0.35,
+    strength: 0.44,
+    threshold: 0.62,
+    wrapSpreadPx: 4.7,
+    tint: '#ffe2a8',
   },
   bloom: {
     enabled: true,
     resolutionScale: 0.35,
     strength: 0.18,
     radius: 0.46,
-    threshold: 0.72,
+    threshold: 0.64,
   },
   grade: {
     mode: 'weighted',
-    shadowTint: '#3d6ec4',
-    highlightTint: '#ffebb8',
-    amount: 0.12,
-    shadowBoost: 1.18,
+    shadowTint: '#3b6ec6',
+    highlightTint: '#ffecb8',
+    amount: 0.11,
+    shadowBoost: 1.16,
     highlightBoost: 1.14,
     lumaRange: [0.04, 0.84],
-    saturation: 1.10,
+    saturation: 1.09,
     contrast: 1.03,
   },
   vignette: {
     shape: 'widescreen',
-    inner: 0.62,
-    outer: 1.45,
-    scale: 1.12,
-    strength: 0.08,
+    inner: 0.64,
+    outer: 1.48,
+    scale: 1.10,
+    strength: 0.06,
   },
-  aa: 'smaa',
+  aa: 'fxaa',
 };
 
 export interface BuiltKoenjiLensScene {
@@ -104,6 +135,8 @@ export interface BuiltKoenjiLensScene {
   readonly textures: KoenjiTexturePack;
   readonly skyPmrem: PhysicalSkyPMREMHandle | null;
   readonly contactAoStats: AutoContactOcclusionStats;
+  readonly instanceVarStats: InstanceVariationStats;
+  readonly couplingField: WorldCouplingFieldHandle;
   readonly sunLight: THREE.DirectionalLight;
   readonly toneMappingExposure: number;
   readonly setSunAzimuthDeg: (azimuthDeg: number, elevationDegOverride?: number) => void;
@@ -121,9 +154,374 @@ export interface BuiltKoenjiLensScene {
   readonly dispose: () => void;
 }
 
+function clamp01(v: number): number {
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+}
+
+function smoothstepJs(e0: number, e1: number, x: number): number {
+  const t = clamp01((x - e0) / Math.max(1e-6, e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+function valueNoise2D(x: number, z: number): number {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uz = fz * fz * (3 - 2 * fz);
+  const h = (cx: number, cz: number): number => {
+    let n = (Math.imul(cx, 374761393) + Math.imul(cz, 668265263)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return (((n ^ (n >>> 16)) >>> 0) / 4294967295) * 2 - 1;
+  };
+  const a = h(ix, iz);
+  const b = h(ix + 1, iz);
+  const c = h(ix, iz + 1);
+  const d = h(ix + 1, iz + 1);
+  return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
+}
+
+function fbm2D(x: number, z: number): number {
+  return 0.64 * valueNoise2D(x, z) + 0.36 * valueNoise2D(x * 2.13 + 17.3, z * 2.13 - 9.7);
+}
+
 /**
- * Guarantee uniform vertex attribute schema (`aAutoOcc`, `aPartColor`, `aTexWeight`) across 100% of
- * scene meshes while folding pre-baked intra-kit occlusion (`aIntraOcc`) into world `aAutoOcc`.
+ * Scan actual `platform_deck` & `platform_puddle_*` meshes in `root` to bake the organic puddle
+ * shoreline & `28 cm` wet concrete skirt `DataTexture` (`R`=waterCore, `G`=wetSkirt, `B`=meniscus).
+ */
+function buildKoenjiPuddleField(
+  root: THREE.Object3D,
+): KoenjiPuddleFieldBinding & { dispose(): void } {
+  root.updateMatrixWorld(true);
+  const deckObj = root.getObjectByName('platform_deck');
+  const deckBox = deckObj
+    ? new THREE.Box3().setFromObject(deckObj)
+    : new THREE.Box3(new THREE.Vector3(-3.6, 0, -43), new THREE.Vector3(0.9, 1.2, 9));
+
+  const puddleBoxes: Array<{ cx: number; cz: number; hx: number; hz: number; minZ: number }> = [];
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.userData?.koenjiMat === 'platform_puddle') {
+      const bb = new THREE.Box3().setFromObject(obj);
+      puddleBoxes.push({
+        cx: 0.5 * (bb.min.x + bb.max.x),
+        cz: 0.5 * (bb.min.z + bb.max.z),
+        hx: 0.5 * (bb.max.x - bb.min.x) * 0.80,
+        hz: 0.5 * (bb.max.z - bb.min.z) * 0.91,
+        minZ: bb.min.z,
+      });
+    }
+  });
+  puddleBoxes.sort((a, b) => b.cz - a.cz);
+  const heroPoolMinZ = puddleBoxes[0]?.minZ ?? -2.0;
+
+  const pad = 0.25;
+  const minX = deckBox.min.x - pad;
+  const maxX = deckBox.max.x + pad;
+  const minZ = deckBox.min.z - pad;
+  const maxZ = deckBox.max.z + pad;
+  const sizeX = Math.max(0.5, maxX - minX);
+  const sizeZ = Math.max(0.5, maxZ - minZ);
+  const deckCenterX = 0.5 * (deckBox.min.x + deckBox.max.x);
+  const jointSeamX = deckCenterX + 0.28;
+  const deckInnerLoX = deckBox.min.x + 1.45;
+  const deckInnerHiX = deckBox.max.x - 0.45;
+
+  const W = 160;
+  const H = 384;
+  const data = new Uint8Array(W * H * 4);
+
+  for (let iz = 0; iz < H; iz++) {
+    const wz = minZ + ((iz + 0.5) / H) * sizeZ;
+    const seamWave = fbm2D(0.31, wz * 0.62) * 0.055;
+    const farOnly = 1 - smoothstepJs(heroPoolMinZ - 3.2, heroPoolMinZ - 1.5, wz);
+
+    for (let ix = 0; ix < W; ix++) {
+      const wx = minX + ((ix + 0.5) / W) * sizeX;
+
+      let rawBasin = 10.0;
+      for (let k = 0; k < puddleBoxes.length; k++) {
+        const pb = puddleBoxes[k];
+        const dx = Math.abs(wx - pb.cx) - pb.hx;
+        const dz = (Math.abs(wz - pb.cz) - pb.hz) * 0.25;
+        const boxD = dx > dz ? dx : dz;
+        if (boxD < rawBasin) rawBasin = boxD;
+      }
+
+      const warpMacro = fbm2D(wx * 1.35, wz * 0.68) * 0.20;
+      const warpFine = valueNoise2D(wx * 3.1, wz * 1.85) * 0.058;
+      const seamDist = Math.abs(wx - jointSeamX + seamWave);
+      const seamRidge =
+        (1 - smoothstepJs(0.028, 0.105, seamDist)) *
+        smoothstepJs(-0.24, 0.16, valueNoise2D(1.4, wz * 0.45)) *
+        0.155;
+      const islandNoise = fbm2D(wx * 1.12 + 4.1, wz * 0.46 - 2.3);
+      const dryIsland = smoothstepJs(0.24, 0.43, islandNoise) * 0.21 * farOnly;
+
+      const distM = rawBasin + warpMacro + warpFine + seamRidge + dryIsland;
+      const inCenterCorridor =
+        smoothstepJs(deckInnerLoX - 0.35, deckInnerLoX, wx) *
+        (1 - smoothstepJs(deckInnerHiX, deckInnerHiX + 0.30, wx));
+
+      const waterCore = 1 - smoothstepJs(-0.045, 0.015, distM);
+      const wetSkirt = (1 - smoothstepJs(-0.02, 0.28, distM)) * inCenterCorridor;
+      const meniscus = 1 - smoothstepJs(0.015, 0.15, distM);
+
+      const o = (iz * W + ix) * 4;
+      data[o] = Math.round(clamp01(waterCore) * 255);
+      data[o + 1] = Math.round(clamp01(wetSkirt) * 255);
+      data[o + 2] = Math.round(clamp01(meniscus) * 255);
+      data[o + 3] = 255;
+    }
+  }
+
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.name = 'koenji/puddle-basin-field';
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+
+  return {
+    texture: tex,
+    minXZ: uniform(new THREE.Vector2(minX, minZ)),
+    invSizeXZ: uniform(new THREE.Vector2(1 / sizeX, 1 / sizeZ)),
+    dispose() {
+      tex.dispose();
+    },
+  };
+}
+
+function blurChannel3x3(src: Uint8Array, N: number, chan: number, stride = 4): void {
+  const tmp = new Float32Array(N * N);
+  for (let z = 0; z < N; z++) {
+    const row = z * N;
+    for (let x = 0; x < N; x++) {
+      const xm = x > 0 ? x - 1 : 0;
+      const xp = x + 1 < N ? x + 1 : N - 1;
+      tmp[row + x] =
+        0.25 * src[(row + xm) * stride + chan] +
+        0.5 * src[(row + x) * stride + chan] +
+        0.25 * src[(row + xp) * stride + chan];
+    }
+  }
+  for (let z = 0; z < N; z++) {
+    const zm = (z > 0 ? z - 1 : 0) * N;
+    const zc = z * N;
+    const zp = (z + 1 < N ? z + 1 : N - 1) * N;
+    for (let x = 0; x < N; x++) {
+      const val = 0.25 * tmp[zm + x] + 0.5 * tmp[zc + x] + 0.25 * tmp[zp + x];
+      src[(zc + x) * stride + chan] = Math.round(Math.max(0, Math.min(255, val)));
+    }
+  }
+}
+
+/**
+ * Rasterize actual 3D triangles of `root` into a `512x512` 4-layer overhead shadow & mirror-reflection
+ * occluder field (`R`=high canopy trusses/trays/roof, `G`=tree & hedge foliage, `B`=mid signs/train/props,
+ * `A`=platform/embankment ledges). Zero hardcoded coordinates; 100% live +90° sun azimuth relight!
+ */
+function buildKoenjiOverheadOccluderField(
+  root: THREE.Object3D,
+): KoenjiOccluderFieldBinding & { dispose(): void } {
+  root.updateMatrixWorld(true);
+  const deckObj = root.getObjectByName('platform_deck');
+  const deckBox = deckObj
+    ? new THREE.Box3().setFromObject(deckObj)
+    : new THREE.Box3(new THREE.Vector3(-3.6, 0, -43), new THREE.Vector3(0.9, 1.2, 9));
+
+  const minX = deckBox.min.x - 8.5;
+  const maxX = deckBox.max.x + 8.5;
+  const minZ = deckBox.min.z - 6.0;
+  const maxZ = deckBox.max.z + 6.0;
+  const sizeX = Math.max(1.0, maxX - minX);
+  const sizeZ = Math.max(1.0, maxZ - minZ);
+  const invSizeX = 1 / sizeX;
+  const invSizeZ = 1 / sizeZ;
+
+  const N = 512;
+  const data = new Uint8Array(N * N * 4);
+  const cellX = sizeX / N;
+  const cellZ = sizeZ / N;
+
+  let sumY0 = 0;
+  let cnt0 = 0;
+  let sumY1 = 0;
+  let cnt1 = 0;
+  let sumY2 = 0;
+  let cnt2 = 0;
+  let sumY3 = 0;
+  let cnt3 = 0;
+
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const vC = new THREE.Vector3();
+
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh) || !obj.visible) return;
+    if (obj.name === 'horizon_ground_skirt' || obj.name === 'track_ballast_bed') return;
+    const att = obj.userData?.attachment as string | undefined;
+    if (att === 'water-plane') return;
+
+    const geom = obj.geometry;
+    const pos = geom.getAttribute('position');
+    if (!pos) return;
+    const idx = geom.getIndex();
+    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+    const isFoliage = att === 'foliage-card' || obj.userData?.koenjiMat === 'vine_woody_kit_compound';
+    const mw = obj.matrixWorld;
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+      vA.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+      vB.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+      vC.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+
+      const cy = (vA.y + vB.y + vC.y) / 3;
+      let chan = -1;
+      let stampVal = 245;
+
+      const isHangingSign =
+        obj.userData?.koenjiMat === 'sign_hanging_kit_compound' ||
+        obj.name.startsWith('sign_hanger_clamp_');
+      const isTrainBody = obj.userData?.koenjiMat === 'e233_carbody_compound';
+
+      if (isFoliage) {
+        if (cy >= 1.55) {
+          chan = 1;
+          stampVal = 235;
+          sumY1 += cy;
+          cnt1++;
+        }
+      } else if (cy >= 3.85) {
+        chan = 0;
+        sumY0 += cy;
+        cnt0++;
+      } else if (isHangingSign) {
+        // Elevated hanging station signs cast onto platform/pillars below without grounded props self-shadowing!
+        chan = 2;
+        sumY2 += cy;
+        cnt2++;
+      } else if (isTrainBody && cy >= 3.25) {
+        // E233 roof footprint projects onto Y < 0.85m left_track_water & sleepers without self-shadowing carbody!
+        chan = 3;
+      } else if (cy >= 0.45 && cy < 1.35) {
+        // Horizontal platform / embankment ledges
+        const ux = vB.x - vA.x;
+        const uz = vB.z - vA.z;
+        const vx = vC.x - vA.x;
+        const vz = vC.z - vA.z;
+        if (Math.abs(ux * vz - uz * vx) > 1e-5) {
+          chan = 3;
+          sumY3 += cy;
+          cnt3++;
+        }
+      }
+
+      if (chan < 0) continue;
+
+      const tMinX = Math.min(vA.x, vB.x, vC.x);
+      const tMaxX = Math.max(vA.x, vB.x, vC.x);
+      const tMinZ = Math.min(vA.z, vB.z, vC.z);
+      const tMaxZ = Math.max(vA.z, vB.z, vC.z);
+      if (tMaxX < minX || tMinX > maxX || tMaxZ < minZ || tMinZ > maxZ) continue;
+
+      const ix0 = Math.max(0, Math.floor((tMinX - minX) * invSizeX * N));
+      const ix1 = Math.min(N - 1, Math.floor((tMaxX - minX) * invSizeX * N));
+      const iz0 = Math.max(0, Math.floor((tMinZ - minZ) * invSizeZ * N));
+      const iz1 = Math.min(N - 1, Math.floor((tMaxZ - minZ) * invSizeZ * N));
+
+      if (ix0 === ix1 && iz0 === iz1) {
+        const o = (iz0 * N + ix0) * 4 + chan;
+        if (stampVal > data[o]) data[o] = stampVal;
+        continue;
+      }
+
+      const x0 = vA.x;
+      const z0 = vA.z;
+      const x1 = vB.x;
+      const z1 = vB.z;
+      const x2 = vC.x;
+      const z2 = vC.z;
+      const area2 = (x1 - x0) * (z2 - z0) - (x2 - x0) * (z1 - z0);
+      const padTol = 0.16 * Math.max(cellX, cellZ);
+
+      if (Math.abs(area2) < 1e-6) {
+        if (Math.min(tMaxX - tMinX, tMaxZ - tMinZ) <= cellX * 1.1) {
+          for (let iz = iz0; iz <= iz1; iz++) {
+            const row = iz * N;
+            for (let ix = ix0; ix <= ix1; ix++) {
+              const o = (row + ix) * 4 + chan;
+              if (stampVal > data[o]) data[o] = stampVal;
+            }
+          }
+        }
+        continue;
+      }
+
+      const sign = area2 > 0 ? 1 : -1;
+      const e0Len = Math.hypot(x1 - x0, z1 - z0) * padTol;
+      const e1Len = Math.hypot(x2 - x1, z2 - z1) * padTol;
+      const e2Len = Math.hypot(x0 - x2, z0 - z2) * padTol;
+
+      for (let iz = iz0; iz <= iz1; iz++) {
+        const pz = minZ + (iz + 0.5) * cellZ;
+        const row = iz * N;
+        for (let ix = ix0; ix <= ix1; ix++) {
+          const px = minX + (ix + 0.5) * cellX;
+          const w0 = ((x1 - x0) * (pz - z0) - (z1 - z0) * (px - x0)) * sign;
+          if (w0 < -e0Len) continue;
+          const w1 = ((x2 - x1) * (pz - z1) - (z2 - z1) * (px - x1)) * sign;
+          if (w1 < -e1Len) continue;
+          const w2 = ((x0 - x2) * (pz - z2) - (z0 - z2) * (px - x2)) * sign;
+          if (w2 < -e2Len) continue;
+
+          const o = (row + ix) * 4 + chan;
+          if (stampVal > data[o]) data[o] = stampVal;
+        }
+      }
+    }
+  });
+
+  blurChannel3x3(data, N, 1);
+  blurChannel3x3(data, N, 2);
+  blurChannel3x3(data, N, 3);
+
+  const h0 = cnt0 > 0 ? sumY0 / cnt0 : 4.48;
+  const h1 = cnt1 > 0 ? Math.max(3.6, sumY1 / cnt1) : 4.65;
+  const h2 = cnt2 > 0 ? sumY2 / cnt2 : 3.45;
+  const h3 = cnt3 > 0 ? sumY3 / cnt3 : 1.08;
+
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.name = 'koenji/overhead-occluder-field';
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+
+  return {
+    texture: tex,
+    minXZ: uniform(new THREE.Vector2(minX, minZ)),
+    invSizeXZ: uniform(new THREE.Vector2(invSizeX, invSizeZ)),
+    layerHeights: uniform(new THREE.Vector4(h0, h1, h2, h3)),
+    dispose() {
+      tex.dispose();
+    },
+  };
+}
+
+/**
+ * Guarantee uniform vertex attribute schema (`aAutoOcc`, `aPartColor`, `aTexWeight`, `aInstanceVar`)
+ * across 100% of scene meshes while folding pre-baked intra-kit occlusion (`aIntraOcc`) into world `aAutoOcc`.
  */
 function finalizeKoenjiVertexAttributes(root: THREE.Object3D): void {
   root.traverse((obj) => {
@@ -164,6 +562,15 @@ function finalizeKoenjiVertexAttributes(root: THREE.Object3D): void {
       arr.fill(1.0);
       geom.setAttribute('aTexWeight', new THREE.BufferAttribute(arr, 1));
     }
+
+    const instAttr = geom.getAttribute('aInstanceVar');
+    if (!instAttr || instAttr.count !== vCount) {
+      const arr = new Float32Array(vCount * 4);
+      for (let i = 0; i < vCount; i++) {
+        arr[i * 4] = 0.5;
+      }
+      geom.setAttribute('aInstanceVar', new THREE.BufferAttribute(arr, 4));
+    }
   });
 }
 
@@ -176,7 +583,6 @@ export async function buildLensScene(
 
   const scene = new THREE.Scene();
 
-  // Mount Q1 `PhysicalSkyPMREM` (`'anime-cerulean'`: vibrant Shinkai cerulean zenith, cumulus towers & HDR PMREM IBL)
   let skyPmrem: PhysicalSkyPMREMHandle | null = null;
   if (opts.renderer) {
     skyPmrem = createPhysicalSkyPMREM(opts.renderer, {
@@ -198,10 +604,6 @@ export async function buildLensScene(
   const root = await buildLawScene();
   scene.add(root);
 
-  // Internal `DirtyPlanarReflector` used automatically during `verify-lens.ts` (`renderBeauty`)
-  // when an external showcase reflector texture is not supplied.
-  // Keep a persistent `internalMirrorCam` synced to the active render camera so `ReflectorBaseNode`'s
-  // WeakMap<Camera, RenderTarget> always updates the exact RenderTarget backing `internalReflector.texture`!
   let internalReflector: DirtyPlanarReflector | null = null;
   let internalMirrorCam: THREE.PerspectiveCamera | null = null;
   if (!opts.planarReflectionTex && opts.renderer) {
@@ -227,15 +629,54 @@ export async function buildLensScene(
   }
   const activePlanarTex = opts.planarReflectionTex ?? internalReflector?.texture ?? null;
 
-  // Build semantic Makoto Shinkai Anime Cel, Wet Skirt, Mirror Puddle, Beer-Lambert Canal & Train Glass materials
+  // 1. Bake spatial OBB 3D concave Contact AO (`~12ms`, sun-independent, calibrated across 3m..16m seams)
+  const contactAoStats = bakeAutoContactOcclusion(root, {
+    radius: 0.15,
+    seamRadius: 0.048,
+    minOcclusion: 0.14,
+    junctionStrength: 0.88,
+    embedTolerance: 0.105,
+    writeAOcc: false,
+    writeVertexColor: false,
+    wireMaterialAoNode: false,
+    cloneSharedGeometries: true,
+  });
+
+  // 2. Bake deterministic per-instance anti-clone variation (`aInstanceVar`) across all modular meshes
+  const instanceVarStats = bakeInstanceVariationAttribute(root, {
+    cloneSharedGeometries: true,
+  });
+
+  // 3. Bake N-Body `WorldCouplingField` across the station corridor (skipping 220m horizon skirt for sharp ~22cm cells)
+  const couplingField = buildWorldCouplingField(root, {
+    resolution: 256,
+    sunColor: 0xfff2d6,
+    sunIntensity: 1.18,
+    bakeInstanceVariation: false,
+    shouldSkipMesh: (m) =>
+      m.name === 'horizon_ground_skirt' || m.name === 'platform_viaduct_far_ext',
+  });
+
+  // 4. Bake scene-geometry-driven puddle wet-skirt & 4-layer overhead shadow/reflection occluder DataTextures
+  const puddleField = buildKoenjiPuddleField(root);
+  const occluderField = buildKoenjiOverheadOccluderField(root);
+
+  const sharedCoupling = {
+    couplingField,
+    puddleField,
+    occluderField,
+    rigs,
+  } as const;
+
   const matTable: Record<KoenjiSemanticMaterialId, THREE.Material> = {
     ballast_bed: createKoenjiCelMaterial({
       name: 'cel_koenji_ballast_bed',
       baseHex: 0x3b5652,
       secondaryHex: 0x2c4442,
-      washAmount: 0.14,
+      washAmount: 0.16,
+      gouacheBrushStrength: 0.16,
       roughness: 0.76,
-      rigs,
+      ...sharedCoupling,
     }),
     platform_concrete: createKoenjiCelMaterial({
       name: 'cel_koenji_platform_concrete',
@@ -243,32 +684,33 @@ export async function buildLensScene(
       map: textures.platformDeckTex,
       mapMode: 'replace',
       mapMix: 0.88,
-      washAmount: 0.08,
+      washAmount: 0.10,
+      gouacheBrushStrength: 0.25,
       enableWetSkirt: true,
       roughness: 0.68,
-      rigs,
+      ...sharedCoupling,
     }),
     platform_curb_mossy: createKoenjiCelMaterial({
       name: 'cel_koenji_platform_curb_mossy',
       baseHex: 0x5c9c3c,
       secondaryHex: 0x82c448,
       verticalGradientY: [0.85, 1.25],
-      washAmount: 0.14,
+      washAmount: 0.16,
+      gouacheBrushStrength: 0.15,
       roughness: 0.72,
       contactAoStrength: 0.88,
-      enableFragmentSeamAo: true,
       foliageMode: true,
-      rigs,
+      ...sharedCoupling,
     }),
     tactile_yellow: createKoenjiCelMaterial({
       name: 'cel_koenji_tactile_yellow',
       baseHex: 0xc2ba3c,
       secondaryHex: 0x92b43e,
-      washAmount: 0.10,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.14,
       roughness: 0.64,
-      contactAoStrength: 0.0,
-      enableFragmentSeamAo: true,
-      rigs,
+      contactAoStrength: 0.72,
+      ...sharedCoupling,
     }),
     pillar_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_pillar_kit',
@@ -276,98 +718,114 @@ export async function buildLensScene(
       useVertexPartPalette: true,
       map: textures.weatheredConcreteTex,
       mapMode: 'replace',
-      mapMix: 0.80,
-      washAmount: 0.08,
+      mapMix: 0.78,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.24,
       roughness: 0.70,
-      rigs,
+      ...sharedCoupling,
     }),
     pillar_hazard_stripe: createKoenjiCelMaterial({
       name: 'cel_koenji_pillar_hazard_stripe',
       baseHex: 0xf0ede6,
       map: textures.hazardStripeTex,
       mapMode: 'replace',
-      mapMix: 0.94,
+      mapMix: 0.92,
+      gouacheBrushStrength: 0.20,
       roughness: 0.64,
-      rigs,
+      ...sharedCoupling,
     }),
     sign_pillar_vertical: createKoenjiCelMaterial({
       name: 'cel_koenji_sign_pillar_vertical',
-      baseHex: 0xf4f1e8,
+      baseHex: 0xbab6aa,
       map: textures.verticalPillarSignTex,
       mapMode: 'replace',
-      mapMix: 0.95,
+      mapMix: 0.88,
+      gouacheBrushStrength: 0.38,
       roughness: 0.56,
-      contactAoStrength: 0.0,
-      enableFragmentSeamAo: true,
+      contactAoStrength: 0.90,
       enableHighlightBand: false,
-      rigs,
+      isSignage: true,
+      ...sharedCoupling,
     }),
     sign_hanging_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_sign_hanging_kit',
-      baseHex: 0xf2efe6,
+      baseHex: 0xc4c0b4,
       useVertexPartPalette: true,
       map: textures.hangingSignTex,
       mapMode: 'replace',
-      mapMix: 0.95,
+      mapMix: 0.88,
+      gouacheBrushStrength: 0.32,
+      horizontalBrushFlow: true,
       roughness: 0.54,
+      isSignage: true,
       receiveCastCelShadow: true,
-      rigs,
+      ...sharedCoupling,
     }),
     truss_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_truss_kit',
       baseHex: 0x6e7e8a,
       useVertexPartPalette: true,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.29,
+      horizontalBrushFlow: true,
       roughness: 0.58,
-      contactAoStrength: 0.0,
-      enableFragmentSeamAo: true,
+      contactAoStrength: 0.92,
       terminatorThreshold: -0.40,
       enableHighlightBand: false,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     cable_tray_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_cable_tray_kit',
       baseHex: 0x5a6a76,
       useVertexPartPalette: true,
-      washAmount: 0.08,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.22,
       roughness: 0.60,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     rail_steel_rusted: createKoenjiCelMaterial({
       name: 'cel_koenji_rail_steel_rusted',
       baseHex: 0x9c7f6c,
       secondaryHex: 0x866856,
-      washAmount: 0.10,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.13,
       roughness: 0.40,
       metalness: 0.94,
-      rigs,
+      ...sharedCoupling,
     }),
     sleeper_concrete: createKoenjiCelMaterial({
       name: 'cel_koenji_sleeper_concrete',
       baseHex: 0x486660,
       secondaryHex: 0x3b584e,
-      washAmount: 0.14,
+      washAmount: 0.16,
+      gouacheBrushStrength: 0.15,
       roughness: 0.74,
-      rigs,
+      ...sharedCoupling,
     }),
     track_balise_yellow: createKoenjiCelMaterial({
       name: 'cel_koenji_track_balise',
       baseHex: 0xd4b236,
       secondaryHex: 0x9aa63e,
       washAmount: 0.14,
+      gouacheBrushStrength: 0.14,
       roughness: 0.58,
-      rigs,
+      ...sharedCoupling,
     }),
     canal_water: createKoenjiCanalWaterMaterial({
       name: 'cel_koenji_canal_water',
       rigs,
       planarReflectionTex: activePlanarTex,
+      couplingField,
+      occluderField,
     }),
     platform_puddle: createKoenjiPuddleMaterial({
       name: 'cel_koenji_platform_puddle',
       rigs,
       planarReflectionTex: activePlanarTex,
+      puddleField,
+      occluderField,
     }),
     recycle_bin_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_recycle_bin_kit',
@@ -375,12 +833,13 @@ export async function buildLensScene(
       useVertexPartPalette: true,
       map: textures.recycleLabelTex,
       mapMode: 'replace',
-      mapMix: 0.85,
+      mapMix: 0.84,
       secondaryHex: 0x62824c,
       verticalGradientY: [1.10, 2.10],
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.24,
       roughness: 0.66,
-      rigs,
+      ...sharedCoupling,
     }),
     vending_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_vending_kit',
@@ -388,18 +847,20 @@ export async function buildLensScene(
       useVertexPartPalette: true,
       map: textures.vendingRuinedTex,
       mapMode: 'replace',
-      mapMix: 0.86,
-      washAmount: 0.08,
+      mapMix: 0.85,
+      washAmount: 0.10,
+      gouacheBrushStrength: 0.24,
       roughness: 0.60,
-      rigs,
+      ...sharedCoupling,
     }),
     fractured_slabs_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_fractured_slabs_kit',
       baseHex: 0x8e968c,
       useVertexPartPalette: true,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.24,
       roughness: 0.70,
-      rigs,
+      ...sharedCoupling,
     }),
     screen_door_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_screen_door_kit',
@@ -407,34 +868,39 @@ export async function buildLensScene(
       useVertexPartPalette: true,
       secondaryHex: 0x6a8656,
       verticalGradientY: [1.10, 1.65],
-      washAmount: 0.10,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.15,
       roughness: 0.60,
-      rigs,
+      ...sharedCoupling,
     }),
     bench_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_bench_kit',
       baseHex: 0x7c5c42,
       useVertexPartPalette: true,
-      washAmount: 0.10,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.15,
+      horizontalBrushFlow: true,
       roughness: 0.68,
-      rigs,
+      ...sharedCoupling,
     }),
     catenary_mast_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_catenary_mast_kit',
       baseHex: 0x6a7a86,
       useVertexPartPalette: true,
-      washAmount: 0.08,
+      washAmount: 0.10,
+      gouacheBrushStrength: 0.14,
       roughness: 0.58,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     e233_running_gear_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_e233_gear',
       baseHex: 0x3a4046,
       useVertexPartPalette: true,
-      washAmount: 0.10,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.14,
       roughness: 0.68,
-      rigs,
+      ...sharedCoupling,
     }),
     e233_carbody_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_e233_carbody',
@@ -443,13 +909,17 @@ export async function buildLensScene(
       map: textures.trainWeatheredTex,
       mapMode: 'replace',
       mapMix: 0.85,
-      washAmount: 0.08,
+      washAmount: 0.12,
+      gouacheBrushStrength: 0.25,
+      horizontalBrushFlow: true,
       roughness: 0.60,
-      rigs,
+      ...sharedCoupling,
     }),
     e233_glass_transmissive: createKoenjiTrainGlassMaterial({
       name: 'cel_koenji_e233_glass',
       rigs,
+      couplingField,
+      occluderField,
     }),
     tree_bark_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_tree_bark_kit',
@@ -457,17 +927,19 @@ export async function buildLensScene(
       useVertexPartPalette: true,
       secondaryHex: 0x526444,
       verticalGradientY: [0.9, 5.2],
-      washAmount: 0.14,
+      washAmount: 0.16,
+      gouacheBrushStrength: 0.24,
       roughness: 0.76,
-      rigs,
+      ...sharedCoupling,
     }),
     vine_woody_kit_compound: createKoenjiCelMaterial({
       name: 'cel_koenji_vine_woody_kit',
       baseHex: 0x4d6236,
       useVertexPartPalette: true,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.15,
       roughness: 0.72,
-      rigs,
+      ...sharedCoupling,
     }),
     foliage_sprig_canopy_sun: createKoenjiCelMaterial({
       name: 'cel_koenji_sprig_canopy_sun',
@@ -477,11 +949,12 @@ export async function buildLensScene(
       map: textures.leafSprigTex,
       mapMode: 'multiply',
       mapMix: 0.34,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.11,
       roughness: 0.72,
       foliageMode: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     foliage_sprig_canopy_deep: createKoenjiCelMaterial({
       name: 'cel_koenji_sprig_canopy_deep',
@@ -491,11 +964,12 @@ export async function buildLensScene(
       map: textures.leafSprigTex,
       mapMode: 'multiply',
       mapMix: 0.34,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.11,
       roughness: 0.74,
       foliageMode: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     foliage_sprig_hedge: createKoenjiCelMaterial({
       name: 'cel_koenji_sprig_hedge',
@@ -505,11 +979,12 @@ export async function buildLensScene(
       map: textures.leafSprigTex,
       mapMode: 'multiply',
       mapMix: 0.34,
-      washAmount: 0.14,
+      washAmount: 0.15,
+      gouacheBrushStrength: 0.11,
       roughness: 0.74,
       foliageMode: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     foliage_ivy_vine: createKoenjiCelMaterial({
       name: 'cel_koenji_ivy_vine',
@@ -519,11 +994,12 @@ export async function buildLensScene(
       map: textures.ivyLeafTex,
       mapMode: 'multiply',
       mapMix: 0.36,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.11,
       roughness: 0.70,
       foliageMode: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     foliage_meadow_grass: createKoenjiCelMaterial({
       name: 'cel_koenji_meadow_grass',
@@ -533,47 +1009,48 @@ export async function buildLensScene(
       map: textures.fernFrondTex,
       mapMode: 'multiply',
       mapMix: 0.32,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.11,
       roughness: 0.72,
       foliageMode: true,
-      rigs,
+      ...sharedCoupling,
     }),
     wildflower_white: createKoenjiCelMaterial({
       name: 'cel_koenji_wildflower_white',
       baseHex: 0xe6e4da,
+      gouacheBrushStrength: 0.08,
       roughness: 0.58,
       contactAoStrength: 0.0,
-      enableFragmentSeamAo: false,
-      rigs,
+      ...sharedCoupling,
     }),
     wildflower_yellow: createKoenjiCelMaterial({
       name: 'cel_koenji_wildflower_yellow',
       baseHex: 0xe4c638,
+      gouacheBrushStrength: 0.08,
       roughness: 0.58,
       contactAoStrength: 0.0,
-      enableFragmentSeamAo: false,
-      rigs,
+      ...sharedCoupling,
     }),
     lily_pad_green: createKoenjiCelMaterial({
       name: 'cel_koenji_lily_pads',
       baseHex: 0x54bc46,
       secondaryHex: 0x88d64c,
-      washAmount: 0.12,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.10,
       roughness: 0.62,
       contactAoStrength: 0.0,
-      enableFragmentSeamAo: false,
       foliageMode: true,
-      rigs,
+      ...sharedCoupling,
     }),
     lotus_bloom_white: createKoenjiCelMaterial({
       name: 'cel_koenji_lotus_white',
       baseHex: 0xebe2e4,
       secondaryHex: 0xe2a8ba,
       washAmount: 0.12,
+      gouacheBrushStrength: 0.08,
       roughness: 0.56,
       contactAoStrength: 0.0,
-      enableFragmentSeamAo: false,
-      rigs,
+      ...sharedCoupling,
     }),
     retaining_wall_concrete: createKoenjiCelMaterial({
       name: 'cel_koenji_retaining_wall',
@@ -583,47 +1060,52 @@ export async function buildLensScene(
       mapMix: 0.78,
       secondaryHex: 0x628254,
       verticalGradientY: [0.15, 1.5],
-      washAmount: 0.10,
+      washAmount: 0.14,
+      gouacheBrushStrength: 0.25,
       roughness: 0.74,
-      rigs,
+      ...sharedCoupling,
     }),
     tokyo_building_warm: createKoenjiCelMaterial({
       name: 'cel_koenji_tokyo_bldg_warm',
       baseHex: 0xaec6d8,
       map: textures.tokyoBuildingTexA,
       mapMode: 'replace',
-      mapMix: 0.90,
+      mapMix: 0.86,
+      gouacheBrushStrength: 0.24,
       roughness: 0.68,
       enableHighlightBand: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     tokyo_building_cool: createKoenjiCelMaterial({
       name: 'cel_koenji_tokyo_bldg_cool',
       baseHex: 0xa2bed4,
       map: textures.tokyoBuildingTexB,
       mapMode: 'replace',
-      mapMix: 0.90,
+      mapMix: 0.86,
+      gouacheBrushStrength: 0.24,
       roughness: 0.68,
       enableHighlightBand: true,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     catenary_wire_dark: createKoenjiCelMaterial({
       name: 'cel_koenji_catenary_wire',
       baseHex: 0x3e4c5c,
+      gouacheBrushStrength: 0.10,
       roughness: 0.52,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
     distant_haze_structure: createKoenjiCelMaterial({
       name: 'cel_koenji_distant_haze',
       baseHex: 0xa2c4dc,
       secondaryHex: 0xc2def0,
       verticalGradientY: [1.2, 9.5],
+      gouacheBrushStrength: 0.12,
       roughness: 0.72,
       receiveCastCelShadow: false,
-      rigs,
+      ...sharedCoupling,
     }),
   };
 
@@ -636,37 +1118,16 @@ export async function buildLensScene(
     }
   });
 
-  // Bake tight spatial OBB 3D concave Contact AO across 100% of static solids (`~10ms`, sun-independent!)
-  // Tight 9.5cm radius concentrates darkening inside 1-3px concave seams while leaving 7-16px clean!
-  const contactAoStats = bakeAutoContactOcclusion(root, {
-    radius: 0.095,
-    seamRadius: 0.028,
-    minOcclusion: 0.20,
-    junctionStrength: 0.68,
-    embedTolerance: 0.105,
-    writeAOcc: false,
-    writeVertexColor: false,
-    wireMaterialAoNode: false,
-    cloneSharedGeometries: true,
-  });
   finalizeKoenjiVertexAttributes(root);
 
   if (internalReflector) {
     internalReflector.collectReceivers(root);
   }
 
-  // Lowered Hemisphere fill (`0.42`) + crisp warm Directional sun (`2.85`) for high-contrast shadows
   const hemi = new THREE.HemisphereLight(0x8ec8ff, 0x2a444e, 0.42);
   const sunLight = new THREE.DirectionalLight(0xfff2d6, 2.85);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 1.0;
-  sunLight.shadow.camera.far = 96.0;
-  sunLight.shadow.camera.left = -24;
-  sunLight.shadow.camera.right = 24;
-  sunLight.shadow.camera.top = 24;
-  sunLight.shadow.camera.bottom = -24;
-  sunLight.shadow.bias = -0.0004;
+  // All 017 materials compute quantized anime cel shadows analytically via 4-layer `occluderField` (0 dead shadow-map passes)
+  sunLight.castShadow = false;
   sunLight.target.position.set(-0.8, 1.8, -10.0);
   scene.add(hemi, sunLight.target, sunLight);
 
@@ -691,8 +1152,8 @@ export async function buildLensScene(
     internalReflector?.invalidate();
   };
 
-  // Cached per-camera `AdaptivePostStack` so `verify-lens.ts` evaluates live `GTAO` + `Bloom` + `SMAA` (`postHook=true`)!
-  const postCache = new WeakMap<THREE.Camera, AdaptivePostStack>();
+  // Cached per-camera `CouplingPostStack({ mode: 'anime-painterly' })` (`postHook=true`)!
+  const postCache = new WeakMap<THREE.Camera, CouplingPostStack>();
   const renderBeauty = (
     renderer: WebGPURenderer,
     targetScene: THREE.Scene,
@@ -714,7 +1175,7 @@ export async function buildLensScene(
     }
     let stack = postCache.get(camera);
     if (!stack) {
-      stack = new AdaptivePostStack(renderer, targetScene, camera, KOENJI_ADAPTIVE_POST_OPTIONS);
+      stack = new CouplingPostStack(renderer, targetScene, camera, KOENJI_COUPLING_POST_OPTIONS);
       postCache.set(camera, stack);
     }
     stack.render();
@@ -743,6 +1204,9 @@ export async function buildLensScene(
 
   const dispose = (): void => {
     skyPmrem?.dispose();
+    couplingField.dispose();
+    puddleField.dispose();
+    occluderField.dispose();
     textures.dispose();
     for (const m of Object.values(matTable)) {
       m.dispose();
@@ -756,6 +1220,8 @@ export async function buildLensScene(
     textures,
     skyPmrem,
     contactAoStats,
+    instanceVarStats,
+    couplingField,
     sunLight,
     toneMappingExposure: 1.0,
     setSunAzimuthDeg,

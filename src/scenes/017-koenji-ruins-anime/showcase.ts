@@ -10,8 +10,8 @@
 import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  AdaptivePostStack,
   buildStaticMergeProxy,
+  CouplingPostStack,
   createStaticShadowBaker,
   DirtyPlanarReflector,
   effectiveDprForQuality,
@@ -21,7 +21,7 @@ import {
   type QualityPreset,
 } from '@/runtime';
 import datum from './datum.json';
-import { buildLensScene, KOENJI_ADAPTIVE_POST_OPTIONS } from './lens-scene';
+import { buildLensScene, KOENJI_COUPLING_POST_OPTIONS } from './lens-scene';
 
 type MoodId = 'day' | 'relight';
 
@@ -108,15 +108,16 @@ function populateCatalog(
     proxyTriangles: number;
   },
   aoMs: number,
+  couplingMs: number,
   skyMs: number,
 ): void {
   const el = document.getElementById('catalog');
   if (!el) return;
   el.innerHTML = `
     <li><b>Datum · Gauges</b>: <span class="ok">6/6 exact</span> — <code>1.067m</code> JR narrow rail gauge, <code>1.10m</code> platform &amp; screen doors, <code>0.30m</code> tactile strip, <code>3.25m</code> truss clearance, <code>6.50m</code> bays, <code>0</code> horizon void rays</li>
-    <li><b>Law · Blender 5.3 Kit</b>: <span class="ok">100% solid coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, 2×20m E233 train, Warren trusses, ruined props, gnarled trees)</li>
-    <li><b>Lens v2 · Shinkai Cel</b>: <code>koenjiOvergrownCel</code> warm-gold / cool-cyan cel plateaus, <code>25cm</code> wet puddle skirt, Beer-Lambert emerald canal, Contact AO (<code>${aoMs}ms</code>)</li>
-    <li><b>Runtime Core</b>: <code>PhysicalSkyPMREM</code> (<code>${skyMs}ms</code>), 64³ <code>VolumeNoiseLUT</code>, <code>StaticMergeProxy</code>, <code>StaticShadowBaker</code>, <code>DirtyPlanarReflector</code>, <code>AdaptivePostStack</code></li>`;
+    <li><b>Law v3 · Shift-Invariant</b>: <span class="ok">100% solid coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, <code>0</code> hardcoded style-op world coords)</li>
+    <li><b>Lens v3 · 背景美術 Gouache</b>: 4-sector Anisotropic Kuwahara brushwork, watercolor silhouette dissolution, Komorebi light-wrap, <code>WorldCouplingField</code> (<code>${couplingMs}ms</code>) &amp; Contact AO (<code>${aoMs}ms</code>)</li>
+    <li><b>Runtime Core</b>: <code>PhysicalSkyPMREM</code> (<code>${skyMs}ms</code>), 64³ <code>VolumeNoiseLUT</code>, <code>StaticMergeProxy</code>, <code>StaticShadowBaker</code>, <code>DirtyPlanarReflector</code>, <code>CouplingPostStack</code></li>`;
 }
 
 async function main(): Promise<void> {
@@ -147,8 +148,7 @@ async function main(): Promise<void> {
   const backend =
     'isWebGLBackend' in renderer.backend && renderer.backend.isWebGLBackend ? 'WebGL2' : 'WebGPU';
   $('backend').textContent = backend;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = false;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.02;
 
@@ -175,24 +175,24 @@ async function main(): Promise<void> {
   const scene = built.scene;
   scene.remove(built.root);
 
-  const centerTmp = new THREE.Vector3();
   const proxy = buildStaticMergeProxy(built.root, {
-    getChunkKey: (_mesh, _mask, bounds) => `z${Math.floor(bounds.getCenter(centerTmp).z / 16)}`,
-    keepAttributes: ['position', 'normal', 'uv', 'aAutoOcc', 'aPartColor', 'aTexWeight'],
+    getChunkKey: () => 'koenji',
+    keepAttributes: ['position', 'normal', 'uv', 'aAutoOcc', 'aPartColor', 'aTexWeight', 'aInstanceVar'],
   });
   scene.add(proxy.root);
   reflector.collectReceivers(proxy.root);
   populateCatalog(
     proxy.stats,
     Math.round(built.contactAoStats.elapsedMs),
+    Math.round(built.couplingField.bakeMs),
     Math.round(built.skyPmrem?.bakeMs ?? 0),
   );
 
   // Freeze static directional shadows (0 shadow passes/frame in steady state; rebakes on sun relight!)
   const shadowBaker = createStaticShadowBaker(scene);
 
-  // Single-MRT AdaptivePostStack (100% parity with `verify-lens.ts` `renderBeauty`!)
-  const post = new AdaptivePostStack(renderer, scene, camera, KOENJI_ADAPTIVE_POST_OPTIONS);
+  // Single-MRT CouplingPostStack (`anime-painterly`: Kuwahara gouache + watercolor edge + light-wrap, 100% parity with `verify-lens.ts`!)
+  const post = new CouplingPostStack(renderer, scene, camera, KOENJI_COUPLING_POST_OPTIONS);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;

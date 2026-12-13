@@ -351,6 +351,168 @@ export function mergeCompoundParts(specs: ReadonlyArray<CompoundPartSpec>): THRE
   return out;
 }
 
+/**
+ * Conformal longest-edge midpoint bisection on a non-indexed compound `BufferGeometry`.
+ * Because IEEE-754 `(a + b) * 0.5 === (b + a) * 0.5` and an edge of length `L` splits to depth
+ * `ceil(log2(L / maxEdgeM))` strictly from its own length `L`, shared manifold edges split identically
+ * from both adjacent triangles (`0` T-junctions, `0` open edges) while giving `bakeAutoContactOcclusion`
+ * fine vertex resolution along concave seams.
+ */
+function subdivideManifoldGeometry(
+  src: THREE.BufferGeometry,
+  maxEdgeM: number,
+): THREE.BufferGeometry {
+  const posA = src.getAttribute('position');
+  const normA = src.getAttribute('normal');
+  const uvA = src.getAttribute('uv');
+  const colA = src.getAttribute('aPartColor');
+  const twA = src.getAttribute('aTexWeight');
+  const occA = src.getAttribute('aIntraOcc');
+  if (!posA || posA.count === 0) return src;
+
+  // Vertex stride = 13 floats: px,py,pz (3) + nx,ny,nz (3) + u,v (2) + r,g,b (3) + tw (1) + occ (1)
+  const STRIDE = 13;
+  const triStride = STRIDE * 3;
+  const initTris = Math.floor(posA.count / 3);
+  let active: number[] = new Array(initTris * triStride);
+
+  for (let i = 0; i < initTris * 3; i++) {
+    const o = i * STRIDE;
+    active[o] = posA.getX(i);
+    active[o + 1] = posA.getY(i);
+    active[o + 2] = posA.getZ(i);
+    active[o + 3] = normA ? normA.getX(i) : 0;
+    active[o + 4] = normA ? normA.getY(i) : 1;
+    active[o + 5] = normA ? normA.getZ(i) : 0;
+    active[o + 6] = uvA ? uvA.getX(i) : 0.5;
+    active[o + 7] = uvA ? uvA.getY(i) : 0.5;
+    active[o + 8] = colA ? colA.getX(i) : 1;
+    active[o + 9] = colA ? colA.getY(i) : 1;
+    active[o + 10] = colA ? colA.getZ(i) : 1;
+    active[o + 11] = twA ? twA.getX(i) : 0;
+    active[o + 12] = occA ? occA.getX(i) : 1;
+  }
+
+  const maxSq = maxEdgeM * maxEdgeM;
+  const mid = new Float64Array(STRIDE);
+
+  const pushVert = (dst: number[], srcArr: readonly number[], vOff: number): void => {
+    for (let k = 0; k < STRIDE; k++) dst.push(srcArr[vOff + k]);
+  };
+  const pushMid = (dst: number[]): void => {
+    for (let k = 0; k < STRIDE; k++) dst.push(mid[k]);
+  };
+  const computeMid = (srcArr: readonly number[], offA: number, offB: number): void => {
+    for (let k = 0; k < STRIDE; k++) {
+      mid[k] = (srcArr[offA + k] + srcArr[offB + k]) * 0.5;
+    }
+    const nLen = Math.hypot(mid[3], mid[4], mid[5]) || 1;
+    mid[3] /= nLen;
+    mid[4] /= nLen;
+    mid[5] /= nLen;
+  };
+
+  for (let pass = 0; pass < 8; pass++) {
+    let splits = 0;
+    const next: number[] = [];
+    const nTris = Math.floor(active.length / triStride);
+
+    for (let t = 0; t < nTris; t++) {
+      const v0 = t * triStride;
+      const v1 = v0 + STRIDE;
+      const v2 = v0 + STRIDE * 2;
+
+      const d01 =
+        (active[v1] - active[v0]) ** 2 +
+        (active[v1 + 1] - active[v0 + 1]) ** 2 +
+        (active[v1 + 2] - active[v0 + 2]) ** 2;
+      const d12 =
+        (active[v2] - active[v1]) ** 2 +
+        (active[v2 + 1] - active[v1 + 1]) ** 2 +
+        (active[v2 + 2] - active[v1 + 2]) ** 2;
+      const d20 =
+        (active[v0] - active[v2]) ** 2 +
+        (active[v0 + 1] - active[v2 + 1]) ** 2 +
+        (active[v0 + 2] - active[v2 + 2]) ** 2;
+
+      const maxD = Math.max(d01, d12, d20);
+      if (maxD <= maxSq) {
+        pushVert(next, active, v0);
+        pushVert(next, active, v1);
+        pushVert(next, active, v2);
+        continue;
+      }
+
+      splits++;
+      if (d01 >= d12 && d01 >= d20) {
+        computeMid(active, v0, v1);
+        pushVert(next, active, v0);
+        pushMid(next);
+        pushVert(next, active, v2);
+        pushMid(next);
+        pushVert(next, active, v1);
+        pushVert(next, active, v2);
+      } else if (d12 >= d20) {
+        computeMid(active, v1, v2);
+        pushVert(next, active, v0);
+        pushVert(next, active, v1);
+        pushMid(next);
+        pushVert(next, active, v0);
+        pushMid(next);
+        pushVert(next, active, v2);
+      } else {
+        computeMid(active, v2, v0);
+        pushVert(next, active, v0);
+        pushVert(next, active, v1);
+        pushMid(next);
+        pushMid(next);
+        pushVert(next, active, v1);
+        pushVert(next, active, v2);
+      }
+    }
+
+    active = next;
+    if (splits === 0) break;
+  }
+
+  const vCount = Math.floor(active.length / STRIDE);
+  const posOut = new Float32Array(vCount * 3);
+  const normOut = new Float32Array(vCount * 3);
+  const uvOut = new Float32Array(vCount * 2);
+  const colOut = new Float32Array(vCount * 3);
+  const twOut = new Float32Array(vCount);
+  const occOut = new Float32Array(vCount);
+
+  for (let i = 0; i < vCount; i++) {
+    const o = i * STRIDE;
+    posOut[i * 3] = active[o];
+    posOut[i * 3 + 1] = active[o + 1];
+    posOut[i * 3 + 2] = active[o + 2];
+    normOut[i * 3] = active[o + 3];
+    normOut[i * 3 + 1] = active[o + 4];
+    normOut[i * 3 + 2] = active[o + 5];
+    uvOut[i * 2] = active[o + 6];
+    uvOut[i * 2 + 1] = active[o + 7];
+    colOut[i * 3] = active[o + 8];
+    colOut[i * 3 + 1] = active[o + 9];
+    colOut[i * 3 + 2] = active[o + 10];
+    twOut[i] = active[o + 11];
+    occOut[i] = active[o + 12];
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(normOut, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uvOut, 2));
+  out.setAttribute('aPartColor', new THREE.BufferAttribute(colOut, 3));
+  out.setAttribute('aTexWeight', new THREE.BufferAttribute(twOut, 1));
+  out.setAttribute('aIntraOcc', new THREE.BufferAttribute(occOut, 1));
+  out.setAttribute('aAutoOcc', new THREE.BufferAttribute(occOut.slice(), 1));
+  out.computeBoundingBox();
+  out.computeBoundingSphere();
+  return out;
+}
+
 function findMeshMap(root: THREE.Object3D): Map<string, THREE.Mesh> {
   const map = new Map<string, THREE.Mesh>();
   root.updateMatrixWorld(true);
@@ -486,24 +648,27 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
     {
       geometry: pillarAoMap.get('canopy_pillar_plinth')!.geometry,
       matrix: plinthTrimMat,
-      srgbHex: 0x8a9288,
+      srgbHex: 0x9ca49a,
       texWeight: 0.45,
       uvMapper: mapPillarUv,
     },
     { geometry: pillarAoMap.get('canopy_pillar_shaft')!.geometry, srgbHex: 0xb2b8b0, texWeight: 0.82, uvMapper: mapPillarUv },
   ];
 
-  const pillarPlain = mergeCompoundParts(pillarSpecs);
-  const pillarWithHelicalVines = mergeCompoundParts([
-    ...pillarSpecs,
-    {
-      geometry: vineMesh.geometry,
-      srgbHex: 0x729652,
-      texWeight: 0.0,
-      // Keep the two closed helical pillar-wrapping woody vine stems (`box.min.x > -0.45`)
-      componentFilter: (info) => info.box.min.x > -0.45,
-    },
-  ]);
+  const pillarPlain = subdivideManifoldGeometry(mergeCompoundParts(pillarSpecs), 0.085);
+  const pillarWithHelicalVines = subdivideManifoldGeometry(
+    mergeCompoundParts([
+      ...pillarSpecs,
+      {
+        geometry: vineMesh.geometry,
+        srgbHex: 0x86b060,
+        texWeight: 0.0,
+        // Keep the two closed helical pillar-wrapping woody vine stems (`box.min.x > -0.45`)
+        componentFilter: (info) => info.box.min.x > -0.45,
+      },
+    ]),
+    0.085,
+  );
 
   const pillarSignFront = mergeCompoundParts([
     {
@@ -631,7 +796,7 @@ export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedH
     {
       geometry: signFaceG,
       matrix: mirrorSignX,
-      srgbHex: 0xe6e2d6,
+      srgbHex: 0xcac6ba,
       texWeight: 1.0,
       flatFacetNormals: true,
       componentTransform: (info) => {
@@ -674,22 +839,25 @@ export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedH
   const vendGrp = kit.createRuinedProp('ruinedVendingMachine');
   prebakePrefabInternalAo(vendGrp);
   const vendMeshes = findMeshMap(vendGrp);
-  const ruinedVendingMachine = mergeCompoundParts([
-    {
-      geometry: vendMeshes.get('ruined_vending_buckled_cabinet')!.geometry,
-      srgbHex: 0xbac0b6,
-      texWeight: 0.86,
-      uvMapper: (p) => [
-        Math.max(0.02, Math.min(0.98, p.x / 1.0 + 0.5)),
-        Math.max(0.02, Math.min(0.98, p.y / 1.8)),
-      ],
-    },
-    { geometry: vendMeshes.get('ruined_vending_collapsed_shelves')!.geometry, srgbHex: 0x9aa4a6, texWeight: 0.0 },
-    { geometry: vendMeshes.get('ruined_vending_cans_red')!.geometry, srgbHex: 0xc84832, texWeight: 0.0 },
-    { geometry: vendMeshes.get('ruined_vending_cans_green')!.geometry, srgbHex: 0x3e9846, texWeight: 0.0 },
-    { geometry: vendMeshes.get('ruined_vending_cans_gold')!.geometry, srgbHex: 0xd4a634, texWeight: 0.0 },
-    { geometry: vendMeshes.get('ruined_vending_shattered_glass')!.geometry, srgbHex: 0x6890ac, texWeight: 0.0 },
-  ]);
+  const ruinedVendingMachine = subdivideManifoldGeometry(
+    mergeCompoundParts([
+      {
+        geometry: vendMeshes.get('ruined_vending_buckled_cabinet')!.geometry,
+        srgbHex: 0xbac0b6,
+        texWeight: 0.86,
+        uvMapper: (p) => [
+          Math.max(0.02, Math.min(0.98, p.x / 1.0 + 0.5)),
+          Math.max(0.02, Math.min(0.98, p.y / 1.8)),
+        ],
+      },
+      { geometry: vendMeshes.get('ruined_vending_collapsed_shelves')!.geometry, srgbHex: 0x9aa4a6, texWeight: 0.0 },
+      { geometry: vendMeshes.get('ruined_vending_cans_red')!.geometry, srgbHex: 0xc84832, texWeight: 0.0 },
+      { geometry: vendMeshes.get('ruined_vending_cans_green')!.geometry, srgbHex: 0x3e9846, texWeight: 0.0 },
+      { geometry: vendMeshes.get('ruined_vending_cans_gold')!.geometry, srgbHex: 0xd4a634, texWeight: 0.0 },
+      { geometry: vendMeshes.get('ruined_vending_shattered_glass')!.geometry, srgbHex: 0x6890ac, texWeight: 0.0 },
+    ]),
+    0.095,
+  );
 
   // 4. Voronoi-Fractured Heaved Concrete Platform Slabs + Bonded Tactile Tiles (-18mm mortar embed) + Bent Rebar
   const slabGrp = kit.createRuinedProp('ruinedConcreteSlabs');
