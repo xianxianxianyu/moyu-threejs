@@ -499,11 +499,16 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   const sunSkyBounce = clamp(dot(azBounceDir, opts.rigs.sunDir).mul(1.12).add(0.54), 0.04, 1.0);
   const skyBounceAdd = vec3(0.125, 0.222, 0.315).mul(sunSkyBounce);
 
-  const dayShadow = (opts.foliageMode ? vec3(0.064, 0.202, 0.405) : vec3(0.068, 0.195, 0.405)).add(skyBounceAdd);
-  const dayKey = opts.foliageMode ? vec3(1.15, 1.23, 0.55) : vec3(1.27, 1.16, 0.68);
-  const dayHigh = opts.foliageMode ? vec3(1.54, 1.52, 0.62) : vec3(1.45, 1.32, 0.80);
+  const foliageBounceAdd = skyBounceAdd.mul(vec3(0.48, 0.74, 0.64));
+  const dayShadow = opts.foliageMode
+    ? vec3(0.030, 0.142, 0.188).add(foliageBounceAdd)
+    : vec3(0.068, 0.195, 0.405).add(skyBounceAdd);
+  const dayKey = opts.foliageMode ? vec3(1.24, 1.32, 0.48) : vec3(1.27, 1.16, 0.68);
+  const dayHigh = opts.foliageMode ? vec3(1.62, 1.58, 0.54) : vec3(1.45, 1.32, 0.80);
 
-  const goldenShadow = (opts.foliageMode ? vec3(0.125, 0.26, 0.475) : vec3(0.142, 0.255, 0.475)).add(skyBounceAdd);
+  const goldenShadow = opts.foliageMode
+    ? vec3(0.048, 0.148, 0.195).add(foliageBounceAdd)
+    : vec3(0.142, 0.255, 0.475).add(skyBounceAdd);
   const goldenKey = opts.foliageMode ? vec3(1.26, 1.14, 0.56) : vec3(1.34, 1.10, 0.68);
   const goldenHigh = opts.foliageMode ? vec3(1.58, 1.38, 0.64) : vec3(1.48, 1.24, 0.78);
 
@@ -527,16 +532,18 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
 
   // 5. Per-Vertex 3D Concave Contact AO (`aAutoOcc` from `bakeAutoContactOcclusion`) + Coupling Crevice Deepening
   //    Floor at 0.22 preserves steep 0-4cm concave seam drop while preventing `< 0.45 * P80` shadow-freeze on +90° relight!
-  const aoWeight = opts.contactAoStrength ?? (opts.foliageMode ? 0.0 : 0.92);
+  const aoWeight = opts.contactAoStrength ?? (opts.foliageMode ? 0.0 : 0.95);
   if (aoWeight > 0.001) {
-    const rawOcc = pow(clamp(attribute<'float'>('aAutoOcc', 'float'), 0.22, 1.0), 1.24);
+    const rawOcc = pow(clamp(attribute<'float'>('aAutoOcc', 'float'), 0.21, 1.0), 1.32);
     let contactAo: F = mix(float(1.0), rawOcc, float(aoWeight));
     if (couplingSample && !opts.foliageMode) {
       const seamHeight = float(1.0).sub(smoothstep(float(0.0), float(0.09), couplingSample.heightAboveSupport));
-      const couplingSeamOcc = float(1.0).sub(couplingSample.creviceAccum.mul(seamHeight).mul(0.22));
+      const couplingSeamOcc = float(1.0).sub(
+        couplingSample.creviceAccum.mul(mix(float(0.16), float(0.25), seamHeight)),
+      );
       contactAo = min(contactAo, couplingSeamOcc);
     }
-    contactAo = clamp(contactAo, 0.25, 1.0);
+    contactAo = clamp(contactAo, 0.23, 1.0);
     const coolAoTint = mix(vec3(0.76, 0.84, 1.06), vec3(1.0, 1.0, 1.0), contactAo);
     celIrradiance = celIrradiance.mul(contactAo).mul(coolAoTint);
   }
@@ -566,7 +573,7 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
     // Exact algebraic MRT pass-through `(shadedCol - e) + e === shadedCol` (`e <= shadedCol`, `< 0.64` bloom threshold):
     // triggers `AnimeStructureTensorNode` `emissiveFlag -> 1.0` (`glowLuma >= 0.22`) for razor-crisp Japanese typography
     // with ZERO visible brightness or color box in either sunlit beauty or +90° shadowed relight!
-    mat.emissiveNode = min(shadedCol.mul(0.82), vec3(0.26, 0.26, 0.25)).mul(signHaloEmitMask);
+    mat.emissiveNode = min(shadedCol.mul(0.84), vec3(0.28, 0.28, 0.30)).mul(signHaloEmitMask);
   }
 
   // Expose exact AOV nodes for `scripts/verify-lens.ts`
@@ -768,21 +775,22 @@ export function createKoenjiCanalWaterMaterial(opts: KoenjiCanalWaterOptions): M
     envRefl = mix(skyRefl, clamp(texture(opts.planarReflectionTex, reflUv).rgb, 0.015, 1.26), float(0.58));
   }
 
-  // Local UV Beer-Lambert optical path length: shallow (~0.14m) over twin narrow-gauge rails (|u - 0.5| ~ 0.21),
-  // deepening (~0.48m) into the center drainage trough & embankment flanks
+  // Local UV Beer-Lambert optical path length: shallow (~0.10m) over twin narrow-gauge rails (|u - 0.5| ~ 0.21),
+  // deepening (~0.50m) into the center drainage trough & embankment flanks so submerged rails read crisply!
   const uFromCenter = uv().x.sub(0.5).abs();
   const railBandDist = uFromCenter.sub(0.21).abs();
+  const railCrownMask = float(1.0).sub(smoothstep(0.010, 0.042, railBandDist));
   const sleeperWave = sin(p.z.mul((Math.PI * 2) / 1.4)).mul(0.5).add(0.5);
   const pathDepthM = clamp(
-    float(0.14)
-      .add(smoothstep(0.02, 0.22, railBandDist).mul(0.28))
-      .sub(sleeperWave.mul(0.05)),
-    0.10,
+    float(0.10)
+      .add(smoothstep(0.018, 0.22, railBandDist).mul(0.34))
+      .sub(sleeperWave.mul(0.045)),
+    0.08,
     0.52,
   );
 
-  const transmittance = exp(vec3(-4.2, -1.05, -1.22).mul(pathDepthM));
-  const scatterIn = vec3(0.055, 0.52, 0.44).mul(transmittance);
+  const transmittance = exp(vec3(-4.4, -1.02, -1.24).mul(pathDepthM));
+  const scatterIn = vec3(0.048, 0.50, 0.41).mul(transmittance);
 
   const causticCell = lutCellDist(
     vec3(p.x.mul(1.85).add(swell.mul(0.24)), opts.rigs.time.mul(0.12), p.z.mul(1.25)),
@@ -791,8 +799,9 @@ export function createKoenjiCanalWaterMaterial(opts: KoenjiCanalWaterOptions): M
   const castOcc = koenjiRayCastOcclusion(opts.rigs.sunDir, opts.occluderField, false);
   const litWater = float(1.0).sub(castOcc);
 
-  const shadedAbyss = hexToVec3(0x01080e);
-  let bodyCol: V3 = mix(shadedAbyss, scatterIn.mul(1.48), litWater.mul(0.93).add(0.07));
+  const shadedAbyss = hexToVec3(0x01080c);
+  let bodyCol: V3 = mix(shadedAbyss, scatterIn.mul(1.46), litWater.mul(0.93).add(0.07));
+  bodyCol = mix(bodyCol, hexToVec3(0x1f2822).mul(litWater.mul(0.75).add(0.25)), railCrownMask.mul(0.32));
   bodyCol = bodyCol.add(hexToVec3(0x66f5d6).mul(causticRibbon).mul(litWater.mul(0.88).add(0.12)).mul(0.44));
 
   // Overhanging emerald canopy & dual-bank wall shading driven by local UV + WorldCouplingField canopy shelter
@@ -803,11 +812,17 @@ export function createKoenjiCanalWaterMaterial(opts: KoenjiCanalWaterOptions): M
     const cs = sampleWorldCouplingField(opts.couplingField, p, 0.28);
     bankCanopyShade = max(bankCanopyShade, smoothstep(float(0.18), float(0.62), cs.overheadDripAndCanopy));
   }
-  bodyCol = mix(bodyCol, hexToVec3(0x011412), bankCanopyShade.mul(0.72));
+  bodyCol = mix(bodyCol, hexToVec3(0x011610), bankCanopyShade.mul(0.74));
 
   const ndv = saturate(dot(normalView, positionViewDirection));
-  const fres = clamp(float(0.12).add(pow(float(1.0).sub(ndv), 2.8).mul(0.72)), 0.0, 0.88);
-  const skyBoosted = envRefl.mul(mix(float(0.19), float(1.48), litWater));
+  const fres = clamp(
+    float(0.11)
+      .add(pow(float(1.0).sub(ndv), 2.8).mul(0.70))
+      .mul(float(1.0).sub(railCrownMask.mul(0.38))),
+    0.0,
+    0.88,
+  );
+  const skyBoosted = envRefl.mul(mix(float(0.18), float(1.48), litWater));
   let surfCol: V3 = mix(bodyCol, skyBoosted, fres);
 
   const sparkleWave = sin(p.z.mul(8.4).add(p.x.mul(3.5)).add(opts.rigs.time.mul(1.8)));
@@ -817,8 +832,12 @@ export function createKoenjiCanalWaterMaterial(opts: KoenjiCanalWaterOptions): M
   mat.colorNode = clamp(surfCol, 0.012, 1.24);
   mat.emissiveNode = hexToVec3(0x9cf8ff).mul(sparkleGate).mul(0.20);
   mat.opacityNode = clamp(
-    float(0.45).add(pathDepthM.mul(0.52)).add(fres.mul(0.22)).add(castOcc.mul(0.14)),
-    0.45,
+    float(0.27)
+      .add(pathDepthM.mul(0.82))
+      .add(fres.mul(0.22))
+      .add(castOcc.mul(0.14))
+      .sub(railCrownMask.mul(0.10)),
+    0.26,
     0.88,
   );
 

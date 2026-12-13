@@ -202,16 +202,19 @@ function paintRainStreaksAndRust(
  * Includes authentic rust drips from hanger bolts, corner moss encroachment, and rain streaks!
  */
 function buildHangingKoenjiSignTexture(): THREE.Texture {
-  const [, ctx] = makeCanvas(1024, 384);
+  const S = 1.5;
+  const [, ctx] = makeCanvas(1024 * S, 384 * S);
+  ctx.save();
+  ctx.scale(S, S);
 
-  ctx.fillStyle = '#c8c4b8';
+  ctx.fillStyle = '#d4d0c4';
   ctx.fillRect(0, 0, 1024, 384);
 
   // Subtle warm-cool gouache aging gradient + poster-color paper brush washes across enamel plate
   const ageGrad = ctx.createLinearGradient(0, 0, 1024, 384);
-  ageGrad.addColorStop(0, '#c0bcb0');
-  ageGrad.addColorStop(0.5, '#cecbc0');
-  ageGrad.addColorStop(1, '#bcbab0');
+  ageGrad.addColorStop(0, '#ccc8bc');
+  ageGrad.addColorStop(0.5, '#dad6ca');
+  ageGrad.addColorStop(1, '#c8c6bc');
   ctx.fillStyle = ageGrad;
   ctx.fillRect(0, 0, 1024, 384);
 
@@ -220,7 +223,7 @@ function buildHangingKoenjiSignTexture(): THREE.Texture {
     1024,
     384,
     1101,
-    ['#d4d0c4', '#b6b2a2', '#b8c4bc', '#c8beb0', '#b0bcb0'],
+    ['#e0dcd0', '#c0bcb0', '#c2ceC6', '#d4cab8', '#bcc8bc'],
     { count: 145, minLen: 38, maxLen: 98, minThick: 13, maxThick: 30, angleRad: 0.08, angleJitter: 0.32, alpha: 0.14 },
   );
 
@@ -307,12 +310,13 @@ function buildHangingKoenjiSignTexture(): THREE.Texture {
   ctx.strokeStyle = '#9ea6a0';
   ctx.lineWidth = 14;
   ctx.strokeRect(7, 7, 1010, 370);
+  ctx.restore();
 
-  return finalizeSignDataTexture(ctx, 1024, 384, [
-    [264, 34, 730, 178],
-    [76, 200, 252, 314],
-    [418, 286, 608, 346],
-    [802, 200, 946, 314],
+  return finalizeSignDataTexture(ctx, 1024 * S, 384 * S, [
+    [264 * S, 34 * S, 730 * S, 178 * S],
+    [76 * S, 200 * S, 252 * S, 314 * S],
+    [418 * S, 286 * S, 608 * S, 346 * S],
+    [802 * S, 200 * S, 946 * S, 314 * S],
   ]);
 }
 
@@ -320,23 +324,26 @@ function buildHangingKoenjiSignTexture(): THREE.Texture {
  * 2. Weathered Vertical Pillar Sign (`JC 07 こうえんじ 高円寺`) with bolt rust & lower ivy dampness.
  */
 function buildVerticalPillarSignTexture(): THREE.Texture {
-  const [, ctx] = makeCanvas(256, 1024);
+  const S = 1.5;
+  const [, ctx] = makeCanvas(256 * S, 1024 * S);
+  ctx.save();
+  ctx.scale(S, S);
 
-  ctx.fillStyle = '#aeaead';
+  ctx.fillStyle = '#c4c0b4';
   ctx.fillRect(0, 0, 256, 1024);
   paintGouacheBrushStrokes(
     ctx,
     256,
     1024,
     1202,
-    ['#bab6aa', '#9e9c90', '#9eaCA0', '#b2aa98'],
+    ['#d0ccc0', '#b2afa2', '#b2beb2', '#c4bca8'],
     { count: 120, minLen: 36, maxLen: 88, minThick: 14, maxThick: 28, angleRad: Math.PI * 0.5, angleJitter: 0.25, alpha: 0.14 },
   );
 
   ctx.fillStyle = '#bd562e';
   ctx.fillRect(10, 10, 236, 44);
 
-  ctx.fillStyle = '#bab6ac';
+  ctx.fillStyle = '#d0ccc0';
   ctx.fillRect(72, 78, 112, 118);
   ctx.strokeStyle = '#cc5828';
   ctx.lineWidth = 9;
@@ -376,14 +383,15 @@ function buildVerticalPillarSignTexture(): THREE.Texture {
     mossBottomH: 155,
   });
 
-  ctx.strokeStyle = '#6e736c';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(6, 6, 244, 1012);
+  ctx.strokeStyle = '#9ea098';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, 246, 1014);
+  ctx.restore();
 
-  return finalizeSignDataTexture(ctx, 256, 1024, [
-    [80, 82, 176, 194],
-    [84, 228, 172, 792],
-    [68, 872, 188, 976],
+  return finalizeSignDataTexture(ctx, 256 * S, 1024 * S, [
+    [80 * S, 82 * S, 176 * S, 194 * S],
+    [84 * S, 228 * S, 172 * S, 792 * S],
+    [68 * S, 872 * S, 188 * S, 976 * S],
   ]);
 }
 

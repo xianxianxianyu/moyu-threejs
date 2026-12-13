@@ -628,19 +628,37 @@ export async function buildLawScene(): Promise<THREE.Group> {
       supportParent: 'platform_deck',
     });
 
-    // Vertical Japanese station name plate (`JC 07 こうえんじ 高円寺`) embedded 12mm into +Z pillar shaft
+    // Vertical Japanese station name plate (`JC 07 こうえんじ 高円寺`) recessed inside 3D extruded steel U-channel rails
     if (bIdx <= 3) {
       addSubdividedArchBox({
         name: `pillar_sign_vertical_${tag}`,
-        size: [0.24, 1.32, 0.060],
+        size: [0.24, 1.32, 0.056],
         pos: [-2.85, 2.38, zBay + 0.278],
-        chamfer: 0.008,
-        maxStepM: 0.045,
+        chamfer: 0.006,
+        maxStepM: 0.028,
         uvMode: 'front-z',
         panelGrooveDepthM: 0.0,
         matId: 'sign_pillar_vertical',
         attachment: 'anchor',
         supportParent: `canopy_col_${tag}`,
+      });
+      addPrism({
+        name: `pillar_sign_frame_l_${tag}`,
+        size: [0.028, 1.33, 0.056],
+        pos: [-2.970, 2.38, zBay + 0.306],
+        chamfer: 0.004,
+        matId: 'truss_kit_compound',
+        attachment: 'anchor',
+        supportParent: `pillar_sign_vertical_${tag}`,
+      });
+      addPrism({
+        name: `pillar_sign_frame_r_${tag}`,
+        size: [0.028, 1.33, 0.056],
+        pos: [-2.730, 2.38, zBay + 0.306],
+        chamfer: 0.004,
+        matId: 'truss_kit_compound',
+        attachment: 'anchor',
+        supportParent: `pillar_sign_vertical_${tag}`,
       });
     }
 
@@ -1649,12 +1667,15 @@ export async function buildLawScene(): Promise<THREE.Group> {
   });
 
   // Sweeping overhead power & contact wires across the bright Shinkai cerulean sky (`hero-01` upper-right!)
-  addStraightCable('catenary_sky_wire_01', [5.6, 6.84, 7.6], [3.82, 6.58, 3.0], 0.018, 'catenary_mast_upper_01');
-  addStraightCable('catenary_sky_wire_02', [5.6, 6.54, 7.6], [3.82, 6.32, 3.0], 0.018, 'catenary_mast_upper_01');
-  addStraightCable('catenary_sky_wire_03', [5.6, 6.24, 7.6], [3.82, 5.96, 3.0], 0.016, 'catenary_mast_upper_01');
-  addStraightCable('catenary_sky_wire_04', [3.15, 6.58, 2.81], [3.15, 6.54, -9.99], 0.016, 'catenary_mast_upper_01');
-  addStraightCable('catenary_sky_wire_05', [2.25, 5.64, 2.81], [2.25, 5.60, -9.99], 0.016, 'catenary_mast_upper_01');
-  addStraightCable('catenary_sky_wire_06', [3.15, 6.54, -10.19], [3.15, 6.50, -22.99], 0.016, 'catenary_mast_upper_02');
+  addStraightCable('catenary_sky_wire_01', [5.6, 6.84, 7.6], [3.82, 6.58, 3.0], 0.020, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_02', [5.6, 6.54, 7.6], [3.82, 6.32, 3.0], 0.020, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_03', [5.6, 6.24, 7.6], [3.82, 5.96, 3.0], 0.018, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_04', [3.15, 6.58, 2.81], [3.15, 6.54, -9.99], 0.018, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_05', [2.25, 5.64, 2.81], [2.25, 5.60, -9.99], 0.018, 'catenary_mast_upper_01');
+  addStraightCable('catenary_sky_wire_06', [3.15, 6.54, -10.19], [3.15, 6.50, -22.99], 0.018, 'catenary_mast_upper_02');
+  addStraightCable('catenary_sky_wire_07', [9.5, 5.05, 0.6], [4.62, 4.00, -9.86], 0.022, 'catenary_mast_lower_02');
+  addStraightCable('catenary_sky_wire_08', [9.5, 4.74, 0.6], [4.62, 3.75, -9.86], 0.022, 'catenary_mast_lower_02');
+  addStraightCable('catenary_sky_wire_09', [9.5, 4.43, 0.6], [4.62, 3.50, -9.86], 0.020, 'catenary_mast_lower_02');
 
   // Distant station end-concourse overpass at Z = -39.5m
   addPrism({
