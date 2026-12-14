@@ -61,6 +61,7 @@ def make_pbr_material(
     roughness: float = 0.5,
     optical_class: str = "dielectric",
     trim_band: str | None = None,
+    contact_mode: str | None = None,
     alpha: float = 1.0,
     emissive_rgb: tuple[float, float, float] | None = None,
     emissive_strength: float = 1.0,
@@ -82,6 +83,8 @@ def make_pbr_material(
     mat["opticalClass"] = optical_class
     if trim_band is not None:
         mat["trimBand"] = trim_band
+    if contact_mode is not None:
+        mat["contactMode"] = contact_mode
 
     nt = mat.node_tree
     bsdf = nt.nodes.get("Principled BSDF")
@@ -138,11 +141,12 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
         "concrete_tile": make_pbr_material(
             "mat_trim_concrete_tile",
             "concreteTile",
-            (142, 140, 135),
+            (142, 142, 140),
             metallic=0.0,
             roughness=0.76,
             optical_class="dielectric",
             trim_band="concrete_tile",
+            contact_mode="weathered-rest",
         ),
         "tactile_yellow": make_pbr_material(
             "mat_trim_tactile_yellow",
@@ -165,11 +169,12 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
         "pillar_concrete": make_pbr_material(
             "mat_pillar_concrete",
             "pillarConcrete",
-            (176, 174, 166),
+            (174, 174, 170),
             metallic=0.0,
             roughness=0.78,
             optical_class="dielectric",
             trim_band="concrete_tile",
+            contact_mode="weathered-rest",
         ),
         "chuo_orange": make_pbr_material(
             "mat_chuo_orange_enamel",
@@ -190,7 +195,7 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
         "psd_ivory": make_pbr_material(
             "mat_psd_cabinet_ivory",
             "psdCabinetIvory",
-            (198, 194, 184),
+            (206, 205, 200),
             metallic=0.0,
             roughness=0.42,
             optical_class="dielectric",
@@ -277,7 +282,7 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
         "vending_white": make_pbr_material(
             "mat_vending_enamel_white",
             "vendingWhite",
-            (214, 212, 206),
+            (216, 216, 214),
             metallic=0.0,
             roughness=0.36,
             optical_class="dielectric",
@@ -293,7 +298,7 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
         "bin_charcoal": make_pbr_material(
             "mat_bin_taupe_charcoal",
             "binCharcoal",
-            (82, 80, 76),
+            (82, 82, 80),
             metallic=0.0,
             roughness=0.52,
             optical_class="dielectric",
@@ -369,6 +374,7 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
             metallic=0.0,
             roughness=0.88,
             optical_class="dielectric",
+            contact_mode="organic-grow",
         ),
         "vine_woody": make_pbr_material(
             "mat_climbing_vine_stem",
@@ -377,6 +383,134 @@ def create_station_materials() -> dict[str, bpy.types.Material]:
             metallic=0.0,
             roughness=0.82,
             optical_class="dielectric",
+            contact_mode="organic-grow",
+        ),
+        "overpass_cladding": make_pbr_material(
+            "mat_overpass_cladding",
+            "overpassCladding",
+            (194, 198, 202),
+            metallic=0.0,
+            roughness=0.44,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "overpass_concrete": make_pbr_material(
+            "mat_overpass_concrete",
+            "overpassConcrete",
+            (168, 168, 164),
+            metallic=0.0,
+            roughness=0.78,
+            optical_class="dielectric",
+            trim_band="concrete_tile",
+            contact_mode="weathered-rest",
+        ),
+        "tokyo_stucco_cream": make_pbr_material(
+            "mat_tokyo_stucco_cream",
+            "tokyoStuccoCream",
+            (206, 204, 198),
+            metallic=0.0,
+            roughness=0.74,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "tokyo_tile_beige": make_pbr_material(
+            "mat_tokyo_tile_beige",
+            "tokyoTileBeige",
+            (178, 170, 158),
+            metallic=0.0,
+            roughness=0.56,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "tokyo_tile_terracotta": make_pbr_material(
+            "mat_tokyo_tile_terracotta",
+            "tokyoTileTerracotta",
+            (138, 102, 88),
+            metallic=0.0,
+            roughness=0.62,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "tokyo_tile_slate": make_pbr_material(
+            "mat_tokyo_tile_slate",
+            "tokyoTileSlate",
+            (92, 98, 106),
+            metallic=0.0,
+            roughness=0.48,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "tokyo_concrete_roof": make_pbr_material(
+            "mat_tokyo_concrete_roof",
+            "tokyoConcreteRoof",
+            (132, 134, 136),
+            metallic=0.0,
+            roughness=0.82,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "awning_forest": make_pbr_material(
+            "mat_awning_forest",
+            "awningForest",
+            (44, 96, 68),
+            metallic=0.0,
+            roughness=0.78,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "awning_crimson": make_pbr_material(
+            "mat_awning_crimson",
+            "awningCrimson",
+            (162, 52, 48),
+            metallic=0.0,
+            roughness=0.52,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "sign_panel_white": make_pbr_material(
+            "mat_sign_panel_white",
+            "signPanelWhite",
+            (218, 220, 218),
+            metallic=0.0,
+            roughness=0.36,
+            optical_class="dielectric",
+            contact_mode="clean-gasket",
+        ),
+        "sign_panel_blue": make_pbr_material(
+            "mat_sign_panel_blue",
+            "signPanelBlue",
+            (54, 104, 168),
+            metallic=0.0,
+            roughness=0.40,
+            optical_class="dielectric",
+            contact_mode="clean-gasket",
+        ),
+        "hvac_housing_gray": make_pbr_material(
+            "mat_hvac_housing_gray",
+            "hvacHousingGray",
+            (182, 186, 190),
+            metallic=0.0,
+            roughness=0.48,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "water_tank_frp": make_pbr_material(
+            "mat_water_tank_frp",
+            "waterTankFrp",
+            (212, 216, 214),
+            metallic=0.0,
+            roughness=0.38,
+            optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
+        "window_mullion_dark": make_pbr_material(
+            "mat_window_mullion_dark",
+            "windowMullionDark",
+            (58, 60, 64),
+            metallic=0.0,
+            roughness=0.36,
+            optical_class="dielectric",
+            contact_mode="clean-gasket",
         ),
     }
 
@@ -445,6 +579,7 @@ def finalize_bmesh_object(
     u_scale: float = 0.5,
     smooth_shade: bool = True,
     weighted_normals: bool = True,
+    contact_mode: str | None = None,
     extras: dict[str, object] | None = None,
 ) -> bpy.types.Object:
     """Clean doubles, enforce outward normals, triangulate n-gons safely, map UVs, and create Mesh Object."""
@@ -486,6 +621,10 @@ def finalize_bmesh_object(
         mod.weight = 65
         mod.keep_sharp = False
 
+    if contact_mode is not None:
+        obj["contactMode"] = contact_mode
+    elif "contactMode" in material:
+        obj["contactMode"] = material["contactMode"]
     if extras:
         for k, v in extras.items():
             obj[k] = v
@@ -565,6 +704,43 @@ def add_beveled_box(
             pass
     tmp.free()
     return new_verts
+
+
+def add_chamfered_prism_box(
+    bm: bmesh.types.BMesh,
+    size: tuple[float, float, float],
+    center: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    bevel: float = 0.010,
+    rot_euler: tuple[float, float, float] | None = None,
+) -> list[bmesh.types.BMVert]:
+    """
+    Lightweight 28-triangle closed watertight 8-sided chamfered box extruded along local Z
+    with 45deg vertical corner chamfers (saves ~36% tris vs 3-axis beveled cubes on repetitive mullions/ribs).
+    """
+    sx, sy, sz = max(0.012, size[0]), max(0.012, size[1]), max(0.012, size[2])
+    c = max(0.0025, min(bevel, min(sx, sy) * 0.28))
+    hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+    sec_xy = [
+        (-hx + c, -hy),
+        (hx - c, -hy),
+        (hx, -hy + c),
+        (hx, hy - c),
+        (hx - c, hy),
+        (-hx + c, hy),
+        (-hx, hy - c),
+        (-hx, -hy + c),
+    ]
+    from mathutils import Euler
+    rot_m = Euler(rot_euler, "XYZ").to_matrix() if rot_euler is not None else Matrix.Identity(3)
+    ax_u = rot_m @ Vector((1.0, 0.0, 0.0))
+    ax_v = rot_m @ Vector((0.0, 1.0, 0.0))
+    ax_w = rot_m @ Vector((0.0, 0.0, 1.0))
+    c_vec = Vector(center)
+    frames = [
+        (c_vec - ax_w * hz, ax_u, ax_v, ax_w, (1.0, 1.0)),
+        (c_vec + ax_w * hz, ax_u, ax_v, ax_w, (1.0, 1.0)),
+    ]
+    return add_lofted_prism(bm, sec_xy, frames)
 
 
 def add_lofted_prism(
@@ -688,6 +864,119 @@ def make_ibeam_section(
         (-hw, -hh + ft - b),
         (-hw, -hh + b),
     ]
+
+
+def make_u_gutter_section(
+    width: float = 0.16,
+    height: float = 0.16,
+    wall_t: float = 0.018,
+    lip_bevel: float = 0.004,
+) -> list[tuple[float, float]]:
+    """
+    Closed 2D CCW thick-walled U-profile rainwater box gutter section (open trough upward `+Y`).
+    Minimum wall thickness is clamped >= 14mm for watertight solid verification.
+    """
+    hw = max(0.036, width * 0.5)
+    hh = max(0.036, height * 0.5)
+    wt = max(0.014, min(wall_t, hw * 0.42, hh * 0.42))
+    b = min(lip_bevel, wt * 0.35)
+    ihw = hw - wt
+    bot_in = -hh + wt
+
+    return [
+        (-hw + b, -hh),
+        (hw - b, -hh),
+        (hw, -hh + b),
+        (hw, hh - b),
+        (hw - b, hh),
+        (ihw + b, hh),
+        (ihw, hh - b),
+        (ihw, bot_in + b),
+        (ihw - b, bot_in),
+        (-ihw + b, bot_in),
+        (-ihw, bot_in + b),
+        (-ihw, hh - b),
+        (-ihw - b, hh),
+        (-hw + b, hh),
+        (-hw, hh - b),
+        (-hw, -hh + b),
+    ]
+
+
+def add_lathed_insulator(
+    bm: bmesh.types.BMesh,
+    base_pt: tuple[float, float, float],
+    axis_dir: tuple[float, float, float],
+    length: float = 0.34,
+    n_sheds: int = 4,
+    max_r: float = 0.068,
+    core_r: float = 0.032,
+    n_seg: int = 12,
+) -> None:
+    """Multi-shed ribbed ceramic high-voltage insulator solid."""
+    unit = [(math.cos(2 * math.pi * i / n_seg), math.sin(2 * math.pi * i / n_seg)) for i in range(n_seg)]
+    p0 = Vector(base_pt)
+    fwd = Vector(axis_dir).normalized()
+    up = Vector((0, 0, 1)) if abs(fwd.z) < 0.9 else Vector((1, 0, 0))
+    ax_u = fwd.cross(up).normalized()
+    ax_v = ax_u.cross(fwd).normalized()
+
+    profile: list[tuple[float, float]] = [(0.0, core_r * 1.1)]
+    for s in range(n_sheds):
+        t0 = (s + 0.12) / n_sheds * length
+        tm = (s + 0.50) / n_sheds * length
+        t1 = (s + 0.88) / n_sheds * length
+        profile.append((t0, core_r))
+        profile.append((tm, max_r))
+        profile.append((t1, core_r))
+    profile.append((length, core_r * 1.1))
+
+    frames = [(p0 + fwd * dist, ax_u, ax_v, fwd, (rad, rad)) for (dist, rad) in profile]
+    add_lofted_prism(bm, unit, frames)
+
+
+def add_louver_grille_slats(
+    bm: bmesh.types.BMesh,
+    center: tuple[float, float, float],
+    width: float,
+    height: float,
+    depth: float,
+    count: int,
+    axis: str = "Y",
+    tilt_rad: float = 0.48,
+) -> None:
+    """
+    Append `count` crisp 3D beveled ventilation louver slats (>= 14mm solid thickness).
+    `axis="Y"` faces +-Y (slat width along X); `axis="X"` faces +-X (slat width along Y).
+    """
+    n_slats = max(2, count)
+    cx, cy, cz = center
+    pitch = height / n_slats
+    slat_t = max(0.014, min(0.022, pitch * 0.42))
+    slat_d = max(0.018, depth)
+    slat_w = max(0.04, width)
+    z0 = cz - height * 0.5 + pitch * 0.5
+
+    for idx in range(n_slats):
+        sz = z0 + idx * pitch
+        if axis.upper() == "X":
+            add_beveled_box(
+                bm,
+                (slat_d, slat_w, slat_t),
+                (cx, cy, sz),
+                bevel=0.004,
+                segments=1,
+                rot_euler=(0.0, tilt_rad, 0.0),
+            )
+        else:
+            add_beveled_box(
+                bm,
+                (slat_w, slat_d, slat_t),
+                (cx, cy, sz),
+                bevel=0.004,
+                segments=1,
+                rot_euler=(tilt_rad, 0.0, 0.0),
+            )
 
 
 def add_extruded_section_along_axis(
@@ -995,7 +1284,7 @@ def audit_scene_meshes(module_name: str, min_crease_density: float = 0.60) -> di
         total_tris += n_tris
         eval_obj.to_mesh_clear()
 
-        if open_share > 0.04:
+        if open_edges > 0:
             raise RuntimeError(
                 f"[{module_name}] Mesh '{obj.name}' is not watertight! open_edges={open_edges}/{len(edge_map)} ({open_share:.3f})"
             )
@@ -1036,6 +1325,7 @@ def audit_scene_meshes(module_name: str, min_crease_density: float = 0.60) -> di
             round(global_max_y - global_min_y, 3),
         ],
         "minYGltf": round(global_min_z, 4),
+        "totalOpenEdges": sum(int(m["openEdges"]) for m in mesh_reports),
         "minBevelCreaseMPerM2": round(min(m["bevelCreaseMPerM2"] for m in mesh_reports), 3),
         "meshes": mesh_reports,
     }

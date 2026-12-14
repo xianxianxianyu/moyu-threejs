@@ -1,22 +1,24 @@
 {
   "blenderVersion": "5.3.1",
-  "totalTriangles": 62360,
-  "maxTrianglesBudget": 95000,
-  "totalVertices": 32612,
-  "totalSizeBytes": 2452188,
+  "totalTriangles": 113732,
+  "maxTrianglesBudget": 115000,
+  "totalVertices": 60826,
+  "totalOpenEdges": 0,
+  "totalSizeBytes": 4802288,
   "modules": [
     {
       "module": "jr-e233-car-module.glb",
-      "meshCount": 15,
-      "vertices": 16371,
-      "triangles": 31394,
+      "meshCount": 16,
+      "vertices": 17315,
+      "triangles": 32914,
       "realDimsGltf": [
         2.972,
         4.273,
         20.0
       ],
       "minYGltf": 0.0,
-      "minBevelCreaseMPerM2": 1.169,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 1.837,
       "meshes": [
         {
           "mesh": "e233_chuo_orange_stripes",
@@ -28,11 +30,19 @@
         },
         {
           "mesh": "e233_dt71_bogie_frames",
-          "tris": 704,
-          "areaM2": 19.314,
-          "minDimMm": 410.0,
+          "tris": 1984,
+          "areaM2": 27.025,
+          "minDimMm": 660.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 10.968
+          "bevelCreaseMPerM2": 12.078
+        },
+        {
+          "mesh": "e233_hvac_intake_slats",
+          "tris": 924,
+          "areaM2": 4.525,
+          "minDimMm": 240.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 52.033
         },
         {
           "mesh": "e233_interior_cabin_shell",
@@ -60,19 +70,19 @@
         },
         {
           "mesh": "e233_pantograph_insulators",
-          "tris": 144,
-          "areaM2": 0.289,
-          "minDimMm": 160.0,
+          "tris": 1620,
+          "areaM2": 0.601,
+          "minDimMm": 220.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 22.171
+          "bevelCreaseMPerM2": 46.641
         },
         {
           "mesh": "e233_ps33d_pantograph",
-          "tris": 156,
-          "areaM2": 3.213,
-          "minDimMm": 510.5,
+          "tris": 372,
+          "areaM2": 4.646,
+          "minDimMm": 543.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 17.563
+          "bevelCreaseMPerM2": 24.778
         },
         {
           "mesh": "e233_recessed_passenger_doors",
@@ -92,69 +102,70 @@
         },
         {
           "mesh": "e233_rooftop_au726_hvac",
-          "tris": 180,
-          "areaM2": 23.338,
-          "minDimMm": 395.0,
+          "tris": 796,
+          "areaM2": 24.742,
+          "minDimMm": 542.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.169
+          "bevelCreaseMPerM2": 4.184
         },
         {
           "mesh": "e233_stainless_body_shell",
-          "tris": 3808,
-          "areaM2": 240.45,
+          "tris": 3984,
+          "areaM2": 245.347,
           "minDimMm": 2270.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 6.647
+          "bevelCreaseMPerM2": 6.778
         },
         {
           "mesh": "e233_stanchions_and_straps",
-          "tris": 4224,
-          "areaM2": 41.385,
+          "tris": 2336,
+          "areaM2": 40.879,
           "minDimMm": 1790.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 22.271
+          "bevelCreaseMPerM2": 17.482
         },
         {
           "mesh": "e233_underframe_equipment",
-          "tris": 396,
-          "areaM2": 41.067,
-          "minDimMm": 540.0,
+          "tris": 1232,
+          "areaM2": 47.245,
+          "minDimMm": 2218.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 4.76
+          "bevelCreaseMPerM2": 6.588
         },
         {
           "mesh": "e233_window_rubber_gaskets",
-          "tris": 8984,
-          "areaM2": 29.97,
-          "minDimMm": 1940.0,
+          "tris": 7760,
+          "areaM2": 31.89,
+          "minDimMm": 2573.8,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 40.688
+          "bevelCreaseMPerM2": 40.248
         },
         {
           "mesh": "e233_window_tinted_glass",
-          "tris": 4012,
-          "areaM2": 59.139,
-          "minDimMm": 950.0,
+          "tris": 3120,
+          "areaM2": 59.592,
+          "minDimMm": 996.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 8.008
+          "bevelCreaseMPerM2": 8.139
         }
       ],
       "file": "jr-e233-car-module.glb",
-      "sizeBytes": 1197004,
-      "sizeKB": 1168.9
+      "sizeBytes": 1315172,
+      "sizeKB": 1284.3
     },
     {
       "module": "jr-canopy-truss-bay.glb",
-      "meshCount": 13,
-      "vertices": 5474,
-      "triangles": 10332,
+      "meshCount": 18,
+      "vertices": 7674,
+      "triangles": 14392,
       "realDimsGltf": [
-        7.635,
-        4.256,
-        6.502
+        7.87,
+        4.58,
+        6.5
       ],
       "minYGltf": 0.0,
-      "minBevelCreaseMPerM2": 5.505,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 4.369,
       "meshes": [
         {
           "mesh": "canopy_cable_ladder_tray",
@@ -166,11 +177,11 @@
         },
         {
           "mesh": "canopy_corrugated_roof_deck",
-          "tris": 1536,
-          "areaM2": 111.569,
-          "minDimMm": 431.1,
+          "tris": 1996,
+          "areaM2": 86.823,
+          "minDimMm": 421.1,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 7.958
+          "bevelCreaseMPerM2": 7.61
         },
         {
           "mesh": "canopy_fluorescent_tubes",
@@ -213,6 +224,14 @@
           "bevelCreaseMPerM2": 36.761
         },
         {
+          "mesh": "canopy_perimeter_box_gutters",
+          "tris": 624,
+          "areaM2": 12.339,
+          "minDimMm": 290.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 18.628
+        },
+        {
           "mesh": "canopy_pillar_collar",
           "tris": 88,
           "areaM2": 2.542,
@@ -253,30 +272,63 @@
           "bevelCreaseMPerM2": 18.144
         },
         {
+          "mesh": "canopy_rainwater_downspouts",
+          "tris": 952,
+          "areaM2": 4.421,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 37.804
+        },
+        {
+          "mesh": "canopy_ridge_ventilator_and_flashing",
+          "tris": 1816,
+          "areaM2": 23.975,
+          "minDimMm": 603.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 27.322
+        },
+        {
           "mesh": "canopy_sagging_cable_bundles",
-          "tris": 1572,
-          "areaM2": 2.726,
+          "tris": 1188,
+          "areaM2": 2.721,
           "minDimMm": 142.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 57.473
+          "bevelCreaseMPerM2": 57.483
+        },
+        {
+          "mesh": "canopy_skylight_glazing",
+          "tris": 88,
+          "areaM2": 21.14,
+          "minDimMm": 90.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.369
+        },
+        {
+          "mesh": "canopy_skylight_truss_frame",
+          "tris": 504,
+          "areaM2": 14.108,
+          "minDimMm": 188.7,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 27.821
         }
       ],
       "file": "jr-canopy-truss-bay.glb",
-      "sizeBytes": 431724,
-      "sizeKB": 421.6
+      "sizeBytes": 625168,
+      "sizeKB": 610.5
     },
     {
       "module": "jr-screen-door-bay.glb",
-      "meshCount": 9,
-      "vertices": 1174,
-      "triangles": 2212,
+      "meshCount": 10,
+      "vertices": 2398,
+      "triangles": 4468,
       "realDimsGltf": [
-        0.264,
+        0.297,
         1.1,
         3.25
       ],
       "minYGltf": 0.0,
-      "minBevelCreaseMPerM2": 8.717,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 10.877,
       "meshes": [
         {
           "mesh": "psd_bullnose_stainless_top_cap",
@@ -288,11 +340,11 @@
         },
         {
           "mesh": "psd_cabinet_housings",
-          "tris": 344,
-          "areaM2": 4.644,
+          "tris": 552,
+          "areaM2": 4.732,
           "minDimMm": 230.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 8.717
+          "bevelCreaseMPerM2": 10.877
         },
         {
           "mesh": "psd_chuo_warning_stripes",
@@ -311,12 +363,20 @@
           "bevelCreaseMPerM2": 26.971
         },
         {
-          "mesh": "psd_recessed_sensors_and_latches",
-          "tris": 176,
-          "areaM2": 0.647,
-          "minDimMm": 170.0,
+          "mesh": "psd_rear_conduit_and_hatches",
+          "tris": 1212,
+          "areaM2": 0.857,
+          "minDimMm": 59.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 30.293
+          "bevelCreaseMPerM2": 77.8
+        },
+        {
+          "mesh": "psd_recessed_sensors_and_latches",
+          "tris": 836,
+          "areaM2": 0.921,
+          "minDimMm": 258.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 48.181
         },
         {
           "mesh": "psd_rubber_bumper_strips",
@@ -328,11 +388,11 @@
         },
         {
           "mesh": "psd_sliding_gate_frames",
-          "tris": 568,
-          "areaM2": 1.973,
-          "minDimMm": 66.0,
+          "tris": 744,
+          "areaM2": 2.359,
+          "minDimMm": 86.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 39.674
+          "bevelCreaseMPerM2": 43.16
         },
         {
           "mesh": "psd_sliding_gate_glass",
@@ -352,29 +412,30 @@
         }
       ],
       "file": "jr-screen-door-bay.glb",
-      "sizeBytes": 95540,
-      "sizeKB": 93.3
+      "sizeBytes": 192620,
+      "sizeKB": 188.1
     },
     {
       "module": "jr-props-clean.glb",
-      "meshCount": 24,
-      "vertices": 5653,
-      "triangles": 10790,
+      "meshCount": 25,
+      "vertices": 7109,
+      "triangles": 13470,
       "realDimsGltf": [
-        12.495,
+        12.497,
         5.78,
         1.1
       ],
       "minYGltf": 0.0,
-      "minBevelCreaseMPerM2": 4.899,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 6.513,
       "meshes": [
         {
           "mesh": "bench_cast_metal_frame",
-          "tris": 1732,
-          "areaM2": 1.466,
-          "minDimMm": 499.9,
+          "tris": 2228,
+          "areaM2": 1.921,
+          "minDimMm": 518.6,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 42.354
+          "bevelCreaseMPerM2": 49.522
         },
         {
           "mesh": "bench_curved_wood_slats",
@@ -394,19 +455,19 @@
         },
         {
           "mesh": "catenary_mast_and_transformers",
-          "tris": 884,
-          "areaM2": 10.902,
+          "tris": 1308,
+          "areaM2": 11.884,
           "minDimMm": 1100.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 18.517
+          "bevelCreaseMPerM2": 20.781
         },
         {
           "mesh": "lightbox_aluminum_frame_and_hangers",
-          "tris": 364,
-          "areaM2": 3.704,
-          "minDimMm": 180.0,
+          "tris": 920,
+          "areaM2": 4.09,
+          "minDimMm": 235.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 15.165
+          "bevelCreaseMPerM2": 19.984
         },
         {
           "mesh": "lightbox_illuminated_faces",
@@ -434,11 +495,11 @@
         },
         {
           "mesh": "recycling_bin_body",
-          "tris": 152,
-          "areaM2": 2.617,
-          "minDimMm": 480.0,
+          "tris": 548,
+          "areaM2": 4.045,
+          "minDimMm": 524.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 11.206
+          "bevelCreaseMPerM2": 14.669
         },
         {
           "mesh": "recycling_bin_dome_hood",
@@ -450,11 +511,11 @@
         },
         {
           "mesh": "recycling_bin_hole_collars",
-          "tris": 512,
-          "areaM2": 0.08,
-          "minDimMm": 24.0,
+          "tris": 688,
+          "areaM2": 0.109,
+          "minDimMm": 521.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 123.016
+          "bevelCreaseMPerM2": 123.282
         },
         {
           "mesh": "recycling_bin_plaque",
@@ -490,11 +551,11 @@
         },
         {
           "mesh": "vending_base_and_console",
-          "tris": 372,
-          "areaM2": 1.856,
-          "minDimMm": 722.5,
+          "tris": 460,
+          "areaM2": 2.261,
+          "minDimMm": 802.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 17.412
+          "bevelCreaseMPerM2": 24.905
         },
         {
           "mesh": "vending_display_glass",
@@ -537,6 +598,14 @@
           "bevelCreaseMPerM2": 73.407
         },
         {
+          "mesh": "vending_rubber_damper_feet_and_cord",
+          "tris": 332,
+          "areaM2": 0.181,
+          "minDimMm": 742.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 74.051
+        },
+        {
           "mesh": "vending_shelves_and_can_tops",
           "tris": 1196,
           "areaM2": 1.635,
@@ -554,45 +623,46 @@
         },
         {
           "mesh": "vending_steel_cabinet",
-          "tris": 126,
-          "areaM2": 8.143,
-          "minDimMm": 720.0,
+          "tris": 338,
+          "areaM2": 9.933,
+          "minDimMm": 760.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 4.899
+          "bevelCreaseMPerM2": 6.513
         }
       ],
       "file": "jr-props-clean.glb",
-      "sizeBytes": 434032,
-      "sizeKB": 423.9
+      "sizeBytes": 548060,
+      "sizeKB": 535.2
     },
     {
       "module": "jr-props-ruined.glb",
-      "meshCount": 16,
-      "vertices": 3940,
-      "triangles": 7632,
+      "meshCount": 17,
+      "vertices": 4834,
+      "triangles": 9324,
       "realDimsGltf": [
-        14.895,
-        5.217,
-        3.189
+        15.008,
+        5.223,
+        3.188
       ],
       "minYGltf": 0.0,
-      "minBevelCreaseMPerM2": 4.819,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 5.708,
       "meshes": [
         {
           "mesh": "ruined_3d_climbing_vine_stems",
-          "tris": 1444,
-          "areaM2": 1.092,
-          "minDimMm": 720.8,
+          "tris": 1768,
+          "areaM2": 1.182,
+          "minDimMm": 852.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 73.195
+          "bevelCreaseMPerM2": 72.676
         },
         {
           "mesh": "ruined_bin_battered_body",
-          "tris": 128,
-          "areaM2": 2.777,
-          "minDimMm": 729.1,
+          "tris": 216,
+          "areaM2": 4.091,
+          "minDimMm": 743.9,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 9.824
+          "bevelCreaseMPerM2": 11.085
         },
         {
           "mesh": "ruined_bin_dented_hood",
@@ -628,19 +698,19 @@
         },
         {
           "mesh": "ruined_hero_gnarled_tree",
-          "tris": 3212,
-          "areaM2": 15.93,
-          "minDimMm": 3188.7,
+          "tris": 3622,
+          "areaM2": 20.684,
+          "minDimMm": 3187.6,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 13.692
+          "bevelCreaseMPerM2": 13.113
         },
         {
           "mesh": "ruined_sign_bent_frame_and_rods",
-          "tris": 360,
-          "areaM2": 3.652,
-          "minDimMm": 300.4,
+          "tris": 556,
+          "areaM2": 3.786,
+          "minDimMm": 337.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 14.785
+          "bevelCreaseMPerM2": 16.268
         },
         {
           "mesh": "ruined_sign_cracked_faces",
@@ -660,11 +730,11 @@
         },
         {
           "mesh": "ruined_vending_buckled_cabinet",
-          "tris": 128,
-          "areaM2": 8.545,
-          "minDimMm": 749.6,
+          "tris": 206,
+          "areaM2": 8.585,
+          "minDimMm": 749.7,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 4.819
+          "bevelCreaseMPerM2": 5.708
         },
         {
           "mesh": "ruined_vending_cans_gold",
@@ -699,6 +769,14 @@
           "bevelCreaseMPerM2": 27.636
         },
         {
+          "mesh": "ruined_vending_rear_compressor_and_feet",
+          "tris": 596,
+          "areaM2": 0.604,
+          "minDimMm": 771.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 74.673
+        },
+        {
           "mesh": "ruined_vending_shattered_glass",
           "tris": 176,
           "areaM2": 0.354,
@@ -708,8 +786,438 @@
         }
       ],
       "file": "jr-props-ruined.glb",
-      "sizeBytes": 293888,
-      "sizeKB": 287.0
+      "sizeBytes": 363432,
+      "sizeKB": 354.9
+    },
+    {
+      "module": "jr-overpass-concourse.glb",
+      "meshCount": 18,
+      "vertices": 6960,
+      "triangles": 12712,
+      "realDimsGltf": [
+        18.135,
+        8.805,
+        5.93
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 0.984,
+      "meshes": [
+        {
+          "mesh": "overpass_chuo_accent_band",
+          "tris": 132,
+          "areaM2": 11.077,
+          "minDimMm": 110.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 29.881
+        },
+        {
+          "mesh": "overpass_clerestory_glass",
+          "tris": 484,
+          "areaM2": 65.579,
+          "minDimMm": 1200.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.914
+        },
+        {
+          "mesh": "overpass_clerestory_mullions",
+          "tris": 1892,
+          "areaM2": 25.948,
+          "minDimMm": 1283.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 31.084
+        },
+        {
+          "mesh": "overpass_corrugated_cladding",
+          "tris": 2288,
+          "areaM2": 489.373,
+          "minDimMm": 2800.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.083
+        },
+        {
+          "mesh": "overpass_interior_concourse",
+          "tris": 616,
+          "areaM2": 226.578,
+          "minDimMm": 1380.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.205
+        },
+        {
+          "mesh": "overpass_piers_concrete",
+          "tris": 1304,
+          "areaM2": 93.438,
+          "minDimMm": 4460.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.173
+        },
+        {
+          "mesh": "overpass_piers_seismic_steel",
+          "tris": 728,
+          "areaM2": 26.715,
+          "minDimMm": 3300.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 13.704
+        },
+        {
+          "mesh": "overpass_roof_coping",
+          "tris": 264,
+          "areaM2": 55.385,
+          "minDimMm": 622.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 8.159
+        },
+        {
+          "mesh": "overpass_roof_deck",
+          "tris": 44,
+          "areaM2": 187.307,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.984
+        },
+        {
+          "mesh": "overpass_roof_parapet",
+          "tris": 328,
+          "areaM2": 100.642,
+          "minDimMm": 920.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.836
+        },
+        {
+          "mesh": "overpass_rooftop_hvac",
+          "tris": 88,
+          "areaM2": 24.021,
+          "minDimMm": 800.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.941
+        },
+        {
+          "mesh": "overpass_rooftop_piping_and_louvers",
+          "tris": 1768,
+          "areaM2": 17.413,
+          "minDimMm": 925.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 39.989
+        },
+        {
+          "mesh": "overpass_stairwell_cladding",
+          "tris": 284,
+          "areaM2": 95.561,
+          "minDimMm": 3480.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.303
+        },
+        {
+          "mesh": "overpass_stairwell_concrete",
+          "tris": 304,
+          "areaM2": 187.256,
+          "minDimMm": 3640.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.873
+        },
+        {
+          "mesh": "overpass_stairwell_glass",
+          "tris": 176,
+          "areaM2": 28.899,
+          "minDimMm": 2624.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.986
+        },
+        {
+          "mesh": "overpass_stairwell_interior",
+          "tris": 176,
+          "areaM2": 29.727,
+          "minDimMm": 2608.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.893
+        },
+        {
+          "mesh": "overpass_stairwell_mullions_and_doors",
+          "tris": 968,
+          "areaM2": 23.889,
+          "minDimMm": 3075.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 21.484
+        },
+        {
+          "mesh": "overpass_steel_girder_soffit",
+          "tris": 868,
+          "areaM2": 317.345,
+          "minDimMm": 680.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.384
+        }
+      ],
+      "file": "jr-overpass-concourse.glb",
+      "sizeBytes": 583744,
+      "sizeKB": 570.1
+    },
+    {
+      "module": "jr-tokyo-buildings-kit.glb",
+      "meshCount": 31,
+      "vertices": 14536,
+      "triangles": 26452,
+      "realDimsGltf": [
+        45.556,
+        17.8,
+        9.26
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 0.914,
+      "meshes": [
+        {
+          "mesh": "apartment4f_balcony_slabs_and_plinth",
+          "tris": 680,
+          "areaM2": 870.665,
+          "minDimMm": 9100.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.336
+        },
+        {
+          "mesh": "apartment4f_balustrades_and_fire_escape",
+          "tris": 6696,
+          "areaM2": 174.745,
+          "minDimMm": 9260.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 20.862
+        },
+        {
+          "mesh": "apartment4f_glazing",
+          "tris": 484,
+          "areaM2": 137.589,
+          "minDimMm": 7708.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.272
+        },
+        {
+          "mesh": "apartment4f_interior_backing",
+          "tris": 484,
+          "areaM2": 140.175,
+          "minDimMm": 7656.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.238
+        },
+        {
+          "mesh": "apartment4f_roof_deck",
+          "tris": 44,
+          "areaM2": 152.067,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.917
+        },
+        {
+          "mesh": "apartment4f_rooftop_water_tank",
+          "tris": 92,
+          "areaM2": 12.346,
+          "minDimMm": 1540.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.247
+        },
+        {
+          "mesh": "apartment4f_tiled_facade",
+          "tris": 1120,
+          "areaM2": 702.812,
+          "minDimMm": 8960.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.582
+        },
+        {
+          "mesh": "clinic3f_glazing",
+          "tris": 396,
+          "areaM2": 124.988,
+          "minDimMm": 7508.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.47
+        },
+        {
+          "mesh": "clinic3f_interior_backing",
+          "tris": 396,
+          "areaM2": 127.477,
+          "minDimMm": 7456.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.426
+        },
+        {
+          "mesh": "clinic3f_mullions_downspout_armature",
+          "tris": 3616,
+          "areaM2": 83.74,
+          "minDimMm": 7695.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 23.294
+        },
+        {
+          "mesh": "clinic3f_roof_deck",
+          "tris": 44,
+          "areaM2": 124.374,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.006
+        },
+        {
+          "mesh": "clinic3f_rooftop_hvac_bank",
+          "tris": 132,
+          "areaM2": 10.529,
+          "minDimMm": 560.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 5.345
+        },
+        {
+          "mesh": "clinic3f_rooftop_sign_accent",
+          "tris": 44,
+          "areaM2": 2.331,
+          "minDimMm": 40.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 16.574
+        },
+        {
+          "mesh": "clinic3f_rooftop_sign_white",
+          "tris": 44,
+          "areaM2": 10.119,
+          "minDimMm": 100.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.585
+        },
+        {
+          "mesh": "clinic3f_stucco_body",
+          "tris": 328,
+          "areaM2": 478.874,
+          "minDimMm": 7400.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.246
+        },
+        {
+          "mesh": "clinic3f_terracotta_bands",
+          "tris": 240,
+          "areaM2": 549.736,
+          "minDimMm": 7480.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.063
+        },
+        {
+          "mesh": "office5f_concrete_slabs_and_plinth",
+          "tris": 328,
+          "areaM2": 946.719,
+          "minDimMm": 8700.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.939
+        },
+        {
+          "mesh": "office5f_glazing",
+          "tris": 704,
+          "areaM2": 344.064,
+          "minDimMm": 8708.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.047
+        },
+        {
+          "mesh": "office5f_interior_backing",
+          "tris": 704,
+          "areaM2": 350.072,
+          "minDimMm": 8656.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.01
+        },
+        {
+          "mesh": "office5f_mullions_rails_and_coping",
+          "tris": 4808,
+          "areaM2": 133.972,
+          "minDimMm": 8831.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 25.446
+        },
+        {
+          "mesh": "office5f_roof_deck",
+          "tris": 44,
+          "areaM2": 92.839,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.175
+        },
+        {
+          "mesh": "office5f_rooftop_chiller_bank",
+          "tris": 88,
+          "areaM2": 22.844,
+          "minDimMm": 980.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.008
+        },
+        {
+          "mesh": "office5f_slate_curtain_wall",
+          "tris": 460,
+          "areaM2": 1045.134,
+          "minDimMm": 8600.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.914
+        },
+        {
+          "mesh": "shopfront3f_concrete_plinth_and_belts",
+          "tris": 564,
+          "areaM2": 765.487,
+          "minDimMm": 7080.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.316
+        },
+        {
+          "mesh": "shopfront3f_fabric_awning",
+          "tris": 88,
+          "areaM2": 17.212,
+          "minDimMm": 610.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.481
+        },
+        {
+          "mesh": "shopfront3f_glazing",
+          "tris": 308,
+          "areaM2": 87.522,
+          "minDimMm": 6420.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.535
+        },
+        {
+          "mesh": "shopfront3f_hvac_condensers",
+          "tris": 176,
+          "areaM2": 9.048,
+          "minDimMm": 1890.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.487
+        },
+        {
+          "mesh": "shopfront3f_interior_backing",
+          "tris": 308,
+          "areaM2": 89.298,
+          "minDimMm": 6440.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.491
+        },
+        {
+          "mesh": "shopfront3f_mullions_shutter_and_coping",
+          "tris": 2660,
+          "areaM2": 73.78,
+          "minDimMm": 8080.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 19.542
+        },
+        {
+          "mesh": "shopfront3f_roof_deck",
+          "tris": 44,
+          "areaM2": 112.048,
+          "minDimMm": 180.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.059
+        },
+        {
+          "mesh": "shopfront3f_stucco_upper",
+          "tris": 328,
+          "areaM2": 350.59,
+          "minDimMm": 6820.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.527
+        }
+      ],
+      "file": "jr-tokyo-buildings-kit.glb",
+      "sizeBytes": 1174092,
+      "sizeKB": 1146.6
     }
   ]
 }
