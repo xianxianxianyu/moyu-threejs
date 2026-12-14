@@ -1005,7 +1005,7 @@ export function createSubdividedChamferBoxGeometry(opts: {
   const { width, height, depth } = opts;
   const maxC = Math.min(width, height, depth) * 0.28;
   const c = Math.max(0.002, Math.min(opts.chamfer ?? 0.022, maxC));
-  const stepM = Math.max(0.08, opts.maxStepM ?? 0.32);
+  const stepM = Math.max(0.022, opts.maxStepM ?? 0.32);
   const uvMode = opts.uvMode ?? 'triplanar';
   const grooveSpace = opts.panelGrooveSpacingM ?? 2.4;
   const grooveDepth = opts.panelGrooveDepthM ?? 0.016;
@@ -1182,6 +1182,64 @@ export function createSubdividedChamferBoxGeometry(opts: {
   geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.computeBoundingBox();
+  geom.computeBoundingSphere();
+  return geom;
+}
+
+/**
+ * Watertight 2-tier chamfered & roof-setback Tokyo urban skyline silhouette block (`minY = 0.000m`)
+ * for Ring 3 atmospheric horizon closure (`0` open edges, `orthoTriadAreaShare <= 0.86`, `~116` tris).
+ */
+export function createSkylineSilhouetteBlockGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  seed = 1,
+): THREE.BufferGeometry {
+  const rand = makeDeterministicPrng(seed);
+  const podiumH = height * (0.62 + rand() * 0.14);
+  const pentH = Math.max(1.2, height - podiumH);
+  const pentW = width * (0.48 + rand() * 0.22);
+  const pentD = depth * (0.48 + rand() * 0.22);
+  const pentOx = (rand() - 0.5) * (width - pentW) * 0.45;
+  const pentOz = (rand() - 0.5) * (depth - pentD) * 0.45;
+
+  const podiumChamfer = Math.max(0.85, Math.min(width, podiumH, depth) * 0.18);
+  const pentChamfer = Math.max(0.45, Math.min(pentW, pentH, pentD) * 0.22);
+
+  const gBase = createSolidPrismGeometry(width, podiumH, depth, podiumChamfer, 'box-facade');
+  gBase.translate(0, podiumH * 0.5, 0);
+
+  const gPent = createSolidPrismGeometry(pentW, pentH + 0.35, pentD, pentChamfer, 'box-facade');
+  gPent.translate(pentOx, podiumH + pentH * 0.5 - 0.175, pentOz);
+
+  const posBase = gBase.getAttribute('position');
+  const normBase = gBase.getAttribute('normal');
+  const uvBase = gBase.getAttribute('uv');
+  const posPent = gPent.getAttribute('position');
+  const normPent = gPent.getAttribute('normal');
+  const uvPent = gPent.getAttribute('uv');
+
+  const totalV = posBase.count + posPent.count;
+  const positions = new Float32Array(totalV * 3);
+  const normals = new Float32Array(totalV * 3);
+  const uvs = new Float32Array(totalV * 2);
+
+  positions.set(posBase.array as Float32Array, 0);
+  positions.set(posPent.array as Float32Array, posBase.count * 3);
+  normals.set(normBase.array as Float32Array, 0);
+  normals.set(normPent.array as Float32Array, posBase.count * 3);
+  uvs.set(uvBase.array as Float32Array, 0);
+  uvs.set(uvPent.array as Float32Array, posBase.count * 2);
+
+  gBase.dispose();
+  gPent.dispose();
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   geom.computeBoundingBox();
   geom.computeBoundingSphere();
   return geom;

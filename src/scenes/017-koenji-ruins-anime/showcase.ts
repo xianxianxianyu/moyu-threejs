@@ -114,9 +114,9 @@ function populateCatalog(
   const el = document.getElementById('catalog');
   if (!el) return;
   el.innerHTML = `
-    <li><b>Datum · Gauges</b>: <span class="ok">6/6 exact</span> — <code>1.067m</code> JR narrow rail gauge, <code>1.10m</code> platform &amp; screen doors, <code>0.30m</code> tactile strip, <code>3.25m</code> truss clearance, <code>6.50m</code> bays, <code>0</code> horizon void rays</li>
-    <li><b>Law v3 · Shift-Invariant</b>: <span class="ok">100% solid coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, <code>0</code> hardcoded style-op world coords)</li>
-    <li><b>Lens v3 · 背景美術 Gouache</b>: 4-sector Anisotropic Kuwahara brushwork, watercolor silhouette dissolution, Komorebi light-wrap, <code>WorldCouplingField</code> (<code>${couplingMs}ms</code>) &amp; Contact AO (<code>${aoMs}ms</code>)</li>
+    <li><b>Datum · Gauges</b>: <span class="ok">6/6 exact</span> — <code>1.067m</code> JR narrow rail gauge, <code>1.10m</code> platform &amp; screen doors, <code>0.30m</code> tactile strip, <code>3.25m</code> truss clearance, <code>6.50m</code> bays, <code>0</code> 360° horizon void rays</li>
+    <li><b>Law v4 · Omnidirectional</b>: <span class="ok">100% solid coverage</span> (${proxyStats.sourceDrawables} meshes → ${proxyStats.proxyDrawables} batched draws, lossless ${(proxyStats.proxyTriangles / 1000).toFixed(1)}k tris, <code>6+2</code> kit &amp; 3-ring 360° envelope)</li>
+    <li><b>Lens v4 · 背景美術 Tri-Zone</b>: 4-sector Anisotropic Kuwahara brushwork, RVT root normal/albedo fusion, two-body colored Contact AO, <code>WorldCouplingField v2</code> (<code>${couplingMs}ms</code>) &amp; Contact AO (<code>${aoMs}ms</code>)</li>
     <li><b>Runtime Core</b>: <code>PhysicalSkyPMREM</code> (<code>${skyMs}ms</code>), 64³ <code>VolumeNoiseLUT</code>, <code>StaticMergeProxy</code>, <code>StaticShadowBaker</code>, <code>DirtyPlanarReflector</code>, <code>CouplingPostStack</code></li>`;
 }
 
@@ -137,7 +137,7 @@ async function main(): Promise<void> {
   const lutBakeMs = Math.round(getVolumeNoiseLUT().bakeMs);
 
   const renderer = new THREE.WebGPURenderer({
-    antialias: true,
+    antialias: false,
     forceWebGL: q.get('backend') === 'webgl',
   });
   renderer.setPixelRatio(effectiveDprForQuality(initQuality));
@@ -175,8 +175,15 @@ async function main(): Promise<void> {
   const scene = built.scene;
   scene.remove(built.root);
 
+  const chunkCenter = new THREE.Vector3();
   const proxy = buildStaticMergeProxy(built.root, {
-    getChunkKey: () => 'koenji',
+    getChunkKey: (mesh, _mask, worldBounds) => {
+      const c = worldBounds.getCenter(chunkCenter);
+      if (mesh.userData?.skipCouplingField === true) {
+        return `far_${Math.floor(c.x / 48)}_${Math.floor(c.z / 48)}`;
+      }
+      return `r1_z${Math.floor(c.z / 18)}`;
+    },
     keepAttributes: ['position', 'normal', 'uv', 'aAutoOcc', 'aPartColor', 'aTexWeight', 'aInstanceVar'],
   });
   scene.add(proxy.root);

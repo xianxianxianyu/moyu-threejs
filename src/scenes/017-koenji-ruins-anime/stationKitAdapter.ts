@@ -2,8 +2,8 @@
  * Blender 5.3 Modular JR Station GLB Kit Adapter (`017-koenji-ruins-anime`).
  *
  * Bridges `src/assets/environments/jr-station/loadStationKit.ts` (`jr-e233-car-module.glb`,
- * `jr-canopy-truss-bay.glb`, `jr-screen-door-bay.glb`, `jr-props-ruined.glb`, `jr-props-clean.glb`)
- * into `017-koenji-ruins-anime` with:
+ * `jr-canopy-truss-bay.glb`, `jr-screen-door-bay.glb`, `jr-props-ruined.glb`, `jr-props-clean.glb`,
+ * `jr-overpass-concourse.glb`, `jr-tokyo-buildings-kit.glb`) into `017-koenji-ruins-anime` with:
  * - 100% preservation of closed watertight connected components (`openEdges === 0.0%`, `minThickness >= 10mm`)
  * - Intra-prefab 3D concave Contact AO pre-baking (`bakeAutoContactOcclusion`) before compound merging
  * - Per-vertex `aPartColor` (`vec3`, linear RGB) & `aTexWeight` (`float`) attributes so multi-part
@@ -553,7 +553,16 @@ export function buildAdaptedE233CarGeometries(kit: StationKitBundle): AdaptedE23
   const runningGear = mergeCompoundParts([
     { geometry: getG('e233_narrow_gauge_wheelsets'), srgbHex: 0x7c6858 },
     { geometry: getG('e233_dt71_bogie_frames'), srgbHex: 0x525d68 },
-    { geometry: getG('e233_underframe_equipment'), srgbHex: 0x4c5762 },
+    {
+      geometry: getG('e233_underframe_equipment'),
+      srgbHex: 0x4c5762,
+      componentFilter: (info) => info.box.max.y <= 0.985,
+    },
+    {
+      geometry: getG('e233_window_rubber_gaskets'),
+      srgbHex: 0x3a4248,
+      componentFilter: (info) => info.box.max.y <= 0.985,
+    },
   ]);
 
   const mapTrainBodyUv = (p: THREE.Vector3): [number, number] => [
@@ -565,9 +574,21 @@ export function buildAdaptedE233CarGeometries(kit: StationKitBundle): AdaptedE23
     { geometry: getG('e233_stainless_body_shell'), srgbHex: 0xa2aaa0, texWeight: 0.72, uvMapper: mapTrainBodyUv },
     { geometry: getG('e233_recessed_passenger_doors'), srgbHex: 0x9aa298, texWeight: 0.65, uvMapper: mapTrainBodyUv },
     { geometry: getG('e233_chuo_orange_stripes'), srgbHex: 0xc86438, texWeight: 0.0 },
-    { geometry: getG('e233_window_rubber_gaskets'), srgbHex: 0x747e84, texWeight: 0.0 },
+    {
+      geometry: getG('e233_underframe_equipment'),
+      srgbHex: 0x4c5762,
+      texWeight: 0.0,
+      componentFilter: (info) => info.box.max.y > 0.985,
+    },
+    {
+      geometry: getG('e233_window_rubber_gaskets'),
+      srgbHex: 0x747e84,
+      texWeight: 0.0,
+      componentFilter: (info) => info.box.max.y > 0.985,
+    },
     { geometry: getG('e233_roof_cantrail_shell'), srgbHex: 0x788e6e, texWeight: 0.0 },
     { geometry: getG('e233_rooftop_au726_hvac'), srgbHex: 0x98a096, texWeight: 0.0 },
+    { geometry: getG('e233_hvac_intake_slats'), srgbHex: 0x465058, texWeight: 0.0 },
     { geometry: getG('e233_ps33d_pantograph'), srgbHex: 0x7c8892, texWeight: 0.0 },
     { geometry: getG('e233_pantograph_insulators'), srgbHex: 0xd6dcd8, texWeight: 0.0 },
     { geometry: getG('e233_interior_cabin_shell'), srgbHex: 0x727c84, texWeight: 0.0 },
@@ -614,6 +635,7 @@ export interface AdaptedCanopyKitGeometries {
   readonly trussOpenSky: THREE.BufferGeometry;
   readonly trussWithRoofDeck: THREE.BufferGeometry;
   readonly cableLadderWithConduits: THREE.BufferGeometry;
+  readonly canopyDownspoutSide: THREE.BufferGeometry;
   readonly aerialVineDrape: THREE.BufferGeometry;
 }
 
@@ -656,11 +678,13 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
   ];
 
   const pillarPlain = subdivideManifoldGeometry(mergeCompoundParts(pillarSpecs), 0.085);
+  const vineTuckMat = new THREE.Matrix4().makeScale(0.70, 1.0, 0.70);
   const pillarWithHelicalVines = subdivideManifoldGeometry(
     mergeCompoundParts([
       ...pillarSpecs,
       {
         geometry: vineMesh.geometry,
+        matrix: vineTuckMat,
         srgbHex: 0x86b060,
         texWeight: 0.0,
         // Keep the two closed helical pillar-wrapping woody vine stems (`box.min.x > -0.45`)
@@ -703,6 +727,14 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
       macroNormalMode: 'truss',
     },
     { geometry: getG('canopy_light_housings'), srgbHex: 0x82909a, macroNormalBlend: 0.94, macroNormalMode: 'truss' },
+    { geometry: getG('canopy_fluorescent_tubes'), srgbHex: 0xd0dad8, macroNormalBlend: 0.94, macroNormalMode: 'truss' },
+    {
+      geometry: getG('canopy_perimeter_box_gutters'),
+      matrix: zTrimMat,
+      srgbHex: 0x5c6d79,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'truss',
+    },
   ];
 
   const trussOpenSky = mergeCompoundParts(openTrussSpecs);
@@ -714,6 +746,37 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
       srgbHex: 0x5c6c74,
       macroNormalBlend: 0.94,
       macroNormalMode: 'truss',
+    },
+    {
+      geometry: getG('canopy_ridge_ventilator_and_flashing'),
+      matrix: zTrimMat,
+      srgbHex: 0x62737f,
+      macroNormalBlend: 0.92,
+      macroNormalMode: 'truss',
+    },
+    {
+      geometry: getG('canopy_skylight_truss_frame'),
+      srgbHex: 0x586874,
+      macroNormalBlend: 0.92,
+      macroNormalMode: 'truss',
+    },
+    {
+      geometry: getG('canopy_skylight_glazing'),
+      srgbHex: 0x4b7490,
+      macroNormalBlend: 0.94,
+      macroNormalMode: 'truss',
+    },
+  ]);
+
+  const canopyDownspoutSide = mergeCompoundParts([
+    {
+      geometry: getG('canopy_rainwater_downspouts'),
+      srgbHex: 0x5a6a76,
+      componentFilter: (info) => info.center.x > 0,
+      componentTransform: (info) =>
+        info.size.z > 0.11
+          ? new THREE.Matrix4().makeScale(1.0, 1.0, 0.52)
+          : new THREE.Matrix4().makeScale(1.0, 1.0, 0.82),
     },
   ]);
 
@@ -745,7 +808,7 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
     {
       geometry: vineMesh.geometry,
       matrix: vineDrapeMat,
-      srgbHex: 0x4d6236,
+      srgbHex: 0x6b8456,
       componentFilter: (info) => info.box.min.x <= -0.45,
     },
   ]);
@@ -757,6 +820,7 @@ export function buildAdaptedCanopyKitGeometries(kit: StationKitBundle): AdaptedC
     trussOpenSky,
     trussWithRoofDeck,
     cableLadderWithConduits,
+    canopyDownspoutSide,
     aerialVineDrape,
   };
 }
@@ -855,6 +919,7 @@ export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedH
       { geometry: vendMeshes.get('ruined_vending_cans_green')!.geometry, srgbHex: 0x3e9846, texWeight: 0.0 },
       { geometry: vendMeshes.get('ruined_vending_cans_gold')!.geometry, srgbHex: 0xd4a634, texWeight: 0.0 },
       { geometry: vendMeshes.get('ruined_vending_shattered_glass')!.geometry, srgbHex: 0x6890ac, texWeight: 0.0 },
+      { geometry: vendMeshes.get('ruined_vending_rear_compressor_and_feet')!.geometry, srgbHex: 0x4c545a, texWeight: 0.0 },
     ]),
     0.095,
   );
@@ -923,6 +988,10 @@ export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedH
       srgbHex: 0x4c6e84,
       componentTransform: (info) => scaleAroundPointMatrix(info.center, 1.45, 1.08, 1.08),
     },
+    { geometry: psdMeshes.get('psd_rear_conduit_and_hatches')!.geometry, srgbHex: 0x5a666e },
+    { geometry: psdMeshes.get('psd_recessed_sensors_and_latches')!.geometry, srgbHex: 0x3e4850 },
+    { geometry: psdMeshes.get('psd_rubber_bumper_strips')!.geometry, srgbHex: 0x343c42 },
+    { geometry: psdMeshes.get('psd_status_indicator_leds')!.geometry, srgbHex: 0xd06a38 },
   ]);
 
   // 7. Curved-Slat Wooden/Steel Waiting Bench (`prop_waiting_bench`)
@@ -967,5 +1036,167 @@ export function buildAdaptedHeroPropsGeometries(kit: StationKitBundle): AdaptedH
     waitingBench,
     catenaryMastLower,
     catenaryMastUpper,
+  };
+}
+
+export interface AdaptedOverpassGeometries {
+  readonly westPier: THREE.BufferGeometry;
+  readonly eastPier: THREE.BufferGeometry;
+  readonly stairwellCore: THREE.BufferGeometry;
+  readonly concourseUpper: THREE.BufferGeometry;
+}
+
+export function buildAdaptedOverpassGeometries(kit: StationKitBundle): AdaptedOverpassGeometries {
+  const ov = kit.createOverpassConcourse();
+  prebakePrefabInternalAo(ov);
+  const byName = findMeshMap(ov);
+
+  const getG = (name: string): THREE.BufferGeometry => {
+    const m = byName.get(name);
+    if (!m) throw new Error(`StationKit overpass mesh "${name}" missing`);
+    return m.geometry;
+  };
+
+  const westPier = mergeCompoundParts([
+    {
+      geometry: getG('overpass_piers_concrete'),
+      srgbHex: 0x9aa29c,
+      componentFilter: (info) => info.center.x < 0,
+    },
+    {
+      geometry: getG('overpass_piers_seismic_steel'),
+      srgbHex: 0x5c6a76,
+      componentFilter: (info) => info.center.x < 0,
+    },
+  ]);
+
+  const eastPier = mergeCompoundParts([
+    {
+      geometry: getG('overpass_piers_concrete'),
+      srgbHex: 0x9aa29c,
+      componentFilter: (info) => info.center.x > 0,
+    },
+    {
+      geometry: getG('overpass_piers_seismic_steel'),
+      srgbHex: 0x5c6a76,
+      componentFilter: (info) => info.center.x > 0,
+    },
+  ]);
+
+  const stSpecsRaw: CompoundPartSpec[] = [
+    { geometry: getG('overpass_stairwell_concrete'), srgbHex: 0x9aa29c },
+    { geometry: getG('overpass_stairwell_cladding'), srgbHex: 0xaeb8bc },
+    { geometry: getG('overpass_stairwell_mullions_and_doors'), srgbHex: 0x46525c },
+    { geometry: getG('overpass_stairwell_glass'), srgbHex: 0x3d6a8c },
+    { geometry: getG('overpass_stairwell_interior'), srgbHex: 0x32404c },
+  ];
+  const stBox = new THREE.Box3();
+  for (const sp of stSpecsRaw) {
+    if (!sp.geometry.boundingBox) sp.geometry.computeBoundingBox();
+    if (sp.geometry.boundingBox) stBox.union(sp.geometry.boundingBox);
+  }
+  const stCx = 0.5 * (stBox.min.x + stBox.max.x);
+  const stCz = 0.5 * (stBox.min.z + stBox.max.z);
+  const stCenterMat = new THREE.Matrix4().makeTranslation(-stCx, -stBox.min.y, -stCz);
+
+  const stairwellCore = mergeCompoundParts(
+    stSpecsRaw.map((sp) => ({ ...sp, matrix: stCenterMat })),
+  );
+
+  const concourseUpper = mergeCompoundParts([
+    { geometry: getG('overpass_steel_girder_soffit'), srgbHex: 0x54626e },
+    { geometry: getG('overpass_corrugated_cladding'), srgbHex: 0xb2bcc0 },
+    { geometry: getG('overpass_chuo_accent_band'), srgbHex: 0xc86438 },
+    { geometry: getG('overpass_clerestory_mullions'), srgbHex: 0x44505a },
+    { geometry: getG('overpass_clerestory_glass'), srgbHex: 0x3c6b8e },
+    { geometry: getG('overpass_interior_concourse'), srgbHex: 0x34424e },
+    { geometry: getG('overpass_roof_parapet'), srgbHex: 0xa6b0b4 },
+    { geometry: getG('overpass_roof_coping'), srgbHex: 0x687680 },
+    { geometry: getG('overpass_roof_deck'), srgbHex: 0x8c948c },
+    { geometry: getG('overpass_rooftop_hvac'), srgbHex: 0x9aa49e },
+    { geometry: getG('overpass_rooftop_piping_and_louvers'), srgbHex: 0x4e5a64 },
+  ]);
+
+  return {
+    westPier,
+    eastPier,
+    stairwellCore,
+    concourseUpper,
+  };
+}
+
+export interface AdaptedTokyoBuildingsGeometries {
+  readonly shopfront3f: THREE.BufferGeometry;
+  readonly apartment4f: THREE.BufferGeometry;
+  readonly clinic3f: THREE.BufferGeometry;
+  readonly office5f: THREE.BufferGeometry;
+}
+
+export function buildAdaptedTokyoBuildingsGeometries(
+  kit: StationKitBundle,
+): AdaptedTokyoBuildingsGeometries {
+  const buildFromPalette = (
+    id:
+      | 'building_shopfront_3f'
+      | 'building_apartment_4f'
+      | 'building_clinic_karaoke_3f'
+      | 'building_corner_office_5f',
+    palette: Readonly<Record<string, number>>,
+  ): THREE.BufferGeometry => {
+    const grp = kit.createTokyoBuilding(id);
+    prebakePrefabInternalAo(grp);
+    const byName = findMeshMap(grp);
+    const specs: CompoundPartSpec[] = [];
+    for (const [mName, mesh] of byName.entries()) {
+      const hex = palette[mName] ?? 0xa6b0b6;
+      specs.push({
+        geometry: mesh.geometry,
+        srgbHex: hex,
+        texWeight: 0.0,
+      });
+    }
+    return mergeCompoundParts(specs);
+  };
+
+  return {
+    shopfront3f: buildFromPalette('building_shopfront_3f', {
+      shopfront3f_concrete_plinth_and_belts: 0x9ea49c,
+      shopfront3f_stucco_upper: 0xc8c4b6,
+      shopfront3f_fabric_awning: 0x446e48,
+      shopfront3f_glazing: 0x3b6688,
+      shopfront3f_interior_backing: 0x303c48,
+      shopfront3f_mullions_shutter_and_coping: 0x4e5a64,
+      shopfront3f_hvac_condensers: 0x9aa49e,
+      shopfront3f_roof_deck: 0x8c948a,
+    }),
+    apartment4f: buildFromPalette('building_apartment_4f', {
+      apartment4f_tiled_facade: 0xbac2c8,
+      apartment4f_balcony_slabs_and_plinth: 0x9ca49e,
+      apartment4f_balustrades_and_fire_escape: 0x52606c,
+      apartment4f_glazing: 0x3c688a,
+      apartment4f_interior_backing: 0x323e4a,
+      apartment4f_roof_deck: 0x8a928a,
+      apartment4f_rooftop_water_tank: 0xc0c8c4,
+    }),
+    clinic3f: buildFromPalette('building_clinic_karaoke_3f', {
+      clinic3f_stucco_body: 0xc4c0b4,
+      clinic3f_terracotta_bands: 0xa86c52,
+      clinic3f_glazing: 0x3a6486,
+      clinic3f_interior_backing: 0x303c48,
+      clinic3f_mullions_downspout_armature: 0x4c5862,
+      clinic3f_roof_deck: 0x8a928a,
+      clinic3f_rooftop_hvac_bank: 0x96a09a,
+      clinic3f_rooftop_sign_white: 0xd6d4ca,
+      clinic3f_rooftop_sign_accent: 0x508a62,
+    }),
+    office5f: buildFromPalette('building_corner_office_5f', {
+      office5f_slate_curtain_wall: 0x7c90a4,
+      office5f_concrete_slabs_and_plinth: 0xa2aaa6,
+      office5f_glazing: 0x38668a,
+      office5f_interior_backing: 0x2e3c4a,
+      office5f_mullions_rails_and_coping: 0x485662,
+      office5f_roof_deck: 0x86908a,
+      office5f_rooftop_chiller_bank: 0x949e98,
+    }),
   };
 }

@@ -12,8 +12,8 @@
   ],
   "sun": { "azimuthDeg": 112, "elevationDeg": 48 },
   "cameras": {
-    "hero": { "pos": [-0.85, 2.68, 6.2], "target": [-0.95, 2.35, -18.0], "fov": 45, "near": 0.2, "far": 220 },
-    "oblique_45": { "pos": [14.5, 13.5, 16.0], "target": [-1.5, 2.0, -8.0], "fov": 44, "near": 0.3, "far": 280 },
+    "hero": { "pos": [-0.85, 2.68, 6.2], "target": [-0.95, 2.35, -18.0], "fov": 45, "near": 0.2, "far": 480 },
+    "oblique_45": { "pos": [14.5, 13.5, 16.0], "target": [-1.5, 2.0, -8.0], "fov": 44, "near": 0.3, "far": 750 },
     "ortho_top": { "pos": [-1.5, 32.0, -8.0], "target": [-1.5, 0.0, -8.0], "orthoHalfHeight": 16.0, "near": 1.0, "far": 90 }
   },
   "gauges": {

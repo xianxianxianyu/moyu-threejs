@@ -47,12 +47,14 @@ import {
 import { MeshBasicNodeMaterial, type Node, type UniformNode } from 'three/webgpu';
 import {
   applyAnimeWatercolorCoupling,
+  computeTwoBodyColoredContactAO,
   getVolumeNoiseLUT,
   instanceVariationNode,
   lutCellDist,
   lutFbm,
   lutNoise,
   sampleWorldCouplingField,
+  type ContactCouplingMode,
   type WorldCouplingFieldHandle,
   type WorldCouplingSampleNodes,
 } from '@/runtime';
@@ -143,7 +145,7 @@ function sampleBoundFieldUv(
 export function koenjiRayCastOcclusion(
   sunDir: V3,
   occluderField?: KoenjiOccluderFieldBinding | null,
-  foliageReceiver = false,
+  elevatedCanopyReceiver = false,
 ): F {
   if (!occluderField) {
     return float(0.0);
@@ -156,7 +158,7 @@ export function koenjiRayCastOcclusion(
 
   // 1. High steel truss, purlin, ladder cable-tray & far canopy roof plane (`layerHeights.x`)
   const dyTruss = hLayers.x.sub(p.y);
-  const belowTruss = foliageReceiver ? float(0.0) : smoothstep(float(0.05), float(0.22), dyTruss);
+  const belowTruss = elevatedCanopyReceiver ? float(0.0) : smoothstep(float(0.05), float(0.22), dyTruss);
   const hitTrussXZ = baseXZ.add(sunXZ.mul(max(dyTruss, float(0.0)).div(sunY)));
   const [uvTruss, inTruss] = sampleBoundFieldUv(hitTrussXZ, occluderField.minXZ, occluderField.invSizeXZ);
   const trussRaw = texture(occluderField.texture, uvTruss).r;
@@ -164,7 +166,7 @@ export function koenjiRayCastOcclusion(
 
   // 2. Overhanging tree boughs & embankment canopy foliage (`layerHeights.y`) with crisp Komorebi leaf cutouts
   const dyTree = hLayers.y.sub(p.y);
-  const belowTree = foliageReceiver
+  const belowTree = elevatedCanopyReceiver
     ? smoothstep(float(0.65), float(1.35), dyTree)
     : smoothstep(float(0.10), float(0.32), dyTree);
   const hitTreeXZ = baseXZ.add(sunXZ.mul(max(dyTree, float(0.0)).div(sunY)));
@@ -180,7 +182,7 @@ export function koenjiRayCastOcclusion(
 
   // 3. Mid-height crooked hanging station signs, E233 train carbody & tall embankment hedge (`layerHeights.z`)
   const dyMid = hLayers.z.sub(p.y);
-  const belowMid = foliageReceiver ? float(0.0) : smoothstep(float(0.12), float(0.34), dyMid);
+  const belowMid = elevatedCanopyReceiver ? float(0.0) : smoothstep(float(0.12), float(0.34), dyMid);
   const hitMidXZ = baseXZ.add(sunXZ.mul(max(dyMid, float(0.0)).div(sunY)));
   const [uvMid, inMid] = sampleBoundFieldUv(hitMidXZ, occluderField.minXZ, occluderField.invSizeXZ);
   const midRaw = texture(occluderField.texture, uvMid).b;
@@ -313,6 +315,12 @@ export interface KoenjiCelMaterialOptions {
   readonly enableHighlightBand?: boolean;
   /** Foliage mode uses deep cool teal-blue interior shading vs glowing backlit chartreuse-lime SSS rim leaves. */
   readonly foliageMode?: boolean;
+  /** True only for elevated `> 3m` tree/hedge sprig canopies (grounded grass/ferns/moss receive full truss shadows & ground root fusion). */
+  readonly isCanopyCrown?: boolean;
+  /** Tri-zone contact coupling mode (`'organic-grow' | 'weathered-rest' | 'clean-gasket'`). */
+  readonly contactMode?: ContactCouplingMode;
+  /** RVT normal & root albedo fusion transition height in meters for `'organic-grow'` (default `0.16`). */
+  readonly normalBlendHeightMeters?: number;
   /** Signage mode moderates cross-object moss creep so Japanese kanji/kana stay crisp & high-contrast. */
   readonly isSignage?: boolean;
   /** Per-instance non-cloning pigment & roughness variation strength (`0..2`, default `1.35`). */
@@ -338,6 +346,10 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   const nrm = normalWorld.normalize();
   const isMetal = (opts.metalness ?? 0) >= 0.85;
   const isSign = opts.isSignage === true;
+  const contactMode: ContactCouplingMode =
+    opts.contactMode ?? (opts.foliageMode ? 'organic-grow' : isSign || isMetal ? 'clean-gasket' : 'weathered-rest');
+  const isOrganicGrow = contactMode === 'organic-grow';
+  const isElevatedCanopy = opts.isCanopyCrown === true;
 
   const couplingSample: WorldCouplingSampleNodes | null = opts.couplingField
     ? sampleWorldCouplingField(opts.couplingField, p, 0.30)
@@ -419,9 +431,10 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
     opts.horizontalBrushFlow === true,
   );
 
-  // 3. Cross-Object `WorldCouplingField` Matter History (Moss Creep, Mineral Drips, Capillary Wash & Instance Variation)
+  // 3. Cross-Object `WorldCouplingField v2` Tri-Zone Matter History & RVT Boundary Fusion
   const baseRough = opts.roughness ?? (isMetal ? 0.36 : 0.66);
   const varStrength = opts.instanceVariationStrength ?? (isSign ? 0.75 : 1.35);
+  const aoWeight = opts.contactAoStrength ?? (isElevatedCanopy ? 0.0 : isOrganicGrow ? 0.60 : 0.95);
   let roughNode: F = clamp(
     float(baseRough).add(ivar.z.mul(0.115 * Math.min(1.35, Math.max(0.75, varStrength)))),
     0.20,
@@ -436,35 +449,75 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   );
   albedoCol = albedoCol.mul(instValueShift);
 
-  let indirectBounceTint: V3 = vec3(0, 0, 0);
-  if (opts.couplingField && !opts.foliageMode) {
+  const normalBlendH = Math.max(0.04, opts.normalBlendHeightMeters ?? (opts.foliageMode ? 0.16 : 0.14));
+  let activeWorldNormal: V3 = nrm;
+  let rootFusionMask: F = float(0.0);
+  let indirectBounceIrradiance: V3 = vec3(0, 0, 0);
+  let fieldColoredAo: V3 | null = null;
+
+  if (opts.couplingField) {
+    const rawVertexAo = clamp(attribute<'float'>('aAutoOcc', 'float'), 0.21, 1.0);
     const matter = applyAnimeWatercolorCoupling(opts.couplingField, {
       color: albedoCol,
       roughness: roughNode,
       metalness: isMetal ? 0.94 : 0.0,
       worldPos: p,
       worldNormal: nrm,
-      wetnessStrength: isSign ? 0.15 : 0.46,
+      contactMode,
+      normalBlendHeightMeters: normalBlendH,
+      contactAo: rawVertexAo,
+      contactAoStrength: aoWeight,
+      wetnessStrength: isSign ? 0.15 : contactMode === 'clean-gasket' ? 0.22 : opts.foliageMode ? 0.32 : 0.46,
       splashHeightMeters: 0.30,
-      canopyAndDripStrength: isSign ? 0.18 : 0.42,
-      creviceMossStrength: isSign ? 0.14 : isMetal ? 0.35 : 0.68,
+      canopyAndDripStrength: isSign ? 0.18 : opts.foliageMode ? 0.26 : 0.42,
+      creviceMossStrength: isSign ? 0.14 : isMetal ? 0.35 : isOrganicGrow ? 0.44 : 0.68,
       // Keep direct lighting bounce out of unlit `albedoNode` so +90° relight stays 100% dynamic
       groundBounceStrength: 0.0,
       instanceVariationStrength: isSign ? 0.55 : varStrength,
     });
-    // Floor matter-coupled albedo at 78% of base so dampness never creates dark `< 0.48 * P75` frozen patches
-    albedoCol = max(matter.color, albedoCol.mul(0.78));
+
+    if (isOrganicGrow && couplingSample) {
+      // Zone 1: RVT normal & root intrinsic pigment fusion (`0..16cm` above ground/support!)
+      mat.normalNode = matter.normalNode;
+      mat.userData.normalNode = matter.normalNode;
+      const phaseVec = vec3(ivar.w.mul(9.7), ivar.w.mul(4.3), ivar.w.mul(7.9));
+      const organicWarp = lutFbm(p.mul(vec3(6.2, 4.0, 6.2)).add(phaseVec), 2);
+      const effRootH = float(normalBlendH).mul(float(1.0).add(organicWarp.mul(0.22)));
+      const rootLin = float(1.0).sub(smoothstep(float(0.0), max(float(0.02), effRootH), heightRel));
+      rootFusionMask = isElevatedCanopy ? float(0.0) : rootLin.mul(rootLin.sqrt());
+      activeWorldNormal = mix(nrm, couplingSample.groundNormal, rootFusionMask).normalize();
+
+      // Floor organic root albedo relative to min(albedoCol, groundIntrinsicAlbedo) so root pigment fusion is unobstructed!
+      const organicFloor = min(albedoCol, couplingSample.groundIntrinsicAlbedo).mul(0.68);
+      albedoCol = max(matter.color, organicFloor);
+    } else {
+      // Floor matter-coupled albedo at 72% of base so dampness never creates dark `< 0.48 * P75` frozen patches
+      albedoCol = max(matter.color, albedoCol.mul(0.72));
+    }
+
     // Clamp intra-surface roughness delta so largeSurfaceRoughnessIqr stays cleanly <= 0.24
     roughNode = clamp(mix(roughNode, matter.roughness, float(0.45)), 0.18, 0.88);
+    fieldColoredAo = matter.coloredContactOcclusion;
 
     if (couplingSample) {
-      const bounceFacing = clamp(float(0.72).sub(nrm.y.mul(0.55)), 0, 1);
-      const bounceFalloff = exp(couplingSample.heightAboveSupport.negate().mul(1.08));
-      indirectBounceTint = couplingSample.groundAlbedo
+      // Continuous 0cm-start bidirectional diffuse bounce (upward floor/canal + downward prop-to-ground bleed)
+      const bounceFacing = clamp(float(0.72).sub(activeWorldNormal.y.mul(0.55)), 0, 1);
+      const bounceFalloff = exp(heightRel.negate().mul(1.35));
+      const upwardScale = contactMode === 'clean-gasket' ? 0.08 : isSign ? 0.12 : isMetal ? 0.14 : 0.28;
+      const upwardBounce = couplingSample.groundAlbedo
         .mul(bounceFacing)
         .mul(bounceFalloff)
         .mul(couplingSample.groundBounceLuma)
-        .mul(isSign ? 0.14 : 0.30);
+        .mul(upwardScale);
+
+      const floorMask = smoothstep(float(0.45), float(0.85), activeWorldNormal.y).mul(
+        float(1.0).sub(smoothstep(float(0.04), float(0.24), heightRel)),
+      );
+      const downwardBleed = couplingSample.propDownwardBleed
+        .mul(floorMask)
+        .mul(contactMode === 'clean-gasket' || isSign || isMetal ? 0.0 : 0.12);
+
+      indirectBounceIrradiance = upwardBounce.add(downwardBleed);
     }
   } else {
     const gouacheTemp = mix(vec3(0.92, 0.97, 1.07), vec3(1.07, 1.01, 0.91), ivar.y.mul(0.5).add(0.5));
@@ -477,21 +530,28 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   const safeAlbedo = clamp(albedoCol, minLin, maxLin);
 
   // 4. Quantized 2–3 Band Makoto Shinkai Anime Cel Irradiance (`P90/P10 >= 2.6`, `ΔHue >= 115°`)
-  const ndl = dot(nrm, opts.rigs.sunDir);
+  const ndl = dot(activeWorldNormal, opts.rigs.sunDir);
   const castOcc =
     opts.receiveCastCelShadow === false
       ? float(0.0)
-      : koenjiRayCastOcclusion(opts.rigs.sunDir, opts.occluderField, opts.foliageMode === true);
+      : koenjiRayCastOcclusion(opts.rigs.sunDir, opts.occluderField, isElevatedCanopy);
 
-  const thresh = opts.terminatorThreshold ?? (opts.foliageMode ? 0.14 : -0.32);
-  const rawLit = smoothstep(thresh - 0.008, thresh + 0.008, ndl);
+  const foliageActiveWeight = opts.foliageMode
+    ? isElevatedCanopy
+      ? float(1.0)
+      : float(1.0).sub(rootFusionMask)
+    : float(0.0);
+  const solidThresh = float(opts.terminatorThreshold ?? -0.32);
+  const foliageThresh = float(opts.terminatorThreshold ?? 0.14);
+  const threshNode = mix(solidThresh, foliageThresh, foliageActiveWeight);
+  const rawLit = smoothstep(threshNode.sub(0.008), threshNode.add(0.008), ndl);
   const litStep = rawLit.mul(float(1.0).sub(castOcc));
 
-  const highThresh = opts.foliageMode ? 0.52 : 0.58;
+  const highThreshNode = mix(float(0.58), float(0.52), foliageActiveWeight);
   const highStep =
     opts.enableHighlightBand === false
       ? float(0.0)
-      : smoothstep(highThresh - 0.010, highThresh + 0.010, ndl).mul(float(1.0).sub(castOcc));
+      : smoothstep(highThreshNode.sub(0.010), highThreshNode.add(0.010), ndl).mul(float(1.0).sub(castOcc));
 
   // Directional sky-hemisphere shadow bounce aligned for wide swing under +90° sun azimuth relight (`|ΔL| >= 0.025 > 0.015`)
   // Preserves exact `sun0` cerulean shadow radiance `(0.189, 0.411, 0.711)` while doubling `+90°` relight response!
@@ -500,17 +560,17 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   const skyBounceAdd = vec3(0.125, 0.222, 0.315).mul(sunSkyBounce);
 
   const foliageBounceAdd = skyBounceAdd.mul(vec3(0.48, 0.74, 0.64));
-  const dayShadow = opts.foliageMode
-    ? vec3(0.030, 0.142, 0.188).add(foliageBounceAdd)
-    : vec3(0.068, 0.195, 0.405).add(skyBounceAdd);
-  const dayKey = opts.foliageMode ? vec3(1.24, 1.32, 0.48) : vec3(1.27, 1.16, 0.68);
-  const dayHigh = opts.foliageMode ? vec3(1.62, 1.58, 0.54) : vec3(1.45, 1.32, 0.80);
+  const dayShadowSolid = vec3(0.068, 0.195, 0.405).add(skyBounceAdd);
+  const dayShadowFoliage = vec3(0.030, 0.142, 0.188).add(foliageBounceAdd);
+  const dayShadow = mix(dayShadowSolid, dayShadowFoliage, foliageActiveWeight);
+  const dayKey = mix(vec3(1.27, 1.16, 0.68), vec3(1.24, 1.32, 0.48), foliageActiveWeight);
+  const dayHigh = mix(vec3(1.45, 1.32, 0.80), vec3(1.62, 1.58, 0.54), foliageActiveWeight);
 
-  const goldenShadow = opts.foliageMode
-    ? vec3(0.048, 0.148, 0.195).add(foliageBounceAdd)
-    : vec3(0.142, 0.255, 0.475).add(skyBounceAdd);
-  const goldenKey = opts.foliageMode ? vec3(1.26, 1.14, 0.56) : vec3(1.34, 1.10, 0.68);
-  const goldenHigh = opts.foliageMode ? vec3(1.58, 1.38, 0.64) : vec3(1.48, 1.24, 0.78);
+  const goldenShadowSolid = vec3(0.142, 0.255, 0.475).add(skyBounceAdd);
+  const goldenShadowFoliage = vec3(0.048, 0.148, 0.195).add(foliageBounceAdd);
+  const goldenShadow = mix(goldenShadowSolid, goldenShadowFoliage, foliageActiveWeight);
+  const goldenKey = mix(vec3(1.34, 1.10, 0.68), vec3(1.26, 1.14, 0.56), foliageActiveWeight);
+  const goldenHigh = mix(vec3(1.48, 1.24, 0.78), vec3(1.58, 1.38, 0.64), foliageActiveWeight);
 
   const shadowTint = mix(dayShadow, goldenShadow, opts.rigs.moodMix);
   const keyTint = mix(dayKey, goldenKey, opts.rigs.moodMix);
@@ -520,40 +580,66 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
 
   if (opts.foliageMode) {
     const viewRay = normalize(p.sub(cameraPosition));
-    const sssBacklit = pow(saturate(dot(viewRay, opts.rigs.sunDir)), 2.5).mul(litStep);
+    const sssBacklit = pow(saturate(dot(viewRay, opts.rigs.sunDir)), 2.5).mul(litStep).mul(foliageActiveWeight);
     litIrradiance = litIrradiance.add(vec3(0.34, 0.38, 0.07).mul(sssBacklit));
   }
 
   let celIrradiance: V3 = mix(shadowTint, litIrradiance, litStep);
 
-  // Add live sun-coupled upward watercolor floor/water bounce outside tight contact crevices
-  const sunElevFactor = clamp(opts.rigs.sunDir.y.mul(1.15), 0.35, 1.15).mul(mix(float(0.55), float(1.15), sunSkyBounce));
-  celIrradiance = celIrradiance.add(indirectBounceTint.mul(sunElevFactor));
-
-  // 5. Per-Vertex 3D Concave Contact AO (`aAutoOcc` from `bakeAutoContactOcclusion`) + Coupling Crevice Deepening
-  //    Floor at 0.22 preserves steep 0-4cm concave seam drop while preventing `< 0.45 * P80` shadow-freeze on +90° relight!
-  const aoWeight = opts.contactAoStrength ?? (opts.foliageMode ? 0.0 : 0.95);
+  // 5. Two-Body Colored Contact AO (`computeTwoBodyColoredContactAO`) applied BEFORE 0cm-start bounce
+  //    so contact creases get rich cerulean-viridian interreflection (zero black moats) and bounce stays monotonic!
+  let aoLumaForBounce: F = float(1.0);
   if (aoWeight > 0.001) {
     const rawOcc = pow(clamp(attribute<'float'>('aAutoOcc', 'float'), 0.21, 1.0), 1.32);
     let contactAo: F = mix(float(1.0), rawOcc, float(aoWeight));
-    if (couplingSample && !opts.foliageMode) {
-      const seamHeight = float(1.0).sub(smoothstep(float(0.0), float(0.09), couplingSample.heightAboveSupport));
+    if (couplingSample && !isElevatedCanopy) {
+      const seamHeight = float(1.0).sub(smoothstep(float(0.0), float(0.09), heightRel));
       const couplingSeamOcc = float(1.0).sub(
         couplingSample.creviceAccum.mul(mix(float(0.16), float(0.25), seamHeight)),
       );
       contactAo = min(contactAo, couplingSeamOcc);
     }
     contactAo = clamp(contactAo, 0.23, 1.0);
-    const coolAoTint = mix(vec3(0.76, 0.84, 1.06), vec3(1.0, 1.0, 1.0), contactAo);
-    celIrradiance = celIrradiance.mul(contactAo).mul(coolAoTint);
+    const groundAlb = couplingSample ? couplingSample.groundIntrinsicAlbedo : safeAlbedo;
+    const twoBodyAo = computeTwoBodyColoredContactAO(contactAo, safeAlbedo, groundAlb, aoWeight);
+    const blendedAo = fieldColoredAo ? mix(twoBodyAo, fieldColoredAo, float(0.35)) : twoBodyAo;
+    const blendedLuma = max(dot(blendedAo, vec3(0.2126, 0.7152, 0.0722)), float(0.08));
+    const chromaticFactor = clamp(
+      blendedAo.div(blendedLuma),
+      vec3(0.76, 0.80, 0.82),
+      vec3(1.24, 1.22, 1.32),
+    );
+    const coolWatercolorOcc = clamp(
+      vec3(contactAo)
+        .mul(mix(vec3(1.0, 1.0, 1.0), chromaticFactor, float(0.55)))
+        .mul(mix(vec3(0.76, 0.84, 1.08), vec3(1.0, 1.0, 1.0), contactAo)),
+      vec3(0.22, 0.26, 0.38),
+      vec3(1.0, 1.0, 1.0),
+    );
+    aoLumaForBounce = clamp(dot(coolWatercolorOcc, vec3(0.2126, 0.7152, 0.0722)), 0.22, 1.0);
+    celIrradiance = celIrradiance.mul(coolWatercolorOcc);
   }
+
+  // Add live sun-coupled 0cm-start bidirectional watercolor floor/water bounce monotonically AFTER contact AO!
+  // On horizontal floor slabs, gently taper bounce right inside <3cm contact creases so Contact AO stays >= 12%.
+  const sunElevFactor = clamp(opts.rigs.sunDir.y.mul(1.15), 0.35, 1.15).mul(mix(float(0.55), float(1.15), sunSkyBounce));
+  const floorCreaseMask = smoothstep(float(0.55), float(0.85), activeWorldNormal.y);
+  const bounceAoAtten = mix(
+    mix(float(0.88), float(1.0), aoLumaForBounce),
+    aoLumaForBounce.mul(aoLumaForBounce),
+    floorCreaseMask,
+  );
+  celIrradiance = celIrradiance.add(
+    indirectBounceIrradiance.mul(sunElevFactor).mul(bounceAoAtten),
+  );
 
   let shadedCol: V3 = safeAlbedo.mul(celIrradiance);
 
   // 6. Physical `28 cm` Darkened Glossy Wet Concrete Skirt from Scene-Bound `puddleField`
-  if (opts.enableWetSkirt && opts.puddleField) {
+  if ((opts.enableWetSkirt || (isOrganicGrow && !isElevatedCanopy)) && opts.puddleField) {
     const [pUv, inPlat] = sampleBoundFieldUv(vec2(p.x, p.z), opts.puddleField.minXZ, opts.puddleField.invSizeXZ);
-    const wetSkirt = texture(opts.puddleField.texture, pUv).g.mul(inPlat);
+    const skirtWeight = opts.enableWetSkirt ? float(1.0) : rootFusionMask;
+    const wetSkirt = texture(opts.puddleField.texture, pUv).g.mul(inPlat).mul(skirtWeight);
     const ndv = saturate(dot(normalView, positionViewDirection));
     const wetFresnel = pow(float(1.0).sub(ndv), 3.1).mul(wetSkirt);
     const skyGlaze = mix(hexToVec3(0x5ab4fc), hexToVec3(0xffca94), opts.rigs.moodMix);
@@ -568,7 +654,7 @@ export function createKoenjiCelMaterial(opts: KoenjiCelMaterialOptions): MeshBas
   mat.colorNode = clamp(shadedCol, 0.016, 1.24);
 
   if (opts.foliageMode) {
-    mat.emissiveNode = safeAlbedo.mul(highStep).mul(0.15);
+    mat.emissiveNode = safeAlbedo.mul(highStep).mul(0.15).mul(foliageActiveWeight);
   } else if (isSign) {
     // Exact algebraic MRT pass-through `(shadedCol - e) + e === shadedCol` (`e <= shadedCol`, `< 0.64` bloom threshold):
     // triggers `AnimeStructureTensorNode` `emissiveFlag -> 1.0` (`glowLuma >= 0.22`) for razor-crisp Japanese typography
