@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
-import { attribute } from 'three/tsl';
+import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Node, type NodeBuilder } from 'three/webgpu';
+import { attribute, float } from 'three/tsl';
 
 function isComposableFloatNode(n: Node): n is Node<'float'> {
   return 'mul' in n && typeof (n as { mul?: unknown }).mul === 'function';
@@ -31,6 +31,12 @@ export interface AutoContactOcclusionOptions {
   readonly cloneSharedGeometries?: boolean;
   /** Optional custom mesh inclusion predicate overriding default solid-static classification. */
   readonly shouldIncludeMesh?: (mesh: THREE.Mesh) => boolean;
+  /** Subdivide coarse triangles within `seamProximityMeters` of neighbor OBBs purely in 3D world space (camera-invariant; default `false`). */
+  readonly refineContactSeams?: boolean;
+  /** Target maximum world-space edge length in meters near contact seams when `refineContactSeams` is true (default `0.18`). */
+  readonly maxSeamEdgeMeters?: number;
+  /** 3D world-space proximity threshold in meters around neighbor OBBs triggering seam refinement (default `0.25`). */
+  readonly seamProximityMeters?: number;
 }
 
 export interface AutoContactOcclusionStats {
@@ -56,6 +62,10 @@ export interface AutoContactOcclusionStats {
   readonly minFactor: number;
   /** Mean baked AO factor across all occluded vertices (`1.0` if none). */
   readonly meanOccludedFactor: number;
+  /** Receiver meshes subdivided near 3D contact seams when `refineContactSeams` is true. */
+  readonly refinedMeshes: number;
+  /** Vertices added by camera-invariant 3D contact-seam subdivision. */
+  readonly addedSeamVertices: number;
 }
 
 const NON_SOLID_ATTACHMENTS = new Set(['foliage-card', 'water-plane', 'decal']);
@@ -285,10 +295,519 @@ function getLocalSubBoxes(geom: THREE.BufferGeometry): LocalSubBoxCache {
 }
 
 /**
- * TSL node helper reading the baked per-vertex concave contact AO factor (`[minOcclusion, 1.0]`).
+ * Purely 3D world-space Triangle-vs-Expanded-OBB proximity test (camera-invariant).
+ * Catches large floor/wall triangles whose corners lie far from a resting prop whose OBB pierces/touches the interior.
+ */
+function triangleNearAnyObb(
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  x2: number,
+  y2: number,
+  z2: number,
+  nearProxies: number[],
+  proxyData: Float32Array,
+  prox: number,
+): boolean {
+  const tMinX = Math.min(x0, x1, x2);
+  const tMinY = Math.min(y0, y1, y2);
+  const tMinZ = Math.min(z0, z1, z2);
+  const tMaxX = Math.max(x0, x1, x2);
+  const tMaxY = Math.max(y0, y1, y2);
+  const tMaxZ = Math.max(z0, z1, z2);
+
+  const e01x = x1 - x0, e01y = y1 - y0, e01z = z1 - z0;
+  const e12x = x2 - x1, e12y = y2 - y1, e12z = z2 - z1;
+  const e20x = x0 - x2, e20y = y0 - y2, e20z = z0 - z2;
+
+  let fnx = e01y * -e20z - e01z * -e20y;
+  let fny = e01z * -e20x - e01x * -e20z;
+  let fnz = e01x * -e20y - e01y * -e20x;
+  const fnLen = Math.hypot(fnx, fny, fnz);
+  const hasFaceNormal = fnLen > 1e-9;
+  if (hasFaceNormal) {
+    const invFn = 1 / fnLen;
+    fnx *= invFn;
+    fny *= invFn;
+    fnz *= invFn;
+  }
+
+  let n0x = fny * e01z - fnz * e01y;
+  let n0y = fnz * e01x - fnx * e01z;
+  let n0z = fnx * e01y - fny * e01x;
+  const n0Len = Math.hypot(n0x, n0y, n0z);
+  if (n0Len > 1e-9) { n0x /= n0Len; n0y /= n0Len; n0z /= n0Len; }
+
+  let n1x = fny * e12z - fnz * e12y;
+  let n1y = fnz * e12x - fnx * e12z;
+  let n1z = fnx * e12y - fny * e12x;
+  const n1Len = Math.hypot(n1x, n1y, n1z);
+  if (n1Len > 1e-9) { n1x /= n1Len; n1y /= n1Len; n1z /= n1Len; }
+
+  let n2x = fny * e20z - fnz * e20y;
+  let n2y = fnz * e20x - fnx * e20z;
+  let n2z = fnx * e20y - fny * e20x;
+  const n2Len = Math.hypot(n2x, n2y, n2z);
+  if (n2Len > 1e-9) { n2x /= n2Len; n2y /= n2Len; n2z /= n2Len; }
+
+  for (let i = 0; i < nearProxies.length; i++) {
+    const po = nearProxies[i] * 18;
+    const cx = proxyData[po], cy = proxyData[po + 1], cz = proxyData[po + 2];
+    const wx = proxyData[po + 15] + prox;
+    const wy = proxyData[po + 16] + prox;
+    const wz = proxyData[po + 17] + prox;
+
+    if (tMaxX < cx - wx || tMinX > cx + wx) continue;
+    if (tMaxY < cy - wy || tMinY > cy + wy) continue;
+    if (tMaxZ < cz - wz || tMinZ > cz + wz) continue;
+
+    const u0x = proxyData[po + 3], u0y = proxyData[po + 4], u0z = proxyData[po + 5];
+    const u1x = proxyData[po + 6], u1y = proxyData[po + 7], u1z = proxyData[po + 8];
+    const u2x = proxyData[po + 9], u2y = proxyData[po + 10], u2z = proxyData[po + 11];
+    const e0 = proxyData[po + 12], e1 = proxyData[po + 13], e2 = proxyData[po + 14];
+
+    const dx0 = x0 - cx, dy0 = y0 - cy, dz0 = z0 - cz;
+    const dx1 = x1 - cx, dy1 = y1 - cy, dz1 = z1 - cz;
+    const dx2 = x2 - cx, dy2 = y2 - cy, dz2 = z2 - cz;
+
+    // 1. SAT along the 3 OBB unit axes
+    const p00 = dx0 * u0x + dy0 * u0y + dz0 * u0z;
+    const p10 = dx1 * u0x + dy1 * u0y + dz1 * u0z;
+    const p20 = dx2 * u0x + dy2 * u0y + dz2 * u0z;
+    if (Math.min(p00, p10, p20) > e0 + prox || Math.max(p00, p10, p20) < -e0 - prox) continue;
+
+    const p01 = dx0 * u1x + dy0 * u1y + dz0 * u1z;
+    const p11 = dx1 * u1x + dy1 * u1y + dz1 * u1z;
+    const p21 = dx2 * u1x + dy2 * u1y + dz2 * u1z;
+    if (Math.min(p01, p11, p21) > e1 + prox || Math.max(p01, p11, p21) < -e1 - prox) continue;
+
+    const p02 = dx0 * u2x + dy0 * u2y + dz0 * u2z;
+    const p12 = dx1 * u2x + dy1 * u2y + dz1 * u2z;
+    const p22 = dx2 * u2x + dy2 * u2y + dz2 * u2z;
+    if (Math.min(p02, p12, p22) > e2 + prox || Math.max(p02, p12, p22) < -e2 - prox) continue;
+
+    // 2. SAT along triangle face normal (with front-hemisphere check so underside slabs don't trigger top face splits)
+    if (hasFaceNormal) {
+      const rObb =
+        e0 * Math.abs(fnx * u0x + fny * u0y + fnz * u0z) +
+        e1 * Math.abs(fnx * u1x + fny * u1y + fnz * u1z) +
+        e2 * Math.abs(fnx * u2x + fny * u2y + fnz * u2z);
+      const signedPlaneDist = (cx - x0) * fnx + (cy - y0) * fny + (cz - z0) * fnz;
+      if (Math.abs(signedPlaneDist) > rObb + prox) continue;
+      if (signedPlaneDist + rObb < 0.016) continue;
+
+      // 3. SAT along in-plane outward edge normals
+      if (n0Len > 1e-9) {
+        const s0 = dx0 * n0x + dy0 * n0y + dz0 * n0z;
+        const s1 = dx1 * n0x + dy1 * n0y + dz1 * n0z;
+        const s2 = dx2 * n0x + dy2 * n0y + dz2 * n0z;
+        const rEdge =
+          e0 * Math.abs(n0x * u0x + n0y * u0y + n0z * u0z) +
+          e1 * Math.abs(n0x * u1x + n0y * u1y + n0z * u1z) +
+          e2 * Math.abs(n0x * u2x + n0y * u2y + n0z * u2z);
+        if (Math.min(s0, s1, s2) > rEdge + prox || Math.max(s0, s1, s2) < -rEdge - prox) continue;
+      }
+      if (n1Len > 1e-9) {
+        const s0 = dx0 * n1x + dy0 * n1y + dz0 * n1z;
+        const s1 = dx1 * n1x + dy1 * n1y + dz1 * n1z;
+        const s2 = dx2 * n1x + dy2 * n1y + dz2 * n1z;
+        const rEdge =
+          e0 * Math.abs(n1x * u0x + n1y * u0y + n1z * u0z) +
+          e1 * Math.abs(n1x * u1x + n1y * u1y + n1z * u1z) +
+          e2 * Math.abs(n1x * u2x + n1y * u2y + n1z * u2z);
+        if (Math.min(s0, s1, s2) > rEdge + prox || Math.max(s0, s1, s2) < -rEdge - prox) continue;
+      }
+      if (n2Len > 1e-9) {
+        const s0 = dx0 * n2x + dy0 * n2y + dz0 * n2z;
+        const s1 = dx1 * n2x + dy1 * n2y + dz1 * n2z;
+        const s2 = dx2 * n2x + dy2 * n2y + dz2 * n2z;
+        const rEdge =
+          e0 * Math.abs(n2x * u0x + n2y * u0y + n2z * u0z) +
+          e1 * Math.abs(n2x * u1x + n2y * u1y + n2z * u1z) +
+          e2 * Math.abs(n2x * u2x + n2y * u2y + n2z * u2z);
+        if (Math.min(s0, s1, s2) > rEdge + prox || Math.max(s0, s1, s2) < -rEdge - prox) continue;
+      }
+    }
+
+    return true;
+  }
+  return false;
+}
+
+function edgeHashKey(a: number, b: number): number {
+  const lo = a < b ? a : b;
+  const hi = a < b ? b : a;
+  return lo * 16777216 + hi;
+}
+
+/**
+ * 100% camera-invariant Red-Green conformal 3D contact-seam mesh subdivision.
+ * Splits coarse triangles near neighbor OBBs (`<= seamProximityMeters`) until edges near seams are `<= maxSeamEdgeMeters`.
+ */
+function refineMeshContactSeams(
+  mesh: THREE.Mesh,
+  matrixWorld: THREE.Matrix4,
+  eIdx: number,
+  proxyData: Float32Array,
+  proxyOwner: Int32Array,
+  proxyCount: number,
+  entryAabbs: Float32Array,
+  maxSeamEdgeMeters: number,
+  seamProximityMeters: number,
+): number {
+  const geom = mesh.geometry;
+  const posAttr = geom.getAttribute('position') as THREE.BufferAttribute | undefined;
+  if (!posAttr || ('isInterleavedBufferAttribute' in posAttr && posAttr.isInterleavedBufferAttribute)) {
+    return 0;
+  }
+
+  const ao = eIdx * 6;
+  const eMinX = entryAabbs[ao], eMinY = entryAabbs[ao + 1], eMinZ = entryAabbs[ao + 2];
+  const eMaxX = entryAabbs[ao + 3], eMaxY = entryAabbs[ao + 4], eMaxZ = entryAabbs[ao + 5];
+
+  const nearProxies: number[] = [];
+  for (let p = 0; p < proxyCount; p++) {
+    if (proxyOwner[p] === eIdx) continue;
+    const po = p * 18;
+    const cx = proxyData[po], cy = proxyData[po + 1], cz = proxyData[po + 2];
+    const wx = proxyData[po + 15] + seamProximityMeters;
+    const wy = proxyData[po + 16] + seamProximityMeters;
+    const wz = proxyData[po + 17] + seamProximityMeters;
+    if (
+      cx + wx < eMinX || cx - wx > eMaxX ||
+      cy + wy < eMinY || cy - wy > eMaxY ||
+      cz + wz < eMinZ || cz - wz > eMaxZ
+    ) {
+      continue;
+    }
+    nearProxies.push(p);
+  }
+  if (nearProxies.length === 0) return 0;
+
+  if (!geom.getAttribute('normal')) {
+    geom.computeVertexNormals();
+  }
+
+  const origVCount = posAttr.count;
+  const idxAttr = geom.getIndex();
+  const origTriCount = Math.floor((idxAttr ? idxAttr.count : origVCount) / 3);
+  if (origTriCount <= 0 || origTriCount >= 16000) return 0;
+
+  const m = matrixWorld.elements;
+  const m0 = m[0], m1 = m[1], m2 = m[2];
+  const m4 = m[4], m5 = m[5], m6 = m[6];
+  const m8 = m[8], m9 = m[9], m10 = m[10];
+  const m12 = m[12], m13 = m[13], m14 = m[14];
+
+  const worldPts: number[] = new Array(origVCount * 3);
+  for (let v = 0; v < origVCount; v++) {
+    const lx = posAttr.getX(v);
+    const ly = posAttr.getY(v);
+    const lz = posAttr.getZ(v);
+    const o = v * 3;
+    worldPts[o] = m0 * lx + m4 * ly + m8 * lz + m12;
+    worldPts[o + 1] = m1 * lx + m5 * ly + m9 * lz + m13;
+    worldPts[o + 2] = m2 * lx + m6 * ly + m10 * lz + m14;
+  }
+
+  const maxEdgeSq = maxSeamEdgeMeters * maxSeamEdgeMeters;
+  let anyNeedsRefine = false;
+  for (let t = 0; t < origTriCount; t++) {
+    const a = idxAttr ? idxAttr.getX(t * 3) : t * 3;
+    const b = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
+    const c = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
+    const a3 = a * 3, b3 = b * 3, c3 = c * 3;
+    const x0 = worldPts[a3], y0 = worldPts[a3 + 1], z0 = worldPts[a3 + 2];
+    const x1 = worldPts[b3], y1 = worldPts[b3 + 1], z1 = worldPts[b3 + 2];
+    const x2 = worldPts[c3], y2 = worldPts[c3 + 1], z2 = worldPts[c3 + 2];
+    const l01 = (x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2;
+    const l12 = (x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2;
+    const l20 = (x0 - x2) ** 2 + (y0 - y2) ** 2 + (z0 - z2) ** 2;
+    if (Math.max(l01, l12, l20) <= maxEdgeSq) continue;
+    if (triangleNearAnyObb(x0, y0, z0, x1, y1, z1, x2, y2, z2, nearProxies, proxyData, seamProximityMeters)) {
+      anyNeedsRefine = true;
+      break;
+    }
+  }
+  if (!anyNeedsRefine) return 0;
+
+  // Snapshot all float BufferAttributes into expandable JS arrays for conformal vertex interpolation
+  interface AttrWork {
+    readonly name: string;
+    readonly itemSize: number;
+    readonly normalized: boolean;
+    readonly data: number[];
+    readonly isDirection3: boolean;
+  }
+
+  const attrWorks: AttrWork[] = [];
+  for (const key of Object.keys(geom.attributes)) {
+    const attr = geom.attributes[key];
+    if (!(attr instanceof THREE.BufferAttribute)) continue;
+    if ('isInterleavedBufferAttribute' in attr && attr.isInterleavedBufferAttribute) continue;
+    const itemSize = attr.itemSize;
+    const data: number[] = new Array(origVCount * itemSize);
+    for (let v = 0; v < origVCount; v++) {
+      const o = v * itemSize;
+      for (let k = 0; k < itemSize; k++) {
+        data[o + k] = attr.array[o + k];
+      }
+    }
+    attrWorks.push({
+      name: key,
+      itemSize,
+      normalized: attr.normalized,
+      data,
+      isDirection3: key === 'normal' && itemSize === 3,
+    });
+  }
+
+  let vCount = origVCount;
+  let triIndices: number[] = new Array(origTriCount * 3);
+  let triGroupIds: number[] = new Array(origTriCount).fill(-1);
+  if (idxAttr) {
+    for (let i = 0; i < origTriCount * 3; i++) triIndices[i] = idxAttr.getX(i);
+  } else {
+    for (let i = 0; i < origTriCount * 3; i++) triIndices[i] = i;
+  }
+
+  const hasGroups = geom.groups.length > 0;
+  if (hasGroups) {
+    for (let g = 0; g < geom.groups.length; g++) {
+      const grp = geom.groups[g];
+      const tStart = Math.floor(grp.start / 3);
+      const tEnd = Math.min(origTriCount, Math.floor((grp.start + grp.count) / 3));
+      for (let t = tStart; t < tEnd; t++) {
+        triGroupIds[t] = grp.materialIndex ?? 0;
+      }
+    }
+  }
+
+  const MAX_DEPTH = 9;
+  const MAX_TRIS = 2400;
+
+  for (let depth = 0; depth < MAX_DEPTH; depth++) {
+    const triCount = Math.floor(triIndices.length / 3);
+    if (triCount >= MAX_TRIS) break;
+
+    const edgeMid = new Map<number, number>();
+    const getOrCreateMid = (a: number, b: number): number => {
+      const key = edgeHashKey(a, b);
+      const existing = edgeMid.get(key);
+      if (existing !== undefined) return existing;
+
+      const nv = vCount++;
+      const a3 = a * 3, b3 = b * 3;
+      worldPts.push(
+        0.5 * (worldPts[a3] + worldPts[b3]),
+        0.5 * (worldPts[a3 + 1] + worldPts[b3 + 1]),
+        0.5 * (worldPts[a3 + 2] + worldPts[b3 + 2]),
+      );
+
+      for (let w = 0; w < attrWorks.length; w++) {
+        const aw = attrWorks[w];
+        const s = aw.itemSize;
+        const aoOff = a * s;
+        const boOff = b * s;
+        if (aw.isDirection3) {
+          let nx = 0.5 * (aw.data[aoOff] + aw.data[boOff]);
+          let ny = 0.5 * (aw.data[aoOff + 1] + aw.data[boOff + 1]);
+          let nz = 0.5 * (aw.data[aoOff + 2] + aw.data[boOff + 2]);
+          const nl = Math.hypot(nx, ny, nz);
+          if (nl > 1e-6) { nx /= nl; ny /= nl; nz /= nl; } else { ny = 1; }
+          aw.data.push(nx, ny, nz);
+        } else {
+          for (let k = 0; k < s; k++) {
+            aw.data.push(0.5 * (aw.data[aoOff + k] + aw.data[boOff + k]));
+          }
+        }
+      }
+
+      edgeMid.set(key, nv);
+      return nv;
+    };
+
+    // Pass A: Create midpoint vertices on coarse edges of triangles near neighbor OBBs
+    for (let t = 0; t < triCount; t++) {
+      const a = triIndices[t * 3];
+      const b = triIndices[t * 3 + 1];
+      const c = triIndices[t * 3 + 2];
+      const a3 = a * 3, b3 = b * 3, c3 = c * 3;
+      const x0 = worldPts[a3], y0 = worldPts[a3 + 1], z0 = worldPts[a3 + 2];
+      const x1 = worldPts[b3], y1 = worldPts[b3 + 1], z1 = worldPts[b3 + 2];
+      const x2 = worldPts[c3], y2 = worldPts[c3 + 1], z2 = worldPts[c3 + 2];
+
+      const l01 = (x1 - x0) ** 2 + (y1 - y0) ** 2 + (z1 - z0) ** 2;
+      const l12 = (x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2;
+      const l20 = (x0 - x2) ** 2 + (y0 - y2) ** 2 + (z0 - z2) ** 2;
+      if (Math.max(l01, l12, l20) <= maxEdgeSq) continue;
+      if (!triangleNearAnyObb(x0, y0, z0, x1, y1, z1, x2, y2, z2, nearProxies, proxyData, seamProximityMeters)) {
+        continue;
+      }
+
+      if (l01 > maxEdgeSq) getOrCreateMid(a, b);
+      if (l12 > maxEdgeSq) getOrCreateMid(b, c);
+      if (l20 > maxEdgeSq) getOrCreateMid(c, a);
+    }
+
+    if (edgeMid.size === 0) break;
+
+    // Pass B: Conformal Red-Green closure across all triangles sharing split edges
+    const nextIndices: number[] = [];
+    const nextGroupIds: number[] = [];
+    const emitTri = (i0: number, i1: number, i2: number, gid: number): void => {
+      nextIndices.push(i0, i1, i2);
+      nextGroupIds.push(gid);
+    };
+    const worldDistSq = (u: number, v: number): number => {
+      const u3 = u * 3, v3 = v * 3;
+      return (
+        (worldPts[u3] - worldPts[v3]) ** 2 +
+        (worldPts[u3 + 1] - worldPts[v3 + 1]) ** 2 +
+        (worldPts[u3 + 2] - worldPts[v3 + 2]) ** 2
+      );
+    };
+
+    for (let t = 0; t < triCount; t++) {
+      const a = triIndices[t * 3];
+      const b = triIndices[t * 3 + 1];
+      const c = triIndices[t * 3 + 2];
+      const gid = triGroupIds[t];
+
+      const mAB = edgeMid.get(edgeHashKey(a, b));
+      const mBC = edgeMid.get(edgeHashKey(b, c));
+      const mCA = edgeMid.get(edgeHashKey(c, a));
+      const splitCount = (mAB !== undefined ? 1 : 0) + (mBC !== undefined ? 1 : 0) + (mCA !== undefined ? 1 : 0);
+
+      if (splitCount === 0) {
+        emitTri(a, b, c, gid);
+      } else if (splitCount === 3) {
+        emitTri(a, mAB!, mCA!, gid);
+        emitTri(mAB!, b, mBC!, gid);
+        emitTri(mCA!, mBC!, c, gid);
+        emitTri(mAB!, mBC!, mCA!, gid);
+      } else if (splitCount === 1) {
+        if (mAB !== undefined) {
+          emitTri(a, mAB, c, gid);
+          emitTri(mAB, b, c, gid);
+        } else if (mBC !== undefined) {
+          emitTri(b, mBC, a, gid);
+          emitTri(mBC, c, a, gid);
+        } else {
+          emitTri(c, mCA!, b, gid);
+          emitTri(mCA!, a, b, gid);
+        }
+      } else {
+        // 2 edges split: rotate so split edges flank v0 -> (v0, v1) and (v2, v0)
+        let v0 = a, v1 = b, v2 = c, m01 = mAB, m20 = mCA;
+        if (mAB !== undefined && mBC !== undefined) {
+          v0 = b; v1 = c; v2 = a; m01 = mBC; m20 = mAB;
+        } else if (mBC !== undefined && mCA !== undefined) {
+          v0 = c; v1 = a; v2 = b; m01 = mCA; m20 = mBC;
+        }
+        emitTri(v0, m01!, m20!, gid);
+        if (worldDistSq(m01!, v2) <= worldDistSq(m20!, v1)) {
+          emitTri(m01!, v1, v2, gid);
+          emitTri(m01!, v2, m20!, gid);
+        } else {
+          emitTri(m01!, v1, m20!, gid);
+          emitTri(v1, v2, m20!, gid);
+        }
+      }
+    }
+
+    triIndices = nextIndices;
+    triGroupIds = nextGroupIds;
+  }
+
+  const addedVertices = vCount - origVCount;
+  if (addedVertices <= 0) return 0;
+
+  // Rebuild BufferGeometry preserving all attributes, material groups, and userData
+  const refinedGeom = new THREE.BufferGeometry();
+  refinedGeom.name = geom.name;
+  refinedGeom.userData = { ...geom.userData };
+
+  for (let w = 0; w < attrWorks.length; w++) {
+    const aw = attrWorks[w];
+    const buf = new THREE.Float32BufferAttribute(new Float32Array(aw.data), aw.itemSize, aw.normalized);
+    refinedGeom.setAttribute(aw.name, buf);
+  }
+
+  if (hasGroups) {
+    // Sort triangles by materialIndex so contiguous groups remain valid
+    const finalTriCount = Math.floor(triIndices.length / 3);
+    const triOrder = new Array<number>(finalTriCount);
+    for (let t = 0; t < finalTriCount; t++) triOrder[t] = t;
+    triOrder.sort((ta, tb) => triGroupIds[ta] - triGroupIds[tb]);
+
+    const sortedIndices = new Array<number>(finalTriCount * 3);
+    let curGroupMat = triGroupIds[triOrder[0]];
+    let curGroupStart = 0;
+    for (let k = 0; k < finalTriCount; k++) {
+      const t = triOrder[k];
+      sortedIndices[k * 3] = triIndices[t * 3];
+      sortedIndices[k * 3 + 1] = triIndices[t * 3 + 1];
+      sortedIndices[k * 3 + 2] = triIndices[t * 3 + 2];
+      const matIdx = triGroupIds[t];
+      if (matIdx !== curGroupMat) {
+        if (curGroupMat >= 0) {
+          refinedGeom.addGroup(curGroupStart, k * 3 - curGroupStart, curGroupMat);
+        }
+        curGroupMat = matIdx;
+        curGroupStart = k * 3;
+      }
+    }
+    if (curGroupMat >= 0) {
+      refinedGeom.addGroup(curGroupStart, finalTriCount * 3 - curGroupStart, curGroupMat);
+    }
+    triIndices = sortedIndices;
+  }
+
+  const indexArr = vCount <= 65535 ? new Uint16Array(triIndices) : new Uint32Array(triIndices);
+  refinedGeom.setIndex(new THREE.BufferAttribute(indexArr, 1));
+  refinedGeom.computeBoundingBox();
+  refinedGeom.computeBoundingSphere();
+
+  mesh.geometry = refinedGeom;
+  return addedVertices;
+}
+
+class SafeAutoContactAoNode extends Node {
+  static get type(): string {
+    return 'SafeAutoContactAoNode';
+  }
+
+  private readonly attributeName: string;
+
+  constructor(attributeName = 'aAutoOcc') {
+    super('float');
+    this.attributeName = attributeName;
+    this.global = true;
+  }
+
+  override isCacheable(): boolean {
+    return false;
+  }
+
+  override setup(builder: NodeBuilder): Node {
+    const b = builder as NodeBuilder & { hasGeometryAttribute?: (name: string) => boolean };
+    if (typeof b.hasGeometryAttribute === 'function' && b.hasGeometryAttribute(this.attributeName)) {
+      return attribute<'float'>(this.attributeName, 'float');
+    }
+    return float(1.0);
+  }
+}
+
+/**
+ * Warning-free TSL node helper reading the baked per-vertex concave contact AO factor (`[minOcclusion, 1.0]`),
+ * falling back cleanly to `1.0` when a material is shared with un-baked geometries (e.g. `InstancedMesh`).
  */
 export function autoContactAoNode(attributeName = 'aAutoOcc'): Node<'float'> {
-  return attribute<'float'>(attributeName, 'float');
+  return new SafeAutoContactAoNode(attributeName) as unknown as Node<'float'>;
 }
 
 /**
@@ -323,6 +842,9 @@ export function bakeAutoContactOcclusion(
   const enableClassicVertexColors = options.enableClassicVertexColors ?? false;
   const cloneSharedGeometries = options.cloneSharedGeometries ?? true;
   const includePredicate = options.shouldIncludeMesh ?? isSolidStaticMesh;
+  const refineContactSeams = options.refineContactSeams ?? false;
+  const maxSeamEdgeMeters = clamp(options.maxSeamEdgeMeters ?? 0.18, 0.04, 1.0);
+  const seamProximityMeters = clamp(options.seamProximityMeters ?? 0.25, 0.05, 1.0);
 
   root.updateWorldMatrix(true, true);
 
@@ -391,6 +913,8 @@ export function bakeAutoContactOcclusion(
       gridCells: 0,
       minFactor: 1,
       meanOccludedFactor: 1,
+      refinedMeshes: 0,
+      addedSeamVertices: 0,
     };
   }
 
@@ -517,6 +1041,31 @@ export function bakeAutoContactOcclusion(
     entryAabbs[ao + 5] = eMaxZ;
   }
 
+  let refinedMeshes = 0;
+  let addedSeamVertices = 0;
+  if (refineContactSeams) {
+    for (let i = 0; i < numEntries; i++) {
+      const entry = entries[i];
+      if (!entry.mesh) continue;
+      const added = refineMeshContactSeams(
+        entry.mesh,
+        entry.matrixWorld,
+        i,
+        proxyData,
+        proxyOwner,
+        proxyCount,
+        entryAabbs,
+        maxSeamEdgeMeters,
+        seamProximityMeters,
+      );
+      if (added > 0) {
+        entry.geometry = entry.mesh.geometry;
+        refinedMeshes++;
+        addedSeamVertices += added;
+      }
+    }
+  }
+
   // Flat zero-allocation CSR chained hash grid of `radius`-expanded OBB proxies -> O(1) 1-cell vertex query!
   const cellSize = Math.max(0.75, radius * 2.5);
   const invCell = 1 / cellSize;
@@ -609,11 +1158,13 @@ export function bakeAutoContactOcclusion(
 
     let autoAttr = geom.getAttribute(attrName) as THREE.BufferAttribute | undefined;
     let autoArr: Float32Array;
+    let addedAutoAttr = false;
     if (!autoAttr || autoAttr.count !== vCount) {
       autoArr = new Float32Array(vCount);
       autoArr.fill(1);
       autoAttr = new THREE.BufferAttribute(autoArr, 1);
       geom.setAttribute(attrName, autoAttr);
+      addedAutoAttr = true;
     } else {
       autoArr = autoAttr.array as Float32Array;
       autoArr.fill(1);
@@ -844,7 +1395,15 @@ export function bakeAutoContactOcclusion(
 
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const mat of mats) {
-      if (!mat || wiredMaterials.has(mat)) continue;
+      if (!mat) continue;
+      const mud = (mat.userData ?? (mat.userData = {})) as Record<string, unknown>;
+      if (mud.__worldCouplingAoWired === true) {
+        if (addedAutoAttr) {
+          mat.needsUpdate = true;
+        }
+        continue;
+      }
+      if (wiredMaterials.has(mat)) continue;
       wiredMaterials.add(mat);
       if (
         aoNodeShared &&
@@ -854,6 +1413,7 @@ export function bakeAutoContactOcclusion(
           mat.aoNode && isComposableFloatNode(mat.aoNode)
             ? mat.aoNode.mul(aoNodeShared)
             : aoNodeShared;
+        mud.__autoContactAoWired = true;
         mat.needsUpdate = true;
       } else if (enableClassicVertexColors && writeVertexColor) {
         mat.vertexColors = true;
@@ -876,5 +1436,7 @@ export function bakeAutoContactOcclusion(
     minFactor: Math.round(minFactor * 1000) / 1000,
     meanOccludedFactor:
       occludedVertices > 0 ? Math.round((occludedFactorSum / occludedVertices) * 1000) / 1000 : 1,
+    refinedMeshes,
+    addedSeamVertices,
   };
 }

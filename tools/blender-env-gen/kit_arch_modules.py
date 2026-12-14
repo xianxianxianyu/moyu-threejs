@@ -14,14 +14,18 @@ from mathutils import Vector
 
 from kit_builders_core import (
     add_beveled_box,
+    add_chamfered_prism_box,
     add_extruded_section_along_axis,
+    add_lathed_insulator,
     add_lofted_prism,
+    add_louver_grille_slats,
     add_pocketed_box,
     add_spline_tube,
     finalize_bmesh_object,
     make_empty,
     make_filleted_rect_section,
     make_ibeam_section,
+    make_u_gutter_section,
 )
 
 
@@ -46,7 +50,7 @@ def _add_rounded_window_frame(
     hy = win_len * 0.5
     hz = win_h * 0.5
     cr = min(corner_r, hy * 0.35, hz * 0.35)
-    c_segs = 3
+    c_segs = 2
     path_yz: list[tuple[float, float]] = []
     arc_defs = [
         (hy - cr, -hz + cr, -math.pi * 0.5, 0.0),
@@ -171,7 +175,7 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         (Vector((0, car_half_l, 0.01)), Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0)), (0.985, 0.996)),
     ]
     add_lofted_prism(bm_roof, roof_section, roof_frames)
-    finalize_bmesh_object(bm_roof, "e233_roof_cantrail_shell", mats["corrugated_roof"], root, u_scale=0.55)
+    finalize_bmesh_object(bm_roof, "e233_roof_cantrail_shell", mats["corrugated_roof"], root, u_scale=0.55, contact_mode="clean-gasket")
 
     # 2. Stainless Body Side Wall Spandrels, Pilasters & Curved Lower Skirt (SUS304 Wide-Body Profile)
     bm_body = bmesh.new()
@@ -282,24 +286,63 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     add_beveled_box(bm_gaskets, (2.06, 0.065, 0.94), (0.0, car_half_l - 0.03, 2.46), bevel=0.014)
     add_beveled_box(bm_glass, (1.96, 0.035, 0.86), (0.0, car_half_l - 0.01, 2.46), bevel=0.008)
 
-    # Front anticlimber plow & coupler + Rear gangway bulkhead & pleated rubber bellows diaphragm
+    # Front anticlimber plow + dual headlights/taillights + wipers + Scharfenberg couplers at BOTH ends (+-10.000m)
     bm_dark = bmesh.new()
     add_beveled_box(bm_dark, (2.56, 0.24, 0.34), (0.0, car_half_l - 0.15, 0.74), bevel=0.025, segments=1)
-    add_beveled_box(bm_dark, (0.42, 0.36, 0.24), (0.0, car_half_l + 0.07, 0.88), bevel=0.020, segments=1)
-    add_beveled_box(bm_dark, (0.42, 0.36, 0.24), (0.0, -car_half_l - 0.07, 0.88), bevel=0.020, segments=1)
+    # Cab dual headlight bezel housings & twin windshield wipers
+    for hx in (-0.98, 0.98):
+        add_beveled_box(bm_dark, (0.28, 0.055, 0.12), (hx, car_half_l + 0.02, 1.98), bevel=0.010)
+        add_beveled_box(bm_glass, (0.22, 0.028, 0.082), (hx, car_half_l + 0.04, 1.98), bevel=0.004)
+    for wx in (-0.42, 0.42):
+        add_beveled_box(bm_dark, (0.022, 0.028, 0.68), (wx, car_half_l + 0.02, 2.34), bevel=0.005, rot_euler=(0.0, 0.12, 0.0))
 
-    # Rear bulkhead framing gangway doorway
+    # Detailed Scharfenberg automatic couplers on both ends reaching exact Y = +-10.000 m
+    hose_sec = [(math.cos(2 * math.pi * i / 8) * 0.017, math.sin(2 * math.pi * i / 8) * 0.017) for i in range(8)]
+    for end_s in (-1.0, 1.0):
+        # Draft gear pocket yoke & shank neck
+        add_beveled_box(bm_dark, (0.34, 0.22, 0.22), (0.0, end_s * 9.76, 0.84), bevel=0.016, segments=1)
+        # Octagonal beveled Scharfenberg coupler head whose front contact face lies at exact +-10.000m
+        add_beveled_box(bm_dark, (0.38, 0.18, 0.26), (0.0, end_s * 9.91, 0.85), bevel=0.028, segments=1)
+        # Coupler mechanical lock guide cone & under-slung electrical contact box
+        add_beveled_box(bm_dark, (0.14, 0.06, 0.12), (end_s * 0.09, end_s * 9.96, 0.87), bevel=0.010)
+        add_beveled_box(bm_dark, (0.28, 0.14, 0.11), (0.0, end_s * 9.88, 0.67), bevel=0.012)
+        # Twin hanging pneumatic brake hoses
+        for hx in (-0.28, 0.28):
+            h_pts = [
+                (hx, end_s * 9.72, 0.90),
+                (hx * 0.92, end_s * 9.84, 0.68),
+                (hx * 0.68, end_s * 9.88, 0.54),
+            ]
+            add_spline_tube(bm_gaskets, h_pts, [0.018, 0.017, 0.017], sides=8, samples_per_seg=3)
+
+    # Rear bulkhead framing gangway doorway + 4-rib pleated rubber bellows diaphragm + jumper cables
     add_beveled_box(bm_body, (0.92, 0.14, 2.02), (-0.96, -car_half_l + 0.07, 2.16), bevel=0.018)
     add_beveled_box(bm_body, (0.92, 0.14, 2.02), (0.96, -car_half_l + 0.07, 2.16), bevel=0.018)
     add_beveled_box(bm_body, (1.02, 0.14, 0.28), (0.0, -car_half_l + 0.07, 3.03), bevel=0.016)
-    # 3 pleated gangway bellows ribs at -Y end
-    for rib_i in range(3):
-        ry = -car_half_l - 0.04 - rib_i * 0.075
-        add_beveled_box(bm_gaskets, (0.12, 0.06, 1.92), (-0.52, ry, 2.12), bevel=0.012)
-        add_beveled_box(bm_gaskets, (0.12, 0.06, 1.92), (0.52, ry, 2.12), bevel=0.012)
-        add_beveled_box(bm_gaskets, (1.16, 0.06, 0.12), (0.0, ry, 3.04), bevel=0.012)
+    # Recessed stainless gangway end door with window & grab rails
+    add_beveled_box(bm_body, (0.94, 0.065, 1.82), (0.0, -car_half_l + 0.09, 2.06), bevel=0.012)
+    add_beveled_box(bm_gaskets, (0.44, 0.045, 0.62), (0.0, -car_half_l + 0.08, 2.38), bevel=0.008)
+    add_beveled_box(bm_glass, (0.36, 0.022, 0.54), (0.0, -car_half_l + 0.075, 2.38), bevel=0.004)
+    # 4 pleated U-shaped gangway rubber bellows ribs at -Y end (Y: -9.77 -> -9.985m)
+    for rib_i in range(4):
+        ry = -car_half_l - 0.04 - rib_i * 0.060
+        add_beveled_box(bm_gaskets, (0.11, 0.052, 1.94), (-0.54, ry, 2.12), bevel=0.012)
+        add_beveled_box(bm_gaskets, (0.11, 0.052, 1.94), (0.54, ry, 2.12), bevel=0.012)
+        add_beveled_box(bm_gaskets, (1.19, 0.052, 0.11), (0.0, ry, 3.05), bevel=0.012)
+    # Gangway stainless pressure buffer collar frame + vertical grab rails + inter-car jumper hoses
+    add_beveled_box(bm_body, (0.09, 0.042, 1.88), (-0.54, -9.975, 2.10), bevel=0.010)
+    add_beveled_box(bm_body, (0.09, 0.042, 1.88), (0.54, -9.975, 2.10), bevel=0.010)
+    add_beveled_box(bm_body, (1.16, 0.042, 0.09), (0.0, -9.975, 3.01), bevel=0.010)
+    for jx in (-0.84, 0.84):
+        add_spline_tube(
+            bm_gaskets,
+            [(jx, -9.74, 2.68), (jx * 1.04, -9.88, 2.28), (jx * 0.98, -9.82, 1.82)],
+            [0.016, 0.016, 0.016],
+            sides=8,
+            samples_per_seg=3,
+        )
 
-    # Underframe VVVF inverter, brake resistor & air reservoir equipment boxes (Z: 0.44 -> 0.92m)
+    # Underframe VVVF inverter, brake resistor & compressed-air reservoir tanks (Z: 0.44 -> 0.92m)
     under_boxes = [
         (-0.72, -3.6, 1.15, 1.85, 0.44),
         (0.70, -3.4, 1.10, 1.55, 0.42),
@@ -310,13 +353,19 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     ]
     for ux, uy, sx, sy, sz in under_boxes:
         add_beveled_box(bm_dark, (sx, sy, sz), (ux, uy, 0.92 - sz * 0.5), bevel=0.018, segments=1)
+    # 3 horizontal compressed-air reservoir tanks + mounting straps under center belly
+    tank_sec = [(math.cos(2 * math.pi * i / 12) * 0.145, math.sin(2 * math.pi * i / 12) * 0.145) for i in range(12)]
+    for tx, ty in ((0.0, -2.05), (0.0, 0.05), (0.0, 2.15)):
+        add_extruded_section_along_axis(bm_dark, tank_sec, (tx - 0.58, ty, 0.68), (tx + 0.58, ty, 0.68), up_hint=(0, 0, 1))
+        for sx_strap in (-0.36, 0.36):
+            add_beveled_box(bm_dark, (0.06, 0.32, 0.34), (tx + sx_strap, ty, 0.74), bevel=0.008)
 
-    finalize_bmesh_object(bm_body, "e233_stainless_body_shell", mats["brushed_stainless"], root, u_scale=0.6)
-    finalize_bmesh_object(bm_doors, "e233_recessed_passenger_doors", mats["brushed_stainless"], root, u_scale=0.7)
-    finalize_bmesh_object(bm_orange, "e233_chuo_orange_stripes", mats["chuo_orange"], root, u_scale=0.5)
-    finalize_bmesh_object(bm_gaskets, "e233_window_rubber_gaskets", mats["rubber_gasket"], root, u_scale=0.8)
-    finalize_bmesh_object(bm_glass, "e233_window_tinted_glass", mats["tinted_glass"], root, u_scale=0.5, weighted_normals=False)
-    finalize_bmesh_object(bm_dark, "e233_underframe_equipment", mats["dark_steel"], root, u_scale=0.5)
+    finalize_bmesh_object(bm_body, "e233_stainless_body_shell", mats["brushed_stainless"], root, u_scale=0.6, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_doors, "e233_recessed_passenger_doors", mats["brushed_stainless"], root, u_scale=0.7, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_orange, "e233_chuo_orange_stripes", mats["chuo_orange"], root, u_scale=0.5, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_gaskets, "e233_window_rubber_gaskets", mats["rubber_gasket"], root, u_scale=0.8, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_glass, "e233_window_tinted_glass", mats["tinted_glass"], root, u_scale=0.5, weighted_normals=False, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_dark, "e233_underframe_equipment", mats["dark_steel"], root, u_scale=0.5, contact_mode="clean-gasket")
 
     # 5. Modeled Dark Interior Cabin Shell, Longitudinal Bench Seats, Stanchion Poles & Hand Straps
     bm_cabin = bmesh.new()
@@ -325,12 +374,12 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     add_beveled_box(bm_cabin, (2.42, car_half_l * 2.0 - 0.40, 0.06), (0.0, 0.0, 3.04), bevel=0.010)
     # End cabin partition walls
     add_beveled_box(bm_cabin, (2.64, 0.10, 1.80), (0.0, car_half_l - 0.95, 2.12), bevel=0.014)
-    finalize_bmesh_object(bm_cabin, "e233_interior_cabin_shell", mats["cabin_interior"], root, u_scale=0.4)
+    finalize_bmesh_object(bm_cabin, "e233_interior_cabin_shell", mats["cabin_interior"], root, u_scale=0.4, contact_mode="clean-gasket")
 
     bm_seats = bmesh.new()
     bm_poles = bmesh.new()
-    pole_sec = [(math.cos(2 * math.pi * i / 8) * 0.018, math.sin(2 * math.pi * i / 8) * 0.018) for i in range(8)]
-    rail_sec = [(math.cos(2 * math.pi * i / 8) * 0.014, math.sin(2 * math.pi * i / 8) * 0.014) for i in range(8)]
+    pole_sec = [(math.cos(2 * math.pi * i / 6) * 0.018, math.sin(2 * math.pi * i / 6) * 0.018) for i in range(6)]
+    rail_sec = [(math.cos(2 * math.pi * i / 6) * 0.014, math.sin(2 * math.pi * i / 6) * 0.014) for i in range(6)]
 
     for side in (-1.0, 1.0):
         # Overhead longitudinal hand-strap bar
@@ -353,20 +402,20 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
                     bm_poles, pole_sec, (side * 0.90, py, 1.24), (side * 0.90, py, 3.02), up_hint=(1, 0, 0)
                 )
 
-            # Hanging commuter hand straps (3-4 per bay)
-            n_straps = max(2, int(round(seat_len / 0.75)))
+            # Hanging commuter hand straps (2-3 per bay)
+            n_straps = max(2, int(round(seat_len / 1.05)))
             for s_i in range(n_straps):
-                sy = ym - seat_len * 0.38 + (seat_len * 0.76) * (s_i / max(1, n_straps - 1))
+                sy = ym - seat_len * 0.36 + (seat_len * 0.72) * (s_i / max(1, n_straps - 1))
                 # Strap stem + triangular grip ring
-                add_beveled_box(bm_poles, (0.022, 0.028, 0.18), (side * 0.72, sy, 2.63), bevel=0.005)
-                add_beveled_box(bm_poles, (0.024, 0.11, 0.095), (side * 0.72, sy, 2.49), bevel=0.014, segments=1)
+                add_chamfered_prism_box(bm_poles, (0.022, 0.028, 0.18), (side * 0.72, sy, 2.63), bevel=0.005)
+                add_chamfered_prism_box(bm_poles, (0.024, 0.11, 0.095), (side * 0.72, sy, 2.49), bevel=0.014)
 
-    finalize_bmesh_object(bm_seats, "e233_longitudinal_seats", mats["seat_moquette"], root, u_scale=0.6)
-    finalize_bmesh_object(bm_poles, "e233_stanchions_and_straps", mats["brushed_stainless"], root, u_scale=1.0)
+    finalize_bmesh_object(bm_seats, "e233_longitudinal_seats", mats["seat_moquette"], root, u_scale=0.6, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_poles, "e233_stanchions_and_straps", mats["brushed_stainless"], root, u_scale=1.0, contact_mode="clean-gasket")
 
-    # 6. Rooftop AU726B Central HVAC Unit & PS33D Single-Arm Pantograph
+    # 6. Rooftop AU726B Central HVAC Unit w/ Slatted Intake Grilles & PS33D Articulated Pantograph
     bm_hvac = bmesh.new()
-    # Curved-shoulder aerodynamic HVAC shroud (4.20m long x 2.08m wide x 0.34m tall)
+    # Curved-shoulder aerodynamic HVAC shroud (4.20m long x 2.08m wide x 0.34m tall) + 4 roof mounting feet
     hvac_sec = [
         (-1.04, 3.60),
         (1.04, 3.60),
@@ -378,35 +427,69 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         (-1.02, 3.76),
     ]
     add_extruded_section_along_axis(bm_hvac, hvac_sec, (0.0, -2.10, 0.0), (0.0, 2.10, 0.0), up_hint=(0, 0, 1), rings_along=4)
-    # Dual raised circular fan grille collars on top of HVAC unit
+    for mx in (-0.88, 0.88):
+        for my in (-1.75, 1.75):
+            add_beveled_box(bm_hvac, (0.20, 0.24, 0.14), (mx, my, 3.55), bevel=0.012)
+    # Dual raised circular fan grille collars + protective grille crossbars + center hubs
     fan_sec = [(math.cos(2 * math.pi * i / 16) * 0.44, math.sin(2 * math.pi * i / 16) * 0.44) for i in range(16)]
     for fy in (-1.05, 1.05):
         add_extruded_section_along_axis(bm_hvac, fan_sec, (0.0, fy, 3.93), (0.0, fy, 3.995), up_hint=(0, 1, 0))
-    finalize_bmesh_object(bm_hvac, "e233_rooftop_au726_hvac", mats["brushed_stainless"], root, u_scale=0.6)
+        add_beveled_box(bm_hvac, (0.14, 0.14, 0.045), (0.0, fy, 4.00), bevel=0.010)
+        for g_off in (-0.24, -0.08, 0.08, 0.24):
+            add_beveled_box(bm_hvac, (0.80, 0.022, 0.020), (0.0, fy + g_off, 4.005), bevel=0.004)
+    # Side slatted air-intake grilles on BOTH -X and +X HVAC faces + front cab radio antenna
+    bm_hvac_slats = bmesh.new()
+    for sx in (-1.0, 1.0):
+        for sy_bay in (-0.95, 0.95):
+            add_beveled_box(bm_hvac_slats, (0.04, 1.48, 0.19), (sx * 1.03, sy_bay, 3.74), bevel=0.008)
+            add_louver_grille_slats(
+                bm_hvac_slats,
+                (sx * 1.045, sy_bay, 3.74),
+                width=1.34,
+                height=0.14,
+                depth=0.028,
+                count=4,
+                axis="X",
+                tilt_rad=sx * 0.45,
+            )
+    # Cab roof train-radio antenna fin
+    add_beveled_box(bm_hvac_slats, (0.08, 0.34, 0.24), (0.0, 8.65, 3.72), bevel=0.014, segments=1)
+    finalize_bmesh_object(bm_hvac, "e233_rooftop_au726_hvac", mats["brushed_stainless"], root, u_scale=0.6, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_hvac_slats, "e233_hvac_intake_slats", mats["dark_steel"], root, u_scale=0.9, contact_mode="clean-gasket")
 
-    # PS33D Single-Arm Pantograph at Y = -6.10m + ceramic base insulators
+    # PS33D Single-Arm Pantograph at Y = -6.10m + 4-shed ceramic insulators & HV roof busbar
     bm_panto_ins = bmesh.new()
-    ins_sec = [(math.cos(2 * math.pi * i / 10) * 0.055, math.sin(2 * math.pi * i / 10) * 0.055) for i in range(10)]
     for ix in (-0.52, 0.52):
         for iy in (-6.55, -5.65):
-            add_extruded_section_along_axis(bm_panto_ins, ins_sec, (ix, iy, 3.62), (ix, iy, 3.78), up_hint=(0, 1, 0))
-    finalize_bmesh_object(bm_panto_ins, "e233_pantograph_insulators", mats["ceramic_insulator"], root, u_scale=1.2)
+            add_lathed_insulator(bm_panto_ins, (ix, iy, 3.56), (0.0, 0.0, 1.0), length=0.22, n_sheds=4, max_r=0.068, core_r=0.030, n_seg=10)
+    # 3 roof stand-off insulators carrying HV busbar from pantograph to HVAC
+    for iy in (-4.95, -3.70, -2.55):
+        add_lathed_insulator(bm_panto_ins, (-0.38, iy, 3.60), (0.0, 0.0, 1.0), length=0.14, n_sheds=3, max_r=0.046, core_r=0.022, n_seg=8)
+    finalize_bmesh_object(bm_panto_ins, "e233_pantograph_insulators", mats["ceramic_insulator"], root, u_scale=1.2, contact_mode="clean-gasket")
 
     bm_panto = bmesh.new()
-    # Base mounting frame
-    add_beveled_box(bm_panto, (1.16, 1.02, 0.055), (0.0, -6.10, 3.79), bevel=0.010)
+    # Base mounting frame + pneumatic lifting actuator + longitudinal HV busbar conduit
+    add_beveled_box(bm_panto, (1.16, 1.02, 0.055), (0.0, -6.10, 3.80), bevel=0.010)
+    add_beveled_box(bm_panto, (0.14, 0.44, 0.10), (0.20, -6.10, 3.85), bevel=0.014)
+    bus_sec = [(math.cos(2 * math.pi * i / 8) * 0.020, math.sin(2 * math.pi * i / 8) * 0.020) for i in range(8)]
+    add_extruded_section_along_axis(bm_panto, bus_sec, (-0.38, -5.60, 3.75), (-0.38, -2.10, 3.75), up_hint=(0, 0, 1))
     arm_sec = make_filleted_rect_section(0.055, 0.045, 0.010, corner_segs=1)
-    # Lower articulated arm rising from (-6.45, 3.81) -> (-5.55, 4.08)
-    add_extruded_section_along_axis(bm_panto, arm_sec, (0.0, -6.42, 3.81), (0.0, -5.52, 4.06))
-    # Upper articulated arm folding back (-5.52, 4.06) -> (-6.28, 4.26)
-    add_extruded_section_along_axis(bm_panto, arm_sec, (0.0, -5.52, 4.06), (0.0, -6.28, 4.25))
-    # Twin collector contact strips + curved horns
+    link_sec = make_filleted_rect_section(0.032, 0.032, 0.007, corner_segs=1)
+    # Lower main articulated arm + parallel balance linkage rod + machined elbow knuckle
+    add_extruded_section_along_axis(bm_panto, arm_sec, (0.0, -6.42, 3.82), (0.0, -5.52, 4.07))
+    add_extruded_section_along_axis(bm_panto, link_sec, (-0.18, -6.34, 3.83), (-0.18, -5.54, 4.05))
+    add_beveled_box(bm_panto, (0.34, 0.14, 0.095), (0.0, -5.52, 4.07), bevel=0.014)
+    # Twin V-braced upper arms folding back (-5.52, 4.07) -> (-6.28, 4.26)
+    for ux_bot, ux_top in ((-0.14, -0.26), (0.14, 0.26)):
+        add_extruded_section_along_axis(bm_panto, link_sec, (ux_bot, -5.52, 4.07), (ux_top, -6.28, 4.25))
+    # Collector head cradle + twin contact strips & curved horns
+    add_beveled_box(bm_panto, (0.64, 0.34, 0.036), (0.0, -6.28, 4.245), bevel=0.008)
     horn_sec = make_filleted_rect_section(0.036, 0.026, 0.006, corner_segs=1)
     for hy_off in (-0.14, 0.14):
         add_extruded_section_along_axis(
             bm_panto, horn_sec, (-0.78, -6.28 + hy_off, 4.26), (0.78, -6.28 + hy_off, 4.26), up_hint=(0, 0, 1)
         )
-    finalize_bmesh_object(bm_panto, "e233_ps33d_pantograph", mats["painted_steel"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_panto, "e233_ps33d_pantograph", mats["painted_steel"], root, u_scale=0.8, contact_mode="clean-gasket")
 
     # 7. Two DT71 Bolsterless Bogies + 8 Narrow-Gauge (1.067m) Flanged Steel Wheels Grounded at Z = 0.000m!
     bm_bogie = bmesh.new()
@@ -418,15 +501,25 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     wheel_n = 24
 
     for bogie_y in (-6.85, 6.85):
-        # Side frames (X = +-0.82m), bolster transom cross-beams & primary coil spring housings
+        # Side frames (X = +-0.82m), bolster transom cross-beams, primary coil springs & air-spring bellows
+        spring_sec = [(math.cos(2 * math.pi * i / 10) * 0.085, math.sin(2 * math.pi * i / 10) * 0.085) for i in range(10)]
+        air_sec = [(math.cos(2 * math.pi * i / 12) * 0.22, math.sin(2 * math.pi * i / 12) * 0.22) for i in range(12)]
         for side in (-1.0, 1.0):
             add_beveled_box(bm_bogie, (0.14, 2.76, 0.24), (side * 0.82, bogie_y, 0.56), bevel=0.024, segments=1)
+            # Secondary air-spring bolster bellows supporting car underframe + yaw damper cylinder
+            add_extruded_section_along_axis(bm_bogie, air_sec, (side * 0.78, bogie_y, 0.66), (side * 0.78, bogie_y, 0.94), up_hint=(0, 1, 0))
+            add_beveled_box(bm_bogie, (0.065, 0.76, 0.065), (side * 0.92, bogie_y + 0.42, 0.64), bevel=0.010)
             for ay in (bogie_y - axle_half_spacing, bogie_y + axle_half_spacing):
-                # Axlebox bearing housing & coil spring cylinders
+                # Axlebox bearing housing & twin primary coil spring columns
                 add_beveled_box(bm_bogie, (0.22, 0.34, 0.26), (side * 0.80, ay, 0.44), bevel=0.022, segments=1)
-        # Transverse bogie bolster & motor/gearbox housing
+                for sy_sp in (-0.22, 0.22):
+                    add_extruded_section_along_axis(bm_bogie, spring_sec, (side * 0.80, ay + sy_sp, 0.42), (side * 0.80, ay + sy_sp, 0.62), up_hint=(0, 1, 0))
+        # Transverse bogie bolster, traction motor & inner disc brake calipers
         add_beveled_box(bm_bogie, (1.58, 0.44, 0.26), (0.0, bogie_y, 0.58), bevel=0.024, segments=1)
         add_beveled_box(bm_bogie, (0.68, 0.72, 0.32), (0.0, bogie_y - 0.48, 0.46), bevel=0.022, segments=1)
+        for ay in (bogie_y - axle_half_spacing, bogie_y + axle_half_spacing):
+            for bx_disc in (-0.34, 0.34):
+                add_beveled_box(bm_bogie, (0.07, 0.30, 0.30), (bx_disc, ay, wheel_r), bevel=0.015)
 
         for ay in (bogie_y - axle_half_spacing, bogie_y + axle_half_spacing):
             # Solid steel axle shaft (radius 0.075m)
@@ -467,8 +560,8 @@ def build_jr_e233_car_module(mats: dict[str, bpy.types.Material]) -> bpy.types.O
                 ]
                 add_lofted_prism(bm_wheels, unit_circle, w_frames)
 
-    finalize_bmesh_object(bm_bogie, "e233_dt71_bogie_frames", mats["bogie_cast_iron"], root, u_scale=0.7)
-    finalize_bmesh_object(bm_wheels, "e233_narrow_gauge_wheelsets", mats["wheel_steel"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_bogie, "e233_dt71_bogie_frames", mats["bogie_cast_iron"], root, u_scale=0.7, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_wheels, "e233_narrow_gauge_wheelsets", mats["wheel_steel"], root, u_scale=0.8, contact_mode="clean-gasket")
 
     return root
 
@@ -486,7 +579,7 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
     bm_plinth = bmesh.new()
     add_beveled_box(bm_plinth, (0.72, 0.72, 0.135), (0.0, 0.0, 0.0675), bevel=0.022, segments=2)
     add_beveled_box(bm_plinth, (0.62, 0.62, 0.055), (0.0, 0.0, 0.145), bevel=0.016, segments=1)
-    finalize_bmesh_object(bm_plinth, "canopy_pillar_plinth", mats["pillar_concrete"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_plinth, "canopy_pillar_plinth", mats["pillar_concrete"], root, u_scale=0.8, contact_mode="weathered-rest")
 
     # 2. Chamfered Reinforced Concrete Pillar Shaft (Z: 0.155 -> 3.16m) + Vertical Sign Backing Frame
     bm_pillar = bmesh.new()
@@ -498,23 +591,23 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
         for pz in pillar_zs
     ]
     add_lofted_prism(bm_pillar, pillar_sec, p_frames)
-    finalize_bmesh_object(bm_pillar, "canopy_pillar_shaft", mats["pillar_concrete"], root, u_scale=0.65)
+    finalize_bmesh_object(bm_pillar, "canopy_pillar_shaft", mats["pillar_concrete"], root, u_scale=0.65, contact_mode="weathered-rest")
 
     # Vertical station name plate (`こうえんじ`) frame mounted on +Y and -Y pillar faces
     bm_p_sign = bmesh.new()
     for sy in (-0.268, 0.268):
         add_beveled_box(bm_p_sign, (0.24, 0.028, 1.32), (0.0, sy, 1.88), bevel=0.007, segments=1)
-    finalize_bmesh_object(bm_p_sign, "canopy_pillar_sign_bezel", mats["vending_white"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_p_sign, "canopy_pillar_sign_bezel", mats["vending_white"], root, u_scale=0.8, contact_mode="clean-gasket")
 
     # 3. Top Concrete Haunch / Collar Capital + Red-Orange Hazard Collar Band (Z: 3.04 -> 3.36m)
     bm_collar = bmesh.new()
     add_beveled_box(bm_collar, (0.64, 0.64, 0.12), (0.0, 0.0, 3.20), bevel=0.020, segments=1)
     add_beveled_box(bm_collar, (0.86, 0.68, 0.13), (0.0, 0.0, 3.305), bevel=0.022, segments=1)
-    finalize_bmesh_object(bm_collar, "canopy_pillar_collar", mats["painted_steel"], root, u_scale=0.7)
+    finalize_bmesh_object(bm_collar, "canopy_pillar_collar", mats["painted_steel"], root, u_scale=0.7, contact_mode="weathered-rest")
 
     bm_hazard = bmesh.new()
     add_beveled_box(bm_hazard, (0.555, 0.555, 0.16), (0.0, 0.0, 3.04), bevel=0.016, segments=1)
-    finalize_bmesh_object(bm_hazard, "canopy_pillar_hazard_collar", mats["chuo_orange"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_hazard, "canopy_pillar_hazard_collar", mats["chuo_orange"], root, u_scale=0.8, contact_mode="weathered-rest")
 
     # 4. Profiled Rolled Steel I-Beam Cross-Rafters (Bottom Flange at exact Z = 3.350m!)
     bm_rafters = bmesh.new()
@@ -543,7 +636,7 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
         add_extruded_section_along_axis(
             bm_rafters, sec_ibeam, (-span_half_x + 0.14, ry, 3.52), (span_half_x - 0.14, ry, 3.52), up_hint=(0, 0, 1), rings_along=4
         )
-    finalize_bmesh_object(bm_rafters, "canopy_ibeam_rafters", mats["painted_steel"], root, u_scale=0.6)
+    finalize_bmesh_object(bm_rafters, "canopy_ibeam_rafters", mats["painted_steel"], root, u_scale=0.6, contact_mode="weathered-rest")
 
     # 5. Real 3D Open-Web Diagonal Lattice Steel Truss + Bolted Gusset Plates
     bm_truss = bmesh.new()
@@ -580,9 +673,9 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
         add_extruded_section_along_axis(bm_truss, strut_sec, (sx * 0.28, 0.0, 3.16), (sx * 0.92, 0.0, 3.42), up_hint=(0, 1, 0))
     for sy in (-1.0, 1.0):
         add_extruded_section_along_axis(bm_truss, strut_sec, (0.0, sy * 0.28, 3.16), (0.0, sy * 0.95, 3.54), up_hint=(1, 0, 0))
-    finalize_bmesh_object(bm_truss, "canopy_lattice_truss", mats["painted_steel"], root, u_scale=0.85)
+    finalize_bmesh_object(bm_truss, "canopy_lattice_truss", mats["painted_steel"], root, u_scale=0.85, contact_mode="weathered-rest")
 
-    # 6. Longitudinal Steel Purlins spanning the full 6.50m bay (Y: -3.25 -> +3.25m)
+    # 6. Longitudinal Steel Purlins spanning the full 6.50m bay (Y: -3.250 -> +3.250m)
     bm_purlins = bmesh.new()
     purlin_sec = make_ibeam_section(width=0.10, height=0.13, flange_t=0.015, web_t=0.014, lip_bevel=0.003)
     for px in (-3.45, -2.30, -1.15, 0.0, 1.15, 2.30, 3.45):
@@ -595,37 +688,147 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
     add_extruded_section_along_axis(
         bm_purlins, spine_sec, (0.0, -bay_half_y, 3.56), (0.0, bay_half_y, 3.56), up_hint=(0, 0, 1), rings_along=3
     )
-    finalize_bmesh_object(bm_purlins, "canopy_longitudinal_purlins", mats["painted_steel"], root, u_scale=0.65)
+    finalize_bmesh_object(bm_purlins, "canopy_longitudinal_purlins", mats["painted_steel"], root, u_scale=0.65, contact_mode="weathered-rest")
 
-    # 7. Real 3D Ridged Corrugated Metal Roof Deck (NEVER a flat slab!) + Beveled Eaves Fascia
-    # Corrugations run down the drainage pitch or longitudinally along Y: longitudinal ridges extruded along Y
-    # give 30 crisp 3D trapezoidal waves across the 7.56m roof width with >= 22mm solid deck thickness!
+    # 7. Real 3D Ridged Corrugated Metal Roof Deck Framed Around Dual Glazed Skylight Bays!
     bm_deck = bmesh.new()
-    n_waves = 30
-    deck_w = span_half_x * 2.0 + 0.12
+    n_waves = 22
+    deck_w = span_half_x * 2.0 + 0.12  # 7.56 m (X in [-3.78, +3.78])
     x_start = -deck_w * 0.5
     thick = 0.024  # 24 mm solid insulated steel roof deck
     wave_amp = 0.024
 
-    top_pts: list[tuple[float, float]] = []
-    bot_pts: list[tuple[float, float]] = []
-    n_samples = n_waves * 4
-    for i in range(n_samples + 1):
-        u = i / n_samples
-        x = x_start + deck_w * u
-        base_z = 4.21 - (abs(x) / (deck_w * 0.5)) * 0.24
-        wave = wave_amp * math.tanh(1.6 * math.cos(2.0 * math.pi * n_waves * u))
-        top_pts.append((x, base_z + wave + thick))
-        bot_pts.append((x, base_z + wave))
+    def add_corrugated_deck_strip(xs0: float, xs1: float, ys0: float, ys1: float) -> None:
+        n_seg = max(8, int(round((xs1 - xs0) / deck_w * (n_waves * 4))))
+        top_p: list[tuple[float, float]] = []
+        bot_p: list[tuple[float, float]] = []
+        for idx_s in range(n_seg + 1):
+            x = xs0 + (xs1 - xs0) * (idx_s / n_seg)
+            u = (x - x_start) / deck_w
+            base_z = 4.21 - (abs(x) / (deck_w * 0.5)) * 0.24
+            wave = wave_amp * math.tanh(1.6 * math.cos(2.0 * math.pi * n_waves * u))
+            top_p.append((x, base_z + wave + thick))
+            bot_p.append((x, base_z + wave))
+        sec = top_p + list(reversed(bot_p))
+        add_extruded_section_along_axis(
+            bm_deck, sec, (0.0, ys0, 0.0), (0.0, ys1, 0.0), up_hint=(0, 0, 1), rings_along=2
+        )
 
-    corrugated_section = top_pts + list(reversed(bot_pts))
-    add_extruded_section_along_axis(
-        bm_deck, corrugated_section, (0.0, -bay_half_y, 0.0), (0.0, bay_half_y, 0.0), up_hint=(0, 0, 1), rings_along=3
-    )
-    # Beveled eaves gutter fascia trim along X = +-3.78m
+    sky_x_in, sky_x_out = 1.04, 2.20
+    sky_hy = 2.34
+    add_corrugated_deck_strip(-3.78, 3.78, -bay_half_y, -sky_hy)
+    add_corrugated_deck_strip(-3.78, 3.78, sky_hy, bay_half_y)
+    add_corrugated_deck_strip(-3.78, -sky_x_out, -sky_hy, sky_hy)
+    add_corrugated_deck_strip(sky_x_out, 3.78, -sky_hy, sky_hy)
+    add_corrugated_deck_strip(-sky_x_in, sky_x_in, -sky_hy, sky_hy)
+
+    # Beveled eaves drip fascia trim along X = +-3.78m
     for side in (-1.0, 1.0):
-        add_beveled_box(bm_deck, (0.075, bay_half_y * 2.0, 0.19), (side * 3.78, 0.0, 3.92), bevel=0.012, segments=1)
-    finalize_bmesh_object(bm_deck, "canopy_corrugated_roof_deck", mats["corrugated_roof"], root, u_scale=0.55)
+        add_beveled_box(bm_deck, (0.065, bay_half_y * 2.0, 0.17), (side * 3.77, 0.0, 3.92), bevel=0.012, segments=1)
+    finalize_bmesh_object(bm_deck, "canopy_corrugated_roof_deck", mats["corrugated_roof"], root, u_scale=0.55, contact_mode="weathered-rest")
+
+    # 7B. Rooftop Engineering: Perimeter U-Profile Box Gutters, Downspouts Hugging Pillar Spines,
+    #     Longitudinal Ridge Ventilator Cap, Bay-End Seam Flashing Strips & Glazed Skylight Truss Frames
+    bm_gutters = bmesh.new()
+    gutter_sec = make_u_gutter_section(0.16, 0.16, wall_t=0.018, lip_bevel=0.004)
+    for side in (-1.0, 1.0):
+        gx = side * 3.855
+        add_extruded_section_along_axis(bm_gutters, gutter_sec, (gx, -bay_half_y, 3.91), (gx, bay_half_y, 3.91), up_hint=(0, 0, 1), rings_along=3)
+        # 4 L-shaped gutter hanger straps + collector hopper at Y = 0
+        for by in (-2.44, -0.81, 0.81, 2.44):
+            add_beveled_box(bm_gutters, (0.14, 0.036, 0.042), (side * 3.81, by, 3.83), bevel=0.005)
+        add_beveled_box(bm_gutters, (0.17, 0.24, 0.14), (side * 3.83, 0.0, 3.77), bevel=0.012)
+    finalize_bmesh_object(bm_gutters, "canopy_perimeter_box_gutters", mats["painted_steel"], root, u_scale=0.8, contact_mode="weathered-rest")
+
+    bm_downspouts = bmesh.new()
+    pipe_sec = [(math.cos(2 * math.pi * i / 10) * 0.044, math.sin(2 * math.pi * i / 10) * 0.044) for i in range(10)]
+    for side in (-1.0, 1.0):
+        # Sloped horizontal leader tucked under main cross-beam from eaves hopper to pillar spine
+        leader_pts = [
+            (side * 3.80, 0.0, 3.74),
+            (side * 2.20, 0.0, 3.50),
+            (side * 0.42, 0.0, 3.29),
+            (side * 0.305, 0.0, 3.22),
+            (side * 0.305, 0.0, 0.04),
+        ]
+        add_spline_tube(bm_downspouts, leader_pts, [0.044] * len(leader_pts), sides=10, samples_per_seg=3)
+        # 4 bolted pipe clamps anchoring vertical downspout to concrete pillar + grounded drainage boot flange (minZ = 0.000m!)
+        for cz in (0.65, 1.45, 2.25, 2.92):
+            add_beveled_box(bm_downspouts, (0.125, 0.11, 0.044), (side * 0.285, 0.0, cz), bevel=0.007)
+        add_beveled_box(bm_downspouts, (0.16, 0.18, 0.065), (side * 0.315, 0.0, 0.0325), bevel=0.010)
+    finalize_bmesh_object(bm_downspouts, "canopy_rainwater_downspouts", mats["painted_steel"], root, u_scale=0.9, contact_mode="weathered-rest")
+
+    # Raised longitudinal ridge ventilator cap + bay-end seam flashing strips
+    bm_ridge_vent = bmesh.new()
+    for side in (-1.0, 1.0):
+        # Louvered ridge ventilator curb side rails & posts (X = +-0.26m, Z: 4.21 -> 4.42m)
+        add_beveled_box(bm_ridge_vent, (0.045, 6.500, 0.055), (side * 0.26, 0.0, 4.235), bevel=0.008)
+        add_beveled_box(bm_ridge_vent, (0.045, 6.500, 0.045), (side * 0.26, 0.0, 4.415), bevel=0.008)
+        for py in (-3.21, -1.60, 0.0, 1.60, 3.21):
+            add_beveled_box(bm_ridge_vent, (0.052, 0.072, 0.22), (side * 0.26, py, 4.325), bevel=0.008)
+        for ly in (-2.40, -0.80, 0.80, 2.40):
+            add_louver_grille_slats(
+                bm_ridge_vent,
+                (side * 0.265, ly, 4.325),
+                width=1.42,
+                height=0.13,
+                depth=0.026,
+                count=3,
+                axis="X",
+                tilt_rad=side * 0.45,
+            )
+    # Overhanging pitched solid ventilator hood cap along full 6.50m bay (Y: -3.249 -> +3.249m)
+    vent_hood_sec = [
+        (-0.46, 4.42),
+        (0.0, 4.53),
+        (0.46, 4.42),
+        (0.45, 4.465),
+        (0.0, 4.580),
+        (-0.45, 4.465),
+    ]
+    add_extruded_section_along_axis(bm_ridge_vent, vent_hood_sec, (0.0, -bay_half_y, 0.0), (0.0, bay_half_y, 0.0), up_hint=(0, 0, 1), rings_along=3)
+    # Bay-end seam flashing batten strips at Y = +-3.208m (covering tiling joint cleanly)
+    flash_sec = make_filleted_rect_section(0.082, 0.048, 0.009, corner_segs=1)
+    for fy in (-3.208, 3.208):
+        add_extruded_section_along_axis(bm_ridge_vent, flash_sec, (-3.78, fy, 4.00), (-0.28, fy, 4.24), up_hint=(0, 0, 1))
+        add_extruded_section_along_axis(bm_ridge_vent, flash_sec, (0.28, fy, 4.24), (3.78, fy, 4.00), up_hint=(0, 0, 1))
+    finalize_bmesh_object(bm_ridge_vent, "canopy_ridge_ventilator_and_flashing", mats["painted_steel"], root, u_scale=0.75, contact_mode="weathered-rest")
+
+    # Glazed skylight truss purlin frame & solid 18mm tinted glass panes
+    bm_sky_frame = bmesh.new()
+    bm_sky_glass = bmesh.new()
+    sky_curb_sec = make_filleted_rect_section(0.075, 0.115, 0.012, corner_segs=1)
+    sky_mull_sec = make_filleted_rect_section(0.048, 0.072, 0.008, corner_segs=1)
+    for side in (-1.0, 1.0):
+        x_in = side * sky_x_in
+        x_out = side * sky_x_out
+        x_lo, x_hi = min(x_in, x_out), max(x_in, x_out)
+        z_in = 4.21 - (sky_x_in / 3.78) * 0.24 + 0.055
+        z_out = 4.21 - (sky_x_out / 3.78) * 0.24 + 0.055
+        # Longitudinal skylight curb edges + 2 internal skylight truss purlin bars
+        add_extruded_section_along_axis(bm_sky_frame, sky_curb_sec, (x_in, -sky_hy, z_in), (x_in, sky_hy, z_in), up_hint=(0, 0, 1))
+        add_extruded_section_along_axis(bm_sky_frame, sky_curb_sec, (x_out, -sky_hy, z_out), (x_out, sky_hy, z_out), up_hint=(0, 0, 1))
+        for t_sub in (0.33, 0.67):
+            xm = x_in + (x_out - x_in) * t_sub
+            zm = z_in + (z_out - z_in) * t_sub
+            add_extruded_section_along_axis(bm_sky_frame, sky_mull_sec, (xm, -sky_hy, zm), (xm, sky_hy, zm), up_hint=(0, 0, 1))
+        # Transverse curb end caps & glazing mullions
+        for idx_m, my in enumerate((-sky_hy, -1.17, 0.0, 1.17, sky_hy)):
+            sec_use = sky_curb_sec if idx_m in (0, 4) else sky_mull_sec
+            add_extruded_section_along_axis(bm_sky_frame, sec_use, (x_in, my, z_in), (x_out, my, z_out), up_hint=(0, 0, 1))
+        # Solid 20mm tinted glass glazing strip seated inside skylight curb
+        x_mid = 0.5 * (x_lo + x_hi)
+        z_mid = 0.5 * (z_in + z_out) + 0.012
+        slope_angle = math.atan2(z_out - z_in, x_out - x_in)
+        add_beveled_box(
+            bm_sky_glass,
+            (x_hi - x_lo - 0.04, sky_hy * 2.0 - 0.04, 0.020),
+            (x_mid, 0.0, z_mid),
+            bevel=0.004,
+            rot_euler=(0.0, -slope_angle, 0.0),
+        )
+    finalize_bmesh_object(bm_sky_frame, "canopy_skylight_truss_frame", mats["painted_steel"], root, u_scale=0.85, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_sky_glass, "canopy_skylight_glazing", mats["tinted_glass"], root, u_scale=0.5, weighted_normals=False, contact_mode="clean-gasket")
 
     # 8. Perforated Steel Cable Ladder Tray + 3D Sagging Curved Cable Bundles
     bm_tray = bmesh.new()
@@ -647,17 +850,17 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
     for hy in (-2.167, 0.0, 2.167):
         for sx in (-1.0, 1.0):
             add_beveled_box(bm_tray, (0.028, 0.036, 0.28), (tray_x + sx * tray_half_w, hy, 3.37), bevel=0.005)
-    finalize_bmesh_object(bm_tray, "canopy_cable_ladder_tray", mats["painted_steel"], root, u_scale=1.0)
+    finalize_bmesh_object(bm_tray, "canopy_cable_ladder_tray", mats["painted_steel"], root, u_scale=1.0, contact_mode="weathered-rest")
 
     bm_cables = bmesh.new()
     # 3 parallel high-voltage/signal cable bundles with realistic catenary sag between hangers (-2.167, 0.0, +2.167)
     cable_offsets = [(-0.11, 0.022), (0.0, 0.026), (0.11, 0.020)]
-    y_knots = [-3.25, -2.71, -2.167, -1.08, 0.0, 1.08, 2.167, 2.71, 3.25]
+    y_knots = [-3.245, -2.71, -2.167, -1.08, 0.0, 1.08, 2.167, 2.71, 3.245]
     sag_dz = [-0.045, -0.055, 0.015, -0.075, 0.015, -0.075, 0.015, -0.055, -0.045]
     for dx_off, rad in cable_offsets:
         c_pts = [(tray_x + dx_off, yk, tray_z + 0.018 + dz) for (yk, dz) in zip(y_knots, sag_dz)]
-        add_spline_tube(bm_cables, c_pts, [rad] * len(c_pts), sides=8, samples_per_seg=4)
-    finalize_bmesh_object(bm_cables, "canopy_sagging_cable_bundles", mats["rubber_gasket"], root, u_scale=1.2)
+        add_spline_tube(bm_cables, c_pts, [rad] * len(c_pts), sides=8, samples_per_seg=3)
+    finalize_bmesh_object(bm_cables, "canopy_sagging_cable_bundles", mats["rubber_gasket"], root, u_scale=1.2, contact_mode="clean-gasket")
 
     # 9. Profiled Dual Fluorescent Light Housings (Beveled Hoods & End-Caps) + Glowing T8 Tubes
     bm_hoods = bmesh.new()
@@ -700,8 +903,8 @@ def build_jr_canopy_truss_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.
                     bm_tubes, tube_sec, (lx + tx_off, y0 + 0.03, lz + 0.008), (lx + tx_off, y1 - 0.03, lz + 0.008)
                 )
 
-    finalize_bmesh_object(bm_hoods, "canopy_light_housings", mats["vending_white"], root, u_scale=0.9)
-    finalize_bmesh_object(bm_tubes, "canopy_fluorescent_tubes", mats["fluorescent_tube"], root, u_scale=1.0, weighted_normals=False)
+    finalize_bmesh_object(bm_hoods, "canopy_light_housings", mats["vending_white"], root, u_scale=0.9, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_tubes, "canopy_fluorescent_tubes", mats["fluorescent_tube"], root, u_scale=1.0, weighted_normals=False, contact_mode="clean-gasket")
 
     return root
 
@@ -727,41 +930,72 @@ def build_jr_screen_door_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     add_beveled_box(bm_track, (0.065, 1.70, 0.032), (-0.055, 0.40, 0.016), bevel=0.006, segments=1)
     add_beveled_box(bm_track, (0.065, 1.70, 0.032), (0.055, 0.40, 0.016), bevel=0.006, segments=1)
     add_beveled_box(bm_track, (0.18, 1.70, 0.016), (0.0, 0.40, 0.008), bevel=0.003, segments=1)
-    finalize_bmesh_object(bm_track, "psd_floor_guide_track", mats["dark_steel"], root, u_scale=0.9)
+    finalize_bmesh_object(bm_track, "psd_floor_guide_track", mats["dark_steel"], root, u_scale=0.9, contact_mode="clean-gasket")
 
-    # 2. Beveled Ivory Equipment Cabinets with True 3D Concave Recessed Pocket Handles!
+    # 2. Beveled Ivory Equipment Cabinets with True 3D Concave Recessed Pocket Handles & Track-Side Rear Hatches!
     bm_cab = bmesh.new()
     # Left 1.20m wide twin-door cabinet (Z: 0.044 -> 1.030m, thickness X = 0.23m)
-    # Carve concave maintenance handle pockets on BOTH platform (-X) and track (+X) or platform-facing (-X) side,
-    # plus vertical center door seam groove & lower louver pockets!
     left_pockets = [
-        # Twin concave pocket maintenance handles on platform side (-X face at x = -0.115)
+        # Platform-side (-X face at x = -0.115): pocket handles, vertical seam, lower vent pocket
         {"size": (0.048, 0.055, 0.145), "center": (-0.102, -1.11, 0.48), "bevel": 0.008},
         {"size": (0.048, 0.055, 0.145), "center": (-0.102, -0.94, 0.48), "bevel": 0.008},
-        # Vertical center cabinet door seam reveal
         {"size": (0.024, 0.022, 0.72), "center": (-0.110, -1.025, 0.45), "bevel": 0.004},
-        # Lower ventilation recess pocket
         {"size": (0.032, 0.18, 0.12), "center": (-0.106, -1.42, 0.17), "bevel": 0.006},
+        # Track-side rear (+X face at x = +0.115): recessed motor maintenance hatch perimeter & lower motor vent recess
+        {"size": (0.026, 0.024, 0.66), "center": (0.110, -1.025, 0.46), "bevel": 0.004},
+        {"size": (0.024, 0.88, 0.022), "center": (0.110, -1.025, 0.79), "bevel": 0.004},
+        {"size": (0.034, 0.24, 0.15), "center": (0.105, -1.30, 0.20), "bevel": 0.006},
     ]
     add_pocketed_box(bm_cab, (0.23, 1.19, 0.986), (0.0, -1.025, 0.537), bevel=0.020, pockets=left_pockets)
 
-    # Right 0.40m control post with recessed emergency button pocket & vent pocket
+    # Right 0.40m control post with platform emergency pocket + track-side rear service hatch recess
     right_pockets = [
         {"size": (0.046, 0.12, 0.12), "center": (-0.102, 1.425, 0.52), "bevel": 0.008},
         {"size": (0.032, 0.16, 0.11), "center": (-0.106, 1.425, 0.17), "bevel": 0.006},
+        {"size": (0.026, 0.28, 0.022), "center": (0.110, 1.425, 0.76), "bevel": 0.004},
+        {"size": (0.032, 0.20, 0.13), "center": (0.105, 1.425, 0.20), "bevel": 0.006},
     ]
     add_pocketed_box(bm_cab, (0.23, 0.39, 0.986), (0.0, 1.425, 0.537), bevel=0.020, pockets=right_pockets)
-    finalize_bmesh_object(bm_cab, "psd_cabinet_housings", mats["psd_ivory"], root, u_scale=0.75)
+    finalize_bmesh_object(bm_cab, "psd_cabinet_housings", mats["psd_ivory"], root, u_scale=0.75, contact_mode="clean-gasket")
 
-    # 3. Recessed Dark Optical Sensor Jamb Tracks & Concave Handle Interior Grips
+    # 3. Recessed Dark Optical Sensor Jambs, Track-Side Rear Sensor Housings, Junction Box & EMT Conduits
     bm_sensors = bmesh.new()
     # Jamb optical sensor bars facing doorway
     add_beveled_box(bm_sensors, (0.14, 0.036, 0.92), (0.0, -0.422, 0.52), bevel=0.007)
     add_beveled_box(bm_sensors, (0.14, 0.036, 0.92), (0.0, 1.222, 0.52), bevel=0.007)
-    # Flush recessed latch grip bars seated inside the concave pockets (never protruding past -0.115!)
+    # Flush recessed latch grip bars seated inside the platform-side concave pockets
     add_beveled_box(bm_sensors, (0.016, 0.022, 0.11), (-0.092, -1.11, 0.48), bevel=0.004)
     add_beveled_box(bm_sensors, (0.016, 0.022, 0.11), (-0.092, -0.94, 0.48), bevel=0.004)
-    finalize_bmesh_object(bm_sensors, "psd_recessed_sensors_and_latches", mats["rubber_gasket"], root, u_scale=1.0)
+    # Track-side rear (+X) train-presence optical/ultrasonic sensor housings flanking the doorway
+    for sy_sens in (-0.49, 1.29):
+        for sz_sens in (0.38, 0.74):
+            add_beveled_box(bm_sensors, (0.044, 0.095, 0.115), (0.125, sy_sens, sz_sens), bevel=0.008)
+            add_beveled_box(bm_sensors, (0.026, 0.056, 0.056), (0.145, sy_sens, sz_sens), bevel=0.006)
+    # Rear door-motor louvered ventilation slats inside rear recessed louver pockets
+    add_louver_grille_slats(bm_sensors, (0.102, -1.30, 0.20), width=0.22, height=0.13, depth=0.022, count=4, axis="X", tilt_rad=0.45)
+    add_louver_grille_slats(bm_sensors, (0.102, 1.425, 0.20), width=0.18, height=0.11, depth=0.022, count=3, axis="X", tilt_rad=0.45)
+    finalize_bmesh_object(bm_sensors, "psd_recessed_sensors_and_latches", mats["rubber_gasket"], root, u_scale=1.0, contact_mode="clean-gasket")
+
+    # Track-side rear industrial hardware: NEMA junction box, EMT rigid conduit pipes, hinge knuckles & cam locks
+    bm_rear_hw = bmesh.new()
+    # Rear NEMA electrical junction box w/ bolted cover on +X cabinet face
+    add_beveled_box(bm_rear_hw, (0.052, 0.24, 0.20), (0.132, -0.72, 0.58), bevel=0.010, segments=1)
+    add_beveled_box(bm_rear_hw, (0.020, 0.25, 0.21), (0.155, -0.72, 0.58), bevel=0.006, segments=1)
+    # Rear maintenance hatch butt-hinge knuckles & cam-lock latches on +X
+    for hy in (-1.56, -1.07, -0.98, -0.49, 1.28, 1.56):
+        for hz in (0.28, 0.66):
+            add_beveled_box(bm_rear_hw, (0.024, 0.024, 0.068), (0.122, hy, hz), bevel=0.005)
+    for ly in (-1.10, -0.95, 1.38):
+        add_beveled_box(bm_rear_hw, (0.024, 0.032, 0.052), (0.122, ly, 0.50), bevel=0.005)
+    # Continuous EMT galvanized conduit manifold running across full 3.25m bay sill (Y: -1.625 -> +1.625m) + vertical risers
+    conduit_sec = [(math.cos(2 * math.pi * i / 8) * 0.015, math.sin(2 * math.pi * i / 8) * 0.015) for i in range(8)]
+    add_extruded_section_along_axis(bm_rear_hw, conduit_sec, (0.132, -1.625, 0.072), (0.132, 1.625, 0.072), up_hint=(0, 0, 1))
+    for cy_drop, cz_top in ((-0.72, 0.52), (-0.49, 0.72), (1.29, 0.72)):
+        add_extruded_section_along_axis(bm_rear_hw, conduit_sec, (0.132, cy_drop, 0.072), (0.132, cy_drop, cz_top), up_hint=(1, 0, 0))
+        add_beveled_box(bm_rear_hw, (0.036, 0.044, 0.028), (0.126, cy_drop, 0.28), bevel=0.005)
+    for cy_clamp in (-1.56, -0.46, 0.40, 1.26, 1.56):
+        add_beveled_box(bm_rear_hw, (0.036, 0.040, 0.038), (0.128, cy_clamp, 0.072), bevel=0.006)
+    finalize_bmesh_object(bm_rear_hw, "psd_rear_conduit_and_hatches", mats["painted_steel"], root, u_scale=0.9, contact_mode="clean-gasket")
 
     # 4. Swept Curved Bullnose Brushed-Stainless Tubular Top Cap (Exact top height Z = 1.100m!)
     bm_cap = bmesh.new()
@@ -790,13 +1024,13 @@ def build_jr_screen_door_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.O
             (Vector((0.0, y1, -0.002)), Vector((1, 0, 0)), Vector((0, 0, 1)), Vector((0, 1, 0)), (0.95, 0.998)),
         ]
         add_lofted_prism(bm_cap, bullnose_sec, cap_frames)
-    finalize_bmesh_object(bm_cap, "psd_bullnose_stainless_top_cap", mats["brushed_stainless"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_cap, "psd_bullnose_stainless_top_cap", mats["brushed_stainless"], root, u_scale=0.8, contact_mode="clean-gasket")
 
     # Top recessed green status LED strips embedded flush at Z = 1.088m (< 1.100m!)
     bm_led = bmesh.new()
     add_beveled_box(bm_led, (0.042, 0.18, 0.018), (-0.04, -0.56, 1.086), bevel=0.004)
     add_beveled_box(bm_led, (0.042, 0.18, 0.018), (-0.04, 1.36, 1.086), bevel=0.004)
-    finalize_bmesh_object(bm_led, "psd_status_indicator_leds", mats["status_led_green"], root, u_scale=1.5, weighted_normals=False)
+    finalize_bmesh_object(bm_led, "psd_status_indicator_leds", mats["status_led_green"], root, u_scale=1.5, weighted_normals=False, contact_mode="clean-gasket")
 
     # 5. Chuo Line Vermilion-Orange Warning Stripe Bands + Emergency Button Bezel
     bm_stripe = bmesh.new()
@@ -804,7 +1038,7 @@ def build_jr_screen_door_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         add_beveled_box(bm_stripe, (0.018, 1.17, 0.085), (sx * 0.116, -1.025, 0.915), bevel=0.004)
         add_beveled_box(bm_stripe, (0.018, 0.37, 0.085), (sx * 0.116, 1.425, 0.915), bevel=0.004)
     add_beveled_box(bm_stripe, (0.018, 0.085, 0.085), (-0.086, 1.425, 0.52), bevel=0.004)
-    finalize_bmesh_object(bm_stripe, "psd_chuo_warning_stripes", mats["chuo_orange"], root, u_scale=0.8)
+    finalize_bmesh_object(bm_stripe, "psd_chuo_warning_stripes", mats["chuo_orange"], root, u_scale=0.8, contact_mode="clean-gasket")
 
     # 6. Dual Sliding Tinted-Glass Gate Panels in Beveled Aluminum Frames + EPDM Leading-Edge Bumpers
     # Two sliding leaves spanning Y in [-0.41, +1.21] (meeting at Y = +0.40m)
@@ -822,19 +1056,20 @@ def build_jr_screen_door_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         add_beveled_box(bm_gframe, (0.058, 0.068, 0.72), (0.0, ly0 + 0.034, 0.50), bevel=0.010, segments=1)
         add_beveled_box(bm_gframe, (0.058, 0.068, 0.72), (0.0, ly1 - 0.034, 0.50), bevel=0.010, segments=1)
 
-        # Orange warning stripe on top gate rail
-        add_beveled_box(bm_stripe_extra := bm_gframe, (0.066, lw - 0.04, 0.032), (0.0, lym, 0.905), bevel=0.005)
-        del bm_stripe_extra
+        # Orange warning stripe on top gate rail + rear roller carriage guide cover
+        add_beveled_box(bm_gframe, (0.066, lw - 0.04, 0.032), (0.0, lym, 0.905), bevel=0.005)
+        add_beveled_box(bm_gframe, (0.030, lw - 0.14, 0.052), (0.038, lym, 0.910), bevel=0.006)
+        add_beveled_box(bm_gframe, (0.030, lw - 0.14, 0.044), (0.038, lym, 0.095), bevel=0.006)
 
-        # 18mm solid beveled tinted safety glass panel
+        # 20mm solid beveled tinted safety glass panel
         add_beveled_box(bm_gglass, (0.020, lw - 0.125, 0.715), (0.0, lym, 0.50), bevel=0.004, segments=1)
 
         # Leading-edge black EPDM rubber safety cushion strip at center meeting edge (Y = 0.40m)
         lead_y = ly1 + 0.018 if l_idx == 0 else ly0 - 0.018
         add_beveled_box(bm_gbumper, (0.056, 0.038, 0.905), (0.0, lead_y, 0.502), bevel=0.012, segments=2)
 
-    finalize_bmesh_object(bm_gframe, "psd_sliding_gate_frames", mats["brushed_stainless"], root, u_scale=0.85)
-    finalize_bmesh_object(bm_gglass, "psd_sliding_gate_glass", mats["tinted_glass"], root, u_scale=0.6, weighted_normals=False)
-    finalize_bmesh_object(bm_gbumper, "psd_rubber_bumper_strips", mats["rubber_gasket"], root, u_scale=1.0)
+    finalize_bmesh_object(bm_gframe, "psd_sliding_gate_frames", mats["brushed_stainless"], root, u_scale=0.85, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_gglass, "psd_sliding_gate_glass", mats["tinted_glass"], root, u_scale=0.6, weighted_normals=False, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_gbumper, "psd_rubber_bumper_strips", mats["rubber_gasket"], root, u_scale=1.0, contact_mode="clean-gasket")
 
     return root

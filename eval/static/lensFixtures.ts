@@ -45,8 +45,12 @@ import {
   lutCellDist,
   lutFbm,
 } from '@/runtime';
-import { buildPositiveStationBayGroup, createStationBayDatum } from './lawFixtures';
-import type { DatumSpec, LensId, OpticalClass } from './types';
+import {
+  buildPositiveStationBayGroup,
+  createCrossedFoliageCardClusterGeometry,
+  createStationBayDatum,
+} from './lawFixtures';
+import type { ContactMode, DatumSpec, LensId, OpticalClass } from './types';
 
 function hexVec3(hex: number): Node<'vec3'> {
   const c = new THREE.Color(hex);
@@ -238,6 +242,42 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
       { rule: 'CROSS_BOUNDARY_COUPLING', mesh: 'platform_canopy', owner: 'LIGHT' },
     ],
   },
+  // v4 Rule 8A Negative: Black moat crushing unlit seam albedo within [-3px, +3px] (`BOUNDARY_COLOR_CONTINUITY`)
+  {
+    id: 'neg_boundary_black_moat_albedo',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'BOUNDARY_COLOR_CONTINUITY', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
+  // v4 Rule 8B Negative: Hidden colorNode * 0.13 black moat collapsing beauty seam chroma/shading (`BOUNDARY_COLOR_CONTINUITY`)
+  {
+    id: 'neg_boundary_black_moat_chroma',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'BOUNDARY_COLOR_CONTINUITY', mesh: 'station_back_wall', owner: 'LIGHT' },
+    ],
+  },
+  // v4 Rule 8C Negative: Unblended bright lime-green organic-grow grass sticking out of grey concrete (`BOUNDARY_COLOR_CONTINUITY`)
+  {
+    id: 'neg_boundary_organic_grass_jump',
+    lens: 'anime',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'BOUNDARY_COLOR_CONTINUITY', mesh: 'unblended_platform_grass', owner: 'MATERIAL' },
+    ],
+  },
+  // v4 Rule 8D Negative: seamClear 0-11cm bounce suppression gap starving [2px..6px] (`BOUNDARY_COLOR_CONTINUITY`)
+  {
+    id: 'neg_boundary_seam_clear_bounce_gap',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'BOUNDARY_COLOR_CONTINUITY', mesh: 'station_back_wall', owner: 'LIGHT' },
+    ],
+  },
 ];
 
 export function sunDirectionVector(azimuthDeg: number, elevationDeg: number): THREE.Vector3 {
@@ -260,12 +300,15 @@ function buildStationContactAoNode(): Node<'float'> {
   const dPlatY = abs(p.y.sub(1.1));
   const dCopingBottomY = abs(p.y.sub(0.96));
   const dBallastY = abs(p.y);
-  const dSkirtY = abs(p.y.add(0.04));
+  const dSkirtY = abs(p.y.add(0.05));
   const dCanopyY = abs(p.y.sub(4.64));
   const dBeamBottomY = abs(p.y.sub(4.46));
   const dBackWall = abs(p.x.add(4.46));
   const dRiser = abs(p.x.add(0.4));
   const dHorizonZ = abs(p.z.add(45.2));
+  const dBallastEdgeX = abs(abs(p.x.add(0.4)).sub(4.8)).add(max(abs(p.z).sub(6.5), float(0)));
+  const dBallastEdgeZ = abs(abs(p.z).sub(6.5)).add(max(abs(p.x.add(0.4)).sub(4.8), float(0)));
+  const dBallastSkirtEdge = min(dBallastEdgeX, dBallastEdgeZ);
   const dCol1 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.add(3.1).mul(p.z.add(3.1))).sqrt().sub(0.145).max(0);
   const dCol2 = p.x.add(2.35).mul(p.x.add(2.35)).add(p.z.sub(3.1).mul(p.z.sub(3.1))).sqrt().sub(0.145).max(0);
   const dFlange1 = abs(p.x.add(2.35)).sub(0.27).max(0).add(abs(p.z.add(3.1)).sub(0.27).max(0));
@@ -304,7 +347,10 @@ function buildStationContactAoNode(): Node<'float'> {
   const canopyCorner = smoothstep(0.0, 0.22, dCanopyY.add(min(dBackWall, dBeamZ)));
   const beamSignCorner = smoothstep(0.0, 0.08, dBeamBottomY.add(min(min(dCol1, dCol2), dSignSeam)));
   const pilasterCorner = smoothstep(0.0, 0.075, dWallEndPilaster);
-  const horizonCorner = smoothstep(0.0, 0.35, dSkirtY.add(dHorizonZ));
+  const horizonCorner = min(
+    smoothstep(0.0, 0.35, dSkirtY.add(dHorizonZ)),
+    smoothstep(0.0, 0.11, dSkirtY.add(dBallastSkirtEdge)),
+  );
 
   const rawAo = min(
     min(
@@ -384,8 +430,8 @@ function makeStructuredPhotorealDielectricMaterial(opts: {
   const groovedCol = mix(faceCol, color(opts.groutHex), grooveMask.mul(0.68));
   const wornAlbedo = clamp(groovedCol.mul(mix(float(1.0), float(1.16), bevelWearMask)), 0.02, 0.8);
 
-  // Subtle direct-cavity self-shadowing right in <6cm tight crevices (preserves clean `albedoNode` in AOV!)
-  const cavityDirectShade = mix(float(0.52), float(1.0), smoothstep(0.18, 0.72, opts.aoNode));
+  // Chromatic multi-bounce cavity shading in <6cm tight crevices (preserves clean `albedoNode` and colored groove chroma!)
+  const cavityDirectShade = mix(vec3(0.62, 0.56, 0.46), vec3(1.0, 1.0, 1.0), smoothstep(0.18, 0.72, opts.aoNode));
   mat.colorNode = wornAlbedo.mul(cavityDirectShade);
   mat.userData.albedoNode = wornAlbedo;
 
@@ -668,28 +714,30 @@ function attachPhotorealLighting(
 
 /**
  * Physical 2-body radiometric warm ground & wall indirect bounce node (live-coupled to `sunDirUniform`
- * so `+90deg` sun azimuth relight updates bounce energy dynamically, while suppressing `< 4.5cm`
- * inner contact AO creases so `1-3px` `contactAoDrop >= 0.16` remains razor-sharp).
+ * so `+90deg` sun azimuth relight updates bounce energy dynamically, starting monotonically at `0cm`
+ * without `seamClear` holes while preserving tight `1-3px` `contactAoDrop >= 0.16`).
  */
 function buildStationRadiometricBounceNode(
   sunDirUniform: Vec3UniformNode,
   aoNode: Node<'float'>,
+  useSeamClearHole = false,
 ): Node<'vec3'> {
   const p = positionWorld;
   const nrm = normalWorld.normalize();
-  const seamClear = smoothstep(0.32, 0.76, aoNode);
+  const seamGate = useSeamClearHole
+    ? smoothstep(0.32, 0.76, aoNode).mul(smoothstep(1.13, 1.21, p.y))
+    : mix(float(0.76), float(1.0), smoothstep(0.14, 0.75, aoNode));
 
   // 1. Sunlit horizontal `platform_deck` (`Y = 1.10m`, interior `X < -0.75m` away from trackside vertical risers)
-  //    bouncing warm golden irradiance onto seated props & back wall (`nrm.y < 0.55`), preserving riser shadow P10!
+  //    bouncing warm golden irradiance onto seated props & back wall (`nrm.y < 0.55`), starting monotonically at 0cm!
   const floorSunLit = clamp(sunDirUniform.y, 0.0, 1.0);
   const nonFloorFace = clamp(float(1.0).sub(max(nrm.y, float(0.0))), 0.0, 1.0);
 
   const hAboveDeck = max(p.y.sub(1.1), float(0.0));
   const onDeckInterior = smoothstep(-4.9, -4.5, p.x).mul(float(1.0).sub(smoothstep(-1.1, -0.75, p.x)));
-  const deckBounceProfile = exp(hAboveDeck.negate().div(0.14))
-    .mul(smoothstep(1.105, 1.135, p.y))
+  const deckBounceProfile = exp(hAboveDeck.negate().div(0.16))
     .mul(onDeckInterior)
-    .mul(0.55);
+    .mul(0.38);
 
   // 2. Sunlit `+X`-facing `station_back_wall` (`X = -4.46m`) bouncing warm light onto `platform_canopy` soffit (`nrm.y < -0.3`)
   const wallSunLit = clamp(sunDirUniform.x.mul(0.6).add(sunDirUniform.y.mul(0.5)), 0.0, 1.0);
@@ -703,7 +751,7 @@ function buildStationRadiometricBounceNode(
     .mul(floorSunLit)
     .mul(nonFloorFace)
     .add(wallToCanopyProfile)
-    .mul(seamClear);
+    .mul(seamGate);
 
   // Warm golden-amber bounce radiance (`R > G >> B`) matching sunlit concrete/wall reflectance
   return vec3(0.68, 0.34, 0.05).mul(totalBounceFactor);
@@ -713,6 +761,7 @@ interface PhotorealStationBuildOptions {
   readonly enableInstanceVariation?: boolean;
   readonly enableRadiometricBounce?: boolean;
   readonly enableSilhouetteHalation?: boolean;
+  readonly useSeamClearHole?: boolean;
 }
 
 function createPhotorealCouplingPipeline(
@@ -805,6 +854,7 @@ function buildPhotorealStationBase(
   const enableInstanceVariation = buildOpts.enableInstanceVariation ?? true;
   const enableRadiometricBounce = buildOpts.enableRadiometricBounce ?? true;
   const enableSilhouetteHalation = buildOpts.enableSilhouetteHalation ?? true;
+  const useSeamClearHole = buildOpts.useSeamClearHole ?? false;
 
   getVolumeNoiseLUT();
   const baseDatum = createStationBayDatum(sceneId, 'photoreal');
@@ -819,7 +869,7 @@ function buildPhotorealStationBase(
   const sunDirUniform = uniform(sunDirectionVector(datum.sun.azimuthDeg, datum.sun.elevationDeg));
   const ao = buildStationContactAoNode();
   const bounceNode = enableRadiometricBounce
-    ? buildStationRadiometricBounceNode(sunDirUniform, ao)
+    ? buildStationRadiometricBounceNode(sunDirUniform, ao, useSeamClearHole)
     : undefined;
 
   const concreteDeck = makeStructuredPhotorealDielectricMaterial({
@@ -953,6 +1003,14 @@ function buildPhotorealStationBase(
     aoNode: ao,
     bounceIrradianceNode: bounceNode,
   });
+  {
+    const baseRootMix = smoothstep(1.58, 1.88, positionWorld.y);
+    const planterSoilAlb = color(0x7c7870);
+    const origAlb = (foliageLeaf.userData.albedoNode as Node<'vec3'>) ?? color(0x457539);
+    const blendedAlb = mix(planterSoilAlb, origAlb, baseRootMix);
+    foliageLeaf.colorNode = blendedAlb.mul(mix(vec3(0.55, 0.5, 0.42), vec3(1, 1, 1), smoothstep(0.18, 0.72, ao)));
+    foliageLeaf.userData.albedoNode = blendedAlb;
+  }
   const jrSignEnamel = makeStructuredPhotorealDielectricMaterial({
     name: 'pbr_jr_sign_green_enamel',
     hexA: 0x246239,
@@ -1010,11 +1068,15 @@ function buildPhotorealStationBase(
     else if (
       n === 'station_back_wall' ||
       n.startsWith('wall_pilaster_') ||
-      n === 'horizon_viaduct_backdrop'
+      n === 'horizon_viaduct_backdrop' ||
+      n.startsWith('horizon_ring_')
     ) {
       obj.material = retainingWall;
     } else if (n === 'platform_bench') obj.material = warmTimber;
-    else if (n === 'station_foliage_cards') obj.material = foliageLeaf;
+    else if (n === 'station_foliage_cards') {
+      obj.material = foliageLeaf;
+      obj.userData.contactMode = 'organic-grow' satisfies ContactMode;
+    }
     else if (n === 'station_sign_board') obj.material = jrSignEnamel;
     else if (
       n === 'platform_canopy' ||
@@ -1275,6 +1337,15 @@ function buildAnimeStationBase(
   const celTactile = buildGouacheMaterial('cel_tactile_yellow', 0xe4b52e, 0xf5cc46, 0.65);
   const celBench = buildGouacheMaterial('cel_timber_bench', 0xa86f42, 0xc48654, 0.68);
   const celFoliage = buildGouacheMaterial('cel_lush_foliage', 0x3f9646, 0x62bd5c, 0.75);
+  {
+    const baseRootMix = smoothstep(1.58, 1.88, positionWorld.y);
+    const origAlb = (celFoliage.userData.albedoNode as Node<'vec3'>) ?? hexVec3(0x4ba84f);
+    const origCol = (celFoliage.colorNode as Node<'vec3'>) ?? origAlb;
+    const planterAlb = hexVec3(0xc0bbb0);
+    const planterLit = (celPlatform.colorNode as Node<'vec3'>) ?? planterAlb;
+    celFoliage.userData.albedoNode = mix(planterAlb, origAlb, baseRootMix);
+    celFoliage.colorNode = mix(planterLit, origCol, baseRootMix);
+  }
   const celSign = buildGouacheMaterial('cel_jr_sign', 0x268a4d, 0x37ab63, 0.55);
   const celCanopy = buildGouacheMaterial('cel_canopy_slate', 0x5c6d82, 0x7689a0, 0.68);
   const celSteel = buildGouacheMaterial('cel_painted_steel', 0xbac6d6, 0xd4dfec, 0.52);
@@ -1314,11 +1385,15 @@ function buildAnimeStationBase(
     else if (
       n === 'station_back_wall' ||
       n.startsWith('wall_pilaster_') ||
-      n === 'horizon_viaduct_backdrop'
+      n === 'horizon_viaduct_backdrop' ||
+      n.startsWith('horizon_ring_')
     ) {
       obj.material = celWall;
     } else if (n === 'platform_bench') obj.material = celBench;
-    else if (n === 'station_foliage_cards') obj.material = celFoliage;
+    else if (n === 'station_foliage_cards') {
+      obj.material = celFoliage;
+      obj.userData.contactMode = 'organic-grow' satisfies ContactMode;
+    }
     else if (n === 'station_sign_board') obj.material = celSign;
     else if (
       n === 'platform_canopy' ||
@@ -1598,6 +1673,86 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
 
     case 'neg_anime_hard_1px_silhouette':
       return buildAnimeStationBase(fixtureId, { enableSilhouetteDissolve: false });
+
+    case 'neg_boundary_black_moat_albedo': {
+      // Unlit albedo AOV crushed by 0.13x inside [-3px, +3px] floor/wall contact groove
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh && wall.material instanceof MeshStandardNodeMaterial) {
+        const moatMat = wall.material.clone();
+        moatMat.name = 'black_moat_crushed_albedo_wall';
+        const seamDist = min(abs(positionWorld.y.sub(1.1)), abs(positionWorld.y.sub(4.64)));
+        const moatMask = smoothstep(0.0, 0.055, seamDist);
+        const moatFactor = mix(float(0.13), float(1.0), moatMask);
+        const origAlb = (wall.material.userData.albedoNode as Node<'vec3'>) ?? color(0x98938a);
+        const crushedAlb = origAlb.mul(moatFactor);
+        moatMat.colorNode = crushedAlb.mul(mix(float(0.5), float(1.0), moatMask));
+        moatMat.userData = { ...wall.material.userData, albedoNode: crushedAlb };
+        wall.material = moatMat;
+      }
+      return built;
+    }
+
+    case 'neg_boundary_black_moat_chroma': {
+      // Mirrors 018's hidden `colorNode * 0.08` + `aoNode * 0.12` seam moat (albedoNode kept untouched!)
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh && wall.material instanceof MeshStandardNodeMaterial) {
+        const moatMat = wall.material.clone();
+        moatMat.name = 'black_moat_hidden_color_node_wall';
+        const occRamp = smoothstep(0.16, 0.72, built.aoNode);
+        const origAlb = (wall.material.userData.albedoNode as Node<'vec3'>) ?? color(0x98938a);
+        moatMat.colorNode = origAlb.mul(mix(float(0.05), float(1.0), occRamp));
+        moatMat.aoNode = mix(float(0.08), float(1.0), occRamp);
+        moatMat.emissiveNode = vec3(0, 0, 0);
+        moatMat.userData = { ...wall.material.userData, albedoNode: origAlb };
+        wall.material = moatMat;
+      }
+      return built;
+    }
+
+    case 'neg_boundary_organic_grass_jump': {
+      // Unblended bright lime-green organic grass blades sticking straight out of grey concrete platform_deck
+      const built = buildAnimeStationBase(fixtureId);
+      const grassGeom = createCrossedFoliageCardClusterGeometry(0.48, 0.44, 0.48, 48);
+      const grassMat = new MeshBasicNodeMaterial({
+        name: 'cel_unblended_lime_grass',
+        side: THREE.DoubleSide,
+      });
+      grassMat.colorNode = vec3(0.04, 0.45, 0.03);
+      grassMat.userData.albedoNode = vec3(0.04, 0.45, 0.03);
+      grassMat.userData.roughnessNode = float(0.68);
+      grassMat.userData.metalnessNode = float(0.0);
+      grassMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+
+      const grassMesh = new THREE.Mesh(grassGeom, grassMat);
+      grassMesh.name = 'unblended_platform_grass';
+      grassMesh.position.set(-1.85, 1.16, -2.0);
+      grassMesh.userData.attachment = 'foliage-card';
+      grassMesh.userData.supportParent = 'platform_deck';
+      grassMesh.userData.contactMode = 'organic-grow' satisfies ContactMode;
+      built.root.add(grassMesh);
+      built.root.updateMatrixWorld(true);
+      return built;
+    }
+
+    case 'neg_boundary_seam_clear_bounce_gap': {
+      // Injects 018's exact `seamClear` 0-11cm ground-bounce suppression hole on station_back_wall
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh && wall.material instanceof MeshStandardNodeMaterial) {
+        const holeMat = wall.material.clone();
+        holeMat.name = 'seam_clear_bounce_hole_wall';
+        const p = positionWorld;
+        const seamClearGate = smoothstep(1.19, 1.25, p.y);
+        const aboveHoleDecay = exp(max(p.y.sub(1.24), float(0.0)).negate().div(0.11));
+        const holeBounce = vec3(0.52, 0.2, 0.0).mul(seamClearGate).mul(aboveHoleDecay);
+        holeMat.emissiveNode = holeBounce;
+        holeMat.userData = { ...wall.material.userData };
+        wall.material = holeMat;
+      }
+      return built;
+    }
 
     default:
       throw new Error(`Unknown Lens calibration fixture "${fixtureId}"`);

@@ -68,6 +68,20 @@
       "minDarkSideWrap": 0.035
     }
   },
+  "boundaryColorContinuity": {
+    "enabled": true,
+    "maxContactDepthDeltaM": 0.16,
+    "organicMaxContactDepthDeltaM": 0.65,
+    "minGrooveAlbedoRatio": 0.35,
+    "minGrooveChromaRatio": 0.4,
+    "chromaShoulderFloor": 0.018,
+    "minGrooveShadingRatio": 0.24,
+    "organicMaxDeltaEOklabP75": 0.16,
+    "monotonicBounceEnabled": true,
+    "minActiveBouncePull": 0.007,
+    "minNearOverMidBounceRatio": 0.8,
+    "minBounceDeficit": 0.004
+  },
   "relight": {
     "azimuthDeltaDeg": 90,
     "maxBlackCrushShare": 0.02,

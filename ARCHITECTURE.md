@@ -1,6 +1,6 @@
-# `moyu-threejs` — Core Architecture v3.0 (`Datum · Law · Lens`)
+# `moyu-threejs` — Core Architecture v4.0 (`Datum · Law · Lens` + `6+2` Asset LookDev)
 
-> **Version**: `3.0` · **Effective**: 2026-12-12
+> **Version**: `4.0` · **Effective**: 2026-12-13
 > **Static Verification Reference**: [`docs/STATIC-VERIFICATION.md`](docs/STATIC-VERIFICATION.md)
 > **Historical v1 Archive (read-only, SHA-256 locked)**: [`docs/archive/v1-static-2x2/ARCHITECTURE.v1.md`](docs/archive/v1-static-2x2/ARCHITECTURE.v1.md) ([archive note](docs/archive/v1-static-2x2/ARCHIVE-NOTE.md))
 
@@ -15,8 +15,9 @@ Static 3D scenes are governed by **three orthogonal physical concepts**, verifie
 | Concept | Physical Question | Artifact / Code | Gate Runner |
 |---|---|---|---|
 | **`Datum`** | *What are the real-world dimensions, reference frames, sun angle, and cameras?* | `src/scenes/<id>/datum.json` + `src/scenes/<id>/refs/*.png` | Parsed by `eval/static/types.ts` (`parseDatumSpec`) |
-| **`Law`** | *Is the 3D geometry watertight, `>= 8 mm` thick, beveled, grounded/anchored without deep collision, true to metric gauges, closed to the horizon, and free of hardcoded world coordinates in reusable `src/styles/` operators?* | `eval/static/geometryMath.ts`, `eval/static/styleSourceAudit.ts`, `eval/static/sceneLoader.ts` | `scripts/verify-law.ts` (`npm run verify:law`, `< 1s` pure Node) |
-| **`Lens`** | *Does every visible mesh (`>= 0.5%` screen share), modular instance family (`>= 3` instances at `>= 0.25%`), and 2-body boundary pair obey PBR or `背景美術` painterly optical coupling bounds, survive `+90°` sun azimuth relight, and read cleanly in full-res comparison strips?* | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`, Headless GPU) |
+| **`Law`** | *Is the 3D geometry watertight, `>= 8 mm` thick, beveled, grounded/anchored without deep collision, true to metric gauges, closed omnidirectionally (`hero`, `oblique_45`, and 360° roam) to the horizon, free of hardcoded world coordinates in `src/styles/`, and 100% world-space camera-invariant in scene seam subdivision and vertex AO (`aAutoOcc`)?* | `eval/static/geometryMath.ts`, `eval/static/styleSourceAudit.ts`, `eval/static/lawChecks.ts`, `eval/static/sceneLoader.ts` | `scripts/verify-law.ts` (`npm run verify:law`, `< 1s` pure Node) |
+| **`Lens`** | *Does every visible mesh (`>= 0.5%` screen share), modular instance family (`>= 3` instances at `>= 0.25%`), and 2-body OKLab boundary contour (`contactMode`) obey PBR or `背景美術` painterly optical coupling & color continuity bounds, survive `+90°` sun azimuth relight, and read cleanly in full-res comparison strips?* | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensChecks.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`, Headless GPU) |
+| **`6+2` Asset LookDev** | *Does every standalone or modular asset hold silhouette/detail parity from back and top (`6+2`), calibrated neutral D65 albedo, and `<= 2 mm` 3-bay tiling continuity (`-pitch, 0, +pitch`)?* | `eval/static/assetRig.ts`, `eval/static/assetBrowserHarness.ts` | `scripts/verify-asset-views.ts` (`npx tsx scripts/verify-asset-views.ts`, Headless GPU) |
 
 ```mermaid
 flowchart TB
@@ -32,9 +33,10 @@ flowchart TB
     ASSETS["src/materials/ · src/assets/ · tools/<br/>73 Materials · 53 Assets · 18 Vehicles"]
   end
 
-  subgraph VERIFY["Formal Static Verification v3 (eval/static/ + eval/lenses/)"]
-    LAW["scripts/verify-law.ts (&lt;1s Node)<br/>100% Mesh Coverage + Shift-Invariant Style AST"]
-    LENS["scripts/verify-lens.ts (Playwright GPU)<br/>Per-ObjectID + 2-Body Coupling + Instance Variation + Relight +90°"]
+  subgraph VERIFY["Formal Static Verification v4 (eval/static/ + eval/lenses/)"]
+    LAW["scripts/verify-law.ts (&lt;1s Node)<br/>100% Mesh Coverage + 360° Horizon + Camera-Invariant Bake AST"]
+    LENS["scripts/verify-lens.ts (Playwright GPU)<br/>Per-ObjectID + OKLab Boundary Continuity + Instance + Relight +90°"]
+    ASSETV["scripts/verify-asset-views.ts (Playwright GPU)<br/>Isolated 6+2 &amp; 3-Bay Tiling Neutral D65 LookDev"]
   end
 
   RT --> CONTENT
@@ -57,6 +59,8 @@ flowchart TB
 2. **100% Coverage (`checkedMeshes === totalMeshes`)**: Every visible mesh enters the `Law` attachment/thickness/topology audit and the `Lens` `ObjectID` ledger. No `excluded` or `unsupported` escape hatches exist.
 3. **Lexicographical Short-Circuit**: If `Law` emits any `FAIL`, `Lens` is blocked (`status: "BLOCKED_BY_LAW"`). Shading never runs on broken geometry or floating layout.
 4. **3 Full-Resolution Comparison Strips**: `verify-lens.ts` outputs 1:1 native-resolution side-by-side PNGs — `strip-clay.png` (`Reference` vs `Hero Clay + Crease Edges`), `strip-beauty.png` (`Reference` vs `Hero Beauty`), and `strip-honesty.png` (`Hero Relight +90°` vs `oblique_45 Overview`).
+
+5. **World-Space Camera-Invariant Baking & Omnidirectional Closure (`Law v4`)**: Seam geometry subdivision and vertex Contact AO (`aAutoOcc`) in `src/scenes/` builders must be 100% world-space camera-invariant (`NO_CAMERA_DEPENDENT_SCENE_BAKING`, zero `cameras.hero` / frustum / camera-distance cutoffs), and sub-horizon closure must hold across `hero`, `oblique_45`, and the 8-azimuth 360° roam envelope (`OMNIDIRECTIONAL_HORIZON_CLOSURE`).
 
 Full rule tables and schemas live in [`docs/STATIC-VERIFICATION.md`](docs/STATIC-VERIFICATION.md).
 
@@ -136,10 +140,10 @@ Every `Fault` produced by `verify-law.ts` or `verify-lens.ts` names one physical
 
 | `Fault.owner` | Typical Rules / Symptoms | Owning Code | Hard Prohibition |
 |---|---|---|---|
-| **`GEOMETRY`** | `TOPOLOGY_INTEGRITY`, `SOLID_MIN_THICKNESS` (`< 8 mm` or single-sided paper wall), `VISIBLE_BACKFACE`, `PER_OBJECT_ORTHO_BOX_BAN`, `GEOMETRIC_DENSITY_3SCALE` (hollow macro whitebox), wrong silhouette/proportions | Blender generators (`tools/`), asset geometry (`src/assets/`), or scene solid builders | Never mask paper walls, missing bevels, or bad silhouettes with bump maps, fog, rim light, or camera angle. |
-| **`LAYOUT`** | `ATTACHMENT_REST_EMBED`, `ATTACHMENT_ANCHOR_EMBED`, `ATTACHMENT_DEEP_COLLISION` (`> 100 mm`), `ATTACHMENT_UNGROUNDED_ISLAND`, `DATUM_SCALE_GAUGE`, `FRUSTUM_HORIZON_CLOSURE` | Scene placement & assembly (`src/scenes/<id>/`), `datum.json` gauge targets | Never hide floating props or deep interpenetration with grass, AO darkening, or camera crops. |
-| **`MATERIAL`** | `NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS`, `INSTANCE_VARIATION` (cloned modular prefabs), `CROSS_BOUNDARY_COUPLING` (`背景美術` 4px brushstroke coherence vs 1px noise), `ALBEDO_PHYSICAL_BAND`, `METALLIC_POLARIZATION`, `ALBEDO_INTRA_FACE_NOISE`, `SURFACE_ROUGHNESS_VARIANCE`, `MICRO_NORMAL_HF_BOUND`, `STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE`, `SHADING_TERMINATOR_PROFILE` | Material recipes (`src/materials/`) & shift-invariant style operators (`src/styles/<style>/ops/`) backed by `WorldCouplingField` / instance attributes | Never hardcode scene world XYZ coordinates in `src/styles/`, bury ad-hoc shader hacks in `src/scenes/`, or add style logic to `src/runtime/`. |
-| **`LIGHT`** | `CROSS_BOUNDARY_COUPLING` (2-body radiometric bounce / color bleed, optical silhouette halation/micro-DOF, painterly silhouette dissolution & sunlit light-wrap), `CEL_VALUE_CLUSTERS`, `KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM`, `RELIGHT_BLACK_CRUSH`, `RELIGHT_WHITE_CLIP`, `RELIGHT_BAKED_SHADOW_FREEZE` | Scene lighting rig, `PMREMGenerator` / IBL (`AutomotiveStudioIBL`), `WorldCouplingField`, `CouplingPostStack` / `AdaptivePostStack`, `StaticShadowBaker`, contact AO (`contactOcclusion`) | Never paint fake dark shadows into base albedo/vertex color to fake grounding; lighting & inter-object bounce must survive `+90°` relight. |
+| **`GEOMETRY`** | `TOPOLOGY_INTEGRITY`, `SOLID_MIN_THICKNESS` (`< 8 mm` or single-sided paper wall), `VISIBLE_BACKFACE`, `PER_OBJECT_ORTHO_BOX_BAN`, `GEOMETRIC_DENSITY_3SCALE` (hollow macro whitebox), `NO_CAMERA_DEPENDENT_SCENE_BAKING`, `BACK_AND_TOP_DETAIL_PARITY`, `MODULAR_3BAY_SEAM_CONTINUITY`, wrong silhouette/proportions | Blender generators (`tools/`), asset geometry (`src/assets/`), or scene solid builders | Never mask paper walls, missing bevels, blank backplates, or bad silhouettes with bump maps, fog, rim light, or camera angle; never gate seam subdivision or `aAutoOcc` on hero camera distance or frustum projection. |
+| **`LAYOUT`** | `ATTACHMENT_REST_EMBED`, `ATTACHMENT_ANCHOR_EMBED`, `ATTACHMENT_DEEP_COLLISION` (`> 100 mm`), `ATTACHMENT_UNGROUNDED_ISLAND`, `DATUM_SCALE_GAUGE`, `FRUSTUM_HORIZON_CLOSURE`, `OMNIDIRECTIONAL_HORIZON_CLOSURE` | Scene placement & assembly (`src/scenes/<id>/`), `datum.json` gauge targets | Never hide floating props, floating rectangular ground islands exposed under `oblique_45` / 360° roam, or deep interpenetration with grass, AO darkening, or camera crops. |
+| **`MATERIAL`** | `NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS`, `INTRINSIC_D65_ALBEDO_CALIBRATION`, `BOUNDARY_COLOR_CONTINUITY` (crushed seam albedo or unblended `organic-grow` root jump), `INSTANCE_VARIATION` (cloned modular prefabs), `CROSS_BOUNDARY_COUPLING` (`背景美術` 4px brushstroke coherence vs 1px noise), `ALBEDO_PHYSICAL_BAND`, `METALLIC_POLARIZATION`, `ALBEDO_INTRA_FACE_NOISE`, `SURFACE_ROUGHNESS_VARIANCE`, `MICRO_NORMAL_HF_BOUND`, `STRUCTURED_CRAFT_OVER_ISOTROPIC_NOISE`, `SHADING_TERMINATOR_PROFILE` | Material recipes (`src/materials/`) & shift-invariant style operators (`src/styles/<style>/ops/`) backed by `WorldCouplingField` / instance attributes | Never hardcode scene world XYZ coordinates in `src/styles/`, crush `colorNode` / `albedoNode` in contact seams, bake sky/sunset bias into intrinsic asset textures, bury ad-hoc shader hacks in `src/scenes/`, or add style logic to `src/runtime/`. |
+| **`LIGHT`** | `BOUNDARY_COLOR_CONTINUITY` (achromatic black-moat beauty crush or `seamClear` non-monotonic ground-bounce gap), `CROSS_BOUNDARY_COUPLING` (2-body radiometric bounce / color bleed, optical silhouette halation/micro-DOF, painterly silhouette dissolution & sunlit light-wrap), `CEL_VALUE_CLUSTERS`, `KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM`, `RELIGHT_BLACK_CRUSH`, `RELIGHT_WHITE_CLIP`, `RELIGHT_BAKED_SHADOW_FREEZE` | Scene lighting rig, `PMREMGenerator` / IBL (`AutomotiveStudioIBL`), `WorldCouplingField`, `AdaptivePostStack`, `StaticShadowBaker`, contact AO (`contactOcclusion`) | Never paint fake dark shadows or `colorNode` black moats into contact grooves, starve `0–11cm` floor bounce via `seamClear`, or fake grounding that fails `+90°` relight. |
 
 *(Performance drops route exclusively to `src/runtime/` and Vite deliverable configs under the **Zero-Detail-Loss Law**: never delete foliage, props, bevels, shadows, reflections, or post to hit an FPS target.)*
 

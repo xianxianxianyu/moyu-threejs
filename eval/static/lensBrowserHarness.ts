@@ -25,6 +25,7 @@ import {
   sunDirectionVector,
   type BuiltLensScene,
 } from './lensFixtures';
+import { inferContactMode } from './lensChecks';
 import type { HeroCameraBasis, RegisteredLensObject } from './lensMetrics';
 import {
   isAttachmentKind,
@@ -429,6 +430,13 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     const matName = primaryMat?.name || primaryMat?.type || 'default_material';
     const opticalClass = primaryMat ? inferOpticalClass(primaryMat) : 'dielectric';
     const attachment = resolveAttachment(mesh);
+    const contactMode = inferContactMode(
+      mesh.name || `unnamed_mesh_${objectId}`,
+      matName,
+      attachment,
+      opticalClass,
+      mesh.userData?.contactMode,
+    );
     const box = new THREE.Box3().setFromObject(mesh);
     const center = new THREE.Vector3();
     box.getCenter(center);
@@ -438,6 +446,8 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
       material: matName,
       opticalClass,
       isSolid: isSolidAttachment(attachment),
+      attachment,
+      contactMode,
       worldPos: [
         Math.round(center.x * 1000) / 1000,
         Math.round(center.y * 1000) / 1000,
