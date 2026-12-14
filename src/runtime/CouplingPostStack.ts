@@ -250,6 +250,26 @@ function clampUv(u: V2): V2 {
   return clamp(u, vec2(0.002, 0.002), vec2(0.998, 0.998));
 }
 
+/**
+ * Smooth C1 hyperbolic soft-knee HDR limiter preserving hue and chromaticity below `knee`
+ * while preventing isolated half-res grazing specular fireflies.
+ */
+function softKneeHdr(rgb: V3, knee: number, ceiling: number): V3 {
+  const safe = max(vec3(0, 0, 0), rgb);
+  const lum = luminance(safe);
+  const excess = max(float(0.0), lum.sub(knee));
+  const span = Math.max(0.05, ceiling - knee);
+  const compressed = float(knee).add(excess.div(float(1.0).add(excess.div(span))));
+  const scale = compressed.div(max(lum, float(1e-4)));
+  return lum.greaterThan(knee).select(safe.mul(scale), safe);
+}
+
+/** Karis luminance inverse weighting `1 / (1 + k * Y)` for firefly-clean half-res neighborhood averages. */
+function karisWeight(rgb: V3, scale = 1.0): F {
+  const lum = luminance(max(vec3(0, 0, 0), rgb));
+  return float(1.0).div(float(1.0).add(lum.mul(scale)));
+}
+
 /** Smooth 2D procedural cold-press watercolor paper value noise (continuous bilinear interpolation). */
 const paperValueNoise2D = Fn(([p]: [V2]) => {
   const i = p.floor();
@@ -430,14 +450,14 @@ class CouplingSSGINode extends Node {
           .div(float(1.0).add(dist.mul(dist).mul(0.30)))
           .mul(rangeFade);
 
-        const sBeauty = clamp(this.colorNode.sample(sUV).rgb, vec3(0, 0, 0), vec3(5.5, 5.5, 5.5));
+        const sBeauty = softKneeHdr(this.colorNode.sample(sUV).rgb, 1.35, 2.75);
         const tapW = recvCos.mul(emitCos).mul(distAtten).mul(sValid);
         giSum = giSum.add(sBeauty.mul(tapW));
       }
 
       let gi = giSum.mul(float(2.45 / TAPS)).mul(this.intensityU);
       const giLuma = luminance(gi);
-      gi = max(vec3(0, 0, 0), mix(vec3(giLuma), gi, this.satBoostU)).mul(fgMask);
+      gi = softKneeHdr(max(vec3(0, 0, 0), mix(vec3(giLuma), gi, this.satBoostU)).mul(fgMask), 1.4, 2.65);
 
       const normDepth = clamp(viewDist.div(this.farU), 0.0, 1.0);
       return vec4(gi, normDepth);
@@ -449,8 +469,10 @@ class CouplingSSGINode extends Node {
       const centerDepth = centerSample.a;
       const nCenter = safeNormalize3(this.normalNode.sample(uv0).rgb);
 
-      let accCol: V3 = centerSample.rgb.mul(0.36);
-      let accW: F = float(0.36);
+      const centerRgb = softKneeHdr(centerSample.rgb, 1.4, 2.65);
+      const centerKw = float(0.36).mul(karisWeight(centerRgb, 0.75));
+      let accCol: V3 = centerRgb.mul(centerKw);
+      let accW: F = centerKw;
 
       // 5-tap edge-stopping cross-bilateral filter (center + 4 rotated cross neighbors)
       const offsets: ReadonlyArray<readonly [number, number, number]> = [
@@ -470,9 +492,10 @@ class CouplingSSGINode extends Node {
         const wDepth = exp(dDiff.negate().mul(1.8));
         const nCos = clamp(dot(nCenter, nTap), 0.0, 1.0);
         const wNorm = nCos.mul(nCos).mul(nCos).add(0.04);
-        const w = float(kw).mul(wDepth).mul(wNorm);
+        const sTapRgb = softKneeHdr(sTap.rgb, 1.4, 2.65);
+        const w = float(kw).mul(wDepth).mul(wNorm).mul(karisWeight(sTapRgb, 0.75));
 
-        accCol = accCol.add(sTap.rgb.mul(w));
+        accCol = accCol.add(sTapRgb.mul(w));
         accW = accW.add(w);
       }
 
@@ -731,7 +754,7 @@ class CouplingSSRNode extends Node {
       const borderFade = smoothstep(float(0.006), float(0.11), edgeDist);
       const rayEndFade = float(1.0).sub(smoothstep(float(0.80), float(1.0), sHi));
 
-      const hitColor = clamp(this.colorNode.sample(hitUV).rgb, vec3(0, 0, 0), vec3(7.0, 7.0, 7.0));
+      const hitColor = softKneeHdr(this.colorNode.sample(hitUV).rgb, 1.65, 3.6);
       const weight = clamp(
         hitFound
           .mul(activeMask)
@@ -756,7 +779,10 @@ class CouplingSSRNode extends Node {
       const blurRadius = max(float(0.75), clamp(rough.sub(0.05).mul(4.0), 0.0, 2.2));
       const stepUv = this.invSizeU.mul(blurRadius);
 
-      let sum: V3 = center.rgb.mul(0.36);
+      const centerCol = softKneeHdr(center.rgb, 1.5, 3.2);
+      const centerW = float(0.36).mul(karisWeight(centerCol, 0.85));
+      let sum: V3 = centerCol.mul(centerW);
+      let wSum: F = centerW;
       const diagTaps: ReadonlyArray<readonly [number, number]> = [
         [-0.75, -0.75],
         [0.75, -0.75],
@@ -766,9 +792,12 @@ class CouplingSSRNode extends Node {
       for (let i = 0; i < diagTaps.length; i++) {
         const [ox, oy] = diagTaps[i];
         const sUV = clampUv(uv0.add(stepUv.mul(vec2(ox, oy))));
-        sum = sum.add(this.rawSsrTexNode.sample(sUV).rgb.mul(0.16));
+        const tapCol = softKneeHdr(this.rawSsrTexNode.sample(sUV).rgb, 1.5, 3.2);
+        const tapW = float(0.16).mul(karisWeight(tapCol, 0.85));
+        sum = sum.add(tapCol.mul(tapW));
+        wSum = wSum.add(tapW);
       }
-      return vec4(sum, 1.0);
+      return vec4(sum.div(max(wSum, float(1e-4))), 1.0);
     });
 
     this.ssrMat.contextNode = sharedContext;
@@ -1147,9 +1176,11 @@ class CouplingLensOpticsNode extends Node {
       const cocCenter = computeCoC(distCenter);
       const centerLuma = luminance(cCenter);
 
-      // 1. 8-tap Golden-Angle Vogel CoC Bokeh reading pre-packed (hdrRgb, linearDist) in 1 fetch/tap
-      let accCol: V3 = cCenter;
-      let accW: F = float(1.0);
+      // 1. 8-tap Golden-Angle Vogel CoC Bokeh reading pre-packed (hdrRgb, linearDist) with Karis firefly suppression
+      const cSafe = softKneeHdr(cCenter, 1.6, 3.4);
+      const cKw = karisWeight(cSafe, 0.85);
+      let accCol: V3 = cSafe.mul(cKw);
+      let accW: F = cKw;
       const dofStep = this.invSizeU.mul(this.bokehRadiusU).mul(cocCenter);
 
       const TAPS = 8;
@@ -1162,12 +1193,13 @@ class CouplingLensOpticsNode extends Node {
         const sDist = sTap.a;
         const sCoc = computeCoC(sDist);
         const depthGate = sDist.greaterThanEqual(distCenter.sub(0.35)).select(float(1.0), sCoc);
-        const w = depthGate.mul(0.85).add(0.05);
+        const tapCol = softKneeHdr(sTap.rgb, 1.6, 3.4);
+        const w = depthGate.mul(0.85).add(0.05).mul(karisWeight(tapCol, 0.85));
 
-        accCol = accCol.add(sTap.rgb.mul(w));
+        accCol = accCol.add(tapCol.mul(w));
         accW = accW.add(w);
       }
-      const dofRgb = accCol.div(accW);
+      const dofRgb = accCol.div(max(accW, float(1e-4)));
 
       // 2. Red-Amber Film Halation (>= 1.25px to 5px full-res optical spread across dark contrast silhouettes)
       const edgeContrastMask = clamp(float(1.18).sub(centerLuma.mul(0.82)), 0.18, 1.05);
@@ -1187,7 +1219,7 @@ class CouplingLensOpticsNode extends Node {
       for (let i = 0; i < ringTaps.length; i++) {
         const [dx, dy, rw] = ringTaps[i];
         const sUV = clampUv(uv0.add(haloStep.mul(vec2(dx, dy))));
-        const tLuma = luminance(this.preHdrTexNode.sample(sUV).rgb);
+        const tLuma = luminance(softKneeHdr(this.preHdrTexNode.sample(sUV).rgb, 1.8, 3.8));
         const e = min(max(float(0.0), tLuma.sub(this.halationThresholdU)), float(3.5));
         haloEnergy = haloEnergy.add(e.mul(rw));
       }
@@ -1408,8 +1440,17 @@ class AnimeStructureTensorNode extends Node {
         0.0,
         1.0,
       );
+      // Strengthen tangent coherence gently across low-contrast organic-grow boundaries while preserving typography/signage
+      const lowContrastZone = float(1.0)
+        .sub(smoothstep(float(0.015), float(0.11), traceSum))
+        .mul(float(1.0).sub(protect));
+      const anisoCoherent = clamp(
+        anisotropy.add(lowContrastZone.mul(0.20).mul(smoothstep(float(0.0008), float(0.028), traceSum))),
+        0.0,
+        1.0,
+      );
 
-      return vec4(tangent.x.mul(0.5).add(0.5), tangent.y.mul(0.5).add(0.5), anisotropy, protect);
+      return vec4(tangent.x.mul(0.5).add(0.5), tangent.y.mul(0.5).add(0.5), anisoCoherent, protect);
     });
 
     this.rawMat.contextNode = sharedContext;
@@ -1613,8 +1654,16 @@ class AnimeKuwaharaWatercolorNode extends Node {
       const aniso = tensor.z;
       const protect = max(protect0, tensor.w);
 
-      const majorPx = this.radiusPxU.mul(float(1.0).add(aniso.mul(this.anisoStrengthU).mul(0.48)));
+      const coherenceBoost = float(1.0)
+        .sub(max(depthEdge, normalEdge))
+        .mul(float(1.0).sub(protect));
+      const majorPx = this.radiusPxU.mul(
+        float(1.0).add(aniso.add(coherenceBoost.mul(0.16)).mul(this.anisoStrengthU).mul(0.50)),
+      );
       const minorPx = this.radiusPxU.div(float(1.0).add(aniso.mul(this.anisoStrengthU).mul(0.85)));
+      const effSharpness = this.sharpnessU.mul(
+        mix(float(1.0), float(0.78), coherenceBoost.mul(float(1.0).sub(aniso))),
+      );
 
       const axisMajor = tDir.mul(this.invSizeU).mul(majorPx);
       const axisMinor = nDir.mul(this.invSizeU).mul(minorPx);
@@ -1660,8 +1709,8 @@ class AnimeKuwaharaWatercolorNode extends Node {
         const sigma2 = dot(varianceVec, vec3(0.299, 0.587, 0.114));
         const sigma = sqrt(sigma2.add(1e-6));
 
-        // Kyprianidis Generalized Kuwahara polynomial weight on standard deviation sigma: 1 / (1 + (sigma * sharpness)^4)
-        const v1 = sigma.mul(this.sharpnessU);
+        // Kyprianidis Generalized Kuwahara polynomial weight on standard deviation sigma: 1 / (1 + (sigma * effSharpness)^4)
+        const v1 = sigma.mul(effSharpness);
         const v2 = v1.mul(v1);
         const sectorW = float(1.0).div(float(1.0).add(v2.mul(v2)));
 

@@ -9,15 +9,24 @@ import {
 import {
   abs,
   attribute,
+  cameraViewMatrix,
   clamp,
+  dot,
   exp,
+  faceDirection,
   float,
+  length,
   max,
+  min,
   mix,
+  normalViewGeometry,
   normalWorld,
+  normalWorldGeometry,
   positionWorld,
   smoothstep,
+  sqrt,
   texture,
+  transformDirection,
   uniform,
   vec2,
   vec3,
@@ -30,6 +39,8 @@ type F = Node<'float'>;
 type V2 = Node<'vec2'>;
 type V3 = Node<'vec3'>;
 type V4 = Node<'vec4'>;
+
+export type ContactCouplingMode = 'organic-grow' | 'weathered-rest' | 'clean-gasket';
 
 export interface WorldCouplingFieldOptions {
   /** Resolution of the baked XZ coupling & ground-albedo DataTextures (default `256`). */
@@ -95,6 +106,24 @@ export interface WorldCouplingFieldHandle {
    * - `A`: normalized local support floor/water elevation `(supportY - minY) / sizeY`
    */
   readonly groundAlbedoField: THREE.DataTexture;
+  /**
+   * 256x256 RGBA8 DataTexture over scene XZ bounds:
+   * - `RGB`: supporting floor/terrain world surface normal `(Nx, Ny, Nz) * 0.5 + 0.5`
+   * - `A`: downward saturated prop-to-ground albedo bleed weight `[0, 1]` over `0-28cm`
+   */
+  readonly groundNormalAndBleedField: THREE.DataTexture;
+  /**
+   * 256x256 RGBA8 DataTexture over scene XZ bounds:
+   * - `RGB`: raw unlit local ground intrinsic albedo encoded in `sqrt(clamp(alb, 0, 1))`
+   * - `A`: `1.0`
+   */
+  readonly groundIntrinsicAlbedoField: THREE.DataTexture;
+  /**
+   * 256x256 RGBA8 DataTexture over scene XZ bounds:
+   * - `RGB`: downward saturated prop-to-ground albedo bleed color encoded in `sqrt(clamp(rgb, 0, 1.5) / 1.5)`
+   * - `A`: downward bleed weight `[0, 1]`
+   */
+  readonly propDownwardBleedField: THREE.DataTexture;
   readonly resolution: number;
   readonly bounds: WorldCouplingFieldBounds;
   readonly minXZ: THREE.Vector2;
@@ -134,6 +163,12 @@ export interface WorldCouplingSampleNodes {
   readonly capillaryWetness: F;
   /** Deterministic per-instance `[weathering, warmth, roughnessOffset, phaseSeed]` node (warning-free fallback if absent). */
   readonly instanceVariation: V4;
+  /** World-space supporting floor/terrain surface normal `(Nx, Ny, Nz)` at `uvXZ`. */
+  readonly groundNormal: V3;
+  /** Raw unlit local ground intrinsic linear RGB albedo at `uvXZ`. */
+  readonly groundIntrinsicAlbedo: V3;
+  /** Downward saturated prop-to-ground albedo bleed irradiance over `0-28cm` around grounded props. */
+  readonly propDownwardBleed: V3;
 }
 
 export interface PhotorealMatterCouplingInput {
@@ -142,6 +177,16 @@ export interface PhotorealMatterCouplingInput {
   readonly metalness?: F | number;
   readonly worldPos?: V3;
   readonly worldNormal?: V3;
+  /** Tri-zone contact coupling mode (default `'weathered-rest'`). */
+  readonly contactMode?: ContactCouplingMode;
+  /** RVT normal & root albedo fusion transition height in meters for `'organic-grow'` (default `0.14`). */
+  readonly normalBlendHeightMeters?: number;
+  /** Optional explicit contact AO scalar node/value (defaults to warning-free `aAutoOcc`/`aOcc` lookup). */
+  readonly contactAo?: F | number;
+  /** Multi-bounce colored contact AO strength (`0..2`, default `1.0`). */
+  readonly contactAoStrength?: number;
+  /** Optional existing view-space normal node preserved across `'organic-grow'` RVT normal fusion. */
+  readonly baseNormalView?: V3;
   /** Capillary wetness & splash darkening/gloss intensity (`0..2`, default `1.0`). */
   readonly wetnessStrength?: number;
   /** Capillary splash vertical decay height in meters (default `0.28` = `28cm`). */
@@ -164,6 +209,16 @@ export interface AnimeWatercolorCouplingInput {
   readonly metalness?: F | number;
   readonly worldPos?: V3;
   readonly worldNormal?: V3;
+  /** Tri-zone contact coupling mode (default `'weathered-rest'`). */
+  readonly contactMode?: ContactCouplingMode;
+  /** RVT normal & root albedo fusion transition height in meters for `'organic-grow'` (default `0.14`). */
+  readonly normalBlendHeightMeters?: number;
+  /** Optional explicit contact AO scalar node/value (defaults to warning-free `aAutoOcc`/`aOcc` lookup). */
+  readonly contactAo?: F | number;
+  /** Multi-bounce colored contact AO strength (`0..2`, default `1.0`). */
+  readonly contactAoStrength?: number;
+  /** Optional existing view-space normal node preserved across `'organic-grow'` RVT normal fusion. */
+  readonly baseNormalView?: V3;
   /** Wet-on-wet watercolor backrun wash & puddle sheen strength (`0..2`, default `1.0`). */
   readonly wetnessStrength?: number;
   /** Capillary watercolor wash vertical height in meters (default `0.28` = `28cm`). */
@@ -182,6 +237,9 @@ export interface MatterCouplingOutput {
   readonly color: V3;
   readonly roughness: F;
   readonly metalness: F;
+  readonly normalNode: V3;
+  readonly coloredContactOcclusion: V3;
+  readonly diffuseBounceIrradiance: V3;
   readonly indirectBounce: V3;
   readonly wetness: F;
   readonly dripStreak: F;
@@ -240,6 +298,50 @@ class SafeInstanceVarNode extends Node {
 }
 
 /**
+ * Warning-free TSL node reading `aAutoOcc` (or `aOcc` fallback) when baked on a geometry,
+ * or returning `1.0` without triggering `AttributeNode` warnings on un-baked meshes.
+ */
+class SafeContactAoNode extends Node {
+  static get type(): string {
+    return 'SafeContactAoNode';
+  }
+
+  constructor() {
+    super('float');
+    this.global = true;
+  }
+
+  override isCacheable(): boolean {
+    return false;
+  }
+
+  override setup(builder: NodeBuilder): Node {
+    const b = builder as NodeBuilder & { hasGeometryAttribute?: (name: string) => boolean };
+    if (typeof b.hasGeometryAttribute === 'function') {
+      if (b.hasGeometryAttribute('aAutoOcc')) {
+        return attribute<'float'>('aAutoOcc', 'float');
+      }
+      if (b.hasGeometryAttribute('aOcc')) {
+        return attribute<'float'>('aOcc', 'float');
+      }
+    }
+    return float(1.0);
+  }
+}
+
+function safeContactAoNode(): F {
+  return new SafeContactAoNode() as unknown as F;
+}
+
+function safeNormalize3(v: V3): V3 {
+  return v.div(max(length(v), float(1e-4)));
+}
+
+function isComposableFloatNode(n: Node): n is F {
+  return 'mul' in n && typeof (n as { mul?: unknown }).mul === 'function';
+}
+
+/**
  * TSL node accessor for deterministic per-instance variation:
  * - `x`: weathering intensity in `[0, 1]` (`0.5` neutral)
  * - `y`: color warmth shift in `[-1, 1]`
@@ -248,6 +350,33 @@ class SafeInstanceVarNode extends Node {
  */
 export function instanceVariationNode(attributeName = 'aInstanceVar'): V4 {
   return new SafeInstanceVarNode(attributeName) as unknown as V4;
+}
+
+/**
+ * Pure TSL two-body multi-bounce colored contact occlusion (extending Jiménez 2016
+ * interreflection to object-to-ground contact seams):
+ * `ρ_pair = sqrt(clamp(objAlbedo, 0.04, 0.90) * clamp(groundAlbedo, 0.04, 0.90))`.
+ * Darkens `0-3cm` contact creases cleanly in luminance while enriching chroma into `ρ_obj ⊗ ρ_ground`.
+ */
+export function computeTwoBodyColoredContactAO(
+  aoNode: F | number,
+  objAlbedoNode: V3,
+  groundAlbedoNode: V3,
+  strength: F | number = 1.0,
+): V3 {
+  const aoRaw = clamp(toFloatNode(aoNode, 1.0), 0.0, 1.0);
+  const s = max(float(0.0), toFloatNode(strength, 1.0));
+  const ao = clamp(float(1.0).sub(float(1.0).sub(aoRaw).mul(s)), 0.0, 1.0);
+
+  const rhoObj = clamp(objAlbedoNode, vec3(0.04, 0.04, 0.04), vec3(0.90, 0.90, 0.90));
+  const rhoGnd = clamp(groundAlbedoNode, vec3(0.04, 0.04, 0.04), vec3(0.90, 0.90, 0.90));
+  const rhoPair = sqrt(rhoObj.mul(rhoGnd));
+
+  const a = rhoPair.mul(2.0404).sub(0.3324);
+  const b = rhoPair.mul(-4.7951).add(0.6417);
+  const c = rhoPair.mul(2.7552).add(0.6903);
+  const multi = max(vec3(ao), ao.mul(a).add(b).mul(ao).add(c).mul(ao));
+  return clamp(multi, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0));
 }
 
 function isSkyOrSkippedMesh(
@@ -561,6 +690,38 @@ function extractMeshAlbedoLinear(mesh: THREE.Mesh, isWater: boolean): [number, n
   return [clampNum(r, 0.02, 2.0), clampNum(g, 0.02, 2.0), clampNum(b, 0.02, 2.0)];
 }
 
+function extractMeshBleedColorLinear(
+  mesh: THREE.Mesh,
+  baseAlbedo: readonly [number, number, number],
+): [number, number, number] {
+  let er = baseAlbedo[0];
+  let eg = baseAlbedo[1];
+  let eb = baseAlbedo[2];
+
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  let emitAccR = 0;
+  let emitAccG = 0;
+  let emitAccB = 0;
+  let emitCount = 0;
+  for (const mat of mats) {
+    if (!mat) continue;
+    const rec = mat as unknown as Record<string, unknown>;
+    if (rec.emissive instanceof THREE.Color) {
+      const eInt = typeof rec.emissiveIntensity === 'number' ? clampNum(rec.emissiveIntensity, 0, 1.5) : 1.0;
+      emitAccR += rec.emissive.r * eInt * 0.45;
+      emitAccG += rec.emissive.g * eInt * 0.45;
+      emitAccB += rec.emissive.b * eInt * 0.45;
+      emitCount++;
+    }
+  }
+  if (emitCount > 0) {
+    er += emitAccR / emitCount;
+    eg += emitAccG / emitCount;
+    eb += emitAccB / emitCount;
+  }
+  return [clampNum(er, 0.0, 1.5), clampNum(eg, 0.0, 1.5), clampNum(eb, 0.0, 1.5)];
+}
+
 /**
  * Exact O(N^2) Felzenszwalb & Huttenlocher separable 2D Squared Euclidean Distance Transform in world m^2.
  * Skips empty seedless columns and avoids 65,536 Math.sqrt calls per field (~0.25 ms for 256x256).
@@ -707,6 +868,14 @@ interface CouplingGridWorkspace {
   readonly albR: Float32Array;
   readonly albG: Float32Array;
   readonly albB: Float32Array;
+  readonly gnx: Float32Array;
+  readonly gny: Float32Array;
+  readonly gnz: Float32Array;
+  readonly propBleedR: Float32Array;
+  readonly propBleedG: Float32Array;
+  readonly propBleedB: Float32Array;
+  readonly propBleedW: Float32Array;
+  readonly propBleedMax: Float32Array;
   readonly waterSeed: Uint8Array;
   readonly contactPerimeterSeed: Uint8Array;
   readonly multiMeshPocketSeed: Uint8Array;
@@ -736,6 +905,14 @@ function createGridWorkspace(N: number): CouplingGridWorkspace {
     albR: new Float32Array(total),
     albG: new Float32Array(total),
     albB: new Float32Array(total),
+    gnx: new Float32Array(total),
+    gny: new Float32Array(total),
+    gnz: new Float32Array(total),
+    propBleedR: new Float32Array(total),
+    propBleedG: new Float32Array(total),
+    propBleedB: new Float32Array(total),
+    propBleedW: new Float32Array(total),
+    propBleedMax: new Float32Array(total),
     waterSeed: new Uint8Array(total),
     contactPerimeterSeed: new Uint8Array(total),
     multiMeshPocketSeed: new Uint8Array(total),
@@ -758,14 +935,426 @@ function createGridWorkspace(N: number): CouplingGridWorkspace {
   };
 }
 
-let _cachedWorkspace: CouplingGridWorkspace = (() => {
-  // Micro 16x16 JIT warmup (<0.05 ms) so first 256x256 bake avoids cold V8 OSR tier-up stall
-  const w16 = createGridWorkspace(16);
-  w16.waterSeed[0] = 1;
-  compute2DEdtSquaredMeters(w16.waterSeed, 16, 1, 1, w16.dWaterSq, w16.edtScratchF, w16.edtScratchV, w16.edtScratchZ);
-  blur2DSeparable(w16.dWaterSq, 16, 2, w16.blurTmp, w16.dWaterSq);
-  return createGridWorkspace(256);
-})();
+function packWorldCouplingFieldBuffers(
+  ws: CouplingGridWorkspace,
+  hasWater: boolean,
+  hasContact: boolean,
+  hasPocket: boolean,
+  minY: number,
+  sizeY: number,
+  fieldRgba: Uint8Array,
+  groundRgba: Uint8Array,
+  groundNormalBleedRgba: Uint8Array,
+  groundIntrinsicRgba: Uint8Array,
+  propBleedRgba: Uint8Array,
+): {
+  readonly activeWetCells: number;
+  readonly activeOverheadCells: number;
+  readonly activeCreviceCells: number;
+  readonly sumBounceLuma: number;
+} {
+  const {
+    N,
+    supportY,
+    albR,
+    albG,
+    albB,
+    gnx,
+    gny,
+    gnz,
+    propBleedR,
+    propBleedG,
+    propBleedB,
+    propBleedW,
+    propBleedMax,
+    overheadDrip,
+    roofShelter,
+    dWaterSq,
+    dContactSq,
+    dPocketSq,
+    rawOverhead,
+    litR,
+    litG,
+    litB,
+  } = ws;
+  const totalCells = N * N;
+  let activeWetCells = 0;
+  let activeOverheadCells = 0;
+  let activeCreviceCells = 0;
+  let sumBounceLuma = 0;
+  const inv225 = 1 / 2.25;
+  const inv150 = 1 / 1.5;
+  const invSizeY = 1 / sizeY;
+
+  for (let i = 0; i < totalCells; i++) {
+    let waterWet = 0;
+    if (hasWater) {
+      const wSq = dWaterSq[i];
+      if (wSq < 2.4) {
+        const u = wSq * (1 / (0.62 * 0.62));
+        waterWet = (1 / (1 + u + 0.45 * u * u)) * clampNum((2.4 - wSq) * 0.62, 0, 1);
+      }
+    }
+
+    let contactWet = 0;
+    let seamCrevice = 0;
+    if (hasContact) {
+      const cSq = dContactSq[i];
+      if (cSq < 0.85) {
+        const uWet = cSq * (1 / (0.24 * 0.24));
+        const shelterMod = clampNum(1.0 - roofShelter[i] * 0.45 + overheadDrip[i] * 0.35, 0.35, 1.25);
+        contactWet = (0.68 / (1 + uWet + 0.48 * uWet * uWet)) * shelterMod;
+
+        const uSeam = cSq * (1 / (0.19 * 0.19));
+        seamCrevice = 0.74 / (1 + uSeam + 0.5 * uSeam * uSeam);
+      }
+    }
+
+    let pocketCrevice = 0;
+    if (hasPocket) {
+      const pSq = dPocketSq[i];
+      if (pSq < 1.35) {
+        const uPock = pSq * (1 / (0.36 * 0.36));
+        pocketCrevice = 0.96 / (1 + uPock + 0.45 * uPock * uPock);
+      }
+    }
+
+    const rVal = clampNum(waterWet > contactWet ? waterWet : contactWet, 0, 1);
+    const gVal = clampNum(Math.max(rawOverhead[i], overheadDrip[i] * 0.88), 0, 1);
+    const bVal = clampNum(pocketCrevice > seamCrevice ? pocketCrevice : seamCrevice, 0, 1);
+
+    const br = litR[i];
+    const bg = litG[i];
+    const bb = litB[i];
+    const bounceLuma = clampNum((0.2126 * br + 0.7152 * bg + 0.0722 * bb) * 0.75, 0, 1);
+
+    if (rVal > 0.08) activeWetCells++;
+    if (gVal > 0.08) activeOverheadCells++;
+    if (bVal > 0.08) activeCreviceCells++;
+    sumBounceLuma += bounceLuma;
+
+    const o4 = i * 4;
+    fieldRgba[o4] = encByte(rVal);
+    fieldRgba[o4 + 1] = encByte(gVal);
+    fieldRgba[o4 + 2] = encByte(bVal);
+    fieldRgba[o4 + 3] = encByte(bounceLuma);
+
+    // Encode groundAlbedoField RGB in sqrt([0..2.25]) for smooth 8-bit dynamic range, A = normalized supportY
+    groundRgba[o4] = encByte(Math.sqrt(clampNum(br * inv225, 0, 1)));
+    groundRgba[o4 + 1] = encByte(Math.sqrt(clampNum(bg * inv225, 0, 1)));
+    groundRgba[o4 + 2] = encByte(Math.sqrt(clampNum(bb * inv225, 0, 1)));
+    groundRgba[o4 + 3] = encByte(clampNum((supportY[i] - minY) * invSizeY, 0, 1));
+
+    // Encode groundNormalAndBleedField: RGB = world normal * 0.5 + 0.5, A = downward prop bleed weight [0..1]
+    let nx = gnx[i];
+    let ny = gny[i];
+    let nz = gnz[i];
+    const nLenSq = nx * nx + ny * ny + nz * nz;
+    if (Math.abs(nLenSq - 1) > 1e-4) {
+      if (nLenSq > 1e-12) {
+        const invN = 1 / Math.sqrt(nLenSq);
+        nx *= invN;
+        ny *= invN;
+        nz *= invN;
+      } else {
+        nx = 0;
+        ny = 1;
+        nz = 0;
+      }
+    }
+    const bleedMaxW = clampNum(propBleedMax[i], 0, 1);
+    groundNormalBleedRgba[o4] = encByte(nx * 0.5 + 0.5);
+    groundNormalBleedRgba[o4 + 1] = encByte(ny * 0.5 + 0.5);
+    groundNormalBleedRgba[o4 + 2] = encByte(nz * 0.5 + 0.5);
+    groundNormalBleedRgba[o4 + 3] = encByte(bleedMaxW);
+
+    // Encode raw unblurred groundIntrinsicAlbedoField RGB in sqrt([0..1])
+    groundIntrinsicRgba[o4] = encByte(Math.sqrt(clampNum(albR[i], 0, 1)));
+    groundIntrinsicRgba[o4 + 1] = encByte(Math.sqrt(clampNum(albG[i], 0, 1)));
+    groundIntrinsicRgba[o4 + 2] = encByte(Math.sqrt(clampNum(albB[i], 0, 1)));
+    groundIntrinsicRgba[o4 + 3] = 255;
+
+    // Encode propDownwardBleedField RGB in sqrt([0..1.5])
+    const bw = propBleedW[i];
+    if (bw > 1e-5 && bleedMaxW > 0) {
+      const invBw = 1 / bw;
+      propBleedRgba[o4] = encByte(Math.sqrt(clampNum(propBleedR[i] * invBw * inv150, 0, 1)));
+      propBleedRgba[o4 + 1] = encByte(Math.sqrt(clampNum(propBleedG[i] * invBw * inv150, 0, 1)));
+      propBleedRgba[o4 + 2] = encByte(Math.sqrt(clampNum(propBleedB[i] * invBw * inv150, 0, 1)));
+      propBleedRgba[o4 + 3] = encByte(bleedMaxW);
+    }
+  }
+
+  return { activeWetCells, activeOverheadCells, activeCreviceCells, sumBounceLuma };
+}
+
+let _cachedWorkspace: CouplingGridWorkspace = createGridWorkspace(256);
+
+const _tmpNormalMat = new THREE.Matrix3();
+const BLEED_RADIUS = 0.28;
+const BLEED_RADIUS_SQ = BLEED_RADIUS * BLEED_RADIUS;
+
+function rasterizeFloorEntry(
+  entry: FloorRasterEntry,
+  ws: CouplingGridWorkspace,
+  minX: number,
+  minZ: number,
+  invSizeX: number,
+  invSizeZ: number,
+  cellSizeX: number,
+  cellSizeZ: number,
+): boolean {
+  const N = ws.N;
+  const { supportY, gnx, gny, gnz, albR, albG, albB, waterSeed } = ws;
+
+  const geom = entry.mesh.geometry;
+  const pos = geom.getAttribute('position');
+  if (!pos || pos.count < 3) return false;
+  const idx = geom.getIndex();
+  const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+  if (triCount <= 0) return false;
+
+  const m = entry.matrixWorld.elements;
+  const ax = m[4], ay = m[5], az = m[6];
+  const aLen = Math.hypot(ax, ay, az);
+  const upNy = aLen > 1e-8 ? ay / aLen : 1;
+
+  // Fast path for flat horizontal BoxGeometry slabs
+  if (triCount <= 12 && upNy > 0.999) {
+    const ix0 = clampNum(Math.floor((entry.minX - minX) * invSizeX * N), 0, N - 1);
+    const ix1 = Math.max(ix0, clampNum(Math.ceil((entry.maxX - minX) * invSizeX * N) - 1, 0, N - 1));
+    const iz0 = clampNum(Math.floor((entry.minZ - minZ) * invSizeZ * N), 0, N - 1);
+    const iz1 = Math.max(iz0, clampNum(Math.ceil((entry.maxZ - minZ) * invSizeZ * N) - 1, 0, N - 1));
+    const surfTopY = entry.maxY;
+    let stamped = false;
+
+    for (let iz = iz0; iz <= iz1; iz++) {
+      const row = iz * N;
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const c = row + ix;
+        if (entry.isWater) waterSeed[c] = 1;
+        if (surfTopY >= supportY[c] - 0.03) {
+          supportY[c] = Math.max(supportY[c], surfTopY);
+          gnx[c] = 0;
+          gny[c] = 1;
+          gnz[c] = 0;
+          albR[c] = entry.albedoR;
+          albG[c] = entry.albedoG;
+          albB[c] = entry.albedoB;
+          stamped = true;
+        }
+      }
+    }
+    return stamped;
+  }
+
+  // General triangle rasterizer capturing sloped ramps, embankments & curved terrain normals
+  let anyWritten = false;
+  const normAttr = geom.getAttribute('normal');
+  _tmpNormalMat.getNormalMatrix(entry.matrixWorld);
+  const nm = _tmpNormalMat.elements;
+
+  for (let t = 0; t < triCount; t++) {
+    const i0 = idx ? idx.getX(t * 3) : t * 3;
+    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+
+    const lx0 = pos.getX(i0), ly0 = pos.getY(i0), lz0 = pos.getZ(i0);
+    const lx1 = pos.getX(i1), ly1 = pos.getY(i1), lz1 = pos.getZ(i1);
+    const lx2 = pos.getX(i2), ly2 = pos.getY(i2), lz2 = pos.getZ(i2);
+
+    const x0 = m[0] * lx0 + m[4] * ly0 + m[8] * lz0 + m[12];
+    const y0 = m[1] * lx0 + m[5] * ly0 + m[9] * lz0 + m[13];
+    const z0 = m[2] * lx0 + m[6] * ly0 + m[10] * lz0 + m[14];
+
+    const x1 = m[0] * lx1 + m[4] * ly1 + m[8] * lz1 + m[12];
+    const y1 = m[1] * lx1 + m[5] * ly1 + m[9] * lz1 + m[13];
+    const z1 = m[2] * lx1 + m[6] * ly1 + m[10] * lz1 + m[14];
+
+    const x2 = m[0] * lx2 + m[4] * ly2 + m[8] * lz2 + m[12];
+    const y2 = m[1] * lx2 + m[5] * ly2 + m[9] * lz2 + m[13];
+    const z2 = m[2] * lx2 + m[6] * ly2 + m[10] * lz2 + m[14];
+
+    const e1x = x1 - x0, e1y = y1 - y0, e1z = z1 - z0;
+    const e2x = x2 - x0, e2y = y2 - y0, e2z = z2 - z0;
+    let fnx = e1y * e2z - e1z * e2y;
+    let fny = e1z * e2x - e1x * e2z;
+    let fnz = e1x * e2y - e1y * e2x;
+    const fnLen = Math.hypot(fnx, fny, fnz);
+    if (fnLen < 1e-9) continue;
+    fnx /= fnLen;
+    fny /= fnLen;
+    fnz /= fnLen;
+    if (fny < 0.45) continue;
+
+    const denom = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2);
+    if (Math.abs(denom) < 1e-10) continue;
+    const invDenom = 1 / denom;
+
+    let n0x = fnx, n0y = fny, n0z = fnz;
+    let n1x = fnx, n1y = fny, n1z = fnz;
+    let n2x = fnx, n2y = fny, n2z = fnz;
+    if (normAttr) {
+      const vx0 = normAttr.getX(i0), vy0 = normAttr.getY(i0), vz0 = normAttr.getZ(i0);
+      const tnx0 = nm[0] * vx0 + nm[3] * vy0 + nm[6] * vz0;
+      const tny0 = nm[1] * vx0 + nm[4] * vy0 + nm[7] * vz0;
+      const tnz0 = nm[2] * vx0 + nm[5] * vy0 + nm[8] * vz0;
+      const l0 = Math.hypot(tnx0, tny0, tnz0);
+      if (l0 > 1e-6 && (tnx0 * fnx + tny0 * fny + tnz0 * fnz) / l0 > 0.25) {
+        n0x = tnx0 / l0; n0y = tny0 / l0; n0z = tnz0 / l0;
+      }
+
+      const vx1 = normAttr.getX(i1), vy1 = normAttr.getY(i1), vz1 = normAttr.getZ(i1);
+      const tnx1 = nm[0] * vx1 + nm[3] * vy1 + nm[6] * vz1;
+      const tny1 = nm[1] * vx1 + nm[4] * vy1 + nm[7] * vz1;
+      const tnz1 = nm[2] * vx1 + nm[5] * vy1 + nm[8] * vz1;
+      const l1 = Math.hypot(tnx1, tny1, tnz1);
+      if (l1 > 1e-6 && (tnx1 * fnx + tny1 * fny + tnz1 * fnz) / l1 > 0.25) {
+        n1x = tnx1 / l1; n1y = tny1 / l1; n1z = tnz1 / l1;
+      }
+
+      const vx2 = normAttr.getX(i2), vy2 = normAttr.getY(i2), vz2 = normAttr.getZ(i2);
+      const tnx2 = nm[0] * vx2 + nm[3] * vy2 + nm[6] * vz2;
+      const tny2 = nm[1] * vx2 + nm[4] * vy2 + nm[7] * vz2;
+      const tnz2 = nm[2] * vx2 + nm[5] * vy2 + nm[8] * vz2;
+      const l2 = Math.hypot(tnx2, tny2, tnz2);
+      if (l2 > 1e-6 && (tnx2 * fnx + tny2 * fny + tnz2 * fnz) / l2 > 0.25) {
+        n2x = tnx2 / l2; n2y = tny2 / l2; n2z = tnz2 / l2;
+      }
+    }
+
+    const triMinX = Math.min(x0, x1, x2);
+    const triMaxX = Math.max(x0, x1, x2);
+    const triMinZ = Math.min(z0, z1, z2);
+    const triMaxZ = Math.max(z0, z1, z2);
+    const ix0 = clampNum(Math.floor((triMinX - minX) * invSizeX * N), 0, N - 1);
+    const ix1 = Math.max(ix0, clampNum(Math.ceil((triMaxX - minX) * invSizeX * N) - 1, 0, N - 1));
+    const iz0 = clampNum(Math.floor((triMinZ - minZ) * invSizeZ * N), 0, N - 1);
+    const iz1 = Math.max(iz0, clampNum(Math.ceil((triMaxZ - minZ) * invSizeZ * N) - 1, 0, N - 1));
+
+    for (let iz = iz0; iz <= iz1; iz++) {
+      const wz = minZ + (iz + 0.5) * cellSizeZ;
+      const row = iz * N;
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const wx = minX + (ix + 0.5) * cellSizeX;
+        const w0 = ((z1 - z2) * (wx - x2) + (x2 - x1) * (wz - z2)) * invDenom;
+        const w1 = ((z2 - z0) * (wx - x2) + (x0 - x2) * (wz - z2)) * invDenom;
+        const w2 = 1 - w0 - w1;
+        if (w0 < -0.02 || w1 < -0.02 || w2 < -0.02) continue;
+
+        const cw0 = w0 > 0 ? w0 : 0;
+        const cw1 = w1 > 0 ? w1 : 0;
+        const cw2 = w2 > 0 ? w2 : 0;
+        const wSum = cw0 + cw1 + cw2;
+        if (wSum <= 1e-8) continue;
+        const invSum = 1 / wSum;
+        const bw0 = cw0 * invSum;
+        const bw1 = cw1 * invSum;
+        const bw2 = cw2 * invSum;
+
+        const wy = bw0 * y0 + bw1 * y1 + bw2 * y2;
+        let nx = bw0 * n0x + bw1 * n1x + bw2 * n2x;
+        let ny = bw0 * n0y + bw1 * n1y + bw2 * n2y;
+        let nz = bw0 * n0z + bw1 * n1z + bw2 * n2z;
+        const nLen = Math.hypot(nx, ny, nz);
+        if (nLen > 1e-6) {
+          nx /= nLen;
+          ny /= nLen;
+          nz /= nLen;
+        } else {
+          nx = fnx;
+          ny = fny;
+          nz = fnz;
+        }
+
+        const c = row + ix;
+        if (entry.isWater) waterSeed[c] = 1;
+        const isHigherSurface = wy > supportY[c] + 0.015;
+        const isBetterCoplanar = wy >= supportY[c] - 0.03 && (entry.isWater || ny >= gny[c] - 0.02);
+        if (isHigherSurface || isBetterCoplanar) {
+          supportY[c] = Math.max(supportY[c], wy);
+          gnx[c] = nx;
+          gny[c] = ny;
+          gnz[c] = nz;
+          albR[c] = entry.albedoR;
+          albG[c] = entry.albedoG;
+          albB[c] = entry.albedoB;
+          anyWritten = true;
+        }
+      }
+    }
+  }
+  return anyWritten;
+}
+
+function stampPropDownwardBleed(
+  pr: ScannedProxy,
+  ws: CouplingGridWorkspace,
+  ix0: number,
+  ix1: number,
+  iz0: number,
+  iz1: number,
+  refFloorY: number,
+  minX: number,
+  minZ: number,
+  cellSizeX: number,
+  cellSizeZ: number,
+  radCellsX: number,
+  radCellsZ: number,
+): void {
+  const N = ws.N;
+  const { propBleedR, propBleedG, propBleedB, propBleedW, propBleedMax } = ws;
+  const br = pr.bleedR;
+  const bg = pr.bleedG;
+  const bb = pr.bleedB;
+  const maxC = Math.max(br, bg, bb);
+  const minC = Math.min(br, bg, bb);
+  const sat = (maxC - minC) / Math.max(maxC, 0.08);
+  const luma = 0.2126 * br + 0.7152 * bg + 0.0722 * bb;
+  const heightProx = clampNum(1 - Math.max(0, pr.minY - refFloorY) / 0.55, 0, 1);
+  const emitStrength = clampNum((sat * 0.92 + Math.max(0, luma - 0.35) * 0.32) * heightProx, 0, 1);
+  if (emitStrength <= 0.12) return;
+
+  const bx0 = Math.max(0, ix0 - radCellsX);
+  const bx1 = Math.min(N - 1, ix1 + radCellsX);
+  const bz0 = Math.max(0, iz0 - radCellsZ);
+  const bz1 = Math.min(N - 1, iz1 + radCellsZ);
+  for (let iz = bz0; iz <= bz1; iz++) {
+    const wz = minZ + (iz + 0.5) * cellSizeZ;
+    const dz = wz < pr.minZ ? pr.minZ - wz : wz > pr.maxZ ? wz - pr.maxZ : 0;
+    const dzSq = dz * dz;
+    if (dzSq >= BLEED_RADIUS_SQ) continue;
+    const row = iz * N;
+    for (let ix = bx0; ix <= bx1; ix++) {
+      const wx = minX + (ix + 0.5) * cellSizeX;
+      const dx = wx < pr.minX ? pr.minX - wx : wx > pr.maxX ? wx - pr.maxX : 0;
+      const dSq = dx * dx + dzSq;
+      if (dSq >= BLEED_RADIUS_SQ) continue;
+      const t = 1 - Math.sqrt(dSq) / BLEED_RADIUS;
+      const w = t * t * (3 - 2 * t) * emitStrength;
+      const c = row + ix;
+      propBleedR[c] += br * w;
+      propBleedG[c] += bg * w;
+      propBleedB[c] += bb * w;
+      propBleedW[c] += w;
+      if (w > propBleedMax[c]) propBleedMax[c] = w;
+    }
+  }
+}
+
+function makeFieldDataTexture(data: Uint8Array, N: number, name: string): THREE.DataTexture {
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.name = name;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.unpackAlignment = 1;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 function acquireGridWorkspace(N: number): CouplingGridWorkspace {
   if (_cachedWorkspace.N !== N) {
@@ -776,6 +1365,14 @@ function acquireGridWorkspace(N: number): CouplingGridWorkspace {
   ws.albR.fill(0.26);
   ws.albG.fill(0.25);
   ws.albB.fill(0.23);
+  ws.gnx.fill(0);
+  ws.gny.fill(1);
+  ws.gnz.fill(0);
+  ws.propBleedR.fill(0);
+  ws.propBleedG.fill(0);
+  ws.propBleedB.fill(0);
+  ws.propBleedW.fill(0);
+  ws.propBleedMax.fill(0);
   ws.waterSeed.fill(0);
   ws.contactPerimeterSeed.fill(0);
   ws.multiMeshPocketSeed.fill(0);
@@ -974,6 +1571,25 @@ interface ScannedProxy {
   readonly albedoR: number;
   readonly albedoG: number;
   readonly albedoB: number;
+  readonly bleedR: number;
+  readonly bleedG: number;
+  readonly bleedB: number;
+}
+
+interface FloorRasterEntry {
+  readonly mesh: THREE.Mesh;
+  readonly matrixWorld: THREE.Matrix4;
+  readonly isWater: boolean;
+  readonly isFallbackSolid: boolean;
+  readonly albedoR: number;
+  readonly albedoG: number;
+  readonly albedoB: number;
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
 }
 
 function classifyMeshKind(mesh: THREE.Mesh, worldSx: number, worldSy: number, worldSz: number): {
@@ -1068,6 +1684,8 @@ export function buildWorldCouplingField(
   });
 
   const proxies: ScannedProxy[] = [];
+  const floorEntries: FloorRasterEntry[] = [];
+  const fallbackFloorEntries: FloorRasterEntry[] = [];
   const tmpWorldBox = new Float32Array(6);
   const fullLocal = new Float32Array(6);
   const instMat = new THREE.Matrix4();
@@ -1105,7 +1723,9 @@ export function buildWorldCouplingField(
     const preWater =
       (obj.userData as Record<string, unknown> | undefined)?.attachment === 'water-plane' ||
       WATER_NAME_RE.test(obj.name || '');
-    const [albedoR, albedoG, albedoB] = extractMeshAlbedoLinear(obj, preWater);
+    const baseAlb = extractMeshAlbedoLinear(obj, preWater);
+    const [albedoR, albedoG, albedoB] = baseAlb;
+    const [bleedR, bleedG, bleedB] = extractMeshBleedColorLinear(obj, baseAlb);
 
     if (obj instanceof THREE.InstancedMesh) {
       const count = Math.max(1, obj.count);
@@ -1119,6 +1739,40 @@ export function buildWorldCouplingField(
         const { kind, explicitBeamHint } = classifyMeshKind(obj, wsx, wsy, wsz);
         if (kind === 'water') waterSurfaces++;
         else if (kind === 'floor') floorSurfaces++;
+
+        if (kind === 'floor' || kind === 'water') {
+          floorEntries.push({
+            mesh: obj,
+            matrixWorld: worldMat.clone(),
+            isWater: kind === 'water',
+            isFallbackSolid: false,
+            albedoR,
+            albedoG,
+            albedoB,
+            minX: tmpWorldBox[0],
+            minY: tmpWorldBox[1],
+            minZ: tmpWorldBox[2],
+            maxX: tmpWorldBox[3],
+            maxY: tmpWorldBox[4],
+            maxZ: tmpWorldBox[5],
+          });
+        } else if (kind === 'solid' && Math.max(wsx, wsz) >= 2.0 && wsy <= 0.8) {
+          fallbackFloorEntries.push({
+            mesh: obj,
+            matrixWorld: worldMat.clone(),
+            isWater: false,
+            isFallbackSolid: true,
+            albedoR,
+            albedoG,
+            albedoB,
+            minX: tmpWorldBox[0],
+            minY: tmpWorldBox[1],
+            minZ: tmpWorldBox[2],
+            maxX: tmpWorldBox[3],
+            maxY: tmpWorldBox[4],
+            maxZ: tmpWorldBox[5],
+          });
+        }
 
         const gid = nextGroupId++;
         for (let b = 0; b < localSub.count; b++) {
@@ -1149,6 +1803,9 @@ export function buildWorldCouplingField(
             albedoR,
             albedoG,
             albedoB,
+            bleedR,
+            bleedG,
+            bleedB,
           });
         }
       }
@@ -1160,6 +1817,40 @@ export function buildWorldCouplingField(
       const { kind, explicitBeamHint } = classifyMeshKind(obj, wsx, wsy, wsz);
       if (kind === 'water') waterSurfaces++;
       else if (kind === 'floor') floorSurfaces++;
+
+      if (kind === 'floor' || kind === 'water') {
+        floorEntries.push({
+          mesh: obj,
+          matrixWorld: obj.matrixWorld,
+          isWater: kind === 'water',
+          isFallbackSolid: false,
+          albedoR,
+          albedoG,
+          albedoB,
+          minX: tmpWorldBox[0],
+          minY: tmpWorldBox[1],
+          minZ: tmpWorldBox[2],
+          maxX: tmpWorldBox[3],
+          maxY: tmpWorldBox[4],
+          maxZ: tmpWorldBox[5],
+        });
+      } else if (kind === 'solid' && Math.max(wsx, wsz) >= 2.0 && wsy <= 0.8) {
+        fallbackFloorEntries.push({
+          mesh: obj,
+          matrixWorld: obj.matrixWorld,
+          isWater: false,
+          isFallbackSolid: true,
+          albedoR,
+          albedoG,
+          albedoB,
+          minX: tmpWorldBox[0],
+          minY: tmpWorldBox[1],
+          minZ: tmpWorldBox[2],
+          maxX: tmpWorldBox[3],
+          maxY: tmpWorldBox[4],
+          maxZ: tmpWorldBox[5],
+        });
+      }
 
       const anchor = resolveModularAssemblyAnchor(obj, root);
       const anchorUd = anchor.userData as { __couplingGid?: number };
@@ -1197,6 +1888,9 @@ export function buildWorldCouplingField(
           albedoR,
           albedoG,
           albedoB,
+          bleedR,
+          bleedG,
+          bleedB,
         });
       }
     }
@@ -1267,63 +1961,20 @@ export function buildWorldCouplingField(
   const zToIdxLo = (wz: number): number => clampNum(Math.floor((wz - minZ) * invSizeZ * N), 0, N - 1);
   const zToIdxHi = (wz: number): number => clampNum(Math.ceil((wz - minZ) * invSizeZ * N) - 1, 0, N - 1);
 
-  // Pass 1: Establish local support floor / platform / water elevation & base albedo
+  // Pass 1: Establish local support floor / platform / water elevation, surface normals & intrinsic albedo
   let anyFloorStamped = false;
-  for (let p = 0; p < proxies.length; p++) {
-    const pr = proxies[p];
-    if (pr.kind !== 'floor' && pr.kind !== 'water') continue;
-
-    const ix0 = xToIdxLo(pr.minX);
-    const ix1 = Math.max(ix0, xToIdxHi(pr.maxX));
-    const iz0 = zToIdxLo(pr.minZ);
-    const iz1 = Math.max(iz0, zToIdxHi(pr.maxZ));
-    const surfTopY = pr.maxY;
-
-    for (let iz = iz0; iz <= iz1; iz++) {
-      const row = iz * N;
-      for (let ix = ix0; ix <= ix1; ix++) {
-        const c = row + ix;
-        if (pr.kind === 'water') {
-          waterSeed[c] = 1;
-        }
-        // Prefer the highest walkable horizontal support slab (e.g. elevated platform over base ground),
-        // or water plane when resting on top of ground
-        if (surfTopY >= supportY[c] - 0.03) {
-          supportY[c] = Math.max(supportY[c], surfTopY);
-          albR[c] = pr.albedoR;
-          albG[c] = pr.albedoG;
-          albB[c] = pr.albedoB;
-          anyFloorStamped = true;
-        }
-      }
+  for (let f = 0; f < floorEntries.length; f++) {
+    if (rasterizeFloorEntry(floorEntries[f], ws, minX, minZ, invSizeX, invSizeZ, cellSizeX, cellSizeZ)) {
+      anyFloorStamped = true;
     }
   }
 
   // Fallback for scenes where ground was modeled as a generic solid slab without 'ground' tag
   if (!anyFloorStamped) {
-    for (let p = 0; p < proxies.length; p++) {
-      const pr = proxies[p];
-      if (pr.kind !== 'solid') continue;
-      const sx = pr.maxX - pr.minX;
-      const sy = pr.maxY - pr.minY;
-      const sz = pr.maxZ - pr.minZ;
-      if (Math.max(sx, sz) >= 2.0 && sy <= 0.8 && pr.minY <= sceneMinY + 0.6) {
-        const ix0 = xToIdxLo(pr.minX);
-        const ix1 = Math.max(ix0, xToIdxHi(pr.maxX));
-        const iz0 = zToIdxLo(pr.minZ);
-        const iz1 = Math.max(iz0, zToIdxHi(pr.maxZ));
-        for (let iz = iz0; iz <= iz1; iz++) {
-          const row = iz * N;
-          for (let ix = ix0; ix <= ix1; ix++) {
-            const c = row + ix;
-            if (pr.maxY > supportY[c]) {
-              supportY[c] = pr.maxY;
-              albR[c] = pr.albedoR;
-              albG[c] = pr.albedoG;
-              albB[c] = pr.albedoB;
-            }
-          }
-        }
+    for (let f = 0; f < fallbackFloorEntries.length; f++) {
+      const fe = fallbackFloorEntries[f];
+      if (fe.minY <= sceneMinY + 0.6) {
+        rasterizeFloorEntry(fe, ws, minX, minZ, invSizeX, invSizeZ, cellSizeX, cellSizeZ);
       }
     }
   }
@@ -1335,10 +1986,13 @@ export function buildWorldCouplingField(
     }
   }
 
-  // Pass 2: Classify overhead beams/roofs/canopies vs grounded obstacle contacts & multi-mesh wind traps
+  // Pass 2: Classify overhead beams/roofs/canopies vs grounded obstacle contacts, wind traps & downward prop bleed
   let overheadOccluders = 0;
   let canopyOccluders = 0;
   let obstacleProxies = 0;
+
+  const radCellsX = Math.max(1, Math.ceil(BLEED_RADIUS / cellSizeX));
+  const radCellsZ = Math.max(1, Math.ceil(BLEED_RADIUS / cellSizeZ));
 
   for (let p = 0; p < proxies.length; p++) {
     const pr = proxies[p];
@@ -1370,6 +2024,9 @@ export function buildWorldCouplingField(
             multiMeshPocketSeed[row + ix] = 1;
           }
         }
+      }
+      if (pr.minY <= refFloorY + 0.55) {
+        stampPropDownwardBleed(pr, ws, ix0, ix1, iz0, iz1, refFloorY, minX, minZ, cellSizeX, cellSizeZ, radCellsX, radCellsZ);
       }
       continue;
     }
@@ -1437,6 +2094,9 @@ export function buildWorldCouplingField(
           }
         }
       }
+      stampPropDownwardBleed(pr, ws, ix0, ix1, iz0, iz1, refFloorY, minX, minZ, cellSizeX, cellSizeZ, radCellsX, radCellsZ);
+    } else if (pr.minY <= refFloorY + 0.55 && pr.maxY >= refFloorY + 0.04) {
+      stampPropDownwardBleed(pr, ws, ix0, ix1, iz0, iz1, refFloorY, minX, minZ, cellSizeX, cellSizeZ, radCellsX, radCellsZ);
     }
   }
 
@@ -1494,90 +2154,46 @@ export function buildWorldCouplingField(
 
   const fieldRgba = new Uint8Array(totalCells * 4);
   const groundRgba = new Uint8Array(totalCells * 4);
+  const groundNormalBleedRgba = new Uint8Array(totalCells * 4);
+  const groundIntrinsicRgba = new Uint8Array(totalCells * 4);
+  const propBleedRgba = new Uint8Array(totalCells * 4);
 
-  let activeWetCells = 0;
-  let activeOverheadCells = 0;
-  let activeCreviceCells = 0;
-  let sumBounceLuma = 0;
-  const inv225 = 1 / 2.25;
-  const invSizeY = 1 / sizeY;
+  const {
+    activeWetCells,
+    activeOverheadCells,
+    activeCreviceCells,
+    sumBounceLuma,
+  } = packWorldCouplingFieldBuffers(
+    ws,
+    hasWater,
+    hasContact,
+    hasPocket,
+    minY,
+    sizeY,
+    fieldRgba,
+    groundRgba,
+    groundNormalBleedRgba,
+    groundIntrinsicRgba,
+    propBleedRgba,
+  );
 
-  for (let i = 0; i < totalCells; i++) {
-    let waterWet = 0;
-    if (hasWater) {
-      const wSq = dWaterSq[i];
-      if (wSq < 2.4) {
-        const u = wSq * (1 / (0.62 * 0.62));
-        waterWet = (1 / (1 + u + 0.45 * u * u)) * clampNum((2.4 - wSq) * 0.62, 0, 1);
-      }
-    }
-
-    let contactWet = 0;
-    let seamCrevice = 0;
-    if (hasContact) {
-      const cSq = dContactSq[i];
-      if (cSq < 0.85) {
-        const uWet = cSq * (1 / (0.24 * 0.24));
-        const shelterMod = clampNum(1.0 - roofShelter[i] * 0.45 + overheadDrip[i] * 0.35, 0.35, 1.25);
-        contactWet = (0.68 / (1 + uWet + 0.48 * uWet * uWet)) * shelterMod;
-
-        const uSeam = cSq * (1 / (0.19 * 0.19));
-        seamCrevice = 0.74 / (1 + uSeam + 0.5 * uSeam * uSeam);
-      }
-    }
-
-    let pocketCrevice = 0;
-    if (hasPocket) {
-      const pSq = dPocketSq[i];
-      if (pSq < 1.35) {
-        const uPock = pSq * (1 / (0.36 * 0.36));
-        pocketCrevice = 0.96 / (1 + uPock + 0.45 * uPock * uPock);
-      }
-    }
-
-    const rVal = clampNum(waterWet > contactWet ? waterWet : contactWet, 0, 1);
-    const gVal = clampNum(Math.max(rawOverhead[i], overheadDrip[i] * 0.88), 0, 1);
-    const bVal = clampNum(pocketCrevice > seamCrevice ? pocketCrevice : seamCrevice, 0, 1);
-
-    const br = litR[i];
-    const bg = litG[i];
-    const bb = litB[i];
-    const bounceLuma = clampNum((0.2126 * br + 0.7152 * bg + 0.0722 * bb) * 0.75, 0, 1);
-
-    if (rVal > 0.08) activeWetCells++;
-    if (gVal > 0.08) activeOverheadCells++;
-    if (bVal > 0.08) activeCreviceCells++;
-    sumBounceLuma += bounceLuma;
-
-    const o4 = i * 4;
-    fieldRgba[o4] = encByte(rVal);
-    fieldRgba[o4 + 1] = encByte(gVal);
-    fieldRgba[o4 + 2] = encByte(bVal);
-    fieldRgba[o4 + 3] = encByte(bounceLuma);
-
-    // Encode groundAlbedoField RGB in sqrt([0..2.25]) for smooth 8-bit dynamic range, A = normalized supportY
-    groundRgba[o4] = encByte(Math.sqrt(clampNum(br * inv225, 0, 1)));
-    groundRgba[o4 + 1] = encByte(Math.sqrt(clampNum(bg * inv225, 0, 1)));
-    groundRgba[o4 + 2] = encByte(Math.sqrt(clampNum(bb * inv225, 0, 1)));
-    groundRgba[o4 + 3] = encByte(clampNum((supportY[i] - minY) * invSizeY, 0, 1));
-  }
-
-  const makeFieldTex = (data: Uint8Array, name: string): THREE.DataTexture => {
-    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
-    tex.name = name;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    tex.unpackAlignment = 1;
-    tex.colorSpace = THREE.NoColorSpace;
-    tex.needsUpdate = true;
-    return tex;
-  };
-
-  const fieldTexture = makeFieldTex(fieldRgba, 'runtime/world-coupling-field');
-  const groundAlbedoField = makeFieldTex(groundRgba, 'runtime/world-ground-albedo-field');
+  const fieldTexture = makeFieldDataTexture(fieldRgba, N, 'runtime/world-coupling-field');
+  const groundAlbedoField = makeFieldDataTexture(groundRgba, N, 'runtime/world-ground-albedo-field');
+  const groundNormalAndBleedField = makeFieldDataTexture(
+    groundNormalBleedRgba,
+    N,
+    'runtime/world-ground-normal-bleed-field',
+  );
+  const groundIntrinsicAlbedoField = makeFieldDataTexture(
+    groundIntrinsicRgba,
+    N,
+    'runtime/world-ground-intrinsic-albedo-field',
+  );
+  const propDownwardBleedField = makeFieldDataTexture(
+    propBleedRgba,
+    N,
+    'runtime/world-prop-downward-bleed-field',
+  );
 
   const minXZVec = new THREE.Vector2(minX, minZ);
   const sizeXZVec = new THREE.Vector2(sizeX, sizeZ);
@@ -1611,6 +2227,9 @@ export function buildWorldCouplingField(
     fieldTexture,
     couplingTexture: fieldTexture,
     groundAlbedoField,
+    groundNormalAndBleedField,
+    groundIntrinsicAlbedoField,
+    propDownwardBleedField,
     resolution: N,
     bounds: { minX, minY, minZ, maxX, maxY, maxZ },
     minXZ: minXZVec,
@@ -1621,8 +2240,47 @@ export function buildWorldCouplingField(
     dispose() {
       fieldTexture.dispose();
       groundAlbedoField.dispose();
+      groundNormalAndBleedField.dispose();
+      groundIntrinsicAlbedoField.dispose();
+      propDownwardBleedField.dispose();
     },
   };
+}
+
+// Self-contained module-load JIT warmup so first 256x256 bake avoids cold V8 OSR tier-up stall
+try {
+  const warmGroup = new THREE.Group();
+  const gFloor = new THREE.BoxGeometry(2, 0.1, 2);
+  const mFloor = new THREE.MeshStandardMaterial({ color: 0x888888 });
+  const warmFloor = new THREE.Mesh(gFloor, mFloor);
+  warmFloor.name = 'warm_floor';
+  warmFloor.userData.attachment = 'ground';
+
+  const gProp = new THREE.BoxGeometry(0.4, 0.5, 0.4);
+  const mProp = new THREE.MeshStandardMaterial({ color: 0xe05020 });
+  const warmProp = new THREE.Mesh(gProp, mProp);
+  warmProp.name = 'warm_prop';
+  warmProp.position.set(0, 0.3, 0);
+
+  const gSlope = new THREE.PlaneGeometry(1, 1);
+  const mSlope = new THREE.MeshStandardMaterial({ color: 0xa05030 });
+  const warmSlope = new THREE.Mesh(gSlope, mSlope);
+  warmSlope.name = 'warm_slope';
+  warmSlope.userData.attachment = 'ground';
+  warmSlope.rotation.x = -1.2;
+
+  warmGroup.add(warmFloor, warmProp, warmSlope);
+  const warmField = buildWorldCouplingField(warmGroup, { resolution: 64 });
+  warmField.dispose();
+  gFloor.dispose();
+  mFloor.dispose();
+  gProp.dispose();
+  mProp.dispose();
+  gSlope.dispose();
+  mSlope.dispose();
+  _cachedWorkspace = createGridWorkspace(256);
+} catch {
+  /* ignore */
 }
 
 /**
@@ -1645,6 +2303,9 @@ export function sampleWorldCouplingField(
 
   const rawField = texture(field.fieldTexture, uvXZ);
   const rawGround = texture(field.groundAlbedoField, uvXZ);
+  const rawNormalBleed = texture(field.groundNormalAndBleedField, uvXZ);
+  const rawIntrinsic = texture(field.groundIntrinsicAlbedoField, uvXZ);
+  const rawPropBleed = texture(field.propDownwardBleedField, uvXZ);
 
   const wetnessSplash = rawField.r;
   const overheadDripAndCanopy = rawField.g;
@@ -1655,6 +2316,11 @@ export function sampleWorldCouplingField(
   const groundAlbedo = rawGround.rgb.mul(rawGround.rgb).mul(2.25);
   const supportY = field.uniforms.minY.add(rawGround.a.mul(field.uniforms.sizeY));
   const heightAboveSupport = max(float(0), worldPos.y.sub(supportY));
+
+  const groundNormal = safeNormalize3(rawNormalBleed.rgb.mul(2.0).sub(1.0));
+  const bleedWeight = rawNormalBleed.a;
+  const groundIntrinsicAlbedo = rawIntrinsic.rgb.mul(rawIntrinsic.rgb);
+  const propDownwardBleed = rawPropBleed.rgb.mul(rawPropBleed.rgb).mul(1.5).mul(bleedWeight);
 
   const instanceVariation = instanceVariationNode();
 
@@ -1680,6 +2346,9 @@ export function sampleWorldCouplingField(
     heightAboveSupport,
     capillaryWetness,
     instanceVariation,
+    groundNormal,
+    groundIntrinsicAlbedo,
+    propDownwardBleed,
   };
 }
 
@@ -1688,20 +2357,204 @@ function toFloatNode(v: F | number | undefined, fallback: number): F {
   return typeof v === 'number' ? float(v) : v;
 }
 
+interface TriZoneBaseInput {
+  readonly worldNormal?: V3;
+  readonly contactMode?: ContactCouplingMode;
+  readonly normalBlendHeightMeters?: number;
+  readonly contactAo?: F | number;
+  readonly contactAoStrength?: number;
+  readonly baseNormalView?: V3;
+  readonly groundBounceStrength?: number;
+}
+
+function resolveZone1Fusion(
+  s: WorldCouplingSampleNodes,
+  wPos: V3,
+  phaseVec: V3,
+  col: V3,
+  input: TriZoneBaseInput,
+): {
+  readonly contactMode: ContactCouplingMode;
+  readonly color: V3;
+  readonly normalNode: V3;
+  readonly activeWorldNormal: V3;
+} {
+  const contactMode: ContactCouplingMode = input.contactMode ?? 'weathered-rest';
+  const normalBlendH = Math.max(0.02, input.normalBlendHeightMeters ?? 0.14);
+
+  if (contactMode === 'organic-grow') {
+    const geomWorldNormal = safeNormalize3(
+      input.worldNormal && input.worldNormal !== normalWorld
+        ? input.worldNormal
+        : normalWorldGeometry.mul(faceDirection),
+    );
+    const organicWarp = lutFbm(wPos.mul(vec3(6.2, 4.0, 6.2)).add(phaseVec), 2);
+    const effNormalH = float(normalBlendH).mul(float(1.0).add(organicWarp.mul(0.24)));
+    const normalFuseWeight = float(1.0).sub(
+      smoothstep(float(0.0), max(float(0.02), effNormalH), s.heightAboveSupport),
+    );
+    const blendedWorldNormal = safeNormalize3(mix(geomWorldNormal, s.groundNormal, normalFuseWeight));
+    const groundViewNormal = safeNormalize3(transformDirection(s.groundNormal, cameraViewMatrix));
+    const normalNode = input.baseNormalView
+      ? safeNormalize3(mix(input.baseNormalView, groundViewNormal, normalFuseWeight))
+      : safeNormalize3(transformDirection(blendedWorldNormal, cameraViewMatrix));
+
+    const effRootH = float(Math.max(0.15, normalBlendH)).mul(float(1.0).add(organicWarp.mul(0.22)));
+    const rootLin = float(1.0).sub(
+      smoothstep(float(0.0), max(float(0.02), effRootH), s.heightAboveSupport),
+    );
+    const rootAlbedoWeight = rootLin.mul(sqrt(max(float(0.0), rootLin)));
+    const fusedCol = mix(col, s.groundIntrinsicAlbedo, rootAlbedoWeight.mul(0.95));
+
+    return {
+      contactMode,
+      color: fusedCol,
+      normalNode,
+      activeWorldNormal: blendedWorldNormal,
+    };
+  }
+
+  return {
+    contactMode,
+    color: col,
+    normalNode: input.baseNormalView ?? safeNormalize3(normalViewGeometry.mul(faceDirection)),
+    activeWorldNormal: input.worldNormal ?? normalWorld,
+  };
+}
+
+function applyZone2GroundDeposit(
+  s: WorldCouplingSampleNodes,
+  wPos: V3,
+  phaseVec: V3,
+  col: V3,
+  wetness: F,
+  metalProtect: F,
+  weatherScale: F,
+  strength: number,
+): V3 {
+  const depositH = float(0.25).mul(float(1.0).add(lutFbm(wPos.mul(5.2).add(phaseVec), 2).mul(0.20)));
+  const depositHeightMask = float(1.0).sub(
+    smoothstep(float(0.0), max(float(0.03), depositH), s.heightAboveSupport),
+  );
+  const depositDrive = max(s.creviceAccum, s.wetnessSplash.mul(0.75))
+    .mul(depositHeightMask)
+    .mul(weatherScale);
+  const depositMask = clamp(depositDrive.mul(metalProtect).mul(strength), 0, 1);
+  const groundDepositCol = mix(s.groundIntrinsicAlbedo.mul(0.78), s.groundIntrinsicAlbedo.mul(0.48), wetness);
+  return mix(col, groundDepositCol, depositMask.mul(0.44));
+}
+
+function applyZone3ColoredAoAndBounce(
+  s: WorldCouplingSampleNodes,
+  colInput: V3,
+  activeWorldNormal: V3,
+  metal: F,
+  metalProtect: F,
+  contactMode: ContactCouplingMode,
+  input: TriZoneBaseInput,
+  defaultBounceStrength: number,
+  isAnime: boolean,
+): {
+  readonly color: V3;
+  readonly coloredContactOcclusion: V3;
+  readonly diffuseBounceIrradiance: V3;
+  readonly indirectBounce: V3;
+} {
+  let col = colInput;
+
+  if (isAnime && contactMode !== 'clean-gasket') {
+    // Subtle wet-in-wet pigment bridging across 0-8cm contact seams
+    const wetBridge = float(1.0)
+      .sub(smoothstep(float(0.0), float(0.08), s.heightAboveSupport))
+      .mul(s.creviceAccum)
+      .mul(0.24)
+      .mul(metalProtect);
+    col = mix(col, mix(s.groundIntrinsicAlbedo, col, 0.48), wetBridge);
+  }
+
+  const vertexAo = input.contactAo !== undefined ? toFloatNode(input.contactAo, 1.0) : safeContactAoNode();
+  const fieldSeamAo = float(1.0).sub(
+    s.creviceAccum
+      .mul(float(1.0).sub(smoothstep(float(0.0), float(0.055), s.heightAboveSupport)))
+      .mul(0.28),
+  );
+  const effectiveAo = clamp(min(vertexAo, fieldSeamAo), 0.18, 1.0);
+  const baseColoredAo = computeTwoBodyColoredContactAO(
+    effectiveAo,
+    col,
+    s.groundIntrinsicAlbedo,
+    input.contactAoStrength ?? 1.0,
+  );
+
+  let coloredContactOcclusion = baseColoredAo;
+  if (isAnime) {
+    // Preserve cobalt/indigo watercolor boundary hue separation blended with ground pigment (zero black cutout lines)
+    const occAmt = clamp(float(1.0).sub(effectiveAo), 0.0, 1.0);
+    const groundTint = clamp(
+      s.groundIntrinsicAlbedo.mul(0.75).add(vec3(0.18, 0.24, 0.42)),
+      vec3(0.22, 0.28, 0.46),
+      vec3(0.86, 0.88, 0.96),
+    );
+    const seamHue = mix(vec3(0.48, 0.58, 0.86), groundTint, 0.45);
+    coloredContactOcclusion = clamp(
+      mix(baseColoredAo, baseColoredAo.mul(mix(vec3(1, 1, 1), seamHue.mul(1.16), occAmt.mul(0.55))), 0.65),
+      vec3(0.16, 0.20, 0.28),
+      vec3(1.0, 1.0, 1.0),
+    );
+  }
+
+  // Apply luminance-preserving chromatic contact enrichment onto albedo; scalar aoLuma feeds material.aoNode
+  const aoLuma = clamp(dot(coloredContactOcclusion, vec3(0.2126, 0.7152, 0.0722)), 0.08, 1.0);
+  const aoChroma = clamp(
+    coloredContactOcclusion.div(max(aoLuma, float(0.08))),
+    vec3(0.68, 0.68, 0.68),
+    vec3(1.42, 1.42, 1.42),
+  );
+  col = col.mul(aoChroma);
+
+  // Continuous 0cm-start bidirectional diffuse bounce irradiance (independent of Zone 2 seam grime darkening)
+  const bounceStrength = input.groundBounceStrength ?? defaultBounceStrength;
+  const bounceFacing = clamp(float(0.72).sub(activeWorldNormal.y.mul(0.58)), 0, 1);
+  const bounceHeightFalloff = exp(s.heightAboveSupport.negate().mul(1.55));
+  const upwardIrradiance = s.groundAlbedo
+    .mul(bounceFacing)
+    .mul(bounceHeightFalloff)
+    .mul(s.groundBounceLuma)
+    .mul(float(1).sub(metal.mul(0.65)))
+    .mul(bounceStrength);
+
+  const floorMask = smoothstep(float(0.45), float(0.85), activeWorldNormal.y).mul(
+    float(1.0).sub(smoothstep(float(0.04), float(0.24), s.heightAboveSupport)),
+  );
+  const downwardIrradiance = s.propDownwardBleed
+    .mul(floorMask)
+    .mul(float(1).sub(metal.mul(0.55)))
+    .mul(bounceStrength * 0.85);
+
+  const diffuseBounceIrradiance = upwardIrradiance.add(downwardIrradiance);
+  const reflectedBounce = diffuseBounceIrradiance.mul(col.add(vec3(0.22, 0.22, 0.22)));
+  col = col.add(reflectedBounce);
+
+  return {
+    color: col,
+    coloredContactOcclusion,
+    diffuseBounceIrradiance,
+    indirectBounce: reflectedBounce,
+  };
+}
+
 /**
  * Apply universal Photoreal Cross-Object Matter & History Coupling in TSL:
  * - Per-instance non-cloning weathering, color temperature & roughness variation (`aInstanceVar`)
- * - `0-28cm` capillary moisture darkening, meniscus rim & glossy water-film roughness drop (`R`)
- * - Overhead steel/beam flange gravity rust & rain-wash vertical streaks + dappled canopy modulation (`G`)
- * - Cross-object 3D concave wind-trap grime, damp micro-moss & ochre leaf-dust bridging seams (`B`)
- * - Analytical upward sunlit floor/water diffuse color bleed (`A` + `groundAlbedoField`)
+ * - Zone 1 (`0-15cm` for `'organic-grow'`): RVT ground normal & root intrinsic albedo fusion
+ * - Zone 2 (`0-25cm` for `'weathered-rest'`/`'organic-grow'`): ground-matched micro-deposit, capillary wetness & metal protection (`'clean-gasket'` keeps rigid normal and spotless trim)
+ * - Zone 3 (`0-60cm`): 2-body multi-bounce colored contact AO + continuous `0cm`-start bidirectional diffuse bounce
  */
 export function applyPhotorealMatterCoupling(
   field: WorldCouplingFieldHandle,
   input: PhotorealMatterCouplingInput,
 ): MatterCouplingOutput {
   const wPos = input.worldPos ?? positionWorld;
-  const wNorm = input.worldNormal ?? normalWorld;
   const splashH = input.splashHeightMeters ?? 0.28;
   const s = sampleWorldCouplingField(field, wPos, splashH);
 
@@ -1712,8 +2565,9 @@ export function applyPhotorealMatterCoupling(
   let col = input.color;
   let rough = toFloatNode(input.roughness, 0.62);
   const metal = clamp(toFloatNode(input.metalness, 0.0), 0, 1);
+  const metalProtect = float(1.0).sub(metal.mul(0.88));
 
-  // 1. Per-instance non-cloning warmth & roughness variation
+  // Per-instance non-cloning warmth & roughness variation
   const warmthTint = mix(
     vec3(0.955, 0.985, 1.045),
     vec3(1.05, 1.005, 0.94),
@@ -1724,93 +2578,120 @@ export function applyPhotorealMatterCoupling(
 
   const weatherScale = mix(float(1.0), float(0.68).add(ivar.x.mul(0.64)), clamp(varAmt, 0, 1));
 
-  // 2. Overhead drip streaks (strictly under >= 0.68 beam flanges/eaves, fine architectural scale) & Komorebi canopy dapples
-  const verticality = smoothstep(float(0.82), float(0.25), abs(wNorm.y));
-  const streakCoord = vec3(wPos.x.mul(16.5), wPos.y.mul(0.85), wPos.z.mul(16.5)).add(phaseVec);
-  const streakWarp = lutFbm(wPos.mul(2.4).add(phaseVec), 2).mul(0.11);
-  const streakNoise = lutFbm(streakCoord.add(vec3(streakWarp, 0, streakWarp)), 3);
-  const streakFingers = smoothstep(float(0.32), float(0.78), streakNoise.mul(0.5).add(0.5));
-  // Gravity streaks concentrate under upper beam soffits and lower splashback, fading smoothly across clean mid-panels
-  const heightEnvelope = max(
-    smoothstep(float(1.45), float(2.85), s.heightAboveSupport),
-    float(1.0).sub(smoothstep(float(0.15), float(0.95), s.heightAboveSupport)).mul(0.55),
-  );
-  const overheadDripZone = smoothstep(float(0.68), float(0.94), s.overheadDripAndCanopy);
-  const dripStreak = clamp(
-    overheadDripZone
-      .mul(verticality)
-      .mul(streakFingers)
-      .mul(heightEnvelope)
-      .mul(weatherScale)
-      .mul(input.dripStreakStrength ?? 1.0),
-    0,
-    1,
-  );
-
-  const rustWashTint = mix(vec3(0.62, 0.56, 0.50), vec3(0.40, 0.22, 0.11), smoothstep(0.28, 0.88, dripStreak));
-  col = mix(col, col.mul(rustWashTint), dripStreak.mul(0.46));
-  rough = clamp(mix(rough, float(0.76), dripStreak.mul(0.28)), 0.045, 1.0);
+  // Zone 1: RVT ground normal & root albedo fusion (strictly 'organic-grow')
+  const z1 = resolveZone1Fusion(s, wPos, phaseVec, col, input);
+  col = z1.color;
+  const activeNormal = z1.activeWorldNormal;
 
   // Canopy Komorebi dappled light/shadow factor
   const dappleNoise = lutFbm(wPos.mul(vec3(1.45, 0.65, 1.45)), 2).mul(0.5).add(0.5);
   const canopyZone = smoothstep(float(0.18), float(0.72), s.overheadDripAndCanopy);
-  const canopyDapple = mix(float(1.0), mix(float(0.78), float(1.12), smoothstep(0.32, 0.68, dappleNoise)), canopyZone.mul(0.65));
+  const canopyDapple = mix(
+    float(1.0),
+    mix(float(0.78), float(1.12), smoothstep(0.32, 0.68, dappleNoise)),
+    canopyZone.mul(0.65),
+  );
   col = col.mul(canopyDapple);
 
-  // 3. Multi-mesh 3D concave wind-trap grime, damp moss & ochre leaf-litter bridging object seams
-  const seamHeightMask = float(1).sub(smoothstep(float(0.02), float(0.52), s.heightAboveSupport));
-  const clumpNoise = lutFbm(wPos.mul(4.6).add(phaseVec), 3).mul(0.5).add(0.5);
-  const crevice = clamp(
-    s.creviceAccum
-      .mul(seamHeightMask)
-      .mul(mix(float(0.55), float(1.15), clumpNoise))
-      .mul(weatherScale),
-    0,
-    1,
-  );
-
-  const grimeAmt = clamp(crevice.mul(input.creviceGrimeStrength ?? 1.0), 0, 1);
-  // Dark silt grime + warm dried leaf/ochre dust pockets
-  const leafSpeck = smoothstep(float(0.64), float(0.86), lutFbm(wPos.mul(11.5).add(phaseVec), 2).mul(0.5).add(0.5));
-  const siltAndLeafColor = mix(col.mul(0.52), vec3(0.36, 0.24, 0.12), leafSpeck.mul(0.55));
-  col = mix(col, siltAndLeafColor, grimeAmt.mul(0.68));
-
-  // Damp micro-moss thrives where crevice wind-traps AND capillary moisture co-occur
-  const mossMask = clamp(
-    crevice
-      .mul(smoothstep(float(0.18), float(0.72), s.wetnessSplash))
-      .mul(smoothstep(float(0.42), float(0.76), clumpNoise))
-      .mul(float(1).sub(metal.mul(0.75)))
-      .mul(input.mossStrength ?? 0.85),
-    0,
-    1,
-  );
-  col = mix(col, vec3(0.13, 0.22, 0.09), mossMask.mul(0.72));
-  rough = clamp(mix(rough, float(0.88), max(grimeAmt.mul(0.35), mossMask.mul(0.65))), 0.045, 1.0);
-
-  // 4. Capillary moisture & splash (0-28cm height decay)
   const wetness = clamp(s.capillaryWetness.mul(input.wetnessStrength ?? 1.0), 0, 1);
-  const porosity = float(1).sub(metal.mul(0.72));
-  const meniscusRim = wetness.mul(float(1).sub(wetness)).mul(4.0).mul(0.14);
-  col = col.mul(float(1).sub(wetness.mul(0.42).add(meniscusRim).mul(porosity)));
-  rough = clamp(mix(rough, float(0.13), wetness.mul(0.84)), 0.045, 1.0);
+  let dripStreak: F = float(0.0);
+  let crevice: F = float(0.0);
 
-  // 5. Analytical upward sunlit floor/water diffuse color bleed
-  const bounceFacing = clamp(float(0.68).sub(wNorm.y.mul(0.58)), 0, 1);
-  const bounceHeightFalloff = exp(s.heightAboveSupport.negate().mul(1.15));
-  const bounceWeight = bounceFacing
-    .mul(bounceHeightFalloff)
-    .mul(s.groundBounceLuma)
-    .mul(float(1).sub(metal.mul(0.65)))
-    .mul(input.groundBounceStrength ?? 0.45);
-  const indirectBounce = s.groundAlbedo.mul(col.add(vec3(0.18, 0.18, 0.18))).mul(bounceWeight);
-  col = col.add(indirectBounce);
+  if (z1.contactMode === 'clean-gasket') {
+    // Clean gasket: zero dirt smear, zero rust drip, preserve crisp metallic sheen near water
+    rough = clamp(mix(rough, min(rough, float(0.14)), wetness.mul(0.35)), 0.045, 1.0);
+  } else {
+    // Overhead drip streaks under beams/eaves (protected on high metalness)
+    const verticality = smoothstep(float(0.82), float(0.25), abs(activeNormal.y));
+    const streakCoord = vec3(wPos.x.mul(16.5), wPos.y.mul(0.85), wPos.z.mul(16.5)).add(phaseVec);
+    const streakWarp = lutFbm(wPos.mul(2.4).add(phaseVec), 2).mul(0.11);
+    const streakNoise = lutFbm(streakCoord.add(vec3(streakWarp, 0, streakWarp)), 3);
+    const streakFingers = smoothstep(float(0.32), float(0.78), streakNoise.mul(0.5).add(0.5));
+    const heightEnvelope = max(
+      smoothstep(float(1.45), float(2.85), s.heightAboveSupport),
+      float(1.0).sub(smoothstep(float(0.15), float(0.95), s.heightAboveSupport)).mul(0.55),
+    );
+    const overheadDripZone = smoothstep(float(0.68), float(0.94), s.overheadDripAndCanopy);
+    dripStreak = clamp(
+      overheadDripZone
+        .mul(verticality)
+        .mul(streakFingers)
+        .mul(heightEnvelope)
+        .mul(weatherScale)
+        .mul(input.dripStreakStrength ?? 1.0),
+      0,
+      1,
+    );
+
+    const rustWashTint = mix(vec3(0.62, 0.56, 0.50), vec3(0.40, 0.22, 0.11), smoothstep(0.28, 0.88, dripStreak));
+    col = mix(col, col.mul(rustWashTint), dripStreak.mul(0.46).mul(metalProtect));
+    rough = clamp(mix(rough, float(0.76), dripStreak.mul(0.28).mul(metalProtect)), 0.045, 1.0);
+
+    // Zone 2: Multi-mesh 3D concave grime + ground-matched 0-25cm micro-deposit + damp micro-moss
+    const seamHeightMask = float(1).sub(smoothstep(float(0.02), float(0.52), s.heightAboveSupport));
+    const clumpNoise = lutFbm(wPos.mul(4.6).add(phaseVec), 3).mul(0.5).add(0.5);
+    crevice = clamp(
+      s.creviceAccum
+        .mul(seamHeightMask)
+        .mul(mix(float(0.55), float(1.15), clumpNoise))
+        .mul(weatherScale),
+      0,
+      1,
+    );
+
+    const grimeStrength = input.creviceGrimeStrength ?? 1.0;
+    const grimeAmt = clamp(crevice.mul(grimeStrength), 0, 1);
+    const leafSpeck = smoothstep(float(0.64), float(0.86), lutFbm(wPos.mul(11.5).add(phaseVec), 2).mul(0.5).add(0.5));
+    const groundMatchedSilt = mix(col.mul(0.60), s.groundIntrinsicAlbedo.mul(0.58), 0.72);
+    const siltAndLeafColor = mix(groundMatchedSilt, vec3(0.36, 0.24, 0.12), leafSpeck.mul(0.45));
+    col = mix(col, siltAndLeafColor, grimeAmt.mul(0.68).mul(metalProtect));
+
+    const mossMask = clamp(
+      crevice
+        .mul(smoothstep(float(0.18), float(0.72), s.wetnessSplash))
+        .mul(smoothstep(float(0.42), float(0.76), clumpNoise))
+        .mul(metalProtect)
+        .mul(input.mossStrength ?? 0.85),
+      0,
+      1,
+    );
+    col = mix(col, vec3(0.13, 0.22, 0.09), mossMask.mul(0.72));
+    rough = clamp(
+      mix(rough, float(0.88), max(grimeAmt.mul(0.35), mossMask.mul(0.65)).mul(metalProtect)),
+      0.045,
+      1.0,
+    );
+
+    const depositStrength = z1.contactMode === 'organic-grow' ? grimeStrength * 0.28 : grimeStrength;
+    col = applyZone2GroundDeposit(s, wPos, phaseVec, col, wetness, metalProtect, weatherScale, depositStrength);
+
+    // Capillary moisture darkening & wet film gloss (metal protected from turning to mud)
+    const meniscusRim = wetness.mul(float(1).sub(wetness)).mul(4.0).mul(0.14);
+    col = col.mul(float(1).sub(wetness.mul(0.42).add(meniscusRim).mul(metalProtect)));
+    rough = clamp(mix(rough, min(rough, float(0.13)), wetness.mul(0.84)), 0.045, 1.0);
+  }
+
+  // Zone 3: 2-body colored contact AO + 0cm-start continuous bidirectional diffuse bounce
+  const z3 = applyZone3ColoredAoAndBounce(
+    s,
+    col,
+    activeNormal,
+    metal,
+    metalProtect,
+    z1.contactMode,
+    input,
+    0.45,
+    false,
+  );
 
   return {
-    color: col,
+    color: z3.color,
     roughness: rough,
     metalness: metal,
-    indirectBounce,
+    normalNode: z1.normalNode,
+    coloredContactOcclusion: z3.coloredContactOcclusion,
+    diffuseBounceIrradiance: z3.diffuseBounceIrradiance,
+    indirectBounce: z3.indirectBounce,
     wetness,
     dripStreak,
     crevice,
@@ -1821,17 +2702,15 @@ export function applyPhotorealMatterCoupling(
 /**
  * Apply Anime Background-Art (`背景美術`) Gouache & Watercolor Cross-Object Coupling in TSL:
  * - Per-instance poster-color pigment temperature shift (`aInstanceVar`)
- * - Wet-on-wet watercolor backrun bloom (`水彩境界`) & cobalt-aqua capillary wash (`0-28cm`, `R`)
- * - Komorebi sunlit/ultramarine dappled canopy light & mineral umber drip wash (`G`)
- * - Saturated viridian gouache moss & burnt-sienna fallen-leaf seam bridging (`B`)
- * - Warm golden floor / aqua water reflected pigment bounce (`A` + `groundAlbedoField`)
+ * - Zone 1 (`0-15cm` for `'organic-grow'`): RVT ground normal & root intrinsic pigment fusion
+ * - Zone 2 (`0-25cm` for `'weathered-rest'`/`'organic-grow'`): ground-matched pigment deposit, capillary wash & metal protection
+ * - Zone 3 (`0-60cm`): wet-in-wet seam bridging, cobalt/indigo `水彩境界` colored contact AO & `0cm`-start bidirectional bounce
  */
 export function applyAnimeWatercolorCoupling(
   field: WorldCouplingFieldHandle,
   input: AnimeWatercolorCouplingInput,
 ): MatterCouplingOutput {
   const wPos = input.worldPos ?? positionWorld;
-  const wNorm = input.worldNormal ?? normalWorld;
   const splashH = input.splashHeightMeters ?? 0.28;
   const s = sampleWorldCouplingField(field, wPos, splashH);
 
@@ -1842,8 +2721,10 @@ export function applyAnimeWatercolorCoupling(
   let col = input.color;
   let rough = toFloatNode(input.roughness, 0.72);
   const metal = clamp(toFloatNode(input.metalness, 0.0), 0, 1);
+  const metalProtect = float(1.0).sub(metal.mul(0.88));
+  const weatherScale = mix(float(1.0), float(0.72).add(ivar.x.mul(0.56)), clamp(varAmt, 0, 1));
 
-  // 1. Poster-color pigment temperature variation (cool cerulean-violet <-> warm cadmium-ochre)
+  // Poster-color pigment temperature variation (cool cerulean-violet <-> warm cadmium-ochre)
   const gouacheShift = mix(
     vec3(0.93, 0.97, 1.06),
     vec3(1.06, 1.01, 0.92),
@@ -1852,7 +2733,12 @@ export function applyAnimeWatercolorCoupling(
   col = col.mul(mix(vec3(1, 1, 1), gouacheShift, varAmt.mul(0.75)));
   rough = clamp(rough.add(ivar.z.mul(0.045).mul(varAmt)), 0.05, 1.0);
 
-  // 2. Komorebi dappled canopy sunlight & hand-painted vertical mineral wash strokes
+  // Zone 1: RVT ground normal & root pigment fusion (strictly 'organic-grow')
+  const z1 = resolveZone1Fusion(s, wPos, phaseVec, col, input);
+  col = z1.color;
+  const activeNormal = z1.activeWorldNormal;
+
+  // Komorebi dappled canopy sunlight
   const canopyDappleRaw = lutFbm(wPos.mul(vec3(1.25, 0.55, 1.25)), 2).mul(0.5).add(0.5);
   const dappleStep = smoothstep(float(0.38), float(0.62), canopyDappleRaw);
   const komorebiTint = mix(vec3(0.78, 0.86, 1.05), vec3(1.16, 1.05, 0.82), dappleStep);
@@ -1862,77 +2748,94 @@ export function applyAnimeWatercolorCoupling(
   col = col.mul(mix(vec3(1, 1, 1), komorebiTint, clamp(canopyAmt.mul(0.68), 0, 1)));
   const canopyDapple = mix(float(1.0), mix(float(0.84), float(1.12), dappleStep), clamp(canopyAmt, 0, 1));
 
-  const verticality = smoothstep(float(0.80), float(0.24), abs(wNorm.y));
-  const washNoise = lutFbm(
-    vec3(wPos.x.mul(12.5), wPos.y.mul(0.75), wPos.z.mul(12.5)).add(phaseVec),
-    2,
-  )
-    .mul(0.5)
-    .add(0.5);
-  const washEnvelope = max(
-    smoothstep(float(1.4), float(2.8), s.heightAboveSupport),
-    float(1.0).sub(smoothstep(float(0.15), float(0.85), s.heightAboveSupport)).mul(0.5),
-  );
-  const dripStreak = clamp(
-    smoothstep(float(0.68), float(0.94), s.overheadDripAndCanopy)
-      .mul(verticality)
-      .mul(washEnvelope)
-      .mul(smoothstep(float(0.42), float(0.78), washNoise))
-      .mul(input.canopyAndDripStrength ?? 1.0),
-    0,
-    1,
-  );
-  // Mineral umber / slate watercolor wash stroke
-  col = mix(col, col.mul(vec3(0.66, 0.64, 0.74)), dripStreak.mul(0.45));
-
-  // 3. Cross-object gouache viridian moss & warm burnt-sienna fallen-leaf accents across seams
-  const seamHeight = float(1).sub(smoothstep(float(0.02), float(0.54), s.heightAboveSupport));
-  const brushCluster = lutFbm(wPos.mul(3.6).add(phaseVec), 2).mul(0.5).add(0.5);
-  const crevice = clamp(
-    s.creviceAccum
-      .mul(seamHeight)
-      .mul(mix(float(0.6), float(1.2), brushCluster))
-      .mul(input.creviceMossStrength ?? 1.0),
-    0,
-    1,
-  );
-
-  // Indigo-violet watercolor contact shadow tint + viridian moss + burnt-sienna leaf dabs
-  col = mix(col, col.mul(vec3(0.62, 0.68, 0.84)), crevice.mul(0.48));
-  const mossCluster = smoothstep(float(0.40), float(0.68), brushCluster).mul(crevice);
-  col = mix(col, vec3(0.16, 0.34, 0.17), mossCluster.mul(0.64));
-
-  const leafDab = smoothstep(
-    float(0.70),
-    float(0.88),
-    lutFbm(wPos.mul(8.5).add(phaseVec), 2).mul(0.5).add(0.5),
-  ).mul(crevice);
-  col = mix(col, vec3(0.56, 0.30, 0.14), leafDab.mul(0.58));
-
-  // 4. Watercolor wet-on-wet capillary wash & cauliflower backrun rim (0-28cm)
   const wetness = clamp(s.capillaryWetness.mul(input.wetnessStrength ?? 1.0), 0, 1);
-  const backrunRim = smoothstep(float(0.12), float(0.32), wetness).mul(
-    float(1).sub(smoothstep(float(0.32), float(0.58), wetness)),
-  );
-  col = mix(col, col.mul(vec3(0.66, 0.76, 0.90)), wetness.mul(0.45));
-  col = mix(col, col.mul(vec3(0.52, 0.60, 0.78)), backrunRim.mul(0.32));
-  rough = clamp(mix(rough, float(0.16), wetness.mul(0.78)), 0.05, 1.0);
+  let dripStreak: F = float(0.0);
+  let crevice: F = float(0.0);
 
-  // 5. Warm sunlit floor / aqua water reflected gouache pigment bounce
-  const bounceFacing = clamp(float(0.72).sub(wNorm.y.mul(0.55)), 0, 1);
-  const bounceFalloff = exp(s.heightAboveSupport.negate().mul(1.05));
-  const bounceWeight = bounceFacing
-    .mul(bounceFalloff)
-    .mul(s.groundBounceLuma)
-    .mul(input.groundBounceStrength ?? 0.50);
-  const indirectBounce = s.groundAlbedo.mul(col.add(vec3(0.24, 0.24, 0.26))).mul(bounceWeight);
-  col = col.add(indirectBounce);
+  if (z1.contactMode === 'clean-gasket') {
+    rough = clamp(mix(rough, min(rough, float(0.16)), wetness.mul(0.32)), 0.05, 1.0);
+  } else {
+    const verticality = smoothstep(float(0.80), float(0.24), abs(activeNormal.y));
+    const washNoise = lutFbm(
+      vec3(wPos.x.mul(12.5), wPos.y.mul(0.75), wPos.z.mul(12.5)).add(phaseVec),
+      2,
+    )
+      .mul(0.5)
+      .add(0.5);
+    const washEnvelope = max(
+      smoothstep(float(1.4), float(2.8), s.heightAboveSupport),
+      float(1.0).sub(smoothstep(float(0.15), float(0.85), s.heightAboveSupport)).mul(0.5),
+    );
+    dripStreak = clamp(
+      smoothstep(float(0.68), float(0.94), s.overheadDripAndCanopy)
+        .mul(verticality)
+        .mul(washEnvelope)
+        .mul(smoothstep(float(0.42), float(0.78), washNoise))
+        .mul(input.canopyAndDripStrength ?? 1.0),
+      0,
+      1,
+    );
+    col = mix(col, col.mul(vec3(0.66, 0.64, 0.74)), dripStreak.mul(0.45).mul(metalProtect));
+
+    // Zone 2: Gouache viridian moss, burnt-sienna leaves & ground-matched 0-25cm pigment deposit
+    const seamHeight = float(1).sub(smoothstep(float(0.02), float(0.54), s.heightAboveSupport));
+    const brushCluster = lutFbm(wPos.mul(3.6).add(phaseVec), 2).mul(0.5).add(0.5);
+    const seamStrength = input.creviceMossStrength ?? 1.0;
+    crevice = clamp(
+      s.creviceAccum
+        .mul(seamHeight)
+        .mul(mix(float(0.6), float(1.2), brushCluster))
+        .mul(seamStrength),
+      0,
+      1,
+    );
+
+    col = mix(col, col.mul(vec3(0.62, 0.68, 0.84)), crevice.mul(0.44).mul(metalProtect));
+    const mossCluster = smoothstep(float(0.40), float(0.68), brushCluster).mul(crevice).mul(metalProtect);
+    col = mix(col, vec3(0.16, 0.34, 0.17), mossCluster.mul(0.64));
+
+    const leafDab = smoothstep(
+      float(0.70),
+      float(0.88),
+      lutFbm(wPos.mul(8.5).add(phaseVec), 2).mul(0.5).add(0.5),
+    )
+      .mul(crevice)
+      .mul(metalProtect);
+    col = mix(col, vec3(0.56, 0.30, 0.14), leafDab.mul(0.58));
+
+    const depositStrength = z1.contactMode === 'organic-grow' ? seamStrength * 0.28 : seamStrength;
+    col = applyZone2GroundDeposit(s, wPos, phaseVec, col, wetness, metalProtect, weatherScale, depositStrength);
+
+    // Watercolor wet-on-wet capillary wash & cauliflower backrun rim (0-28cm)
+    const backrunRim = smoothstep(float(0.12), float(0.32), wetness).mul(
+      float(1).sub(smoothstep(float(0.32), float(0.58), wetness)),
+    );
+    col = mix(col, col.mul(vec3(0.66, 0.76, 0.90)), wetness.mul(0.45).mul(metalProtect));
+    col = mix(col, col.mul(vec3(0.52, 0.60, 0.78)), backrunRim.mul(0.32).mul(metalProtect));
+    rough = clamp(mix(rough, min(rough, float(0.16)), wetness.mul(0.78)), 0.05, 1.0);
+  }
+
+  // Zone 3: Wet-in-wet seam bridge + cobalt/indigo colored contact AO + 0cm-start bidirectional bounce
+  const z3 = applyZone3ColoredAoAndBounce(
+    s,
+    col,
+    activeNormal,
+    metal,
+    metalProtect,
+    z1.contactMode,
+    input,
+    0.50,
+    true,
+  );
 
   return {
-    color: col,
+    color: z3.color,
     roughness: rough,
     metalness: metal,
-    indirectBounce,
+    normalNode: z1.normalNode,
+    coloredContactOcclusion: z3.coloredContactOcclusion,
+    diffuseBounceIrradiance: z3.diffuseBounceIrradiance,
+    indirectBounce: z3.indirectBounce,
     wetness,
     dripStreak,
     crevice,
@@ -1943,6 +2846,8 @@ export function applyAnimeWatercolorCoupling(
 /**
  * Convenience material wiring helper: upgrades an existing `MeshStandardNodeMaterial` or
  * `MeshPhysicalNodeMaterial` in-place with `applyPhotorealMatterCoupling` or `applyAnimeWatercolorCoupling`.
+ * Automatically wires `normalNode` when `contactMode === 'organic-grow'` and routes
+ * multi-bounce colored contact AO luminance cleanly into `material.aoNode`.
  */
 export function wireMaterialToWorldCouplingField(
   material: MeshStandardNodeMaterial | MeshPhysicalNodeMaterial,
@@ -1950,6 +2855,8 @@ export function wireMaterialToWorldCouplingField(
   mode: 'photoreal' | 'anime',
   opts?: Partial<PhotorealMatterCouplingInput & AnimeWatercolorCouplingInput>,
 ): void {
+  const ud = (material.userData ?? (material.userData = {})) as Record<string, unknown>;
+  const existingNormal = (material.normalNode as V3 | null) ?? undefined;
   const baseColorNode = (material.colorNode as V3 | null) ?? vec3(material.color.r, material.color.g, material.color.b);
   const baseRoughNode = (material.roughnessNode as F | null) ?? float(material.roughness);
   const baseMetalNode = (material.metalnessNode as F | null) ?? float(material.metalness);
@@ -1961,16 +2868,31 @@ export function wireMaterialToWorldCouplingField(
           color: baseColorNode,
           roughness: baseRoughNode,
           metalness: baseMetalNode,
+          baseNormalView: opts?.baseNormalView ?? existingNormal,
         })
       : applyAnimeWatercolorCoupling(field, {
           ...opts,
           color: baseColorNode,
           roughness: baseRoughNode,
           metalness: baseMetalNode,
+          baseNormalView: opts?.baseNormalView ?? existingNormal,
         });
 
   material.colorNode = coupled.color;
   material.roughnessNode = coupled.roughness;
   material.metalnessNode = coupled.metalness;
+  if (opts?.contactMode === 'organic-grow') {
+    material.normalNode = coupled.normalNode;
+  }
+
+  const aoLuma = clamp(dot(coupled.coloredContactOcclusion, vec3(0.2126, 0.7152, 0.0722)), 0.08, 1.0);
+  if (ud.__autoContactAoWired === true) {
+    material.aoNode = aoLuma;
+  } else if (material.aoNode && isComposableFloatNode(material.aoNode)) {
+    material.aoNode = material.aoNode.mul(aoLuma);
+  } else {
+    material.aoNode = aoLuma;
+  }
+  ud.__worldCouplingAoWired = true;
   material.needsUpdate = true;
 }
