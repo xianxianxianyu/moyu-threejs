@@ -10,7 +10,7 @@
     "refs/ref-03-safety-rail-profile.png",
     "refs/ref-04-golden-hour-canopy-wide.png"
   ],
-  "sun": { "azimuthDeg": 74, "elevationDeg": 19 },
+  "sun": { "azimuthDeg": 151, "elevationDeg": 19 },
   "cameras": {
     "hero": { "pos": [-0.85, 2.68, 6.2], "target": [-0.95, 2.35, -18.0], "fov": 45, "near": 0.2, "far": 220 },
     "oblique_45": { "pos": [14.5, 13.5, 16.0], "target": [-1.5, 2.0, -8.0], "fov": 44, "near": 0.3, "far": 280 },
