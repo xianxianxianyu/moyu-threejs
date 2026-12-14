@@ -44,7 +44,7 @@ export function attachKoenjiGoldenLighting(
         sunAzimuthDeg: currentAzimuthDeg,
         sunElevationDeg: currentElevationDeg,
         width: 1024,
-        environmentIntensity: 0.5,
+        environmentIntensity: 0.76,
         backgroundIntensity: 1.0,
       })
     : null;
@@ -56,14 +56,13 @@ export function attachKoenjiGoldenLighting(
   // Warm golden-hour Tokyo atmospheric haze blending distant 165m viaduct & skyline without washing out <=35m shadows
   scene.fog = new THREE.FogExp2(0xdca86a, 0.0023);
 
-  // Cobalt-zenith / cool-slate platform bounce: gives downward-facing canopy rafters & building walls distinct cool blue shadow hue (>=14deg deltaHue!)
-  const hemiLight = new THREE.HemisphereLight(0x0e60ff, 0x1e4888, 0.27);
+  // Indirect Hemisphere sky-zenith + cool-slate platform bounce (100% modulated by mat.aoNode in Three.js)
+  const hemiLight = new THREE.HemisphereLight(0x3c84ff, 0x628bc9, 0.78);
   hemiLight.name = 'koenji_hemisphere_fill';
   scene.add(hemiLight);
 
-  // Upward-reflected concrete platform bounce (`L = (0, -1, 0)`, `< 1.0` intensity): illuminates ONLY `N.y < 0`
-  // canopy soffits & lower rafter flanges (0% black crush under +90deg relight!) with 0.000 contribution to `N.y >= 0` floor/walls!
-  const platformBounceLight = new THREE.DirectionalLight(0x6d98d8, 0.62);
+  // Subtle upward directional fill kept at 0.06 so 92% of upward soffit bounce flows through indirect Hemisphere + PMREM
+  const platformBounceLight = new THREE.DirectionalLight(0x7aa4e0, 0.06);
   platformBounceLight.name = 'koenji_platform_upward_bounce';
   platformBounceLight.castShadow = false;
   platformBounceLight.target.position.set(-1.8, 4.8, -10.0);
@@ -72,8 +71,8 @@ export function attachKoenjiGoldenLighting(
   platformBounceLight.target.updateMatrixWorld(true);
   scene.add(platformBounceLight.target, platformBounceLight);
 
-  // True anti-solar cobalt sky-dome bounce (`azimuthDeg + 175deg`, `< 1.0` intensity so we steer it):
-  const zenithFillLight = new THREE.DirectionalLight(0x0c5eff, 0.3);
+  // Subtle anti-solar directional tint kept at 0.04 so anti-solar sky fill flows through indirect Hemisphere + PMREM
+  const zenithFillLight = new THREE.DirectionalLight(0x3a7eff, 0.04);
   zenithFillLight.name = 'koenji_cool_zenith_bounce';
   zenithFillLight.castShadow = false;
   zenithFillLight.target.position.set(-1.2, 1.5, -10.0);

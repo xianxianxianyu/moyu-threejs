@@ -6,10 +6,8 @@ import {
   clamp,
   color,
   dot,
-  exp,
   float,
   fract,
-  max,
   min,
   mix,
   normalMap,
@@ -42,6 +40,7 @@ import {
   lutFbm,
   sampleWorldCouplingField,
   unsignedCurvature,
+  type ContactCouplingMode,
   type WorldCouplingFieldHandle,
 } from '@/runtime';
 
@@ -72,6 +71,9 @@ export type PhotorealCouplingRole =
 
 export interface PhotorealCouplingRoleConfig {
   readonly role: PhotorealCouplingRole;
+  readonly contactMode?: ContactCouplingMode;
+  readonly normalBlendHeightMeters?: number;
+  readonly contactAoStrength?: number;
   readonly splashHeightMeters?: number;
   readonly wetnessStrength?: number;
   readonly dripStreakStrength?: number;
@@ -91,6 +93,7 @@ interface CoupledMaterialMetadata {
   metalnessNode?: Node<'float'>;
   baseAlbedoNode?: Node<'vec3'>;
   baseRoughnessNode?: Node<'float'>;
+  baseNormalNode?: Node<'vec3'>;
   baseEmissiveNode?: Node<'vec3'>;
   mapAoNode?: Node<'float'>;
   couplingConfig?: PhotorealCouplingRoleConfig;
@@ -127,38 +130,27 @@ function readSafeAutoOccNode(): Node<'float'> {
   return mix(float(1.0), clamp(rawVertOcc, 0.22, 1.0), smoothstep(0.005, 0.02, rawVertOcc));
 }
 
-/** Combine baked per-vertex `aAutoOcc` + optional trim-sheet / WorldCouplingField crevice occlusion. */
-function resolveCombinedAo(
-  mapAoNode?: Node<'float'>,
-  fieldCreviceOccNode?: Node<'float'>,
-): {
+/** Combine baked per-vertex `aAutoOcc` + optional trim-sheet AO into indirect `aoNode` (zero `colorNode` black moat). */
+function resolveCombinedAo(mapAoNode?: Node<'float'>): {
   readonly vertOcc: Node<'float'>;
   readonly combinedAo: Node<'float'>;
-  readonly directCreviceShade: Node<'float'>;
 } {
   const vertOcc = readSafeAutoOccNode();
-  let combined: Node<'float'> = vertOcc;
-  if (fieldCreviceOccNode) {
-    combined = min(combined, fieldCreviceOccNode);
-  }
-  const occRamp = pow(clamp(combined.sub(0.14).div(0.84), 0.0, 1.0), float(1.38));
-  const directCreviceShade = mix(float(0.13), float(1.0), occRamp);
-  let indirectAo: Node<'float'> = mix(float(0.16), float(1.0), occRamp);
+  const occRamp = pow(clamp(vertOcc.sub(0.14).div(0.84), 0.0, 1.0), float(1.15));
+  let indirectAo: Node<'float'> = mix(float(0.24), float(1.0), occRamp);
   if (mapAoNode) {
-    indirectAo = indirectAo.mul(clamp(mapAoNode, 0.58, 1.0));
+    indirectAo = indirectAo.mul(clamp(mapAoNode, 0.62, 1.0));
   }
-  return { vertOcc, combinedAo: indirectAo, directCreviceShade };
+  return { vertOcc, combinedAo: indirectAo };
 }
 
 /**
- * Bind a baked `WorldCouplingFieldHandle` to a shift-invariant `MeshStandardNodeMaterial`
- * or `MeshPhysicalNodeMaterial` created by this operator suite:
- * 1. Applies `applyPhotorealMatterCoupling` (`0-22cm` capillary splash grime, overhead flange
- *    rust/rain streaks, 3D concave seam grime & micro-moss) + amplified `aInstanceVar`
- *    weathering/patina/roughness breakup (`crossInstanceSpread >= 0.085`).
- * 2. Preserves pure unlit surface reflectance in `mat.userData.albedoNode` while routing physical
- *    2-body upward sunlit floor/ballast radiometric bounce (`s.groundAlbedo`) into `emissiveNode`
- *    outside `< 3.5cm` / `aAutoOcc < 0.78` inner contact seams (keeping `1-3px` Contact AO crisp!).
+ * Bind a baked `WorldCouplingFieldHandle` (`WorldCouplingField v2`) to a shift-invariant
+ * `MeshStandardNodeMaterial` or `MeshPhysicalNodeMaterial`:
+ * - Zone 1 (`0-15cm` `'organic-grow'`): RVT `groundNormal` + root intrinsic albedo fusion.
+ * - Zone 2 (`0-25cm` `'weathered-rest'`/`'organic-grow'`): ground-matched deposit + capillary wetness (`1 - metal*0.88`).
+ * - Zone 3 (`0-60cm`): `computeTwoBodyColoredContactAO` (`aoNode` + chromatic enrichment) + continuous `0cm`-start
+ *   bidirectional diffuse bounce (`emissiveNode`, zero near-seam bounce gap, zero hardcoded orange tint, zero albedo black moat).
  */
 export function bindMaterialToStationCouplingField(
   mat: MeshStandardNodeMaterial | MeshPhysicalNodeMaterial,
@@ -175,8 +167,9 @@ export function bindMaterialToStationCouplingField(
 
   const p = positionWorld;
   const nrm = normalWorld.normalize();
-  const splashH = cfg.splashHeightMeters ?? 0.22;
+  const splashH = cfg.splashHeightMeters ?? 0.24;
   const s = sampleWorldCouplingField(field, p, splashH);
+  const contactAoStr = cfg.contactAoStrength ?? 1.0;
   const ivar = instanceVariationNode();
   const varStr = cfg.instanceVariationStrength ?? 1.0;
 
@@ -194,10 +187,28 @@ export function bindMaterialToStationCouplingField(
   const preVariedAlb = baseAlb
     .mul(valBatch)
     .mul(mix(vec3(1.0, 1.0, 1.0), warmPatina, clamp(float(varStr * 0.55), 0.0, 1.0)));
-  const preVariedRough = baseRough.add(ivar.z.mul(0.085 * varStr));
+  const preVariedRough = baseRough.add(ivar.z.mul(0.045 * varStr));
 
   const isMetal = meta.opticalClass === 'metal' || cfg.role === 'raw-metal';
   const metalVal = isMetal ? 0.96 : 0.0;
+  const contactMode: ContactCouplingMode =
+    cfg.contactMode ??
+    (cfg.role === 'foliage' ? 'organic-grow' : isMetal ? 'clean-gasket' : 'weathered-rest');
+
+  const bounceStr = isMetal
+    ? 0.32
+    : (cfg.groundBounceStrength ?? (cfg.role === 'floor-slab' ? 0.55 : 0.72));
+
+  const { vertOcc } = resolveCombinedAo(meta.mapAoNode);
+  const scaledVertOcc = mix(float(1.0), vertOcc, contactAoStr);
+  const floorSeamMask = float(1.0).sub(smoothstep(float(0.0), float(0.07), s.heightAboveSupport));
+  const rawFloorContactAo = clamp(
+    float(1.0).sub(s.creviceAccum.mul(floorSeamMask).mul(0.78)),
+    0.22,
+    1.0,
+  );
+  const floorContactAo = mix(float(1.0), rawFloorContactAo, contactAoStr);
+  const seamOcc = min(scaledVertOcc, floorContactAo);
 
   const coupled = applyPhotorealMatterCoupling(field, {
     color: preVariedAlb,
@@ -205,93 +216,91 @@ export function bindMaterialToStationCouplingField(
     metalness: metalVal,
     worldPos: p,
     worldNormal: nrm,
+    contactMode,
+    normalBlendHeightMeters: cfg.normalBlendHeightMeters ?? 0.16,
+    contactAo: seamOcc,
+    contactAoStrength: contactAoStr,
+    baseNormalView: meta.baseNormalNode,
     splashHeightMeters: splashH,
-    wetnessStrength: cfg.wetnessStrength ?? 0.9,
-    dripStreakStrength: cfg.dripStreakStrength ?? 0.95,
-    creviceGrimeStrength: cfg.creviceGrimeStrength ?? 0.9,
-    mossStrength: cfg.mossStrength ?? 0.45,
-    // Keep pure surface reflectance separate from incoming bounce irradiance!
-    groundBounceStrength: 0.0,
+    wetnessStrength: cfg.wetnessStrength ?? 0.65,
+    dripStreakStrength: cfg.dripStreakStrength ?? 0.85,
+    creviceGrimeStrength: cfg.creviceGrimeStrength ?? 0.65,
+    mossStrength: cfg.mossStrength ?? 0.22,
+    groundBounceStrength: bounceStr,
     instanceVariationStrength: varStr,
   });
 
   const albMin = cfg.albedoMinLin ?? (isMetal ? 0.54 : 0.03);
   const albMax = cfg.albedoMaxLin ?? (isMetal ? 0.94 : 0.78);
-  const rMin = cfg.roughMin ?? (isMetal ? 0.065 : 0.18);
-  const rMax = cfg.roughMax ?? (isMetal ? 0.42 : 0.93);
+  const rMin = cfg.roughMin ?? (isMetal ? 0.11 : 0.18);
+  const rMax = cfg.roughMax ?? (isMetal ? 0.44 : 0.93);
 
-  const finalAlbedo = clamp(coupled.color, albMin, albMax);
+  // Separate pure physical surface reflectance (preserving Zone 1/2 + chromatic AO enrichment)
+  // from incoming diffuse bounce irradiance so unlit albedo stays physically honest!
+  const pureCoupledAlbedo = clamp(coupled.color.sub(coupled.indirectBounce), albMin, albMax);
   const finalRough = clamp(coupled.roughness, rMin, rMax);
 
+  mat.colorNode = pureCoupledAlbedo;
+  meta.albedoNode = pureCoupledAlbedo;
+  mat.roughnessNode = finalRough;
+  meta.roughnessNode = finalRough;
+
+  if (contactMode === 'organic-grow') {
+    mat.normalNode = coupled.normalNode;
+  }
+
   if (cfg.role === 'foliage') {
-    mat.colorNode = finalAlbedo;
-    meta.albedoNode = finalAlbedo;
-    mat.roughnessNode = finalRough;
-    meta.roughnessNode = finalRough;
     mat.needsUpdate = true;
     return;
   }
 
-  // Tight cross-object 3D seam darkening from WorldCouplingField right at floor contact perimeters (< 4.5cm)
-  const floorContactCrease =
-    cfg.role === 'overhead-steel'
-      ? float(1.0)
-      : mix(
-          float(1.0),
-          float(0.62),
-          s.creviceAccum
-            .mul(float(1.0).sub(smoothstep(float(0.0), float(0.048), s.heightAboveSupport)))
-            .mul(smoothstep(float(0.15), float(0.85), float(1.0).sub(abs(nrm.y)))),
-        );
-
-  const { vertOcc, combinedAo, directCreviceShade } = resolveCombinedAo(
-    meta.mapAoNode,
-    floorContactCrease,
+  const aoFloor = contactMode === 'organic-grow' ? 0.68 : 0.2;
+  const coloredAoLuma = clamp(
+    dot(coupled.coloredContactOcclusion, vec3(0.2126, 0.7152, 0.0722)),
+    aoFloor,
+    1.0,
   );
+  const crispDielectricSeam = smoothstep(float(0.22), float(0.76), seamOcc);
+  const sharpDielectricAo = mix(float(0.2), float(1.0), crispDielectricSeam);
+  const crispMetalSeam = smoothstep(float(0.24), float(0.9), seamOcc);
+  const effectiveIndirectAo =
+    contactMode === 'organic-grow'
+      ? coloredAoLuma
+      : isMetal
+        ? clamp(mix(float(0.2), float(1.0), crispMetalSeam), 0.2, 1.0)
+        : clamp(mix(sharpDielectricAo, coloredAoLuma, float(0.22)), 0.2, 1.0);
+  mat.aoNode = meta.mapAoNode
+    ? effectiveIndirectAo.mul(clamp(meta.mapAoNode, 0.62, 1.0))
+    : effectiveIndirectAo;
 
-  mat.colorNode = finalAlbedo.mul(directCreviceShade);
-  meta.albedoNode = finalAlbedo;
-  mat.roughnessNode = finalRough;
-  meta.roughnessNode = finalRough;
-  mat.aoNode = combinedAo;
-
-  // Physical 2-body upward sunlit floor / ballast radiometric bounce irradiance:
-  // Two-scale radiative view-factor decay (near-field 16cm platform-prop lobe + 48cm broad ground-sheet facade lobe),
-  // strictly suppressed inside < 3.5cm / aAutoOcc < 0.78 contact creases so 1-3px Contact AO stays >= 20-45% dark!
-  const bounceStr = cfg.groundBounceStrength ?? 0.0;
   let totalEmissive: Node<'vec3'> | null = meta.baseEmissiveNode ?? null;
+  const act = bounceActivityNode ?? float(1.0);
 
   if (bounceStr > 0 && !isMetal) {
-    const h = s.heightAboveSupport;
-    const verticalOrSoffit = clamp(float(0.86).sub(max(nrm.y, float(0.0)).mul(0.92)), 0.0, 1.0);
-    const seamClear = smoothstep(float(0.03), float(0.11), h).mul(
-      smoothstep(float(0.84), float(0.99), vertOcc),
+    // Continuous 0cm-start bidirectional diffuse floor/prop bounce attenuated cleanly in concave cavities
+    const seamCavityMask = mix(
+      vec3(0.22, 0.22, 0.22),
+      vec3(1.0, 1.0, 1.0),
+      crispDielectricSeam,
     );
-    const nearPropLobe = exp(h.negate().div(0.14)).mul(0.66);
-    const broadGroundSheetLobe = exp(h.negate().div(0.28)).mul(0.34);
-    const heightDecay = nearPropLobe.add(broadGroundSheetLobe);
-
-    // Warm golden-hour sunlit ground/platform spectral bounce (strong R > G >> B warmth)
-    const warmGroundRadiance = s.groundAlbedo
-      .mul(vec3(1.32, 0.84, 0.28))
-      .add(vec3(0.44, 0.22, 0.035).mul(s.groundBounceLuma));
-    const act = bounceActivityNode ?? float(1.0);
-    const bounceIrradiance = warmGroundRadiance
-      .mul(verticalOrSoffit)
-      .mul(heightDecay)
-      .mul(seamClear)
-      .mul(act)
-      .mul(bounceStr);
-
-    const bounceTerm = finalAlbedo.add(vec3(0.07, 0.055, 0.03)).mul(bounceIrradiance);
+    const bounceTerm = coupled.diffuseBounceIrradiance
+      .mul(pureCoupledAlbedo.add(vec3(0.18, 0.18, 0.18)))
+      .mul(seamCavityMask)
+      .mul(act);
     totalEmissive = totalEmissive ? totalEmissive.add(bounceTerm) : bounceTerm;
-  } else if (isMetal && meta.baseEmissiveNode) {
-    // Modulate metallic grazing sky-sheen clear of tight 0-3cm floor contact seams using heightAboveSupport
-    // (note: baseEmissiveNode already includes vertOcc crease clearance so never square vertOcc!)
-    const floorClear = smoothstep(float(0.014), float(0.064), s.heightAboveSupport);
-    totalEmissive = meta.baseEmissiveNode
-      .mul(floorClear.mul(0.72).add(0.28))
-      .add(vec3(0.012, 0.014, 0.018).mul(directCreviceShade));
+  } else if (isMetal) {
+    const seamCavityMask = mix(
+      vec3(0.18, 0.18, 0.18),
+      vec3(1.0, 1.0, 1.0),
+      crispMetalSeam,
+    );
+    const occludedMetalEmissive = totalEmissive ? totalEmissive.mul(seamCavityMask) : null;
+    const metalBounce = coupled.diffuseBounceIrradiance
+      .mul(pureCoupledAlbedo)
+      .mul(seamCavityMask)
+      .mul(0.22)
+      .mul(act);
+    totalEmissive = occludedMetalEmissive ? occludedMetalEmissive.add(metalBounce) : metalBounce;
   }
 
   if (totalEmissive) {
@@ -343,9 +352,9 @@ export function createTrimPlatformTileMaterial(
   const toneDrift = mix(vec3(0.92, 0.91, 0.89), vec3(1.09, 1.06, 1.02), nMacro);
   const pureAlbedo = clamp(cleanTileAlb.mul(toneDrift), 0.145, 0.72);
   const mapAo = mix(float(0.74), trimOrm.r, float(0.52));
-  const { combinedAo, directCreviceShade } = resolveCombinedAo(mapAo);
+  const { combinedAo } = resolveCombinedAo(mapAo);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
   const baseRough = clamp(
     trimOrm.g.sub(0.14).add(nStreak.sub(0.5).mul(0.24)).sub(walkPolish.mul(0.19)),
     0.22,
@@ -354,7 +363,8 @@ export function createTrimPlatformTileMaterial(
   mat.roughnessNode = baseRough;
   mat.metalnessNode = float(0.0);
   mat.aoNode = combinedAo;
-  mat.normalNode = normalMap(texture(trimTextures.normal, trimUv), vec2(1.25, 1.25));
+  const normNode = normalMap(texture(trimTextures.normal, trimUv), vec2(1.25, 1.25));
+  mat.normalNode = normNode;
   mat.envMapIntensity = 0.26;
 
   const meta = getCoupledUserData(mat);
@@ -362,6 +372,7 @@ export function createTrimPlatformTileMaterial(
   meta.roughnessNode = baseRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = baseRough;
+  meta.baseNormalNode = normNode;
   meta.mapAoNode = mapAo;
   meta.baseColor = '#8f8474';
   meta.bounceColor = '#d49a5c';
@@ -369,12 +380,13 @@ export function createTrimPlatformTileMaterial(
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: 'floor-slab',
+    contactMode: 'weathered-rest',
     splashHeightMeters: 0.12,
-    wetnessStrength: 0.48,
+    wetnessStrength: 0.45,
     dripStreakStrength: 0.25,
-    creviceGrimeStrength: 0.65,
-    mossStrength: 0.22,
-    groundBounceStrength: 0.0,
+    creviceGrimeStrength: 0.55,
+    mossStrength: 0.18,
+    groundBounceStrength: 0.65,
     instanceVariationStrength: 0.35,
     albedoMinLin: 0.135,
     albedoMaxLin: 0.74,
@@ -418,14 +430,15 @@ export function createTrimTactileYellowMaterial(
 
   const pureAlbedo = clamp(trimAlb.mul(scuffTint), 0.03, 0.78);
   const mapAo = mix(float(0.92), trimOrm.r, float(0.14));
-  const { combinedAo, directCreviceShade } = resolveCombinedAo(mapAo);
+  const { combinedAo } = resolveCombinedAo(mapAo);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
   const craftedRough = clamp(trimOrm.g.add(nScuff.sub(0.5).mul(0.18)).sub(0.05), 0.24, 0.85);
   mat.roughnessNode = craftedRough;
   mat.metalnessNode = float(0.0);
   mat.aoNode = combinedAo;
-  mat.normalNode = normalMap(texture(trimTextures.normal, trimUv), vec2(1.6, 1.6));
+  const normNode = normalMap(texture(trimTextures.normal, trimUv), vec2(1.6, 1.6));
+  mat.normalNode = normNode;
   mat.envMapIntensity = 0.75;
 
   const meta = getCoupledUserData(mat);
@@ -433,6 +446,7 @@ export function createTrimTactileYellowMaterial(
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.mapAoNode = mapAo;
   meta.baseColor = '#d8a628';
   meta.bounceColor = '#f0b830';
@@ -440,12 +454,13 @@ export function createTrimTactileYellowMaterial(
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: 'floor-slab',
+    contactMode: 'weathered-rest',
     splashHeightMeters: 0.1,
     wetnessStrength: 0.35,
     dripStreakStrength: 0.2,
-    creviceGrimeStrength: 0.45,
+    creviceGrimeStrength: 0.42,
     mossStrength: 0.1,
-    groundBounceStrength: 0.0,
+    groundBounceStrength: 0.55,
     instanceVariationStrength: 0.4,
     albedoMinLin: 0.03,
     albedoMaxLin: 0.78,
@@ -467,14 +482,16 @@ export function createTrimBrushedStainlessMaterial(
     readonly roughBias?: number;
     readonly envMapIntensity?: number;
     readonly clearcoat?: boolean;
+    readonly contactMode?: ContactCouplingMode;
+    readonly rimSheenScale?: number;
   },
 ): MeshStandardNodeMaterial {
   getVolumeNoiseLUT();
   const mat = opts.clearcoat
     ? new MeshPhysicalNodeMaterial({
         name: opts.name,
-        clearcoat: 0.96,
-        clearcoatRoughness: 0.045,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.095,
       })
     : new MeshStandardNodeMaterial({ name: opts.name });
 
@@ -494,31 +511,37 @@ export function createTrimBrushedStainlessMaterial(
   const tint = mix(vec3(0.96, 0.97, 0.99), vec3(1.06, 1.06, 1.08), nBrush);
   const pureAlbedo = clamp(trimAlb.mul(tint), 0.56, 0.94);
   const mapAo = mix(float(0.94), trimOrm.r, float(0.12));
-  const { vertOcc, combinedAo, directCreviceShade } = resolveCombinedAo(mapAo);
+  const { combinedAo } = resolveCombinedAo(mapAo);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
 
-  const bias = opts.roughBias ?? -0.06;
-  const craftedRough = clamp(trimOrm.g.add(bias).add(nBrush.sub(0.5).mul(0.14)), 0.07, 0.36);
+  const bias = opts.roughBias ?? -0.04;
+  const craftedRough = clamp(trimOrm.g.add(bias).add(nBrush.sub(0.5).mul(0.14)), 0.13, 0.34);
   mat.roughnessNode = craftedRough;
   mat.metalnessNode = float(0.96);
   mat.aoNode = combinedAo;
 
-  // Shift-invariant grazing anisotropic microfacet sky-horizon Fresnel sheen across shallow viewing angles
+  // Bounded smooth grazing sky-horizon Fresnel response (zero single-pixel HDR firefly spikes)
   const viewDir = cameraPosition.sub(p).normalize();
-  const ndotv = clamp(dot(normalWorld.normalize(), viewDir), 0.0, 1.0);
-  const grazingFresnel = float(1.0).sub(smoothstep(0.06, 0.58, ndotv));
-  const occClear = smoothstep(0.45, 0.95, vertOcc);
-  const goldenRimSheen = vec3(10.6, 9.55, 8.05).mul(grazingFresnel.mul(occClear));
-  mat.emissiveNode = goldenRimSheen.add(vec3(0.014, 0.016, 0.021).mul(directCreviceShade));
-  mat.normalNode = normalMap(texture(trimTextures.normal, sampleUv), vec2(0.88, 0.88));
-  mat.envMapIntensity = opts.envMapIntensity ?? 3.2;
+  const nNorm = normalWorld.normalize();
+  const ndotv = clamp(dot(nNorm, viewDir), 0.0, 1.0);
+  const grazingFresnel = pow(float(1.0).sub(smoothstep(0.0, 0.66, ndotv)), float(0.95));
+  const skyFace = smoothstep(-0.45, 0.55, nNorm.y).mul(0.35).add(0.65);
+  const rimScale = opts.rimSheenScale ?? 1.0;
+  const goldenRimSheen = vec3(5.38 * rimScale, 4.88 * rimScale, 4.24 * rimScale)
+    .mul(grazingFresnel)
+    .mul(skyFace);
+  mat.emissiveNode = goldenRimSheen;
+  const normNode = normalMap(texture(trimTextures.normal, sampleUv), vec2(0.58, 0.58));
+  mat.normalNode = normNode;
+  mat.envMapIntensity = opts.envMapIntensity ?? 2.35;
 
   const meta = getCoupledUserData(mat);
   meta.albedoNode = pureAlbedo;
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.baseEmissiveNode = goldenRimSheen;
   meta.mapAoNode = mapAo;
   meta.baseColor = '#d6dce2';
@@ -526,6 +549,7 @@ export function createTrimBrushedStainlessMaterial(
   meta.opticalClass = 'metal';
   meta.couplingConfig = {
     role: 'raw-metal',
+    contactMode: opts.contactMode ?? 'clean-gasket',
     splashHeightMeters: 0.18,
     wetnessStrength: 0.35,
     dripStreakStrength: 0.45,
@@ -535,8 +559,8 @@ export function createTrimBrushedStainlessMaterial(
     instanceVariationStrength: 0.75,
     albedoMinLin: 0.55,
     albedoMaxLin: 0.94,
-    roughMin: 0.065,
-    roughMax: 0.4,
+    roughMin: 0.11,
+    roughMax: 0.42,
   };
   return mat;
 }
@@ -563,33 +587,37 @@ export function createTrimDarkCorrugatedCanopyMaterial(
   const slateTint = mix(vec3(0.175, 0.188, 0.21), vec3(0.265, 0.278, 0.3), nSoot);
   const pureAlbedo = clamp(trimAlb.mul(slateTint), 0.075, 0.32);
   const mapAo = mix(float(0.76), trimOrm.r, float(0.42));
-  const { combinedAo, directCreviceShade } = resolveCombinedAo(mapAo);
+  const { combinedAo } = resolveCombinedAo(mapAo);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
   const craftedRough = clamp(trimOrm.g.add(0.22).add(nSoot.sub(0.5).mul(0.18)), 0.46, 0.86);
   mat.roughnessNode = craftedRough;
   mat.metalnessNode = float(0.0);
   mat.aoNode = combinedAo;
-  mat.normalNode = normalMap(texture(trimTextures.normal, baseUv), vec2(1.2, 1.2));
-  mat.envMapIntensity = 0.58;
+  const normNode = normalMap(texture(trimTextures.normal, baseUv), vec2(1.2, 1.2));
+  mat.normalNode = normNode;
+  mat.envMapIntensity = 0.68;
 
   const meta = getCoupledUserData(mat);
   meta.albedoNode = pureAlbedo;
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.mapAoNode = mapAo;
   meta.baseColor = '#444a52';
   meta.trimBand = 'corrugated_roof';
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: 'overhead-steel',
+    contactMode: 'weathered-rest',
+    contactAoStrength: 0.5,
     splashHeightMeters: 0.16,
     wetnessStrength: 0.2,
     dripStreakStrength: 0.85,
     creviceGrimeStrength: 0.55,
     mossStrength: 0.1,
-    groundBounceStrength: 0.08,
+    groundBounceStrength: 0.36,
     instanceVariationStrength: 1.05,
     albedoMinLin: 0.06,
     albedoMaxLin: 0.38,
@@ -614,6 +642,7 @@ export function createTrimPaintedSteelMaterial(
     readonly useWorldMetricUv?: boolean;
     readonly allowBareMetalChips?: boolean;
     readonly couplingRole?: PhotorealCouplingRole;
+    readonly contactAoStrength?: number;
   },
 ): MeshStandardNodeMaterial {
   getVolumeNoiseLUT();
@@ -636,17 +665,19 @@ export function createTrimPaintedSteelMaterial(
   const chipMask =
     opts.allowBareMetalChips === false ? float(0.0) : smoothstep(0.535, 0.545, trimOrm.b);
   const paintedRgb = trimAlb.mul(tintCol).mul(mix(float(gain * 0.88), float(gain * 1.14), nStreak));
-  const pureAlbedo = clamp(mix(paintedRgb, clamp(trimAlb, 0.55, 0.92), chipMask), 0.04, 0.78);
+  const pureAlbedo = clamp(mix(paintedRgb, clamp(trimAlb, 0.55, 0.92), chipMask), 0.056, 0.78);
   const mapAo = mix(float(0.94), trimOrm.r, float(0.12));
-  const { combinedAo, directCreviceShade } = resolveCombinedAo(mapAo);
+  const { combinedAo } = resolveCombinedAo(mapAo);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
-  const craftedRough = clamp(trimOrm.g.add(0.08).add(nStreak.sub(0.5).mul(0.18)), 0.44, 0.86);
+  mat.colorNode = pureAlbedo;
+  const roughSpread = smoothstep(0.18, 0.82, nStreak).sub(0.5).mul(0.32);
+  const craftedRough = clamp(trimOrm.g.add(0.08).add(roughSpread), 0.46, 0.88);
   mat.roughnessNode = craftedRough;
   const metalNode = chipMask.mul(0.95);
   mat.metalnessNode = metalNode;
   mat.aoNode = combinedAo;
-  mat.normalNode = normalMap(texture(trimTextures.normal, sampleUv), vec2(1.15, 1.15));
+  const normNode = normalMap(texture(trimTextures.normal, sampleUv), vec2(1.15, 1.15));
+  mat.normalNode = normNode;
   mat.envMapIntensity = opts.envMapIntensity ?? 0.18;
 
   const meta = getCoupledUserData(mat);
@@ -655,22 +686,26 @@ export function createTrimPaintedSteelMaterial(
   meta.metalnessNode = metalNode;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.mapAoNode = mapAo;
   meta.baseColor = opts.tintHex ?? 0x6c757d;
   meta.trimBand = 'painted_steel';
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: opts.couplingRole ?? 'overhead-steel',
+    contactMode: 'weathered-rest',
+    contactAoStrength:
+      opts.contactAoStrength ?? (opts.couplingRole === 'overhead-steel' ? 0.65 : 0.85),
     splashHeightMeters: 0.22,
     wetnessStrength: 0.65,
     dripStreakStrength: 1.15,
     creviceGrimeStrength: 0.8,
     mossStrength: 0.2,
-    groundBounceStrength: opts.couplingRole === 'vertical-dielectric' ? 0.34 : 0.06,
+    groundBounceStrength: opts.couplingRole === 'vertical-dielectric' ? 0.65 : 0.2,
     instanceVariationStrength: 1.15,
-    albedoMinLin: 0.036,
+    albedoMinLin: 0.056,
     albedoMaxLin: 0.78,
-    roughMin: 0.32,
+    roughMin: 0.46,
     roughMax: 0.92,
   };
   return mat;
@@ -697,14 +732,15 @@ export function createTrimRubberGasketMaterial(
   );
 
   const pureAlbedo = clamp(trimAlb.mul(mix(float(1.08), float(1.36), nDust)), 0.034, 0.19);
-  const { combinedAo, directCreviceShade } = resolveCombinedAo(trimOrm.r);
+  const { combinedAo } = resolveCombinedAo(trimOrm.r);
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
   const craftedRough = clamp(trimOrm.g.add(nDust.sub(0.5).mul(0.18)), 0.5, 0.9);
   mat.roughnessNode = craftedRough;
   mat.metalnessNode = float(0.0);
   mat.aoNode = combinedAo;
-  mat.normalNode = normalMap(texture(trimTextures.normal, baseUv), vec2(1.0, 1.0));
+  const normNode = normalMap(texture(trimTextures.normal, baseUv), vec2(1.0, 1.0));
+  mat.normalNode = normNode;
   mat.envMapIntensity = 0.45;
 
   const meta = getCoupledUserData(mat);
@@ -712,18 +748,20 @@ export function createTrimRubberGasketMaterial(
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.mapAoNode = trimOrm.r;
   meta.baseColor = '#282a2e';
   meta.trimBand = 'rubber_gasket';
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: 'vertical-dielectric',
+    contactMode: 'clean-gasket',
     splashHeightMeters: 0.2,
-    wetnessStrength: 0.5,
-    dripStreakStrength: 0.5,
-    creviceGrimeStrength: 0.5,
+    wetnessStrength: 0.4,
+    dripStreakStrength: 0.3,
+    creviceGrimeStrength: 0.4,
     mossStrength: 0.0,
-    groundBounceStrength: 0.22,
+    groundBounceStrength: 0.45,
     instanceVariationStrength: 0.8,
     albedoMinLin: 0.03,
     albedoMaxLin: 0.24,
@@ -814,9 +852,9 @@ export function createStructuredDielectricMaterial(opts: {
     1,
   );
   const pureAlbedo = clamp(mix(color(opts.hexA), color(opts.hexB), colBlend), 0.034, 0.78);
-  const { combinedAo, directCreviceShade } = resolveCombinedAo();
+  const { combinedAo } = resolveCombinedAo();
 
-  mat.colorNode = pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
 
   const roughSignal = smoothstep(
     0.16,
@@ -838,7 +876,8 @@ export function createStructuredDielectricMaterial(opts: {
     .add(nMacro.mul(0.004))
     .add(nFineGrain.mul(0.0024))
     .sub(courseGroove.mul(0.009));
-  mat.normalNode = bumpNormal(heightField, opts.bumpAmp ?? 0.62);
+  const normNode = bumpNormal(heightField, opts.bumpAmp ?? 0.62);
+  mat.normalNode = normNode;
   mat.envMapIntensity = opts.envMapIntensity ?? 0.24;
 
   const role = opts.coupling?.role ?? 'vertical-dielectric';
@@ -847,6 +886,7 @@ export function createStructuredDielectricMaterial(opts: {
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.baseColor = opts.hexB;
   if (opts.bounceColorHex !== undefined) {
     meta.bounceColor = opts.bounceColorHex;
@@ -854,13 +894,16 @@ export function createStructuredDielectricMaterial(opts: {
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role,
+    contactMode: opts.coupling?.contactMode ?? 'weathered-rest',
+    normalBlendHeightMeters: opts.coupling?.normalBlendHeightMeters ?? 0.16,
+    contactAoStrength: opts.coupling?.contactAoStrength ?? 1.0,
     splashHeightMeters: opts.coupling?.splashHeightMeters ?? 0.22,
-    wetnessStrength: opts.coupling?.wetnessStrength ?? (role === 'floor-slab' ? 0.45 : 0.85),
-    dripStreakStrength: opts.coupling?.dripStreakStrength ?? 0.95,
-    creviceGrimeStrength: opts.coupling?.creviceGrimeStrength ?? 0.85,
-    mossStrength: opts.coupling?.mossStrength ?? 0.35,
+    wetnessStrength: opts.coupling?.wetnessStrength ?? (role === 'floor-slab' ? 0.42 : 0.72),
+    dripStreakStrength: opts.coupling?.dripStreakStrength ?? 0.9,
+    creviceGrimeStrength: opts.coupling?.creviceGrimeStrength ?? 0.65,
+    mossStrength: opts.coupling?.mossStrength ?? 0.24,
     groundBounceStrength:
-      opts.coupling?.groundBounceStrength ?? (role === 'floor-slab' ? 0.0 : 0.38),
+      opts.coupling?.groundBounceStrength ?? (role === 'floor-slab' ? 0.55 : 0.72),
     instanceVariationStrength: opts.coupling?.instanceVariationStrength ?? 1.15,
     albedoMinLin: opts.coupling?.albedoMinLin ?? 0.032,
     albedoMaxLin: opts.coupling?.albedoMaxLin ?? 0.78,
@@ -904,11 +947,12 @@ export function createTexturedSignageDielectricMaterial(opts: {
   const edgeCurv = clamp(unsignedCurvature().mul(2.2), 0, 1);
 
   const dirtMod = mix(float(0.93), float(1.04), nMacro);
-  const pureAlbedo = clamp(texRgb.mul(dirtMod), 0.044, 0.79);
+  const albFloor = opts.coupling?.albedoMinLin ?? 0.052;
+  const pureAlbedo = clamp(texRgb.mul(dirtMod), albFloor, 0.79);
   const isEmissive = opts.opticalClass === 'emissive';
-  const { combinedAo, directCreviceShade } = resolveCombinedAo();
+  const { combinedAo } = resolveCombinedAo();
 
-  mat.colorNode = isEmissive ? pureAlbedo : pureAlbedo.mul(directCreviceShade);
+  mat.colorNode = pureAlbedo;
 
   const rLo = opts.roughLo ?? 0.36;
   const rHi = opts.roughHi ?? 0.72;
@@ -934,7 +978,8 @@ export function createTexturedSignageDielectricMaterial(opts: {
     .mul(0.0065)
     .add(nMacro.mul(0.003))
     .add(nMicroEnamel.mul(0.0036));
-  mat.normalNode = bumpNormal(heightField, opts.bumpAmp ?? 0.56);
+  const normNode = bumpNormal(heightField, opts.bumpAmp ?? 0.56);
+  mat.normalNode = normNode;
   mat.envMapIntensity = opts.envMapIntensity ?? 0.54;
 
   const meta = getCoupledUserData(mat);
@@ -942,22 +987,26 @@ export function createTexturedSignageDielectricMaterial(opts: {
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.baseEmissiveNode = baseEmissive;
   meta.opticalClass = opts.opticalClass ?? 'dielectric';
   meta.couplingConfig = isEmissive
     ? { role: 'none' }
     : {
         role: opts.coupling?.role ?? 'signage-dielectric',
+        contactMode: opts.coupling?.contactMode ?? 'clean-gasket',
+        normalBlendHeightMeters: opts.coupling?.normalBlendHeightMeters ?? 0.16,
+        contactAoStrength: opts.coupling?.contactAoStrength ?? 1.0,
         splashHeightMeters: opts.coupling?.splashHeightMeters ?? 0.2,
-        wetnessStrength: opts.coupling?.wetnessStrength ?? 0.45,
-        dripStreakStrength: opts.coupling?.dripStreakStrength ?? 0.55,
-        creviceGrimeStrength: opts.coupling?.creviceGrimeStrength ?? 0.5,
-        mossStrength: opts.coupling?.mossStrength ?? 0.15,
-        groundBounceStrength: opts.coupling?.groundBounceStrength ?? 0.24,
+        wetnessStrength: opts.coupling?.wetnessStrength ?? 0.4,
+        dripStreakStrength: opts.coupling?.dripStreakStrength ?? 0.5,
+        creviceGrimeStrength: opts.coupling?.creviceGrimeStrength ?? 0.45,
+        mossStrength: opts.coupling?.mossStrength ?? 0.1,
+        groundBounceStrength: opts.coupling?.groundBounceStrength ?? 0.52,
         instanceVariationStrength: opts.coupling?.instanceVariationStrength ?? 0.55,
-        albedoMinLin: 0.04,
+        albedoMinLin: albFloor,
         albedoMaxLin: 0.79,
-        roughMin: 0.18,
+        roughMin: opts.coupling?.roughMin ?? 0.455,
         roughMax: 0.9,
       };
   return mat;
@@ -1008,7 +1057,8 @@ export function createDeciduousFoliageSprigMaterial(opts: {
   mat.metalnessNode = float(0.0);
 
   const heightField = nCanopy.mul(0.007).add(nLeaf.mul(0.005));
-  mat.normalNode = bumpNormal(heightField, 0.52);
+  const normNode = bumpNormal(heightField, 0.52);
+  mat.normalNode = normNode;
   mat.envMapIntensity = 0.85;
 
   const meta = getCoupledUserData(mat);
@@ -1016,9 +1066,11 @@ export function createDeciduousFoliageSprigMaterial(opts: {
   meta.roughnessNode = craftedRough;
   meta.baseAlbedoNode = pureAlbedo;
   meta.baseRoughnessNode = craftedRough;
+  meta.baseNormalNode = normNode;
   meta.opticalClass = 'dielectric';
   meta.couplingConfig = {
     role: 'foliage',
+    contactMode: 'organic-grow',
     splashHeightMeters: 0.25,
     wetnessStrength: 0.25,
     dripStreakStrength: 0.15,

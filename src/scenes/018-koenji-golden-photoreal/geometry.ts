@@ -968,6 +968,9 @@ export interface SolidPartSpec {
   readonly attachment: AttachmentKind;
   readonly supportParent?: string;
   readonly surfaceRole?: 'terrain' | 'floor' | 'ballast' | 'track';
+  readonly contactMode?: 'organic-grow' | 'weathered-rest' | 'clean-gasket';
+  readonly skipCouplingField?: boolean;
+  readonly skipContactAo?: boolean;
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
 }
@@ -987,6 +990,15 @@ export function addTaggedMesh(parent: THREE.Object3D, spec: SolidPartSpec): THRE
   }
   if (spec.surfaceRole) {
     mesh.userData.surfaceRole = spec.surfaceRole;
+  }
+  if (spec.contactMode) {
+    mesh.userData.contactMode = spec.contactMode;
+  }
+  if (spec.skipCouplingField !== undefined) {
+    mesh.userData.skipCouplingField = spec.skipCouplingField;
+  }
+  if (spec.skipContactAo !== undefined) {
+    mesh.userData.skipContactAo = spec.skipContactAo;
   }
   parent.add(mesh);
   return mesh;

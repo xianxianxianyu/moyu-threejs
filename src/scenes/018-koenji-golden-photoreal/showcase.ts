@@ -170,16 +170,16 @@ async function main(): Promise<void> {
     heroSpec.fov,
     innerWidth / innerHeight,
     heroSpec.near ?? 0.2,
-    heroSpec.far ?? 240,
+    Math.max(heroSpec.far ?? 240, 900),
   );
   const post = createKoenjiGoldenPost(renderer, scene, camera, {
     enabled: true,
-    aoScale: 0.35,
+    aoScale: 0.3,
     aoSamples: 6,
-    ssgiScale: 0.26,
-    ssrScale: 0.28,
-    godraysScale: 0.26,
-    bloomScale: 0.26,
+    ssgiScale: 0.24,
+    ssrScale: 0.26,
+    godraysScale: 0.24,
+    bloomScale: 0.24,
     aa: backend === 'WebGL2' ? 'fxaa' : 'smaa',
   });
 
@@ -190,14 +190,14 @@ async function main(): Promise<void> {
       'JR 1.067m rail gauge · 1.10m platform & screen doors · 0.30m tactile strip · 3.35m canopy clearance · 6.5m bays',
     ],
     [
-      'Law v3',
+      'Law v4',
       'Shift-Invariant Kit',
-      `${proxy.stats.sourceDrawables} closed >=8mm solids · 0 hardcoded style-op world coords · 0 horizon void rays`,
+      `${proxy.stats.sourceDrawables} closed >=8mm solids · 6+2 Blender kit · 0 camera-dependent baking · 0 horizon void rays`,
     ],
     [
-      'Lens v3',
-      'N-Body Coupling',
-      `WorldCouplingField (${couplingField.bakeMs} ms) · aInstanceVar · SSGI Bounce + Fresnel SSR + Godrays + Micro-DOF + Halation`,
+      'Lens v4',
+      'N-Body Coupling v2',
+      `WorldCouplingField v2 (${couplingField.bakeMs} ms) · 3-Ring 360° · Tri-Zone RVT Fusion + Karis Clean Spec`,
     ],
     [
       'Runtime',
@@ -240,6 +240,7 @@ async function main(): Promise<void> {
   const applyCameraImmediate = (c: DatumPerspectiveCamera): void => {
     camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
     camera.fov = c.fov;
+    camera.far = Math.max(c.far ?? 280, 900);
     camera.updateProjectionMatrix();
     controls.target.set(c.target[0], c.target[1], c.target[2]);
     controls.update();

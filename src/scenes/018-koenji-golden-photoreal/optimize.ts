@@ -45,6 +45,10 @@ export function buildKoenjiMergeProxy(sourceRoot: THREE.Object3D): {
       if (
         n.startsWith('bld_') ||
         n.startsWith('tokyo_') ||
+        n.startsWith('south_') ||
+        n.startsWith('north_') ||
+        n.startsWith('koenji_overpass') ||
+        n.startsWith('skyline_') ||
         n.startsWith('zelkova_') ||
         n.startsWith('urban_') ||
         n.startsWith('chuo_viaduct')
@@ -55,12 +59,16 @@ export function buildKoenjiMergeProxy(sourceRoot: THREE.Object3D): {
       if (n.startsWith('psd') || n === 'safety_handrail_top') return 'screen_doors';
       return 'station_core';
     },
-    getChunkKey: (_mesh, _mask, bounds, category) => {
-      if (category === 'tokyo_backdrop') {
-        const c = bounds.getCenter(new THREE.Vector3());
-        return c.z < -65 ? 'backdrop_far' : 'backdrop_near';
-      }
+    getChunkKey: (mesh, _mask, bounds, category) => {
       const c = bounds.getCenter(new THREE.Vector3());
+      if (category === 'tokyo_backdrop') {
+        if ((mesh.name || '') === 'urban_tokyo_ground_plane') {
+          return 'backdrop_ground_plane';
+        }
+        const gx = Math.floor(c.x / 60);
+        const gz = Math.floor(c.z / 60);
+        return `backdrop_${gx}_${gz}`;
+      }
       const cz = Math.floor((c.z + 64) / 20);
       return `${category}_z${cz}`;
     },

@@ -44,7 +44,6 @@ import {
   createSaggingCatenaryWireGeometry,
   createSubdividedChamferSlabGeometry,
   createWatertightCylinderY,
-  subdivideLongEdgesManifold,
 } from './geometry';
 import { attachKoenjiGoldenLighting, type KoenjiLightingRig } from './lighting';
 import { createKoenjiGoldenPost } from './post';
@@ -106,6 +105,11 @@ export interface KoenjiFullMaterialSuite extends KoenjiKitMaterialMap {
   readonly tokyoWarmBrickMat: THREE.Material;
   readonly tokyoSlateWallMat: THREE.Material;
   readonly tokyoHorizonHazeWallMat: THREE.Material;
+  readonly tokyoRoofConcreteMat: THREE.Material;
+  readonly tokyoAwningGreenMat: THREE.Material;
+  readonly tokyoAsphaltGroundMat: THREE.Material;
+  readonly rooftopHvacMat: THREE.Material;
+  readonly waterTankFrpMat: THREE.Material;
   readonly tokyoWindowGridMat: THREE.Material;
   readonly foliageSprigMat: THREE.Material;
   readonly treeBarkMat: THREE.Material;
@@ -128,14 +132,15 @@ export function createKoenjiPhotorealMaterials(
 
   const brushedStainlessMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_brushed_stainless',
-    roughBias: -0.07,
-    envMapIntensity: 2.15,
+    roughBias: -0.05,
+    envMapIntensity: 2.45,
   });
   const clearcoatTopRailMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_bullnose_top_rail',
     roughBias: -0.11,
     envMapIntensity: 2.45,
     clearcoat: true,
+    rimSheenScale: 0.45,
   });
   const railSteelMat = createTrimBrushedStainlessMaterial(trimTextures, {
     name: 'koenji_trim_rail_steel',
@@ -148,18 +153,20 @@ export function createKoenjiPhotorealMaterials(
   const darkCanopySteelMat = createTrimPaintedSteelMaterial(trimTextures, {
     name: 'koenji_trim_dark_canopy_steel',
     tintHex: 0xd0daea,
-    brightness: 1.38,
-    envMapIntensity: 0.16,
+    brightness: 1.62,
+    envMapIntensity: 0.64,
     allowBareMetalChips: false,
     couplingRole: 'overhead-steel',
+    contactAoStrength: 0.6,
   });
   const weatheredMastSteelMat = createTrimPaintedSteelMaterial(trimTextures, {
     name: 'koenji_trim_catenary_mast_steel',
     tintHex: 0xaab6b1,
-    brightness: 0.72,
-    envMapIntensity: 0.24,
+    brightness: 1.15,
+    envMapIntensity: 0.68,
     useWorldMetricUv: true,
     couplingRole: 'vertical-dielectric',
+    contactAoStrength: 0.58,
   });
   const rubberGasketMat = createTrimRubberGasketMaterial(trimTextures);
 
@@ -239,10 +246,11 @@ export function createKoenjiPhotorealMaterials(
       bumpAmp: 0.72,
       coupling: {
         role: 'vertical-dielectric',
+        contactAoStrength: 0.35,
         splashHeightMeters: 0.22,
-        wetnessStrength: 0.85,
+        wetnessStrength: 0.38,
         dripStreakStrength: 1.05,
-        creviceGrimeStrength: 0.85,
+        creviceGrimeStrength: 0.42,
         groundBounceStrength: 0.38,
         instanceVariationStrength: 1.1,
       },
@@ -257,10 +265,12 @@ export function createKoenjiPhotorealMaterials(
     pillarVerticalSignMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_pillar_vertical_sign',
       map: signs.columnVerticalSignTex,
-      roughLo: 0.38,
-      roughHi: 0.74,
-      emissiveStrength: 0.055,
+      roughLo: 0.46,
+      roughHi: 0.78,
+      emissiveStrength: 0.165,
       bumpAmp: 0.62,
+      envMapIntensity: 0.85,
+      coupling: { roughMin: 0.46, albedoMinLin: 0.072, contactAoStrength: 0.55 },
     }),
     chuoOrangeMat: createStructuredDielectricMaterial({
       name: 'koenji_chuo_vermilion_enamel',
@@ -274,6 +284,7 @@ export function createKoenjiPhotorealMaterials(
       envMapIntensity: 0.6,
       coupling: {
         role: 'vertical-dielectric',
+        contactMode: 'clean-gasket',
         groundBounceStrength: 0.32,
         instanceVariationStrength: 0.85,
       },
@@ -287,69 +298,82 @@ export function createKoenjiPhotorealMaterials(
       mode: 'vertical-rain',
       freq: 1.3,
       bumpAmp: 0.36,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'clean-gasket',
+      },
     }),
     psdCabinetMat: createStructuredDielectricMaterial({
       name: 'koenji_psd_ivory_cabinet',
-      hexA: 0xa49e91,
-      hexB: 0xd2ccc0,
-      roughLo: 0.38,
-      roughHi: 0.75,
+      hexA: 0x989286,
+      hexB: 0xc6c0b4,
+      roughLo: 0.48,
+      roughHi: 0.8,
       mode: 'vertical-rain',
       freq: 1.35,
       bumpAmp: 0.48,
-      envMapIntensity: 0.58,
+      envMapIntensity: 0.64,
       coupling: {
         role: 'vertical-dielectric',
+        contactMode: 'clean-gasket',
         splashHeightMeters: 0.22,
         wetnessStrength: 0.95,
         dripStreakStrength: 1.05,
         creviceGrimeStrength: 0.95,
         mossStrength: 0.3,
-        groundBounceStrength: 0.44,
+        groundBounceStrength: 0.18,
         instanceVariationStrength: 1.25,
+        roughMin: 0.46,
       },
     }),
     psdStripeDecalMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_psd_chuo_stripe_decal',
       map: signs.screenDoorStripeTex,
-      roughLo: 0.36,
-      roughHi: 0.72,
+      roughLo: 0.46,
+      roughHi: 0.78,
       bumpAmp: 0.46,
       envMapIntensity: 0.55,
+      coupling: { roughMin: 0.46 },
     }),
     vendingWhiteMat: createStructuredDielectricMaterial({
       name: 'koenji_vending_enamel_white',
-      hexA: 0xb0aba0,
-      hexB: 0xd8d3c8,
-      roughLo: 0.4,
-      roughHi: 0.75,
+      hexA: 0xa29d92,
+      hexB: 0xcac5ba,
+      roughLo: 0.48,
+      roughHi: 0.8,
       mode: 'vertical-rain',
       freq: 1.3,
       bumpAmp: 0.44,
-      envMapIntensity: 0.58,
+      envMapIntensity: 0.72,
       coupling: {
         role: 'vertical-dielectric',
+        contactMode: 'clean-gasket',
         splashHeightMeters: 0.22,
         wetnessStrength: 0.85,
         dripStreakStrength: 0.85,
         creviceGrimeStrength: 0.85,
         mossStrength: 0.2,
-        groundBounceStrength: 0.42,
+        groundBounceStrength: 0.18,
         instanceVariationStrength: 0.95,
+        roughMin: 0.46,
       },
     }),
     vendingCoffeePosterMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_vending_coffee_poster',
       map: signs.koenjiCoffeePosterTex,
-      roughLo: 0.38,
-      roughHi: 0.74,
+      roughLo: 0.46,
+      roughHi: 0.78,
+      emissiveStrength: 0.04,
       bumpAmp: 0.48,
-      envMapIntensity: 0.54,
+      envMapIntensity: 0.85,
       coupling: {
         role: 'signage-dielectric',
+        contactAoStrength: 0.5,
         splashHeightMeters: 0.22,
-        groundBounceStrength: 0.34,
+        groundBounceStrength: 0.58,
         instanceVariationStrength: 0.6,
+        albedoMinLin: 0.075,
+        roughMin: 0.46,
       },
     }),
     drinkRedMat: createHdrEmissiveFixtureMaterial({
@@ -378,23 +402,45 @@ export function createKoenjiPhotorealMaterials(
     }),
     recycleCharcoalMat: createStructuredDielectricMaterial({
       name: 'koenji_recycle_bin_charcoal',
-      hexA: 0x676f7b,
-      hexB: 0x87909e,
-      roughLo: 0.42,
-      roughHi: 0.78,
+      hexA: 0x828b99,
+      hexB: 0xa3adbc,
+      roughLo: 0.46,
+      roughHi: 0.8,
       mode: 'vertical-rain',
       freq: 1.6,
       bumpAmp: 0.46,
-      envMapIntensity: 0.38,
+      envMapIntensity: 0.62,
       coupling: {
         role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        contactAoStrength: 0.65,
         splashHeightMeters: 0.22,
         wetnessStrength: 0.9,
         dripStreakStrength: 0.85,
         creviceGrimeStrength: 0.9,
         mossStrength: 0.2,
-        groundBounceStrength: 0.48,
+        groundBounceStrength: 0.44,
         instanceVariationStrength: 1.0,
+        albedoMinLin: 0.06,
+        roughMin: 0.46,
+      },
+    }),
+    recycleHoodMat: createStructuredDielectricMaterial({
+      name: 'koenji_recycle_bin_hood',
+      hexA: 0x9b9589,
+      hexB: 0xc2bcb0,
+      roughLo: 0.46,
+      roughHi: 0.78,
+      mode: 'vertical-rain',
+      freq: 1.3,
+      bumpAmp: 0.42,
+      envMapIntensity: 0.5,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.44,
+        instanceVariationStrength: 0.95,
+        roughMin: 0.46,
       },
     }),
     recycleStickerMat: createTexturedSignageDielectricMaterial({
@@ -416,25 +462,69 @@ export function createKoenjiPhotorealMaterials(
       envMapIntensity: 0.54,
       coupling: {
         role: 'vertical-dielectric',
-        groundBounceStrength: 0.34,
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.38,
         instanceVariationStrength: 1.2,
+      },
+    }),
+    benchFrameSteelMat: createStructuredDielectricMaterial({
+      name: 'koenji_bench_cast_frame_steel',
+      hexA: 0x3b4048,
+      hexB: 0x565d68,
+      roughLo: 0.46,
+      roughHi: 0.82,
+      mode: 'vertical-rain',
+      freq: 1.8,
+      bumpAmp: 0.44,
+      envMapIntensity: 0.28,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        splashHeightMeters: 0.22,
+        groundBounceStrength: 0.36,
+        instanceVariationStrength: 1.0,
+        roughMin: 0.46,
       },
     }),
     darkHardwareSteelMat: createStructuredDielectricMaterial({
       name: 'koenji_dark_hardware_steel',
       hexA: 0x545d6b,
       hexB: 0x788394,
-      roughLo: 0.44,
-      roughHi: 0.8,
+      roughLo: 0.46,
+      roughHi: 0.82,
       mode: 'vertical-rain',
       freq: 1.6,
       bumpAmp: 0.48,
-      envMapIntensity: 0.18,
+      envMapIntensity: 0.24,
       coupling: {
         role: 'vertical-dielectric',
         splashHeightMeters: 0.22,
         groundBounceStrength: 0.32,
         instanceVariationStrength: 1.05,
+        roughMin: 0.46,
+      },
+    }),
+    e233RoofPaintMat: createStructuredDielectricMaterial({
+      name: 'koenji_e233_roof_insulated_paint',
+      hexA: 0x9aa0a8,
+      hexB: 0xc2c8d0,
+      roughLo: 0.5,
+      roughHi: 0.78,
+      mode: 'horizontal-plank',
+      freq: 1.5,
+      bumpAmp: 0.42,
+      envMapIntensity: 0.58,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'clean-gasket',
+        splashHeightMeters: 0.16,
+        wetnessStrength: 0.35,
+        dripStreakStrength: 0.75,
+        creviceGrimeStrength: 0.65,
+        mossStrength: 0.0,
+        groundBounceStrength: 0.12,
+        instanceVariationStrength: 0.85,
+        roughMin: 0.48,
       },
     }),
     cabinInteriorMat: createStructuredDielectricMaterial({
@@ -611,7 +701,7 @@ export function createKoenjiPhotorealMaterials(
       coupling: {
         role: 'vertical-dielectric',
         splashHeightMeters: 0.22,
-        groundBounceStrength: 0.28,
+        groundBounceStrength: 0.02,
         instanceVariationStrength: 1.25,
       },
     }),
@@ -668,6 +758,90 @@ export function createKoenjiPhotorealMaterials(
         instanceVariationStrength: 1.35,
       },
     }),
+    tokyoRoofConcreteMat: createStructuredDielectricMaterial({
+      name: 'koenji_tokyo_roof_concrete',
+      hexA: 0x6e6c67,
+      hexB: 0x94918a,
+      roughLo: 0.56,
+      roughHi: 0.9,
+      mode: 'formwork-concrete',
+      coursePitchM: 0.9,
+      freq: 0.9,
+      bumpAmp: 0.62,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.16,
+        instanceVariationStrength: 1.1,
+      },
+    }),
+    tokyoAwningGreenMat: createStructuredDielectricMaterial({
+      name: 'koenji_tokyo_shop_awning_green',
+      hexA: 0x1c4a32,
+      hexB: 0x2b6e49,
+      roughLo: 0.52,
+      roughHi: 0.86,
+      mode: 'vertical-rain',
+      freq: 1.8,
+      bumpAmp: 0.44,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.24,
+        instanceVariationStrength: 0.9,
+      },
+    }),
+    tokyoAsphaltGroundMat: createStructuredDielectricMaterial({
+      name: 'koenji_tokyo_asphalt_ground',
+      hexA: 0x45413b,
+      hexB: 0x625c53,
+      roughLo: 0.58,
+      roughHi: 0.92,
+      mode: 'formwork-concrete',
+      coursePitchM: 2.2,
+      freq: 0.65,
+      bumpAmp: 0.68,
+      coupling: {
+        role: 'floor-slab',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.0,
+        instanceVariationStrength: 0.45,
+      },
+    }),
+    rooftopHvacMat: createStructuredDielectricMaterial({
+      name: 'koenji_rooftop_hvac_steel',
+      hexA: 0x868a90,
+      hexB: 0xb0b5bc,
+      roughLo: 0.42,
+      roughHi: 0.78,
+      mode: 'horizontal-plank',
+      freq: 1.5,
+      bumpAmp: 0.48,
+      envMapIntensity: 0.34,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.22,
+        instanceVariationStrength: 0.95,
+      },
+    }),
+    waterTankFrpMat: createStructuredDielectricMaterial({
+      name: 'koenji_rooftop_water_tank_frp',
+      hexA: 0xb2ad9e,
+      hexB: 0xd6d1c4,
+      roughLo: 0.36,
+      roughHi: 0.74,
+      mode: 'horizontal-plank',
+      freq: 1.1,
+      bumpAmp: 0.38,
+      envMapIntensity: 0.48,
+      coupling: {
+        role: 'vertical-dielectric',
+        contactMode: 'weathered-rest',
+        groundBounceStrength: 0.26,
+        instanceVariationStrength: 0.9,
+      },
+    }),
     tokyoWindowGridMat: createTexturedSignageDielectricMaterial({
       name: 'koenji_tokyo_window_grid',
       map: signs.tokyoWindowGridTex,
@@ -682,8 +856,8 @@ export function createKoenjiPhotorealMaterials(
     }),
     treeBarkMat: createStructuredDielectricMaterial({
       name: 'koenji_zelkova_tree_bark',
-      hexA: 0x41352b,
-      hexB: 0x6a5747,
+      hexA: 0x4f4236,
+      hexB: 0x766452,
       roughLo: 0.54,
       roughHi: 0.92,
       mode: 'vertical-rain',
@@ -691,8 +865,14 @@ export function createKoenjiPhotorealMaterials(
       bumpAmp: 0.82,
       coupling: {
         role: 'vertical-dielectric',
-        mossStrength: 0.8,
-        groundBounceStrength: 0.32,
+        contactMode: 'organic-grow',
+        normalBlendHeightMeters: 0.42,
+        contactAoStrength: 0.25,
+        wetnessStrength: 0.06,
+        creviceGrimeStrength: 0.08,
+        mossStrength: 0.04,
+        dripStreakStrength: 0.1,
+        groundBounceStrength: 0.48,
         instanceVariationStrength: 1.0,
       },
     }),
@@ -721,6 +901,7 @@ function createLawLightweightMaterials(): KoenjiFullMaterialSuite {
     tactileYellowLeftMat: mk('koenji_trim_tactile_yellow_left', 0xcfa228),
     brushedStainlessMat: mk('koenji_trim_brushed_stainless', 0xd2d7dc, 0.96, 0.26),
     clearcoatTopRailMat: mk('koenji_trim_bullnose_top_rail', 0xe2e8ee, 0.96, 0.14),
+    e233RoofPaintMat: mk('koenji_e233_roof_insulated_paint', 0xb2b8c0),
     railSteelMat: mk('koenji_trim_rail_steel', 0xc8ced4, 0.96, 0.32),
     darkCorrugatedRoofMat: mk('koenji_trim_dark_corrugated_canopy', 0x464c54),
     darkCanopySteelMat: mk('koenji_trim_dark_canopy_steel', 0x3e444b),
@@ -743,8 +924,10 @@ function createLawLightweightMaterials(): KoenjiFullMaterialSuite {
     drinkBlueMat: mk('koenji_vending_can_blue', 0x2a7cd6),
     drinkGoldMat: mk('koenji_vending_can_gold', 0xdca028),
     recycleCharcoalMat: mk('koenji_recycle_bin_charcoal', 0x34363b),
+    recycleHoodMat: mk('koenji_recycle_bin_hood', 0xb6b0a4),
     recycleStickerMat: mk('koenji_recycle_sticker_plaque', 0x2c5c3f),
     benchTimberMat: mk('koenji_bench_varnished_timber', 0x885c36),
+    benchFrameSteelMat: mk('koenji_bench_cast_frame_steel', 0x424750),
     darkHardwareSteelMat: mk('koenji_dark_hardware_steel', 0x383a3f),
     cabinInteriorMat: mk('koenji_e233_cabin_interior', 0x32363c),
     seatMaroonMat: mk('koenji_e233_seat_moquette', 0x622632),
@@ -768,182 +951,15 @@ function createLawLightweightMaterials(): KoenjiFullMaterialSuite {
     tokyoWarmBrickMat: mk('koenji_tokyo_terracotta_tile', 0xa27b61),
     tokyoSlateWallMat: mk('koenji_tokyo_midrise_slate', 0x8d8f91),
     tokyoHorizonHazeWallMat: mk('koenji_tokyo_distant_skyline', 0xa89b88),
+    tokyoRoofConcreteMat: mk('koenji_tokyo_roof_concrete', 0x7f7c76),
+    tokyoAwningGreenMat: mk('koenji_tokyo_shop_awning_green', 0x245e3d),
+    tokyoAsphaltGroundMat: mk('koenji_tokyo_asphalt_ground', 0x524e47),
+    rooftopHvacMat: mk('koenji_rooftop_hvac_steel', 0x9ca0a6),
+    waterTankFrpMat: mk('koenji_rooftop_water_tank_frp', 0xc7c2b4),
     tokyoWindowGridMat: mk('koenji_tokyo_window_grid', 0xb89a65),
     foliageSprigMat: mk('koenji_zelkova_foliage_sprig', 0x4d6f30, 0, 0.65, true),
     treeBarkMat: mk('koenji_zelkova_tree_bark', 0x58493c),
   };
-}
-
-interface TokyoBuildingSpec {
-  readonly id: string;
-  readonly centerX: number;
-  readonly centerZ: number;
-  readonly widthX: number;
-  readonly heightY: number;
-  readonly depthZ: number;
-  readonly wallMat: THREE.Material;
-  readonly floors: number;
-  readonly supportParent?: string;
-  readonly addBalconies?: boolean;
-  readonly addWaterTank?: boolean;
-  readonly addPenthouse?: boolean;
-}
-
-/**
- * Profiled Multi-Story Tokyo Commercial / Apartment Block Builder:
- * Uses `createProfiledArchitecturalBlockGeometry` (Japanese RC floor-slab drip-edge reveals +
- * corner chamfers + top-story `shasen-seigen` canted roof setback -> 0 `PER_OBJECT_ORTHO_BOX_BAN`!),
- * equipped with multi-pane reflective window bands, balcony ledges, rooftop HVAC units, and water tanks.
- */
-function addDetailedTokyoBuilding(
-  root: THREE.Object3D,
-  mats: KoenjiFullMaterialSuite,
-  spec: TokyoBuildingSpec,
-): string {
-  const coreName = `bld_${spec.id}_block`;
-  const supportParent = spec.supportParent ?? 'track_ballast_bed';
-  const faceTowardStationNegX = spec.centerX > 0;
-  const stationFaceX = faceTowardStationNegX
-    ? spec.centerX - spec.widthX * 0.5
-    : spec.centerX + spec.widthX * 0.5;
-  const outwardSign = faceTowardStationNegX ? -1 : 1;
-  const maxZ = spec.centerZ + spec.depthZ * 0.5;
-  const roofY = spec.heightY - 0.05;
-
-  addTaggedMesh(root, {
-    name: coreName,
-    geometry: createProfiledArchitecturalBlockGeometry(
-      spec.widthX,
-      spec.heightY,
-      spec.depthZ,
-      spec.floors,
-      0.09,
-    ),
-    material: spec.wallMat,
-    pos: [spec.centerX, spec.heightY * 0.5 - 0.05, spec.centerZ],
-    attachment: 'anchor',
-    supportParent,
-    castShadow: false,
-  });
-
-  const cantTopY = roofY - Math.min(0.85, spec.heightY * 0.14);
-  const floorPitch = (cantTopY - 1.1) / Math.max(1, spec.floors);
-  const winBandGeomX = createChamferSolidGeometry(
-    0.052,
-    Math.min(1.02, floorPitch * 0.54),
-    Math.max(1.2, spec.depthZ - 1.4),
-    0.012,
-    true,
-  );
-  const ledgeGeomX = createChamferSolidGeometry(
-    0.15,
-    0.14,
-    Math.max(1.4, spec.depthZ - 1.0),
-    0.016,
-  );
-
-  for (let fl = 0; fl < spec.floors; fl++) {
-    const fy = 1.45 + fl * floorPitch;
-    if (fy + 0.65 < cantTopY) {
-      addTaggedMesh(root, {
-        name: `bld_${spec.id}_win_x_${fl + 1}`,
-        geometry: winBandGeomX,
-        material: mats.tokyoWindowGridMat,
-        pos: [stationFaceX + outwardSign * 0.01, fy, spec.centerZ], // 16mm anchored into facade!
-        attachment: 'anchor',
-        supportParent: coreName,
-        castShadow: false,
-      });
-    }
-    if (spec.addBalconies && fl > 0 && fy - 0.5 > 0.9 && fy < cantTopY) {
-      addTaggedMesh(root, {
-        name: `bld_${spec.id}_ledge_x_${fl + 1}`,
-        geometry: ledgeGeomX,
-        material: mats.concreteCopingMat,
-        pos: [stationFaceX + outwardSign * 0.035, fy - floorPitch * 0.36, spec.centerZ], // 40mm anchored!
-        attachment: 'anchor',
-        supportParent: coreName,
-        castShadow: false,
-      });
-    }
-  }
-
-  if (spec.widthX >= 5.5) {
-    const winBandGeomZ = createChamferSolidGeometry(
-      spec.widthX - 1.6,
-      Math.min(0.96, floorPitch * 0.5),
-      0.052,
-      0.012,
-      true,
-    );
-    for (let fl = 0; fl < Math.min(2, spec.floors); fl++) {
-      const fy = 1.65 + fl * floorPitch;
-      if (fy + 0.65 < cantTopY) {
-        addTaggedMesh(root, {
-          name: `bld_${spec.id}_win_z_${fl + 1}`,
-          geometry: winBandGeomZ,
-          material: mats.tokyoWindowGridMat,
-          pos: [spec.centerX, fy, maxZ + 0.01],
-          attachment: 'anchor',
-          supportParent: coreName,
-          castShadow: false,
-        });
-      }
-    }
-  }
-
-  // Twin Rooftop HVAC Condenser Units seated on NW roof quadrant (clear of +X/+Z water tank & penthouse!)
-  for (let ac = 0; ac < 2; ac++) {
-    addTaggedMesh(root, {
-      name: `bld_${spec.id}_hvac_${ac + 1}`,
-      geometry: createChamferSolidGeometry(0.76, 0.62, 0.42, 0.016),
-      material: mats.vendingWhiteMat,
-      pos: [
-        spec.centerX - 2.4 + ac * 0.95,
-        roofY - 0.035 + 0.31,
-        spec.centerZ - Math.min(1.6, spec.depthZ * 0.2),
-      ],
-      attachment: 'anchor',
-      supportParent: coreName,
-      castShadow: false,
-    });
-  }
-
-  if (spec.addPenthouse) {
-    addTaggedMesh(root, {
-      name: `bld_${spec.id}_penthouse`,
-      geometry: createProfiledArchitecturalBlockGeometry(2.5, 1.35, 2.7, 2, 0.06),
-      material: mats.tokyoBeigeWallMat,
-      pos: [spec.centerX + 0.55, roofY - 0.04 + 0.675, spec.centerZ - 0.75],
-      attachment: 'anchor',
-      supportParent: coreName,
-      castShadow: false,
-    });
-  }
-
-  if (spec.addWaterTank) {
-    const baseName = `bld_${spec.id}_tank_plinth`;
-    addTaggedMesh(root, {
-      name: baseName,
-      geometry: createChamferSolidGeometry(1.2, 0.36, 1.2, 0.02),
-      material: mats.weatheredMastSteelMat,
-      pos: [spec.centerX + 0.75, roofY - 0.035 + 0.18, spec.centerZ + 1.05],
-      attachment: 'anchor',
-      supportParent: coreName,
-      castShadow: false,
-    });
-    addTaggedMesh(root, {
-      name: `bld_${spec.id}_water_tank`,
-      geometry: createWatertightCylinderY(0.52, 0.52, 1.08, 12),
-      material: mats.vendingWhiteMat,
-      pos: [spec.centerX + 0.75, roofY + 0.285 + 0.54, spec.centerZ + 1.05],
-      attachment: 'anchor',
-      supportParent: baseName,
-      castShadow: false,
-    });
-  }
-
-  return coreName;
 }
 
 export function buildKoenjiStationGroup(
@@ -954,29 +970,32 @@ export function buildKoenjiStationGroup(
   root.name = 'koenji_golden_photoreal_root';
 
   // =========================================================================
-  // 1. ROOT GROUND BALLAST FOUNDATION (`track_ballast_bed`, max.y = 0.000m)
-  //    + CONTINUOUS URBAN HORIZON GROUND DECK (100% Sub-Horizon Closure!)
+  // 1. 360-DEGREE RADIAL URBAN GROUND (`urban_tokyo_ground_plane`, max.y = -0.06m)
+  //    + RING 1 RAILWAY BALLAST BED (`track_ballast_bed`, max.y = 0.000m)
   // =========================================================================
-  // Spans X: [-36, +40], Z: [-68, +18], top max.y = 0.000m
   addTaggedMesh(root, {
-    name: 'track_ballast_bed',
-    geometry: createChamferSolidGeometry(76.0, 0.8, 86.0, 0.03),
-    material: mats.ballastMat,
-    pos: [2.0, -0.4, -25.0],
+    name: 'urban_tokyo_ground_plane',
+    geometry: createWatertightCylinderY(680.0, 680.0, 0.9, 24),
+    material: mats.tokyoAsphaltGroundMat,
+    pos: [0.0, -0.51, -20.0], // max.y = -0.060m
     attachment: 'ground',
-    surfaceRole: 'ballast',
+    surfaceRole: 'terrain',
+    contactMode: 'weathered-rest',
+    skipCouplingField: true,
+    skipContactAo: true,
     castShadow: false,
   });
 
-  // Far Tokyo urban ground skirt: Z [-212.0, -67.94] -> exact 60mm structural embed into track_ballast_bed!
+  // Ring 1 crushed-stone track ballast foundation: spans X: [-13.5, +14.5], Z: [-69.0, +23.0], minY = -0.12m (60mm in ground)
   addTaggedMesh(root, {
-    name: 'urban_horizon_ground_deck',
-    geometry: createChamferSolidGeometry(360.0, 0.82, 144.06, 0.04),
+    name: 'track_ballast_bed',
+    geometry: createChamferSolidGeometry(28.0, 0.12, 92.0, 0.025),
     material: mats.ballastMat,
-    pos: [0.0, -0.39, -139.97],
+    pos: [0.5, -0.06, -23.0],
     attachment: 'anchor',
-    supportParent: 'track_ballast_bed',
-    surfaceRole: 'terrain',
+    supportParent: 'urban_tokyo_ground_plane',
+    surfaceRole: 'ballast',
+    contactMode: 'weathered-rest',
     castShadow: false,
   });
 
@@ -992,6 +1011,7 @@ export function buildKoenjiStationGroup(
     attachment: 'anchor',
     supportParent: 'track_ballast_bed',
     surfaceRole: 'floor',
+    contactMode: 'weathered-rest',
     castShadow: true,
     receiveShadow: true,
   });
@@ -1004,6 +1024,7 @@ export function buildKoenjiStationGroup(
     pos: [0.56, 1.104, -19.5], // min.y = 1.092m (8mm seated rest on platform_deck 1.100m)
     attachment: 'rest',
     supportParent: 'platform_deck',
+    contactMode: 'weathered-rest',
     castShadow: false,
     receiveShadow: true,
   });
@@ -1016,6 +1037,7 @@ export function buildKoenjiStationGroup(
     pos: [-4.2, 1.104, -19.5],
     attachment: 'rest',
     supportParent: 'platform_deck',
+    contactMode: 'weathered-rest',
     castShadow: false,
     receiveShadow: true,
   });
@@ -1030,6 +1052,7 @@ export function buildKoenjiStationGroup(
       pos: [0.16, 1.102, bz],
       attachment: 'rest',
       supportParent: 'platform_deck',
+      contactMode: 'clean-gasket',
       castShadow: false,
       receiveShadow: true,
     });
@@ -1063,6 +1086,7 @@ export function buildKoenjiStationGroup(
         pos: [tr.centerX, 0.045, sz], // min.y = -0.035m (35mm in ballast), max.y = +0.125m
         attachment: 'anchor',
         supportParent: 'track_ballast_bed',
+        contactMode: 'weathered-rest',
         castShadow: false,
       });
     }
@@ -1074,6 +1098,7 @@ export function buildKoenjiStationGroup(
       pos: [tr.centerX - railOffset, 0.1625, -22.0], // min.y = 0.090m (35mm into sleepers 0.125m), max.y = 0.235m
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
     addTaggedMesh(root, {
@@ -1083,6 +1108,7 @@ export function buildKoenjiStationGroup(
       pos: [tr.centerX + railOffset, 0.1625, -22.0],
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
   }
@@ -1154,6 +1180,7 @@ export function buildKoenjiStationGroup(
     material: mats.darkCanopySteelMat,
     pos: [-1.965, 4.48, 1.11], // Z in [0.83, 1.39] -> 60mm in Bay 1 mid-rafter (1.283m) & 60mm in lightbox rod A (0.901m)!
     attachment: 'anchor',
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
   addTaggedMesh(root, {
@@ -1162,6 +1189,7 @@ export function buildKoenjiStationGroup(
     material: mats.darkCanopySteelMat,
     pos: [-2.715, 4.48, 1.73], // Z in [1.19, 2.27] -> 60mm in Bay 1 mid-rafter (1.283m) & 60mm in lightbox rod B (2.178m)!
     attachment: 'anchor',
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
   const koenjiLightbox = prep.createCleanProp('stationLightbox', 'hero_koenji_lightbox');
@@ -1178,10 +1206,11 @@ export function buildKoenjiStationGroup(
   // Camera-facing (+Z) green `リサイクル` classification plaque on foreground bin
   addTaggedMesh(root, {
     name: 'hero_recycle_bin_1_front_plaque',
-    geometry: createChamferSolidGeometry(0.22, 0.24, 0.02, 0.004, true),
+    geometry: createChamferSolidGeometry(0.22, 0.24, 0.036, 0.004, true),
     material: mats.recycleStickerMat,
-    pos: [-2.34, 1.54, 0.148], // 12mm anchored into bin's +Z face (0.145m)!
+    pos: [-2.34, 1.54, 0.156], // 29mm anchored relief past bin's +Z face (0.145m)!
     attachment: 'anchor',
+    contactMode: 'weathered-rest',
     castShadow: false,
   });
 
@@ -1225,6 +1254,7 @@ export function buildKoenjiStationGroup(
       material: mats.darkCanopySteelMat,
       pos: [cx - 0.46, 4.26, -9.51], // top 4.50m embeds 54mm directly into Bay 3 main crossbeam (4.446m)!
       attachment: 'anchor',
+      contactMode: 'clean-gasket',
       castShadow: false,
     });
     addTaggedMesh(root, {
@@ -1233,6 +1263,7 @@ export function buildKoenjiStationGroup(
       material: mats.darkCanopySteelMat,
       pos: [cx + 0.46, 4.26, -9.51],
       attachment: 'anchor',
+      contactMode: 'clean-gasket',
       castShadow: false,
     });
     addTaggedMesh(root, {
@@ -1242,6 +1273,7 @@ export function buildKoenjiStationGroup(
       pos: [cx, 3.86, -9.51], // top 4.08m embeds 60mm into stems (4.02m)
       attachment: 'anchor',
       supportParent: `led_board_${id}_stem_l`,
+      contactMode: 'clean-gasket',
       castShadow: false,
     });
     addTaggedMesh(root, {
@@ -1251,6 +1283,7 @@ export function buildKoenjiStationGroup(
       pos: [cx, 3.86, -9.426], // 12mm anchored into housing +Z face (-9.43m)
       attachment: 'anchor',
       supportParent: `led_board_${id}_housing`,
+      contactMode: 'clean-gasket',
       castShadow: false,
     });
     if (withTrack4Placard) {
@@ -1261,6 +1294,7 @@ export function buildKoenjiStationGroup(
         pos: [cx + 0.42, 3.51, -9.51], // top 3.66m embeds 20mm into housing bottom (3.64m)
         attachment: 'anchor',
         supportParent: `led_board_${id}_housing`,
+        contactMode: 'clean-gasket',
         castShadow: false,
       });
     }
@@ -1276,6 +1310,7 @@ export function buildKoenjiStationGroup(
     pos: [-2.25, 1.54, -18.8], // min.y = 1.06m (40mm into platform_deck 1.10m), max.y = 2.02m
     attachment: 'anchor',
     supportParent: 'platform_deck',
+    contactMode: 'clean-gasket',
     castShadow: true,
   });
   addTaggedMesh(root, {
@@ -1284,6 +1319,7 @@ export function buildKoenjiStationGroup(
     material: mats.darkCanopySteelMat,
     pos: [-2.25, 3.24, -18.8],
     attachment: 'anchor',
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
   for (const [px, pz, id] of [
@@ -1299,6 +1335,7 @@ export function buildKoenjiStationGroup(
       pos: [px, 2.6, pz], // [1.96, 3.24] -> 60mm in wainscot (2.02) & 60mm in roof frame (3.18)
       attachment: 'anchor',
       supportParent: 'stairwell_windbreak_wainscot',
+      contactMode: 'clean-gasket',
       castShadow: false,
     });
   }
@@ -1309,6 +1346,7 @@ export function buildKoenjiStationGroup(
     pos: [-2.25, 2.59, -16.68],
     attachment: 'anchor',
     supportParent: 'stairwell_windbreak_wainscot',
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
 
@@ -1341,6 +1379,7 @@ export function buildKoenjiStationGroup(
       pos: [0, 0, 0],
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
     // Contact wire (`Y = 4.46m`, slight tension sag `0.035m` — reaches exact mast Z steady-arm!)
@@ -1356,6 +1395,7 @@ export function buildKoenjiStationGroup(
       pos: [0, 0, 0],
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
     // High-voltage outer feeder line (`X = 4.95m, Y = 5.48m`, sag `0.26m`)
@@ -1366,6 +1406,7 @@ export function buildKoenjiStationGroup(
       pos: [0, 0, 0],
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
   }
@@ -1383,6 +1424,7 @@ export function buildKoenjiStationGroup(
       pos: [0, 0, 0],
       attachment: 'anchor',
       surfaceRole: 'track',
+      contactMode: 'weathered-rest',
       castShadow: false,
     });
   }
@@ -1434,6 +1476,7 @@ export function buildKoenjiStationGroup(
       pos: [tx, 0.975, tz], // min.y = -0.05m (50mm anchored in track_ballast_bed), max.y = 2.00m
       attachment: 'anchor',
       supportParent: 'track_ballast_bed',
+      contactMode: 'organic-grow',
       castShadow: false,
     });
 
@@ -1448,6 +1491,7 @@ export function buildKoenjiStationGroup(
       rot: [0.12, 0, 0.34],
       attachment: 'anchor',
       supportParent: trunkName,
+      contactMode: 'organic-grow',
       castShadow: false,
     });
     addTaggedMesh(root, {
@@ -1458,6 +1502,7 @@ export function buildKoenjiStationGroup(
       rot: [-0.14, 0, -0.32],
       attachment: 'anchor',
       supportParent: trunkName,
+      contactMode: 'organic-grow',
       castShadow: false,
     });
 
@@ -1477,6 +1522,7 @@ export function buildKoenjiStationGroup(
         rot: [0, b.ry, 0],
         attachment: 'foliage-card',
         supportParent: b.host,
+        contactMode: 'organic-grow',
         castShadow: false,
         receiveShadow: true,
       });
@@ -1484,209 +1530,210 @@ export function buildKoenjiStationGroup(
   });
 
   // =========================================================================
-  // 10. PROFILED MULTI-STORY TOKYO COMMERCIAL NEIGHBORHOOD & SIGNAGE
-  //     (Positioned in hero right-third u~78..92% above Zelkova crowns, keeping upper-right 19deg Mie solar glare open!)
+  // 9b. ELEVATED JR OVERPASS CONCOURSE BRIDGE (`jr-overpass-concourse.glb`)
   // =========================================================================
-  const karaokeCore = addDetailedTokyoBuilding(root, mats, {
-    id: 'south_karaoke',
-    centerX: 16.6,
-    centerZ: -21.5,
-    widthX: 8.6,
-    heightY: 8.0,
-    depthZ: 9.8,
-    wallMat: mats.tokyoWarmBrickMat,
-    floors: 2,
-    addBalconies: false,
-    addPenthouse: false,
+  const overpass = prep.createOverpassConcourse('koenji_overpass');
+  overpass.position.set(-0.28, -0.025, -62.6); // Piers [-8.06..-6.90] & [+3.99..+5.15] clear Tracks 3/4/5 cleanly!
+  overpass.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    obj.geometry.computeBoundingBox();
+    if (obj.geometry.boundingBox && obj.geometry.boundingBox.min.y < 0.05) {
+      obj.userData = {
+        ...obj.userData,
+        attachment: 'anchor',
+        supportParent: 'track_ballast_bed',
+      };
+    }
   });
-  // `カラオケ 歌のひろば 24時間` facade billboard facing station (-X) right above Zelkova crowns in hero right-third!
+  root.add(overpass);
+
+  // =========================================================================
+  // 10. ROOFED 4-MODULE TOKYO STREET KIT (`jr-tokyo-buildings-kit.glb`) + SIGNAGE
+  // =========================================================================
+  const placeTokyoBuilding = (
+    id:
+      | 'building_shopfront_3f'
+      | 'building_apartment_4f'
+      | 'building_clinic_karaoke_3f'
+      | 'building_corner_office_5f',
+    prefix: string,
+    x: number,
+    z: number,
+    rotY: number,
+    opts?: { readonly skipCoupling?: boolean },
+  ): string => {
+    const grp = prep.createTokyoBuilding(id, prefix);
+    grp.position.set(x, -0.095, z); // 35mm anchored cleanly into urban_tokyo_ground_plane (-0.060m)
+    grp.rotation.y = rotY;
+    let primaryCoreName = `${prefix}_core`;
+    let firstWallFound = false;
+    grp.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      obj.geometry.computeBoundingBox();
+      const bb = obj.geometry.boundingBox;
+      if (bb && bb.min.y < 0.12) {
+        obj.userData = {
+          ...obj.userData,
+          attachment: 'anchor',
+          supportParent: 'urban_tokyo_ground_plane',
+        };
+      }
+      if (
+        !firstWallFound &&
+        (obj.name.includes('stucco') ||
+          obj.name.includes('tiled_facade') ||
+          obj.name.includes('slate_curtain_wall') ||
+          obj.name.includes('concrete_plinth'))
+      ) {
+        firstWallFound = true;
+        primaryCoreName = obj.name;
+      }
+      if (opts?.skipCoupling) {
+        obj.userData = {
+          ...obj.userData,
+          skipCouplingField: true,
+          skipContactAo: true,
+        };
+      }
+    });
+    root.add(grp);
+    return primaryCoreName;
+  };
+
+  // Ring 1 South Commercial Frontage (+X, rotY = -PI/2 so Blender +Z shopfront faces -X toward station!)
+  const karaokeCore = placeTokyoBuilding(
+    'building_clinic_karaoke_3f',
+    'south_karaoke',
+    16.8,
+    -20.8,
+    -Math.PI * 0.5,
+  );
   addTaggedMesh(root, {
     name: 'signboard_karaoke_24h',
-    geometry: createChamferSolidGeometry(0.18, 1.48, 6.2, 0.022, true),
+    geometry: createChamferSolidGeometry(0.12, 1.48, 6.2, 0.02, true),
     material: mats.karaokeBillboardMat,
-    pos: [16.6 - 4.3 - 0.03, 6.65, -20.8], // 60mm anchored into -X station-facing wall above tree crowns!
+    pos: [13.02, 7.25, -20.8], // 65mm anchored into facade mullions/stucco without exceeding 100mm embed!
     attachment: 'anchor',
     supportParent: karaokeCore,
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
 
-  const dentalCore = addDetailedTokyoBuilding(root, mats, {
-    id: 'south_dental',
-    centerX: 17.2,
-    centerZ: -33.8,
-    widthX: 9.2,
-    heightY: 7.4,
-    depthZ: 10.8,
-    wallMat: mats.tokyoBeigeWallMat,
-    floors: 2,
-    addBalconies: true,
-    addWaterTank: false,
-  });
-  // `+ 高円寺歯科` horizontal signboard + corner vertical projecting `高円寺歯科` signboard
+  const dentalCore = placeTokyoBuilding(
+    'building_shopfront_3f',
+    'south_dental',
+    17.4,
+    -32.2,
+    -Math.PI * 0.5,
+  );
   addTaggedMesh(root, {
     name: 'signboard_koenji_dental_horiz',
-    geometry: createChamferSolidGeometry(0.16, 1.25, 5.2, 0.02, true),
+    geometry: createChamferSolidGeometry(0.12, 1.25, 5.2, 0.02, true),
     material: mats.dentalSignMat,
-    pos: [17.2 - 4.6 - 0.04, 5.55, -33.4],
+    pos: [13.82, 6.2, -32.2],
     attachment: 'anchor',
     supportParent: dentalCore,
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
   addTaggedMesh(root, {
     name: 'signboard_koenji_dental_vert',
     geometry: createChamferSolidGeometry(0.72, 3.4, 0.22, 0.024, true),
     material: mats.verticalClinicSignMat,
-    pos: [17.2 - 4.6 - 0.28, 4.85, -28.7], // 80mm anchored into building NW corner!
+    pos: [13.58, 5.4, -28.25],
     attachment: 'anchor',
     supportParent: dentalCore,
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
 
-  const junjoCore = addDetailedTokyoBuilding(root, mats, {
-    id: 'south_junjo',
-    centerX: 19.6,
-    centerZ: -47.5,
-    widthX: 9.8,
-    heightY: 7.4,
-    depthZ: 12.0,
-    wallMat: mats.tokyoSlateWallMat,
-    floors: 3,
-    addBalconies: true,
-    addPenthouse: false,
-  });
+  const junjoCore = placeTokyoBuilding(
+    'building_apartment_4f',
+    'south_junjo',
+    19.4,
+    -46.2,
+    -Math.PI * 0.5,
+  );
   addTaggedMesh(root, {
     name: 'signboard_junjo_shotengai',
     geometry: createChamferSolidGeometry(0.16, 1.2, 5.0, 0.02, true),
     material: mats.junjoArchSignMat,
-    pos: [19.6 - 4.9 - 0.14, 4.65, -47.0],
+    pos: [14.84, 4.75, -46.2],
     attachment: 'anchor',
     supportParent: junjoCore,
+    contactMode: 'clean-gasket',
     castShadow: false,
   });
 
-  // Low 1-story street shop along X = +18.4m, Z = -8.2m (`height = 3.6m`, tucked behind Zelkova tree trunks below crown height!)
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'south_mid_west',
-    centerX: 18.4,
-    centerZ: -8.2,
-    widthX: 8.4,
-    heightY: 3.7,
-    depthZ: 10.6,
-    wallMat: mats.tokyoBeigeWallMat,
-    floors: 2,
-    addWaterTank: false,
+  // Ring 1 South Infill & Tier-2 Office/Apartment Blocks
+  placeTokyoBuilding('building_shopfront_3f', 'south_mid_west', 19.6, -7.8, -Math.PI * 0.5);
+  placeTokyoBuilding('building_clinic_karaoke_3f', 'south_fg_east', 28.5, 5.5, -Math.PI * 0.5);
+  placeTokyoBuilding('building_corner_office_5f', 'south_tier2_1', 35.5, -18.0, -Math.PI * 0.5, {
+    skipCoupling: true,
+  });
+  placeTokyoBuilding('building_apartment_4f', 'south_tier2_2', 35.5, -36.0, -Math.PI * 0.5, {
+    skipCoupling: true,
+  });
+  placeTokyoBuilding('building_corner_office_5f', 'south_tier2_3', 36.0, -56.0, -Math.PI * 0.5, {
+    skipCoupling: true,
   });
 
-  // Low foreground street storefront wall far right (`X = +22.5m, Z = +3.5m, height = 3.8m`) closing sub-horizon right rays!
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'south_fg_low_shop',
-    centerX: 22.5,
-    centerZ: 3.5,
-    widthX: 9.0,
-    heightY: 3.9,
-    depthZ: 10.5,
-    wallMat: mats.tokyoBeigeWallMat,
-    floors: 2,
-    addBalconies: false,
+  // Ring 1 North Street Frontage (-X, rotY = +PI/2 so Blender +Z shopfront faces +X toward station!)
+  placeTokyoBuilding('building_apartment_4f', 'north_bld_1', -26.5, 4.0, Math.PI * 0.5);
+  placeTokyoBuilding('building_shopfront_3f', 'north_bld_2', -26.0, -10.5, Math.PI * 0.5);
+  placeTokyoBuilding('building_clinic_karaoke_3f', 'north_bld_3', -26.5, -24.5, Math.PI * 0.5);
+  placeTokyoBuilding('building_apartment_4f', 'north_bld_4', -27.0, -40.0, Math.PI * 0.5);
+  placeTokyoBuilding('building_corner_office_5f', 'north_bld_5', -29.0, -58.0, Math.PI * 0.5, {
+    skipCoupling: true,
   });
-
-  // Second-tier Tokyo mid-rise apartment blocks behind the shotengai (`X = +36.8m`, below 19deg sun elevation!)
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'south_tier2_east',
-    centerX: 36.8,
-    centerZ: -15.0,
-    widthX: 11.5,
-    heightY: 8.8,
-    depthZ: 16.0,
-    wallMat: mats.tokyoSlateWallMat,
-    floors: 3,
-    addPenthouse: true,
+  placeTokyoBuilding('building_corner_office_5f', 'north_bld_6', -28.0, 21.0, Math.PI * 0.5, {
+    skipCoupling: true,
   });
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'south_tier2_west',
-    centerX: 37.2,
-    centerZ: -36.0,
-    widthX: 12.0,
-    heightY: 9.6,
-    depthZ: 17.5,
-    wallMat: mats.tokyoBeigeWallMat,
-    floors: 3,
-    addWaterTank: true,
-  });
-
-  // Left-side (Koenji North Plaza) commercial blocks set across the north street (`X = -27.5m, height = 7.4-8.4m`)
-  // so +90deg relight (sun from 241deg at 19deg elevation) shines cleanly across the platform!
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'north_apt_1',
-    centerX: -27.5,
-    centerZ: -4.0,
-    widthX: 10.6,
-    heightY: 7.4,
-    depthZ: 13.5,
-    wallMat: mats.tokyoBeigeWallMat,
-    floors: 3,
-    addBalconies: true,
-  });
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'north_apt_2',
-    centerX: -28.0,
-    centerZ: -21.0,
-    widthX: 11.0,
-    heightY: 8.2,
-    depthZ: 14.5,
-    wallMat: mats.tokyoSlateWallMat,
-    floors: 3,
-    addBalconies: true,
-    addWaterTank: true,
-  });
-  addDetailedTokyoBuilding(root, mats, {
-    id: 'north_apt_3',
-    centerX: -28.5,
-    centerZ: -39.0,
-    widthX: 11.4,
-    heightY: 7.8,
-    depthZ: 15.0,
-    wallMat: mats.tokyoWarmBrickMat,
-    floors: 3,
-    addPenthouse: true,
+  placeTokyoBuilding('building_corner_office_5f', 'north_tier2_1', -44.0, -22.0, Math.PI * 0.5, {
+    skipCoupling: true,
   });
 
   // =========================================================================
-  // 11. ELEVATED CHUO VIADUCT CONTINUATION & FULL-FRUSTUM TOKYO SKYLINE
-  //     (Guarantees 100% Sub-Horizon Closure: 0 / 1040 void rays below -0.4deg!)
+  // 11. RING 2 (`50-150m`) VIADUCT +/-Z + 4-SIDED URBAN PERIMETER
+  //     + RING 3 (`160-182m`) 360-DEGREE TOKYO SKYLINE HORIZON CLOSURE
   // =========================================================================
-  // Elevated railway viaduct continuing straight toward Asagaya (`Z: [-158, -68]`, clear of skyline Row A at -166m!)
-  addTaggedMesh(root, {
-    name: 'chuo_viaduct_continuation',
-    geometry: createProfiledArchitecturalBlockGeometry(15.6, 1.48, 89.5, 2, 0.12),
-    material: mats.concreteCopingMat,
-    pos: [-1.6, 0.72, -113.25], // min.y = -0.02m (50mm in urban_horizon_ground_deck +0.03m), max.y = +1.46m
-    attachment: 'anchor',
-    supportParent: 'urban_horizon_ground_deck',
-    castShadow: false,
-  });
-  // Viaduct acoustic parapet walls (`max.y = 2.28m`) flanking distant Chuo tracks
-  addTaggedMesh(root, {
-    name: 'chuo_viaduct_parapet_r',
-    geometry: createProfiledArchitecturalBlockGeometry(0.45, 0.88, 88.0, 2, 0.04),
-    material: mats.concreteCopingMat,
-    pos: [5.7, 1.84, -113.25], // min.y = 1.40m (60mm anchored in chuo_viaduct_continuation 1.46m)
-    attachment: 'anchor',
-    supportParent: 'chuo_viaduct_continuation',
-    castShadow: false,
-  });
-  addTaggedMesh(root, {
-    name: 'chuo_viaduct_parapet_l',
-    geometry: createProfiledArchitecturalBlockGeometry(0.45, 0.88, 88.0, 2, 0.04),
-    material: mats.concreteCopingMat,
-    pos: [-8.9, 1.84, -113.25],
-    attachment: 'anchor',
-    supportParent: 'chuo_viaduct_continuation',
-    castShadow: false,
-  });
+  const addViaductSegment = (suffix: string, centerZ: number, lenZ: number): void => {
+    const vName = `chuo_viaduct_${suffix}`;
+    addTaggedMesh(root, {
+      name: vName,
+      geometry: createProfiledArchitecturalBlockGeometry(15.6, 1.62, lenZ, 2, 0.12),
+      material: mats.concreteCopingMat,
+      pos: [-0.5, 0.7, centerZ], // min.y = -0.11m (50mm in urban_tokyo_ground_plane -0.06m), max.y = +1.51m
+      attachment: 'anchor',
+      supportParent: 'urban_tokyo_ground_plane',
+      contactMode: 'weathered-rest',
+      skipCouplingField: true,
+      skipContactAo: true,
+      castShadow: false,
+    });
+    for (const [side, px] of [
+      ['r', 6.8],
+      ['l', -7.8],
+    ] as const) {
+      addTaggedMesh(root, {
+        name: `${vName}_parapet_${side}`,
+        geometry: createProfiledArchitecturalBlockGeometry(0.45, 0.88, lenZ - 1.5, 2, 0.04),
+        material: mats.concreteCopingMat,
+        pos: [px, 1.89, centerZ],
+        attachment: 'anchor',
+        supportParent: vName,
+        contactMode: 'weathered-rest',
+        skipCouplingField: true,
+        skipContactAo: true,
+        castShadow: false,
+      });
+    }
+  };
+  addViaductSegment('nz', -112.025, 85.95);
+  addViaductSegment('pz', 76.525, 106.95);
 
-  // Mid-distance street building clusters (`Z = -66 .. -135m`) flanking the viaduct corridor
-  const midBlocks: ReadonlyArray<{
+  // Ring 2 four-sided mid-distance architectural urban fabric (clears oblique_45 [14.5, 13.5, 16.0]!)
+  const ring2Blocks: ReadonlyArray<{
     readonly id: string;
     readonly x: number;
     readonly z: number;
@@ -1694,80 +1741,92 @@ export function buildKoenjiStationGroup(
     readonly h: number;
     readonly d: number;
     readonly floors: number;
-    readonly parent: string;
   }> = [
-    { id: 'mid_r1', x: 18.5, z: -78.0, w: 14.0, h: 11.5, d: 18.0, floors: 4, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_r2', x: 36.0, z: -84.0, w: 16.0, h: 13.8, d: 20.0, floors: 5, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_r3', x: 20.0, z: -106.0, w: 15.0, h: 12.6, d: 20.0, floors: 4, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_r4', x: 42.0, z: -114.0, w: 18.0, h: 15.2, d: 22.0, floors: 5, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_l1', x: -20.5, z: -78.0, w: 14.0, h: 11.8, d: 18.0, floors: 4, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_l2', x: -39.0, z: -92.0, w: 17.0, h: 14.2, d: 21.0, floors: 5, parent: 'urban_horizon_ground_deck' },
-    { id: 'mid_l3', x: -22.0, z: -112.0, w: 15.0, h: 13.0, d: 20.0, floors: 4, parent: 'urban_horizon_ground_deck' },
+    // -Z Corridor flanks
+    { id: 'r2_nz_r1', x: 20.5, z: -80.0, w: 14.0, h: 12.2, d: 18.0, floors: 4 },
+    { id: 'r2_nz_r2', x: 40.0, z: -86.0, w: 16.0, h: 14.5, d: 20.0, floors: 5 },
+    { id: 'r2_nz_r3', x: 22.0, z: -110.0, w: 15.0, h: 13.2, d: 20.0, floors: 4 },
+    { id: 'r2_nz_r4', x: 45.0, z: -116.0, w: 18.0, h: 15.8, d: 22.0, floors: 5 },
+    { id: 'r2_nz_l1', x: -21.0, z: -80.0, w: 14.0, h: 12.0, d: 18.0, floors: 4 },
+    { id: 'r2_nz_l2', x: -42.0, z: -94.0, w: 17.0, h: 14.4, d: 21.0, floors: 5 },
+    { id: 'r2_nz_l3', x: -24.0, z: -114.0, w: 15.0, h: 13.4, d: 20.0, floors: 4 },
+    // +Z Behind-camera corridor flanks
+    { id: 'r2_pz_r1', x: 22.0, z: 38.0, w: 14.0, h: 11.8, d: 18.0, floors: 4 },
+    { id: 'r2_pz_r2', x: 42.0, z: 48.0, w: 16.0, h: 14.0, d: 20.0, floors: 5 },
+    { id: 'r2_pz_r3', x: 24.0, z: 76.0, w: 15.0, h: 13.0, d: 22.0, floors: 4 },
+    { id: 'r2_pz_r4', x: 26.0, z: 112.0, w: 16.0, h: 13.8, d: 22.0, floors: 4 },
+    { id: 'r2_pz_l1', x: -22.0, z: 42.0, w: 14.0, h: 12.0, d: 18.0, floors: 4 },
+    { id: 'r2_pz_l2', x: -44.0, z: 54.0, w: 17.0, h: 14.2, d: 21.0, floors: 5 },
+    { id: 'r2_pz_l3', x: -24.0, z: 80.0, w: 15.0, h: 13.0, d: 22.0, floors: 4 },
+    { id: 'r2_pz_l4', x: -28.0, z: 115.0, w: 16.0, h: 13.6, d: 22.0, floors: 4 },
+    // +X & -X outer districts
+    { id: 'r2_px_1', x: 64.0, z: 12.0, w: 18.0, h: 14.2, d: 24.0, floors: 5 },
+    { id: 'r2_px_2', x: 66.0, z: -28.0, w: 18.0, h: 15.2, d: 24.0, floors: 5 },
+    { id: 'r2_px_3', x: 72.0, z: -72.0, w: 20.0, h: 16.0, d: 26.0, floors: 5 },
+    { id: 'r2_px_4', x: 68.0, z: 62.0, w: 18.0, h: 14.6, d: 24.0, floors: 5 },
+    { id: 'r2_nx_1', x: -64.0, z: 14.0, w: 18.0, h: 13.8, d: 24.0, floors: 4 },
+    { id: 'r2_nx_2', x: -66.0, z: -26.0, w: 18.0, h: 14.8, d: 24.0, floors: 5 },
+    { id: 'r2_nx_3', x: -72.0, z: -70.0, w: 20.0, h: 15.6, d: 26.0, floors: 5 },
+    { id: 'r2_nx_4', x: -68.0, z: 66.0, w: 18.0, h: 14.2, d: 24.0, floors: 5 },
   ];
-  for (const mb of midBlocks) {
+  for (const mb of ring2Blocks) {
     addTaggedMesh(root, {
       name: `tokyo_mid_horizon_${mb.id}`,
       geometry: createProfiledArchitecturalBlockGeometry(mb.w, mb.h, mb.d, mb.floors, 0.12),
       material: mats.tokyoHorizonHazeWallMat,
-      pos: [mb.x, mb.h * 0.5 - 0.03, mb.z],
+      pos: [mb.x, mb.h * 0.5 - 0.11, mb.z],
       attachment: 'anchor',
-      supportParent: mb.parent,
+      supportParent: 'urban_tokyo_ground_plane',
+      contactMode: 'weathered-rest',
+      skipCouplingField: true,
+      skipContactAo: true,
       castShadow: false,
     });
   }
 
-  // Far golden-haze Suginami / Asagaya continuous horizon skyline (`Z = -166 .. -188m`)
-  // Spans X in [-165m, +175m] in non-overlapping staggered two-row urban blocks with max.y >= 4.2m..15.5m
-  // (closing 100% of sub-horizon rays <= -0.4deg where y(-0.4deg @ 175m) = +1.46m, while keeping upper sky open!).
-  const skylineRowA: ReadonlyArray<readonly [number, number, number, number]> = [
-    [-144, 28, 9.5, 16],
-    [-112, 26, 12.2, 16],
-    [-82, 26, 10.8, 16],
-    [-52, 26, 13.6, 16],
-    [-24, 22, 9.4, 16],
-    [0, 18, 4.6, 14], // Low viaduct station/overpass silhouette at vanishing point (preserves central sky!)
-    [22, 20, 9.8, 16],
-    [48, 24, 14.2, 16],
-    [78, 26, 11.4, 16],
-    [110, 28, 13.2, 16],
-    [144, 30, 10.4, 16],
+  // Ring 3 (R = 160m & R = 182m) 360-degree continuous staggered golden-haze Tokyo skyline rings
+  const ringConfigs: ReadonlyArray<{
+    readonly tag: string;
+    readonly radius: number;
+    readonly count: number;
+    readonly offsetPhase: number;
+    readonly blockW: number;
+    readonly blockD: number;
+  }> = [
+    { tag: 'skyline_inner', radius: 160.0, count: 24, offsetPhase: 0.0, blockW: 28.0, blockD: 16.0 },
+    { tag: 'skyline_outer', radius: 182.0, count: 24, offsetPhase: 0.5, blockW: 30.0, blockD: 16.0 },
   ];
-  skylineRowA.forEach(([cx, wx, hy, dz], idx) => {
-    addTaggedMesh(root, {
-      name: `tokyo_skyline_row_a_${idx + 1}`,
-      geometry: createProfiledArchitecturalBlockGeometry(wx, hy, dz, Math.max(2, Math.round(hy / 3.2)), 0.14),
-      material: mats.tokyoHorizonHazeWallMat,
-      pos: [cx, hy * 0.5 - 0.03, -166.0],
-      attachment: 'anchor',
-      supportParent: 'urban_horizon_ground_deck',
-      castShadow: false,
-    });
-  });
-
-  // Staggered second row (`Z = -186.0m`) sealing every avenue gap between Row A blocks!
-  const skylineRowB: ReadonlyArray<readonly [number, number, number, number]> = [
-    [-128, 28, 11.5, 16],
-    [-97, 26, 14.0, 16],
-    [-67, 26, 11.8, 16],
-    [-38, 24, 12.5, 16],
-    [-12, 20, 6.2, 14],
-    [11, 20, 6.8, 14],
-    [35, 24, 12.2, 16],
-    [63, 26, 15.0, 16],
-    [94, 28, 12.6, 16],
-    [127, 28, 11.2, 16],
-  ];
-  skylineRowB.forEach(([cx, wx, hy, dz], idx) => {
-    addTaggedMesh(root, {
-      name: `tokyo_skyline_row_b_${idx + 1}`,
-      geometry: createProfiledArchitecturalBlockGeometry(wx, hy, dz, Math.max(2, Math.round(hy / 3.2)), 0.14),
-      material: mats.tokyoHorizonHazeWallMat,
-      pos: [cx, hy * 0.5 - 0.03, -186.0],
-      attachment: 'anchor',
-      supportParent: 'urban_horizon_ground_deck',
-      castShadow: false,
-    });
-  });
+  for (const rc of ringConfigs) {
+    for (let i = 0; i < rc.count; i++) {
+      const theta = ((i + rc.offsetPhase) / rc.count) * Math.PI * 2;
+      const cx = Math.cos(theta) * rc.radius;
+      const cz = -20.0 + Math.sin(theta) * rc.radius;
+      // Preserve lower viaduct vanishing corridor straight north (-Z) and south (+Z) for open golden sky
+      const onViaductAxis = Math.abs(Math.cos(theta)) < 0.14;
+      const hy = onViaductAxis
+        ? 12.6 + (i % 2) * 1.2
+        : 13.4 + ((i * 7 + (rc.tag === 'skyline_outer' ? 3 : 0)) % 9) * 1.05;
+      addTaggedMesh(root, {
+        name: `tokyo_${rc.tag}_${i + 1}`,
+        geometry: createProfiledArchitecturalBlockGeometry(
+          rc.blockW,
+          hy,
+          rc.blockD,
+          Math.max(2, Math.round(hy / 3.2)),
+          0.14,
+        ),
+        material: mats.tokyoHorizonHazeWallMat,
+        pos: [cx, hy * 0.5 - 0.11, cz],
+        rot: [0, -theta + Math.PI * 0.5, 0],
+        attachment: 'anchor',
+        supportParent: 'urban_tokyo_ground_plane',
+        contactMode: 'weathered-rest',
+        skipCouplingField: true,
+        skipContactAo: true,
+        castShadow: false,
+      });
+    }
+  }
 
   root.updateMatrixWorld(true);
   return root;
@@ -1778,575 +1837,6 @@ export async function buildLawScene(_datum: DatumSpec): Promise<THREE.Object3D> 
   const mats = createLawLightweightMaterials();
   const prep = createPreparedStationKit(kit, mats);
   return buildKoenjiStationGroup(prep, mats);
-}
-
-const RECEIVER_SUBDIV_NAME_RE =
-  /(?:pillar_shaft|canopy_col_|main_crossbeam|canopy_beam_|ibeam_rafters|cabinet_housings|sliding_gate_frames|roof_cantrail_shell|vending_steel_cabinet|recycling_bin_body|bld_south_karaoke_block|bld_south_dental_block)/;
-
-function isSolidContactParticipant(mesh: THREE.Mesh): boolean {
-  if (!mesh.visible) return false;
-  const att = mesh.userData?.attachment;
-  if (att === 'foliage-card' || att === 'water-plane' || att === 'decal') return false;
-  return Boolean(mesh.geometry?.getAttribute('position'));
-}
-
-function isContactAoReceiverMesh(mesh: THREE.Mesh): boolean {
-  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-  const cls = mat?.userData?.opticalClass;
-  return cls !== 'emissive' && cls !== 'transmissive';
-}
-
-let _cpQx = 0;
-let _cpQy = 0;
-let _cpQz = 0;
-
-/** Exact closest point `(qx, qy, qz)` on 3D triangle `(A, B, C)` to query point `P` (Ericson 5.1.5, zero alloc). */
-function closestPointOnTriangle3D(
-  px: number, py: number, pz: number,
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-  cx: number, cy: number, cz: number,
-): void {
-  const abx = bx - ax, aby = by - ay, abz = bz - az;
-  const acx = cx - ax, acy = cy - ay, acz = cz - az;
-  const apx = px - ax, apy = py - ay, apz = pz - az;
-  const d1 = abx * apx + aby * apy + abz * apz;
-  const d2 = acx * apx + acy * apy + acz * apz;
-  if (d1 <= 0 && d2 <= 0) {
-    _cpQx = ax; _cpQy = ay; _cpQz = az;
-    return;
-  }
-
-  const bpx = px - bx, bpy = py - by, bpz = pz - bz;
-  const d3 = abx * bpx + aby * bpy + abz * bpz;
-  const d4 = acx * bpx + acy * bpy + acz * bpz;
-  if (d3 >= 0 && d4 <= d3) {
-    _cpQx = bx; _cpQy = by; _cpQz = bz;
-    return;
-  }
-
-  const vc = d1 * d4 - d3 * d2;
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
-    const v = d1 / (d1 - d3);
-    _cpQx = ax + v * abx; _cpQy = ay + v * aby; _cpQz = az + v * abz;
-    return;
-  }
-
-  const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
-  const d5 = abx * cpx + aby * cpy + abz * cpz;
-  const d6 = acx * cpx + acy * cpy + acz * cpz;
-  if (d6 >= 0 && d5 <= d6) {
-    _cpQx = cx; _cpQy = cy; _cpQz = cz;
-    return;
-  }
-
-  const vb = d5 * d2 - d1 * d6;
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
-    const w = d2 / (d2 - d6);
-    _cpQx = ax + w * acx; _cpQy = ay + w * acy; _cpQz = az + w * acz;
-    return;
-  }
-
-  const va = d3 * d6 - d5 * d4;
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
-    const bcx = cx - bx, bcy = cy - by, bcz = cz - bz;
-    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
-    _cpQx = bx + w * bcx; _cpQy = by + w * bcy; _cpQz = bz + w * bcz;
-    return;
-  }
-
-  const denom = 1 / (va + vb + vc);
-  const v = vb * denom;
-  const w = vc * denom;
-  _cpQx = ax + abx * v + acx * w;
-  _cpQy = ay + aby * v + acy * w;
-  _cpQz = az + abz * v + acz * w;
-}
-
-function packGridCell3D(ix: number, iy: number, iz: number): number {
-  return ((ix + 2048) * 4096 + (iy + 2048)) * 4096 + (iz + 2048);
-}
-
-/**
- * Seam-targeted conforming watertight edge subdivision + Exact 3D Triangle Concave Seam AO refiner:
- * 1. Pre-computes tight world sub-AABBs across all solid meshes (`isSolid`), then runs up to `8` passes
- *    of conforming commutative edge bisection (`0` T-junctions, `0` open edges) exclusively on edges
- *    passing near neighbor solid seams within `37m` of the hero camera (`~2.7px` local seam vertex density).
- * 2. Evaluates exact closest-point triangle concavity (`>= 3.5mm` neighbor forward-halfspace reach,
- *    strictly `< 8mm` minimum-thickness back-plane guard, `0` false convex-ledge hits) within a frustum-scaled
- *    `4.3`-pixel radius so `1-3px` seams darken crisply (`>= 20-55%` drop) while `7-16px` face interiors stay `1.000`.
- */
-function subdivideAndBakeScaleAwareContactAo(root: THREE.Object3D, datum: DatumSpec): void {
-  root.updateMatrixWorld(true);
-  const camPos = new THREE.Vector3(
-    datum.cameras.hero.pos[0],
-    datum.cameras.hero.pos[1],
-    datum.cameras.hero.pos[2],
-  );
-  const cpx = camPos.x, cpy = camPos.y, cpz = camPos.z;
-  const pxPerMeterAt1m = (2 * Math.tan((datum.cameras.hero.fov * Math.PI) / 360)) / 720;
-
-  // Build hero camera view-projection matrix for generic projected screen-share LOD budgeting
-  const heroCam = new THREE.PerspectiveCamera(
-    datum.cameras.hero.fov,
-    1280 / 720,
-    datum.cameras.hero.near ?? 0.1,
-    datum.cameras.hero.far ?? 320,
-  );
-  heroCam.position.copy(camPos);
-  heroCam.lookAt(
-    datum.cameras.hero.target[0],
-    datum.cameras.hero.target[1],
-    datum.cameras.hero.target[2],
-  );
-  heroCam.updateMatrixWorld(true);
-  heroCam.updateProjectionMatrix();
-  const camInvWorld = heroCam.matrixWorldInverse.elements;
-  const tanHalfY = Math.tan((datum.cameras.hero.fov * Math.PI) / 360);
-  const tanHalfX = tanHalfY * (1280 / 720);
-
-  const estimateProjectedScreenShare = (
-    minX: number, minY: number, minZ: number,
-    maxX: number, maxY: number, maxZ: number,
-  ): number => {
-    let ndcMinX = Infinity, ndcMinY = Infinity;
-    let ndcMaxX = -Infinity, ndcMaxY = -Infinity;
-    let anyFront = false;
-    for (let c = 0; c < 8; c++) {
-      const wx = c & 1 ? maxX : minX;
-      const wy = c & 2 ? maxY : minY;
-      const wz = c & 4 ? maxZ : minZ;
-      const vx = camInvWorld[0] * wx + camInvWorld[4] * wy + camInvWorld[8] * wz + camInvWorld[12];
-      const vy = camInvWorld[1] * wx + camInvWorld[5] * wy + camInvWorld[9] * wz + camInvWorld[13];
-      const vz = camInvWorld[2] * wx + camInvWorld[6] * wy + camInvWorld[10] * wz + camInvWorld[14];
-      const depth = -vz;
-      if (depth > 0.05) anyFront = true;
-      const safeZ = Math.max(0.25, depth);
-      const nx = vx / (safeZ * tanHalfX);
-      const ny = vy / (safeZ * tanHalfY);
-      if (nx < ndcMinX) ndcMinX = nx;
-      if (nx > ndcMaxX) ndcMaxX = nx;
-      if (ny < ndcMinY) ndcMinY = ny;
-      if (ny > ndcMaxY) ndcMaxY = ny;
-    }
-    if (!anyFront) return 0;
-    const u0 = Math.max(-1, Math.min(1, ndcMinX));
-    const u1 = Math.max(-1, Math.min(1, ndcMaxX));
-    const v0 = Math.max(-1, Math.min(1, ndcMinY));
-    const v1 = Math.max(-1, Math.min(1, ndcMaxY));
-    if (u1 <= u0 || v1 <= v0) return 0;
-    const boxShare = ((u1 - u0) * (v1 - v0)) * 0.25;
-    // Bound thin diagonal beams by actual 3D half-surface-area solid angle so tiny far bays (<0.2%) don't over-budget
-    const sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
-    const cx = 0.5 * (minX + maxX) - cpx;
-    const cy = 0.5 * (minY + maxY) - cpy;
-    const cz = 0.5 * (minZ + maxZ) - cpz;
-    const dSq = Math.max(1.5, cx * cx + cy * cy + cz * cz);
-    const halfArea = sx * sy + sy * sz + sz * sx;
-    const solidShare = halfArea / (4.0 * dSq * tanHalfX * tanHalfY);
-    return Math.min(boxShare, solidShare);
-  };
-
-  // Pass A0: Baseline Q1 spatial-hash bake FIRST on un-subdivided geometry (~80ms)
-  bakeAutoContactOcclusion(root, {
-    radius: 0.062,
-    seamRadius: 0.026,
-    junctionStrength: 0.86,
-    minOcclusion: 0.14,
-    writeVertexColor: false,
-  });
-
-  const boxTmp = new THREE.Box3();
-  const closestPt = new THREE.Vector3();
-
-  const solidMeshes: THREE.Mesh[] = [];
-  root.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh) || (obj as THREE.InstancedMesh).isInstancedMesh) return;
-    if (!isSolidContactParticipant(obj)) return;
-    solidMeshes.push(obj);
-  });
-
-  const meshDistArr = new Float32Array(solidMeshes.length);
-  const meshProjShare = new Float32Array(solidMeshes.length);
-  const meshWorldBoxes = new Float32Array(solidMeshes.length * 6);
-
-  // Build world-space triangle table ONCE from un-subdivided solid meshes within 38.5m (~28k tris in 4ms!)
-  const triData: number[] = [];
-  const triAabb: number[] = [];
-  const triOwner: number[] = [];
-
-  for (let i = 0; i < solidMeshes.length; i++) {
-    const mesh = solidMeshes[i];
-    boxTmp.setFromObject(mesh);
-    boxTmp.clampPoint(camPos, closestPt);
-    meshDistArr[i] = closestPt.distanceTo(camPos);
-    const mo = i * 6;
-    meshWorldBoxes[mo] = boxTmp.min.x;
-    meshWorldBoxes[mo + 1] = boxTmp.min.y;
-    meshWorldBoxes[mo + 2] = boxTmp.min.z;
-    meshWorldBoxes[mo + 3] = boxTmp.max.x;
-    meshWorldBoxes[mo + 4] = boxTmp.max.y;
-    meshWorldBoxes[mo + 5] = boxTmp.max.z;
-    meshProjShare[i] = estimateProjectedScreenShare(
-      boxTmp.min.x, boxTmp.min.y, boxTmp.min.z,
-      boxTmp.max.x, boxTmp.max.y, boxTmp.max.z,
-    );
-
-    if (meshDistArr[i] > 38.5) continue;
-    const geom = mesh.geometry;
-    const pos = geom.getAttribute('position') as THREE.BufferAttribute | undefined;
-    if (!pos) continue;
-    const idx = geom.getIndex();
-    const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
-    const m = mesh.matrixWorld.elements;
-
-    for (let t = 0; t < triCount; t++) {
-      const i0 = idx ? idx.getX(t * 3) : t * 3;
-      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
-      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
-
-      const l0x = pos.getX(i0), l0y = pos.getY(i0), l0z = pos.getZ(i0);
-      const l1x = pos.getX(i1), l1y = pos.getY(i1), l1z = pos.getZ(i1);
-      const l2x = pos.getX(i2), l2y = pos.getY(i2), l2z = pos.getZ(i2);
-
-      const ax = m[0] * l0x + m[4] * l0y + m[8] * l0z + m[12];
-      const ay = m[1] * l0x + m[5] * l0y + m[9] * l0z + m[13];
-      const az = m[2] * l0x + m[6] * l0y + m[10] * l0z + m[14];
-
-      const bx = m[0] * l1x + m[4] * l1y + m[8] * l1z + m[12];
-      const by = m[1] * l1x + m[5] * l1y + m[9] * l1z + m[13];
-      const bz = m[2] * l1x + m[6] * l1y + m[10] * l1z + m[14];
-
-      const cx = m[0] * l2x + m[4] * l2y + m[8] * l2z + m[12];
-      const cy = m[1] * l2x + m[5] * l2y + m[9] * l2z + m[13];
-      const cz = m[2] * l2x + m[6] * l2y + m[10] * l2z + m[14];
-
-      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
-      let tnx = e1y * e2z - e1z * e2y;
-      let tny = e1z * e2x - e1x * e2z;
-      let tnz = e1x * e2y - e1y * e2x;
-      const tnLen = Math.hypot(tnx, tny, tnz);
-      if (tnLen < 1e-9) continue;
-      tnx /= tnLen; tny /= tnLen; tnz /= tnLen;
-
-      const minX = Math.min(ax, bx, cx);
-      const minY = Math.min(ay, by, cy);
-      const minZ = Math.min(az, bz, cz);
-      const maxX = Math.max(ax, bx, cx);
-      const maxY = Math.max(ay, by, cy);
-      const maxZ = Math.max(az, bz, cz);
-
-      const clX = Math.max(minX, Math.min(cpx, maxX)) - cpx;
-      const clY = Math.max(minY, Math.min(cpy, maxY)) - cpy;
-      const clZ = Math.max(minZ, Math.min(cpz, maxZ)) - cpz;
-      if (clX * clX + clY * clY + clZ * clZ > 39.0 * 39.0) continue;
-
-      triOwner.push(i);
-      triData.push(ax, ay, az, bx, by, bz, cx, cy, cz, tnx, tny, tnz);
-      triAabb.push(minX, minY, minZ, maxX, maxY, maxZ);
-    }
-  }
-
-  const fTri = new Float32Array(triData);
-  const fBox = new Float32Array(triAabb);
-  const iOwn = new Int32Array(triOwner);
-  const totalNearTris = iOwn.length;
-
-  // Pass A: Exact neighbor-triangle-plane seam bisection (`up to 8 passes`, refining right down to ~2.6px at seams!)
-  const subdividedIndices: number[] = [];
-  for (let i = 0; i < solidMeshes.length; i++) {
-    const mesh = solidMeshes[i];
-    if (meshDistArr[i] > 35.0 || meshProjShare[i] < 0.005) continue;
-    if (meshDistArr[i] > 18.5 && meshProjShare[i] < 0.022) continue;
-    if (!isContactAoReceiverMesh(mesh)) continue;
-    if (!RECEIVER_SUBDIV_NAME_RE.test(mesh.name)) continue;
-    const pos = mesh.geometry.getAttribute('position');
-    if (!pos || pos.count > 4800) continue;
-
-    const mo = i * 6;
-    const mMinX = meshWorldBoxes[mo] - 0.28;
-    const mMinY = meshWorldBoxes[mo + 1] - 0.28;
-    const mMinZ = meshWorldBoxes[mo + 2] - 0.28;
-    const mMaxX = meshWorldBoxes[mo + 3] + 0.28;
-    const mMaxY = meshWorldBoxes[mo + 4] + 0.28;
-    const mMaxZ = meshWorldBoxes[mo + 5] + 0.28;
-
-    const candTriIds: number[] = [];
-    for (let t = 0; t < totalNearTris; t++) {
-      if (iOwn[t] === i) continue;
-      const b6 = t * 6;
-      if (
-        fBox[b6 + 3] < mMinX || fBox[b6] > mMaxX ||
-        fBox[b6 + 4] < mMinY || fBox[b6 + 1] > mMaxY ||
-        fBox[b6 + 5] < mMinZ || fBox[b6 + 2] > mMaxZ
-      ) {
-        continue;
-      }
-      candTriIds.push(t);
-    }
-    if (candTriIds.length === 0) continue;
-
-    const triBudget = meshProjShare[i] >= 0.02 ? 4600 : 2200;
-    const m = mesh.matrixWorld.elements;
-    const subdivided = subdivideLongEdgesManifold(
-      mesh.geometry.clone(),
-      0.024,
-      8,
-      (ax, ay, az, bx, by, bz) => {
-        const w0x = m[0] * ax + m[4] * ay + m[8] * az + m[12];
-        const w0y = m[1] * ax + m[5] * ay + m[9] * az + m[13];
-        const w0z = m[2] * ax + m[6] * ay + m[10] * az + m[14];
-        const w1x = m[0] * bx + m[4] * by + m[8] * bz + m[12];
-        const w1y = m[1] * bx + m[5] * by + m[9] * bz + m[13];
-        const w1z = m[2] * bx + m[6] * by + m[10] * bz + m[14];
-
-        const sdx = w1x - w0x, sdy = w1y - w0y, sdz = w1z - w0z;
-        const wLenSq = sdx * sdx + sdy * sdy + sdz * sdz;
-        if (wLenSq <= 0.024 * 0.024) return false;
-
-        const vz0 = -(camInvWorld[2] * w0x + camInvWorld[6] * w0y + camInvWorld[10] * w0z + camInvWorld[14]);
-        const vz1 = -(camInvWorld[2] * w1x + camInvWorld[6] * w1y + camInvWorld[10] * w1z + camInvWorld[14]);
-        if (vz0 <= 0.08 && vz1 <= 0.08) return false;
-
-        const invZ0 = 1 / Math.max(0.2, vz0);
-        const invZ1 = 1 / Math.max(0.2, vz1);
-        const sx0 = ((camInvWorld[0] * w0x + camInvWorld[4] * w0y + camInvWorld[8] * w0z + camInvWorld[12]) * invZ0 / tanHalfX * 0.5 + 0.5) * 1280;
-        const sy0 = (-(camInvWorld[1] * w0x + camInvWorld[5] * w0y + camInvWorld[9] * w0z + camInvWorld[13]) * invZ0 / tanHalfY * 0.5 + 0.5) * 720;
-        const sx1 = ((camInvWorld[0] * w1x + camInvWorld[4] * w1y + camInvWorld[8] * w1z + camInvWorld[12]) * invZ1 / tanHalfX * 0.5 + 0.5) * 1280;
-        const sy1 = (-(camInvWorld[1] * w1x + camInvWorld[5] * w1y + camInvWorld[9] * w1z + camInvWorld[13]) * invZ1 / tanHalfY * 0.5 + 0.5) * 720;
-        const edgePxSq = (sx1 - sx0) * (sx1 - sx0) + (sy1 - sy0) * (sy1 - sy0);
-        if (edgePxSq <= 3.1 * 3.1) return false;
-
-        const tCam = THREE.MathUtils.clamp(
-          ((cpx - w0x) * sdx + (cpy - w0y) * sdy + (cpz - w0z) * sdz) / wLenSq,
-          0,
-          1,
-        );
-        const dCam = Math.max(
-          2.0,
-          Math.hypot(w0x + sdx * tCam - cpx, w0y + sdy * tCam - cpy, w0z + sdz * tCam - cpz),
-        );
-        if (dCam > 37.0) return false;
-
-        const pad = Math.min(0.24, Math.max(0.085, dCam * pxPerMeterAt1m * 5.0));
-        const eMinX = Math.min(w0x, w1x) - pad;
-        const eMinY = Math.min(w0y, w1y) - pad;
-        const eMinZ = Math.min(w0z, w1z) - pad;
-        const eMaxX = Math.max(w0x, w1x) + pad;
-        const eMaxY = Math.max(w0y, w1y) + pad;
-        const eMaxZ = Math.max(w0z, w1z) + pad;
-
-        for (let k = 0; k < candTriIds.length; k++) {
-          const tid = candTriIds[k];
-          const b6 = tid * 6;
-          if (
-            fBox[b6 + 3] < eMinX || fBox[b6] > eMaxX ||
-            fBox[b6 + 4] < eMinY || fBox[b6 + 1] > eMaxY ||
-            fBox[b6 + 5] < eMinZ || fBox[b6 + 2] > eMaxZ
-          ) {
-            continue;
-          }
-          const t12 = tid * 12;
-          const tax = fTri[t12], tay = fTri[t12 + 1], taz = fTri[t12 + 2];
-          const tnx = fTri[t12 + 9], tny = fTri[t12 + 10], tnz = fTri[t12 + 11];
-          const d0 = (w0x - tax) * tnx + (w0y - tay) * tny + (w0z - taz) * tnz;
-          const d1 = (w1x - tax) * tnx + (w1y - tay) * tny + (w1z - taz) * tnz;
-          if (d0 * d1 <= 0 || Math.min(Math.abs(d0), Math.abs(d1)) <= pad) {
-            return true;
-          }
-        }
-        return false;
-      },
-      triBudget,
-    );
-    const subCount = subdivided.getAttribute('position').count;
-    const initOcc = new Float32Array(subCount);
-    initOcc.fill(1.0);
-    subdivided.setAttribute('aAutoOcc', new THREE.Float32BufferAttribute(initOcc, 1));
-    mesh.geometry = subdivided;
-    subdividedIndices.push(i);
-  }
-
-  // Pass C: Foreshortening-exact Projective Screen-Pixel + 3D Tangent-Plane Concave Seam AO
-  const CELL = 0.36;
-  const INV_CELL = 1 / CELL;
-  const R_MAX = 0.34;
-  const R_MAX_SQ = R_MAX * R_MAX;
-  const MAX_SEAM_PX = 4.65;
-  const cellBuckets = new Map<number, number[]>();
-
-  for (let s = 0; s < subdividedIndices.length; s++) {
-    const i = subdividedIndices[s];
-    const mesh = solidMeshes[i];
-    const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
-    if (!pos) continue;
-    const m = mesh.matrixWorld.elements;
-    for (let v = 0; v < pos.count; v++) {
-      const lx = pos.getX(v), ly = pos.getY(v), lz = pos.getZ(v);
-      const px = m[0] * lx + m[4] * ly + m[8] * lz + m[12];
-      const py = m[1] * lx + m[5] * ly + m[9] * lz + m[13];
-      const pz = m[2] * lx + m[6] * ly + m[10] * lz + m[14];
-      if ((px - cpx) * (px - cpx) + (py - cpy) * (py - cpy) + (pz - cpz) * (pz - cpz) > 39 * 39) {
-        continue;
-      }
-      const key = packGridCell3D(
-        Math.floor(px * INV_CELL),
-        Math.floor(py * INV_CELL),
-        Math.floor(pz * INV_CELL),
-      );
-      if (!cellBuckets.has(key)) {
-        cellBuckets.set(key, []);
-      }
-    }
-  }
-
-  const largeTriIds: number[] = [];
-  for (let triId = 0; triId < totalNearTris; triId++) {
-    const b6 = triId * 6;
-    const ix0 = Math.floor((fBox[b6] - R_MAX) * INV_CELL);
-    const iy0 = Math.floor((fBox[b6 + 1] - R_MAX) * INV_CELL);
-    const iz0 = Math.floor((fBox[b6 + 2] - R_MAX) * INV_CELL);
-    const ix1 = Math.floor((fBox[b6 + 3] + R_MAX) * INV_CELL);
-    const iy1 = Math.floor((fBox[b6 + 4] + R_MAX) * INV_CELL);
-    const iz1 = Math.floor((fBox[b6 + 5] + R_MAX) * INV_CELL);
-
-    const span = (ix1 - ix0 + 1) * (iy1 - iy0 + 1) * (iz1 - iz0 + 1);
-    if (span > 512) {
-      largeTriIds.push(triId);
-    } else {
-      for (let iz = iz0; iz <= iz1; iz++) {
-        for (let iy = iy0; iy <= iy1; iy++) {
-          for (let ix = ix0; ix <= ix1; ix++) {
-            const bucket = cellBuckets.get(packGridCell3D(ix, iy, iz));
-            if (bucket) bucket.push(triId);
-          }
-        }
-      }
-    }
-  }
-
-  const normalMat = new THREE.Matrix3();
-
-  const evalTriAgainstVertex = (
-    triId: number,
-    myMeshIdx: number,
-    px: number, py: number, pz: number,
-    vx: number, vy: number, vz: number,
-    sxP: number, syP: number, vzP: number,
-  ): number => {
-    if (iOwn[triId] === myMeshIdx) return 0;
-    const b6 = triId * 6;
-    if (
-      px < fBox[b6] - R_MAX || px > fBox[b6 + 3] + R_MAX ||
-      py < fBox[b6 + 1] - R_MAX || py > fBox[b6 + 4] + R_MAX ||
-      pz < fBox[b6 + 2] - R_MAX || pz > fBox[b6 + 5] + R_MAX
-    ) {
-      return 0;
-    }
-
-    const t12 = triId * 12;
-    const tnx = fTri[t12 + 9], tny = fTri[t12 + 10], tnz = fTri[t12 + 11];
-    const ndotPlane = vx * tnx + vy * tny + vz * tnz;
-    if (ndotPlane >= 0.83) return 0;
-
-    const ax = fTri[t12], ay = fTri[t12 + 1], az = fTri[t12 + 2];
-    const bx = fTri[t12 + 3], by = fTri[t12 + 4], bz = fTri[t12 + 5];
-    const cx = fTri[t12 + 6], cy = fTri[t12 + 7], cz = fTri[t12 + 8];
-
-    const hA = (ax - px) * vx + (ay - py) * vy + (az - pz) * vz;
-    const hB = (bx - px) * vx + (by - py) * vy + (bz - pz) * vz;
-    const hC = (cx - px) * vx + (cy - py) * vy + (cz - pz) * vz;
-    const maxIntoMy = Math.max(hA, hB, hC);
-    if (maxIntoMy < 0.0016) return 0;
-    if (Math.min(hA, hB, hC) > 0.028) return 0;
-
-    closestPointOnTriangle3D(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz);
-    const dx = px - _cpQx, dy = py - _cpQy, dz = pz - _cpQz;
-    const distSq = dx * dx + dy * dy + dz * dz;
-    if (distSq >= R_MAX_SQ) return 0;
-
-    // Physical contact guard: closest point Q must lie on/near P's tangent plane (eliminates floating foreground props!)
-    if (Math.abs(dx * vx + dy * vy + dz * vz) > 0.032) return 0;
-
-    const signedNb = dx * tnx + dy * tny + dz * tnz;
-    if (signedNb < -0.0065) return 0;
-    if (maxIntoMy + Math.max(0, signedNb) < 0.0038) return 0;
-
-    const vzQ = -(camInvWorld[2] * _cpQx + camInvWorld[6] * _cpQy + camInvWorld[10] * _cpQz + camInvWorld[14]);
-    if (vzQ <= 0.08 || Math.abs(vzP - vzQ) > 0.34) return 0;
-    const invZQ = 1 / vzQ;
-    const sxQ = ((camInvWorld[0] * _cpQx + camInvWorld[4] * _cpQy + camInvWorld[8] * _cpQz + camInvWorld[12]) * invZQ / tanHalfX * 0.5 + 0.5) * 1280;
-    const syQ = (-(camInvWorld[1] * _cpQx + camInvWorld[5] * _cpQy + camInvWorld[9] * _cpQz + camInvWorld[13]) * invZQ / tanHalfY * 0.5 + 0.5) * 720;
-
-    const distPx = Math.hypot(sxP - sxQ, syP - syQ);
-    if (distPx >= MAX_SEAM_PX) return 0;
-
-    const falloff = 1 - distPx / MAX_SEAM_PX;
-    const angleW = THREE.MathUtils.clamp((0.85 - ndotPlane) / 0.35, 0.58, 1.0);
-    return 0.86 * angleW * Math.pow(falloff, 1.05);
-  };
-
-  for (let s = 0; s < subdividedIndices.length; s++) {
-    const i = subdividedIndices[s];
-    const mesh = solidMeshes[i];
-
-    const geom = mesh.geometry;
-    const pos = geom.getAttribute('position') as THREE.BufferAttribute;
-    const norm = geom.getAttribute('normal') as THREE.BufferAttribute;
-    const occAttr = geom.getAttribute('aAutoOcc') as THREE.BufferAttribute | undefined;
-    if (!pos || !norm || !occAttr) continue;
-    const occArr = occAttr.array as Float32Array;
-
-    const m = mesh.matrixWorld.elements;
-    normalMat.getNormalMatrix(mesh.matrixWorld);
-    const nm = normalMat.elements;
-
-    for (let v = 0; v < pos.count; v++) {
-      const lx = pos.getX(v), ly = pos.getY(v), lz = pos.getZ(v);
-      const px = m[0] * lx + m[4] * ly + m[8] * lz + m[12];
-      const py = m[1] * lx + m[5] * ly + m[9] * lz + m[13];
-      const pz = m[2] * lx + m[6] * ly + m[10] * lz + m[14];
-
-      const dCam = Math.hypot(px - cpx, py - cpy, pz - cpz);
-      if (dCam > 38.5) continue;
-      const vzP = -(camInvWorld[2] * px + camInvWorld[6] * py + camInvWorld[10] * pz + camInvWorld[14]);
-      if (vzP <= 0.1) continue;
-      const invZP = 1 / vzP;
-      const sxP = ((camInvWorld[0] * px + camInvWorld[4] * py + camInvWorld[8] * pz + camInvWorld[12]) * invZP / tanHalfX * 0.5 + 0.5) * 1280;
-      const syP = (-(camInvWorld[1] * px + camInvWorld[5] * py + camInvWorld[9] * pz + camInvWorld[13]) * invZP / tanHalfY * 0.5 + 0.5) * 720;
-
-      const rnx = norm.getX(v), rny = norm.getY(v), rnz = norm.getZ(v);
-      let vx = nm[0] * rnx + nm[3] * rny + nm[6] * rnz;
-      let vy = nm[1] * rnx + nm[4] * rny + nm[7] * rnz;
-      let vz = nm[2] * rnx + nm[5] * rny + nm[8] * rnz;
-      const vLen = Math.hypot(vx, vy, vz);
-      if (vLen < 1e-6) continue;
-      vx /= vLen; vy /= vLen; vz /= vLen;
-
-      let bestDrop = 0;
-      const bucket = cellBuckets.get(
-        packGridCell3D(
-          Math.floor(px * INV_CELL),
-          Math.floor(py * INV_CELL),
-          Math.floor(pz * INV_CELL),
-        ),
-      );
-      if (bucket) {
-        for (let k = 0; k < bucket.length; k++) {
-          const d = evalTriAgainstVertex(bucket[k], i, px, py, pz, vx, vy, vz, sxP, syP, vzP);
-          if (d > bestDrop) bestDrop = d;
-        }
-      }
-      for (let k = 0; k < largeTriIds.length; k++) {
-        const d = evalTriAgainstVertex(largeTriIds[k], i, px, py, pz, vx, vy, vz, sxP, syP, vzP);
-        if (d > bestDrop) bestDrop = d;
-      }
-
-      occArr[v] = THREE.MathUtils.clamp(1 - bestDrop, 0.14, 1.0);
-    }
-    occAttr.needsUpdate = true;
-  }
 }
 
 function normalizeModularFamilyKey(meshName: string): string {
@@ -2511,8 +2001,35 @@ export async function buildLensScene(
   const root = buildKoenjiStationGroup(prep, mats);
   scene.add(root);
 
-  // 1. Frustum-distance-adaptive watertight edge subdivision + 3.5mm-reach 3D OBB concave seam AO (`aAutoOcc`)
-  subdivideAndBakeScaleAwareContactAo(root, datum);
+  // 1. Camera-invariant 2-pass 3D world-space contact seam refinement & occlusion bake:
+  // Pass 1 refines primary architectural surfaces against their direct seam partners (`~1.2M` tris instead of `9.5M`);
+  // Pass 2 evaluates exact 3D OBB contact occlusion across 100% of solid scene meshes.
+  root.updateMatrixWorld(true);
+  const PRIMARY_SEAM_SURFACE_RE =
+    /(?:psd_cabinet_housings|psd_chuo_warning_stripes|psd_floor_guide_track|psd_bullnose_stainless_top_cap|safety_handrail_top|e233_roof_cantrail_shell|e233_cantrail_rain_gutter|e233_chuo_orange_stripes|recycling_bin_body|recycling_bin_plaque|front_plaque|vending_steel_cabinet|vending_base_and_console|canopy_ibeam_rafters|canopy_main_crossbeam|canopy_corrugated_roof_deck|clinic3f_stucco_body|clinic3f_terracotta_bands|clinic3f_mullions_downspout_armature__p(?:0|14|21|26)_|clinic3f_roof_deck|signboard_|platform_deck)/;
+  bakeAutoContactOcclusion(root, {
+    radius: 0.115,
+    seamRadius: 0.052,
+    junctionStrength: 0.9,
+    minOcclusion: 0.22,
+    embedTolerance: 0.048,
+    writeVertexColor: false,
+    wireMaterialAoNode: false,
+    refineContactSeams: true,
+    maxSeamEdgeMeters: 0.072,
+    seamProximityMeters: 0.12,
+    shouldIncludeMesh: (m) => PRIMARY_SEAM_SURFACE_RE.test(m.name),
+  });
+  bakeAutoContactOcclusion(root, {
+    radius: 0.115,
+    seamRadius: 0.052,
+    junctionStrength: 0.9,
+    minOcclusion: 0.22,
+    embedTolerance: 0.048,
+    writeVertexColor: false,
+    wireMaterialAoNode: false,
+    refineContactSeams: false,
+  });
 
   // 2. Deterministic quasi-random modular instance variation (`aInstanceVar`) preventing cloned prefabs
   bakeDeterministicModularInstanceVariation(root);
@@ -2520,11 +2037,12 @@ export async function buildLensScene(
   // 3. HDR Golden-Hour Optical Lighting Stack (`PhysicalSkyPMREM` + directional sun & sky bounce)
   const lighting = attachKoenjiGoldenLighting(scene, datum, ctx?.renderer);
 
-  // 4. Q1 `WorldCouplingField` (`256x256` XZ capillary splash, overhead flange drip, 3D seam grime & warm ground albedo)
+  // 4. Q1 `WorldCouplingField v2` (`256x256` XZ Ring 1 high-density coupling field)
   const bounceActivityUniform = uniform(1.0);
   const couplingField = buildWorldCouplingField(scene, {
     resolution: 256,
     bakeInstanceVariation: false,
+    shouldSkipMesh: (m) => Boolean(m.userData.skipCouplingField),
   });
   bindKoenjiMaterialSuiteToCouplingField(mats, couplingField, bounceActivityUniform);
 
