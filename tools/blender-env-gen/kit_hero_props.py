@@ -14,7 +14,9 @@ from mathutils import Euler, Matrix, Vector
 from kit_builders_core import (
     add_beveled_box,
     add_extruded_section_along_axis,
+    add_lathed_insulator,
     add_lofted_prism,
+    add_louver_grille_slats,
     add_pocketed_box,
     add_spline_tube,
     finalize_bmesh_object,
@@ -68,38 +70,6 @@ def _add_drink_can(
     add_lofted_prism(bm_top, unit, lid_frames)
 
 
-def _add_lathed_insulator(
-    bm: bmesh.types.BMesh,
-    base_pt: tuple[float, float, float],
-    axis_dir: tuple[float, float, float],
-    length: float = 0.34,
-    n_sheds: int = 4,
-    max_r: float = 0.068,
-    core_r: float = 0.032,
-) -> None:
-    """Multi-shed ribbed ceramic high-voltage insulator solid."""
-    n_seg = 12
-    unit = [(math.cos(2 * math.pi * i / n_seg), math.sin(2 * math.pi * i / n_seg)) for i in range(n_seg)]
-    p0 = Vector(base_pt)
-    fwd = Vector(axis_dir).normalized()
-    up = Vector((0, 0, 1)) if abs(fwd.z) < 0.9 else Vector((1, 0, 0))
-    ax_u = fwd.cross(up).normalized()
-    ax_v = ax_u.cross(fwd).normalized()
-
-    profile: list[tuple[float, float]] = [(0.0, core_r * 1.1)]
-    for s in range(n_sheds):
-        t0 = (s + 0.12) / n_sheds * length
-        tm = (s + 0.50) / n_sheds * length
-        t1 = (s + 0.88) / n_sheds * length
-        profile.append((t0, core_r))
-        profile.append((tm, max_r))
-        profile.append((t1, core_r))
-    profile.append((length, core_r * 1.1))
-
-    frames = [(p0 + fwd * dist, ax_u, ax_v, fwd, (rad, rad)) for (dist, rad) in profile]
-    add_lofted_prism(bm, unit, frames)
-
-
 def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
     """
     6 Operational JR Koenji Station Hero Props for `018-koenji-golden-photoreal`.
@@ -112,33 +82,53 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
     # =========================================================================
     vend_root = make_empty("prop_vending_machine", kit_root, (-6.0, 0.0, 0.0), {"prefabId": "vendingMachine"})
 
-    # Grounded dark steel kick base & 4 leveling feet (Z: 0.000 -> 0.075m)
+    # Grounded dark steel kick base, rear compressor louvers/junction box & 4 rubber damper feet (minZ = 0.000m!)
     bm_vbase = bmesh.new()
+    bm_vfeet = bmesh.new()
     add_beveled_box(bm_vbase, (0.94, 0.66, 0.055), (0.0, 0.0, 0.0475), bevel=0.010)
     for fx in (-0.41, 0.41):
         for fy in (-0.27, 0.27):
-            add_beveled_box(bm_vbase, (0.085, 0.085, 0.024), (fx, fy, 0.012), bevel=0.005)
+            add_beveled_box(bm_vfeet, (0.095, 0.095, 0.028), (fx, fy, 0.014), bevel=0.006)
     # Recessed lower pickup flap door + coin/IC-card payment console bezel on front (-Y face!)
     add_beveled_box(bm_vbase, (0.52, 0.032, 0.14), (-0.14, -0.31, 0.30), bevel=0.007, rot_euler=(0.22, 0.0, 0.0))
     add_beveled_box(bm_vbase, (0.20, 0.055, 0.42), (0.33, -0.365, 0.68), bevel=0.012, segments=2)
-    finalize_bmesh_object(bm_vbase, "vending_base_and_console", mats["dark_steel"], vend_root, u_scale=0.9)
+    # Rear (+Y) compressor ventilation louver grille bay, electrical junction box & armored power cord conduit
+    add_louver_grille_slats(bm_vbase, (0.0, 0.336, 0.34), width=0.66, height=0.31, depth=0.028, count=4, axis="Y", tilt_rad=-0.45)
+    add_beveled_box(bm_vbase, (0.24, 0.055, 0.22), (-0.24, 0.382, 0.92), bevel=0.010, segments=1)
+    add_beveled_box(bm_vbase, (0.26, 0.045, 0.14), (0.22, 0.376, 1.46), bevel=0.008)
+    add_spline_tube(
+        bm_vfeet,
+        [(-0.24, 0.39, 0.82), (-0.26, 0.41, 0.48), (-0.18, 0.39, 0.18), (-0.18, 0.34, 0.015)],
+        [0.015, 0.015, 0.015, 0.018],
+        sides=8,
+        samples_per_seg=3,
+    )
+    finalize_bmesh_object(bm_vbase, "vending_base_and_console", mats["dark_steel"], vend_root, u_scale=0.9, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_vfeet, "vending_rubber_damper_feet_and_cord", mats["rubber_gasket"], vend_root, u_scale=1.0, contact_mode="clean-gasket")
 
-    # White beveled steel cabinet with TRUE 3D recessed display showcase & recessed pickup chute!
+    # White beveled steel cabinet with TRUE 3D recessed display showcase, pickup chute, rear compressor bay & top rain cap!
     bm_vcab = bmesh.new()
     v_pockets = [
         # Upper recessed display showcase cavity on -Y front face (y = -0.36m)
         {"size": (0.84, 0.22, 0.84), "center": (0.0, -0.27, 1.32), "bevel": 0.014},
         # Lower recessed pickup chute cavity
         {"size": (0.56, 0.18, 0.19), "center": (-0.14, -0.29, 0.29), "bevel": 0.012},
+        # Rear (+Y) compressor grille bay pocket & vertical maintenance door seam
+        {"size": (0.72, 0.058, 0.36), "center": (0.0, 0.345, 0.34), "bevel": 0.010},
+        {"size": (0.024, 0.022, 0.82), "center": (0.0, 0.355, 1.18), "bevel": 0.004},
     ]
     add_pocketed_box(bm_vcab, (1.00, 0.72, 1.76), (0.0, 0.0, 0.95), bevel=0.026, pockets=v_pockets)
-    finalize_bmesh_object(bm_vcab, "vending_steel_cabinet", mats["vending_white"], vend_root, u_scale=0.65)
+    # Top overhanging rain cap & rear lifting eye lugs
+    add_beveled_box(bm_vcab, (1.03, 0.76, 0.036), (0.0, 0.0, 1.832), bevel=0.008)
+    for lx in (-0.38, 0.38):
+        add_beveled_box(bm_vcab, (0.06, 0.045, 0.048), (lx, 0.31, 1.855), bevel=0.008)
+    finalize_bmesh_object(bm_vcab, "vending_steel_cabinet", mats["vending_white"], vend_root, u_scale=0.65, contact_mode="clean-gasket")
 
     # Side red-crimson KOENJI COFFEE graphic ad frame panels
     bm_vad = bmesh.new()
     for sx in (-1.0, 1.0):
         add_beveled_box(bm_vad, (0.022, 0.58, 1.56), (sx * 0.502, 0.02, 0.98), bevel=0.005)
-    finalize_bmesh_object(bm_vad, "vending_side_coffee_panels", mats["vending_coffee_red"], vend_root, u_scale=0.7)
+    finalize_bmesh_object(bm_vad, "vending_side_coffee_panels", mats["vending_coffee_red"], vend_root, u_scale=0.7, contact_mode="clean-gasket")
 
     # 3 interior stainless display shelves + selection button rails + aluminum window frame
     bm_vshelves = bmesh.new()
@@ -166,15 +156,15 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
             target_bm = can_bms[(r_i * 3 + c_i) % 4]
             _add_drink_can(target_bm, bm_vshelves, (cx, -0.25, sz + 0.010 + can_h * 0.5), radius=0.030, height=can_h)
 
-    finalize_bmesh_object(bm_vshelves, "vending_shelves_and_can_tops", mats["brushed_stainless"], vend_root, u_scale=1.0)
-    finalize_bmesh_object(bm_cans_red, "vending_drinks_red", mats["can_red"], vend_root, u_scale=1.5)
-    finalize_bmesh_object(bm_cans_grn, "vending_drinks_green", mats["can_green"], vend_root, u_scale=1.5)
-    finalize_bmesh_object(bm_cans_blu, "vending_drinks_blue", mats["can_blue"], vend_root, u_scale=1.5)
-    finalize_bmesh_object(bm_cans_gld, "vending_drinks_gold", mats["can_gold"], vend_root, u_scale=1.5)
+    finalize_bmesh_object(bm_vshelves, "vending_shelves_and_can_tops", mats["brushed_stainless"], vend_root, u_scale=1.0, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_cans_red, "vending_drinks_red", mats["can_red"], vend_root, u_scale=1.5, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_cans_grn, "vending_drinks_green", mats["can_green"], vend_root, u_scale=1.5, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_cans_blu, "vending_drinks_blue", mats["can_blue"], vend_root, u_scale=1.5, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_cans_gld, "vending_drinks_gold", mats["can_gold"], vend_root, u_scale=1.5, contact_mode="clean-gasket")
 
     bm_vglass = bmesh.new()
     add_beveled_box(bm_vglass, (0.80, 0.018, 0.80), (0.0, -0.356, 1.32), bevel=0.004)
-    finalize_bmesh_object(bm_vglass, "vending_display_glass", mats["tinted_glass"], vend_root, weighted_normals=False)
+    finalize_bmesh_object(bm_vglass, "vending_display_glass", mats["tinted_glass"], vend_root, weighted_normals=False, contact_mode="clean-gasket")
 
     # =========================================================================
     # 2. Dome-Hood Japanese Recycling Bin (`prop_recycling_bin`, x = -3.8m)
@@ -182,15 +172,22 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
     bin_root = make_empty("prop_recycling_bin", kit_root, (-3.8, 0.0, 0.0), {"prefabId": "recyclingBin"})
 
     bm_bbase = bmesh.new()
-    # Recessed kick plinth grounded at Z = 0.000m (35mm overlap into body -> zero thin internal ray gap)
-    add_beveled_box(bm_bbase, (0.60, 0.43, 0.085), (0.0, 0.0, 0.0425), bevel=0.010)
+    # Flared grounded base anchor flange (minZ = 0.000m!) w/ corner bolts + rear service hinge panel & louvers
+    add_beveled_box(bm_bbase, (0.68, 0.52, 0.028), (0.0, 0.0, 0.014), bevel=0.007)
+    for bx in (-0.30, 0.30):
+        for by in (-0.22, 0.22):
+            add_beveled_box(bm_bbase, (0.032, 0.032, 0.020), (bx, by, 0.032), bevel=0.005)
+    add_beveled_box(bm_bbase, (0.60, 0.43, 0.085), (0.0, 0.0, 0.055), bevel=0.010)
     add_beveled_box(bm_bbase, (0.65, 0.48, 0.62), (0.0, 0.0, 0.36), bevel=0.022, segments=2)
-    finalize_bmesh_object(bm_bbase, "recycling_bin_body", mats["bin_charcoal"], bin_root, u_scale=0.8)
+    # Back (+Y) recessed hinge service panel, 3 cylindrical hinge knuckles, latch boss & lower vent slats
+    add_beveled_box(bm_bbase, (0.56, 0.024, 0.50), (0.0, 0.242, 0.37), bevel=0.006)
+    add_louver_grille_slats(bm_bbase, (0.0, 0.254, 0.20), width=0.36, height=0.10, depth=0.020, count=3, axis="Y", tilt_rad=-0.45)
+    finalize_bmesh_object(bm_bbase, "recycling_bin_body", mats["bin_charcoal"], bin_root, u_scale=0.8, contact_mode="clean-gasket")
 
     # Green `リサイクル` front plaque badge
     bm_bplaque = bmesh.new()
     add_beveled_box(bm_bplaque, (0.20, 0.020, 0.22), (0.0, -0.242, 0.44), bevel=0.005)
-    finalize_bmesh_object(bm_bplaque, "recycling_bin_plaque", mats["jr_green"], bin_root, u_scale=1.2)
+    finalize_bmesh_object(bm_bplaque, "recycling_bin_plaque", mats["jr_green"], bin_root, u_scale=1.2, contact_mode="clean-gasket")
 
     # Curved/beveled stainless-ivory dome hood with DUAL RECESSED CIRCULAR BOTTLE HOLES!
     bm_bhood = bmesh.new()
@@ -199,9 +196,9 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         {"cylinder": True, "radius": 0.072, "depth": 0.22, "axis": "Y", "center": (0.145, -0.18, 0.80)},
     ]
     add_pocketed_box(bm_bhood, (0.66, 0.49, 0.30), (0.0, 0.0, 0.81), bevel=0.048, pockets=hood_pockets)
-    finalize_bmesh_object(bm_bhood, "recycling_bin_dome_hood", mats["psd_ivory"], bin_root, u_scale=0.8)
+    finalize_bmesh_object(bm_bhood, "recycling_bin_dome_hood", mats["psd_ivory"], bin_root, u_scale=0.8, contact_mode="clean-gasket")
 
-    # Beveled stainless circular drop-ring collars around both bottle holes
+    # Beveled stainless circular drop-ring collars + rear hinge knuckles & lock latch
     bm_brings = bmesh.new()
     ring_sec = make_filleted_rect_section(0.022, 0.024, 0.005, corner_segs=1)
     for hx in (-0.145, 0.145):
@@ -221,7 +218,10 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
             for k in range(len(ring_sec)):
                 nk = (k + 1) % len(ring_sec)
                 bm_brings.faces.new((r0[k], r0[nk], r1[nk], r1[k]))
-    finalize_bmesh_object(bm_brings, "recycling_bin_hole_collars", mats["brushed_stainless"], bin_root, u_scale=1.2)
+    for hz in (0.18, 0.37, 0.56):
+        add_beveled_box(bm_brings, (0.026, 0.026, 0.068), (0.275, 0.252, hz), bevel=0.005)
+    add_beveled_box(bm_brings, (0.036, 0.026, 0.064), (-0.255, 0.254, 0.42), bevel=0.005)
+    finalize_bmesh_object(bm_brings, "recycling_bin_hole_collars", mats["brushed_stainless"], bin_root, u_scale=1.2, contact_mode="clean-gasket")
 
     # =========================================================================
     # 3. Curved-Slat Wooden/Steel Waiting Bench (`prop_waiting_bench`, x = -1.4m)
@@ -241,16 +241,26 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         (0.22, 0.74, (0.0, -0.95, 0.31)),
     ]
 
-    # 2 heavy cast-steel pedestal legs + floor flanges (minZ = 0.000m!) + S-curved support ribs
+    # 2 heavy cast-steel pedestal legs + anchored floor flanges (minZ = 0.000m!) + S-curved support ribs
     rib_sec = make_filleted_rect_section(0.042, 0.046, 0.009, corner_segs=1)
+    brace_sec = make_filleted_rect_section(0.028, 0.028, 0.006, corner_segs=1)
     for lx in (-0.68, 0.68):
         add_beveled_box(bm_blegs, (0.14, 0.44, 0.028), (lx, -0.02, 0.014), bevel=0.006)
+        for fy_bolt in (-0.19, 0.15):
+            add_beveled_box(bm_blegs, (0.036, 0.036, 0.024), (lx, fy_bolt, 0.032), bevel=0.005)
         add_beveled_box(bm_blegs, (0.075, 0.12, 0.40), (lx, -0.02, 0.21), bevel=0.014, segments=1)
         spine_pts = [(lx, py, pz - 0.032) for (py, pz, _n) in slat_yz_normals]
         add_spline_tube(bm_blegs, spine_pts, [0.024] * len(spine_pts), sides=8, samples_per_seg=3)
+        # Rear slat mounting bolt bosses securing backrest from behind
+        for py, pz, _n in (slat_yz_normals[5], slat_yz_normals[7]):
+            add_beveled_box(bm_blegs, (0.048, 0.026, 0.032), (lx, py + 0.018, pz), bevel=0.005)
 
-    # Transverse tie beam under seat
+    # Transverse tie beams & rear diagonal steel cross-brace frame (+Y side!)
     add_beveled_box(bm_blegs, (1.72, 0.065, 0.065), (0.0, -0.04, 0.36), bevel=0.012)
+    add_beveled_box(bm_blegs, (1.56, 0.038, 0.044), (0.0, 0.235, 0.68), bevel=0.008)
+    add_extruded_section_along_axis(bm_blegs, brace_sec, (-0.68, 0.06, 0.36), (0.0, 0.235, 0.68), up_hint=(0, 0, 1))
+    add_extruded_section_along_axis(bm_blegs, brace_sec, (0.68, 0.06, 0.36), (0.0, 0.235, 0.68), up_hint=(0, 0, 1))
+    add_beveled_box(bm_blegs, (0.11, 0.046, 0.075), (0.0, 0.238, 0.68), bevel=0.008)
 
     # 4 sculpted curved cast-metal armrests / seat dividers separating the 3 passenger seats!
     for ax_pos in (-0.86, -0.285, 0.285, 0.86):
@@ -261,7 +271,7 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
             (ax_pos, 0.13, 0.57),
         ]
         add_spline_tube(bm_blegs, arm_pts, [0.019, 0.021, 0.021, 0.019], sides=8, samples_per_seg=4)
-    finalize_bmesh_object(bm_blegs, "bench_cast_metal_frame", mats["dark_steel"], bench_root, u_scale=0.9)
+    finalize_bmesh_object(bm_blegs, "bench_cast_metal_frame", mats["dark_steel"], bench_root, u_scale=0.9, contact_mode="clean-gasket")
 
     # 8 contoured warm-timber slats following the ergonomic seat & backrest curve
     bm_bslats = bmesh.new()
@@ -270,7 +280,7 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         add_extruded_section_along_axis(
             bm_bslats, slat_sec, (-0.90, py, pz), (0.90, py, pz), up_hint=up_h, rings_along=3
         )
-    finalize_bmesh_object(bm_bslats, "bench_curved_wood_slats", mats["bench_wood"], bench_root, u_scale=0.7)
+    finalize_bmesh_object(bm_bslats, "bench_curved_wood_slats", mats["bench_wood"], bench_root, u_scale=0.7, contact_mode="clean-gasket")
 
     # =========================================================================
     # 4. Hanging Station Lightbox (`JC 07 高円寺`, `prop_station_lightbox`, x = +1.4m)
@@ -285,20 +295,31 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
     ]
     add_pocketed_box(bm_sframe, (2.16, 0.18, 0.56), (0.0, 0.0, 0.28), bevel=0.018, pockets=sign_pockets)
 
-    # Dual vertical threaded steel hanger rods + turnbuckle collars + upper I-beam truss clamp brackets (Z: 0.56 -> 0.94m)
+    # Dual vertical threaded steel hanger rods + top suspension U-brackets + central power conduit riser (Z: 0.56 -> 0.94m)
     rod_sec = [(math.cos(2 * math.pi * i / 8) * 0.014, math.sin(2 * math.pi * i / 8) * 0.014) for i in range(8)]
     for hx in (-0.74, 0.74):
         add_extruded_section_along_axis(bm_sframe, rod_sec, (hx, 0.0, 0.55), (hx, 0.0, 0.90), up_hint=(0, 1, 0))
+        # Real 3D top suspension U-bracket saddle straddling lightbox frame + through-bolt
+        add_beveled_box(bm_sframe, (0.092, 0.215, 0.036), (hx, 0.0, 0.568), bevel=0.007)
+        for sy_jaw in (-0.095, 0.095):
+            add_beveled_box(bm_sframe, (0.085, 0.024, 0.085), (hx, sy_jaw, 0.535), bevel=0.005)
+        add_beveled_box(bm_sframe, (0.030, 0.235, 0.028), (hx, 0.0, 0.525), bevel=0.005)
         # Turnbuckle sleeve & upper I-beam C-clamp jaw bracket
-        add_beveled_box(bm_sframe, (0.046, 0.046, 0.085), (hx, 0.0, 0.70), bevel=0.008)
+        add_beveled_box(bm_sframe, (0.046, 0.046, 0.085), (hx, 0.0, 0.72), bevel=0.008)
         add_beveled_box(bm_sframe, (0.095, 0.14, 0.065), (hx, 0.0, 0.908), bevel=0.010)
-    finalize_bmesh_object(bm_sframe, "lightbox_aluminum_frame_and_hangers", mats["brushed_stainless"], sign_root, u_scale=0.8)
+    # Central electrical power conduit riser & top junction collar + bottom service latch clips
+    add_beveled_box(bm_sframe, (0.11, 0.11, 0.045), (0.0, 0.0, 0.575), bevel=0.008)
+    add_extruded_section_along_axis(bm_sframe, rod_sec, (0.0, 0.0, 0.57), (0.0, 0.0, 0.91), up_hint=(0, 1, 0))
+    add_beveled_box(bm_sframe, (0.085, 0.085, 0.036), (0.0, 0.0, 0.922), bevel=0.007)
+    for lx in (-0.52, 0.52):
+        add_beveled_box(bm_sframe, (0.065, 0.14, 0.022), (lx, 0.0, 0.011), bevel=0.004)
+    finalize_bmesh_object(bm_sframe, "lightbox_aluminum_frame_and_hangers", mats["brushed_stainless"], sign_root, u_scale=0.8, contact_mode="clean-gasket")
 
     # Recessed illuminated acrylic sign panels + JR East green direction bar & Chuo orange `JC 07` badge relief!
     bm_sface = bmesh.new()
     for sy in (-0.070, 0.070):
         add_beveled_box(bm_sface, (2.04, 0.022, 0.44), (0.0, sy, 0.28), bevel=0.004)
-    finalize_bmesh_object(bm_sface, "lightbox_illuminated_faces", mats["sign_face_emissive"], sign_root, weighted_normals=False)
+    finalize_bmesh_object(bm_sface, "lightbox_illuminated_faces", mats["sign_face_emissive"], sign_root, weighted_normals=False, contact_mode="clean-gasket")
 
     bm_sgreen = bmesh.new()
     bm_sorange = bmesh.new()
@@ -309,8 +330,8 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         # Chuo Line orange center tick & `JC 07` station number badge square
         add_beveled_box(bm_sorange, (0.11, 0.018, 0.072), (0.0, sy, 0.185), bevel=0.003)
         add_beveled_box(bm_sorange, (0.12, 0.018, 0.13), (-0.36, sy, 0.345), bevel=0.004)
-    finalize_bmesh_object(bm_sgreen, "lightbox_jr_green_band", mats["jr_green"], sign_root, u_scale=1.0)
-    finalize_bmesh_object(bm_sorange, "lightbox_jc07_orange_badge", mats["chuo_orange"], sign_root, u_scale=1.0)
+    finalize_bmesh_object(bm_sgreen, "lightbox_jr_green_band", mats["jr_green"], sign_root, u_scale=1.0, contact_mode="clean-gasket")
+    finalize_bmesh_object(bm_sorange, "lightbox_jc07_orange_badge", mats["chuo_orange"], sign_root, u_scale=1.0, contact_mode="clean-gasket")
 
     # =========================================================================
     # 5. Folded Black Commuter Umbrella (`prop_folded_umbrella`, x = +3.3m)
@@ -330,7 +351,7 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         (Vector((0, 0, 0.755)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), (0.011, 0.011)),
     ]
     add_lofted_prism(bm_umetal, tip_sec, shaft_frames)
-    finalize_bmesh_object(bm_umetal, "umbrella_ferrule_and_shaft", mats["brushed_stainless"], umb_root, u_scale=2.0)
+    finalize_bmesh_object(bm_umetal, "umbrella_ferrule_and_shaft", mats["brushed_stainless"], umb_root, u_scale=2.0, contact_mode="clean-gasket")
 
     # 8-ribbed pleated tapered fabric canopy folds (Z: 0.080 -> 0.685m) + neat waist snap-strap band!
     bm_ufabric = bmesh.new()
@@ -358,7 +379,7 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         (Vector((0, 0, 0.465)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), (0.041, 0.041)),
     ]
     add_lofted_prism(bm_ufabric, tip_sec, strap_frames)
-    finalize_bmesh_object(bm_ufabric, "umbrella_pleated_fabric", mats["umbrella_navy"], umb_root, u_scale=1.5)
+    finalize_bmesh_object(bm_ufabric, "umbrella_pleated_fabric", mats["umbrella_navy"], umb_root, u_scale=1.5, contact_mode="clean-gasket")
 
     # Curved 3D J-hook wooden handle (Z: 0.75 -> 0.89m curving forward to X = +0.095m)
     bm_uhandle = bmesh.new()
@@ -371,7 +392,7 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         (0.102, 0.0, 0.810),
     ]
     add_spline_tube(bm_uhandle, j_pts, [0.014, 0.015, 0.015, 0.015, 0.015, 0.014], sides=10, samples_per_seg=4)
-    finalize_bmesh_object(bm_uhandle, "umbrella_jhook_wood_handle", mats["bench_wood"], umb_root, u_scale=2.0)
+    finalize_bmesh_object(bm_uhandle, "umbrella_jhook_wood_handle", mats["bench_wood"], umb_root, u_scale=2.0, contact_mode="clean-gasket")
 
     # =========================================================================
     # 6. Realistic JR Steel Catenary Mast + Insulators + Pole Transformers (`prop_catenary_mast`, x = +5.6m)
@@ -379,8 +400,13 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
     mast_root = make_empty("prop_catenary_mast", kit_root, (5.6, 0.0, 0.0), {"prefabId": "catenaryMast"})
 
     bm_msteel = bmesh.new()
-    # Bolted base flange plate grounded at Z = 0.000m + tapered 12-sided mast column (Z: 0.04 -> 5.65m)
+    # Bolted base flange plate grounded at Z = 0.000m + 4 anchor bolts + 4 gusset fins + tapered 12-sided column (Z: 0.04 -> 5.65m)
     add_beveled_box(bm_msteel, (0.48, 0.48, 0.055), (0.0, 0.0, 0.0275), bevel=0.010)
+    for gx in (-0.18, 0.18):
+        for gy in (-0.18, 0.18):
+            add_beveled_box(bm_msteel, (0.042, 0.042, 0.032), (gx, gy, 0.062), bevel=0.006)
+    for gdir in ((0.18, 0.0, 0.0), (-0.18, 0.0, 0.0), (0.0, 0.18, 0.0), (0.0, -0.18, 0.0)):
+        add_beveled_box(bm_msteel, (0.095 if gdir[0] else 0.028, 0.095 if gdir[1] else 0.028, 0.16), (gdir[0], gdir[1], 0.12), bevel=0.005)
     mast_sec = [(math.cos(2 * math.pi * i / 12), math.sin(2 * math.pi * i / 12)) for i in range(12)]
     mast_frames = [
         (Vector((0, 0, 0.045)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), (0.155, 0.155)),
@@ -389,6 +415,10 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
         (Vector((0, 0, 5.65)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), (0.102, 0.102)),
     ]
     add_lofted_prism(bm_msteel, mast_sec, mast_frames)
+    # Rear (+X) vertical conduit riser & pole-mounted junction/fuse cabinet
+    c_pipe_sec = [(math.cos(2 * math.pi * i / 8) * 0.022, math.sin(2 * math.pi * i / 8) * 0.022) for i in range(8)]
+    add_extruded_section_along_axis(bm_msteel, c_pipe_sec, (0.165, 0.0, 0.05), (0.165, 0.0, 3.45), up_hint=(1, 0, 0))
+    add_beveled_box(bm_msteel, (0.16, 0.24, 0.34), (0.21, 0.0, 2.48), bevel=0.012, segments=1)
 
     # Cantilevered bolted horizontal steel cross-arm extending toward -X (over the railway track, X: +0.15 -> -2.15m at Z = 4.92m)
     arm_box = make_filleted_rect_section(0.11, 0.13, 0.018, corner_segs=1)
@@ -417,20 +447,20 @@ def build_jr_props_clean(mats: dict[str, bpy.types.Material]) -> bpy.types.Objec
             (Vector((0.0, ty, 3.77)), Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)), (0.180, 0.180)),
         ]
         add_lofted_prism(bm_msteel, xfmr_sec, xf_frames)
-    finalize_bmesh_object(bm_msteel, "catenary_mast_and_transformers", mats["painted_steel"], mast_root, u_scale=0.65)
+    finalize_bmesh_object(bm_msteel, "catenary_mast_and_transformers", mats["painted_steel"], mast_root, u_scale=0.65, contact_mode="weathered-rest")
 
     # Ribbed white ceramic pin/suspension insulators & transformer high-voltage bushings!
     bm_mins = bmesh.new()
     # Suspension & pin insulators on cross-arms
-    _add_lathed_insulator(bm_mins, (-1.65, 0.0, 4.86), (0.0, 0.0, -1.0), length=0.34, n_sheds=4, max_r=0.070, core_r=0.032)
-    _add_lathed_insulator(bm_mins, (-0.72, 0.0, 5.52), (0.0, 0.0, 1.0), length=0.26, n_sheds=3, max_r=0.062, core_r=0.030)
-    _add_lathed_insulator(bm_mins, (0.32, 0.0, 5.52), (0.0, 0.0, 1.0), length=0.26, n_sheds=3, max_r=0.062, core_r=0.030)
-    _add_lathed_insulator(bm_mins, (-0.32, 0.0, 4.43), (-1.0, 0.0, 0.07), length=0.28, n_sheds=3, max_r=0.058, core_r=0.028)
+    add_lathed_insulator(bm_mins, (-1.65, 0.0, 4.86), (0.0, 0.0, -1.0), length=0.34, n_sheds=4, max_r=0.070, core_r=0.032)
+    add_lathed_insulator(bm_mins, (-0.72, 0.0, 5.52), (0.0, 0.0, 1.0), length=0.26, n_sheds=3, max_r=0.062, core_r=0.030)
+    add_lathed_insulator(bm_mins, (0.32, 0.0, 5.52), (0.0, 0.0, 1.0), length=0.26, n_sheds=3, max_r=0.062, core_r=0.030)
+    add_lathed_insulator(bm_mins, (-0.32, 0.0, 4.43), (-1.0, 0.0, 0.07), length=0.28, n_sheds=3, max_r=0.058, core_r=0.028)
     # 2x2 ribbed porcelain bushings atop the twin pole-mounted transformers
     for ty in (-0.34, 0.34):
         for bx in (-0.075, 0.075):
-            _add_lathed_insulator(bm_mins, (bx, ty, 3.76), (0.0, 0.0, 1.0), length=0.19, n_sheds=3, max_r=0.036, core_r=0.019)
-    finalize_bmesh_object(bm_mins, "catenary_ceramic_insulators", mats["ceramic_insulator"], mast_root, u_scale=1.5)
+            add_lathed_insulator(bm_mins, (bx, ty, 3.76), (0.0, 0.0, 1.0), length=0.19, n_sheds=3, max_r=0.036, core_r=0.019)
+    finalize_bmesh_object(bm_mins, "catenary_ceramic_insulators", mats["ceramic_insulator"], mast_root, u_scale=1.5, contact_mode="clean-gasket")
 
     return kit_root
 
@@ -451,8 +481,11 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     rv_pockets = [
         {"size": (0.84, 0.30, 0.86), "center": (0.0, -0.23, 1.29), "bevel": 0.014},
         {"size": (0.58, 0.22, 0.22), "center": (-0.12, -0.27, 0.28), "bevel": 0.012},
+        # Rear (+Y) buckled compressor grille bay pocket & vertical seam
+        {"size": (0.72, 0.058, 0.36), "center": (0.0, 0.345, 0.34), "bevel": 0.010},
+        {"size": (0.024, 0.022, 0.80), "center": (0.0, 0.355, 1.18), "bevel": 0.004},
     ]
-    add_pocketed_box(bm_rvcab, (1.00, 0.72, 1.80), (0.0, 0.0, 0.90), bevel=0.024, pockets=rv_pockets)
+    add_pocketed_box(bm_rvcab, (1.00, 0.72, 1.78), (0.0, 0.0, 0.92), bevel=0.024, pockets=rv_pockets)
     # Apply authentic 3D structural crush/buckle impact dent to upper-right side (+X, +Z) while preserving base Z=0!
     for v in bm_rvcab.verts:
         if v.co.z > 0.18:
@@ -465,8 +498,24 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
             lean_t = max(0.0, (v.co.z - 0.15) / 1.65)
             v.co.x -= lean_t * 0.045
             v.co.y += lean_t * 0.030
-    _shift_bmesh_ground_zero(bm_rvcab, 0.0)
-    finalize_bmesh_object(bm_rvcab, "ruined_vending_buckled_cabinet", mats["vending_white"], rv_root, u_scale=0.65)
+    _shift_bmesh_ground_zero(bm_rvcab, 0.030)
+
+    # Rear (+Y) dislodged compressor louver slats, ripped-open electrical box & 4 rubber damper feet at minZ = 0.000m
+    bm_rvrear = bmesh.new()
+    for fx in (-0.40, 0.40):
+        for fy in (-0.27, 0.27):
+            add_beveled_box(bm_rvrear, (0.092, 0.092, 0.034), (fx, fy, 0.017), bevel=0.006)
+    add_louver_grille_slats(bm_rvrear, (0.0, 0.345, 0.34), width=0.64, height=0.30, depth=0.026, count=5, axis="Y", tilt_rad=-0.28)
+    add_beveled_box(bm_rvrear, (0.24, 0.052, 0.21), (-0.24, 0.392, 0.92), bevel=0.010, rot_euler=(0.08, -0.14, 0.05))
+    add_spline_tube(
+        bm_rvrear,
+        [(-0.24, 0.40, 0.84), (-0.30, 0.44, 0.48), (-0.18, 0.42, 0.16), (-0.26, 0.38, 0.016)],
+        [0.015, 0.015, 0.015, 0.016],
+        sides=8,
+        samples_per_seg=3,
+    )
+    finalize_bmesh_object(bm_rvcab, "ruined_vending_buckled_cabinet", mats["vending_white"], rv_root, u_scale=0.65, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rvrear, "ruined_vending_rear_compressor_and_feet", mats["rubber_gasket"], rv_root, u_scale=1.0, contact_mode="weathered-rest")
 
     # Collapsed sagging interior shelves + bent window bezel + broken chute flap
     bm_rvshelf = bmesh.new()
@@ -492,10 +541,10 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     for c_bm, c_pos, c_rot in scattered_specs:
         _add_drink_can(c_bm, bm_rvshelf, c_pos, radius=0.031, height=0.118, rot_euler=c_rot)
 
-    finalize_bmesh_object(bm_rvshelf, "ruined_vending_collapsed_shelves", mats["brushed_stainless"], rv_root, u_scale=1.0)
-    finalize_bmesh_object(bm_rc_red, "ruined_vending_cans_red", mats["can_red"], rv_root, u_scale=1.5)
-    finalize_bmesh_object(bm_rc_grn, "ruined_vending_cans_green", mats["can_green"], rv_root, u_scale=1.5)
-    finalize_bmesh_object(bm_rc_gld, "ruined_vending_cans_gold", mats["can_gold"], rv_root, u_scale=1.5)
+    finalize_bmesh_object(bm_rvshelf, "ruined_vending_collapsed_shelves", mats["brushed_stainless"], rv_root, u_scale=1.0, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rc_red, "ruined_vending_cans_red", mats["can_red"], rv_root, u_scale=1.5, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rc_grn, "ruined_vending_cans_green", mats["can_green"], rv_root, u_scale=1.5, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rc_gld, "ruined_vending_cans_gold", mats["can_gold"], rv_root, u_scale=1.5, contact_mode="weathered-rest")
 
     # Shattered jagged glass shards around the broken showcase perimeter (each >= 18mm thick solid!)
     bm_shards = bmesh.new()
@@ -507,7 +556,7 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     ]
     for s_sz, s_pos, s_rot in shard_boxes:
         add_beveled_box(bm_shards, s_sz, s_pos, bevel=0.004, rot_euler=s_rot)
-    finalize_bmesh_object(bm_shards, "ruined_vending_shattered_glass", mats["tinted_glass"], rv_root, weighted_normals=False)
+    finalize_bmesh_object(bm_shards, "ruined_vending_shattered_glass", mats["tinted_glass"], rv_root, weighted_normals=False, contact_mode="weathered-rest")
 
     # =========================================================================
     # 2. Battered Leaning Recycling Bin (`ruined_recycling_bin`, x = -4.3m)
@@ -515,11 +564,13 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     rb_root = make_empty("ruined_recycling_bin", kit_root, (-4.3, 0.0, 0.0), {"prefabId": "ruinedRecyclingBin"})
 
     bm_rbbody = bmesh.new()
-    # Hollow front servicing bay with broken ajar front chute door!
+    # Hollow front servicing bay + warped rear (+Y) service hinge panel + flared base flange
     rb_pockets = [
         {"size": (0.50, 0.26, 0.42), "center": (0.0, -0.14, 0.34), "bevel": 0.010},
     ]
+    add_beveled_box(bm_rbbody, (0.68, 0.52, 0.026), (0.0, 0.0, 0.013), bevel=0.006)
     add_pocketed_box(bm_rbbody, (0.65, 0.48, 0.65), (0.0, 0.0, 0.33), bevel=0.020, pockets=rb_pockets)
+    add_beveled_box(bm_rbbody, (0.55, 0.024, 0.48), (0.0, 0.242, 0.35), bevel=0.006)
     # Broken front waste-access door hanging open at 28deg!
     add_beveled_box(bm_rbbody, (0.48, 0.026, 0.38), (-0.04, -0.32, 0.31), bevel=0.006, rot_euler=(0.48, 0.06, -0.14))
 
@@ -545,8 +596,8 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         for v in target_bm.verts:
             v.co.z -= all_min_z
 
-    finalize_bmesh_object(bm_rbbody, "ruined_bin_battered_body", mats["bin_charcoal"], rb_root, u_scale=0.8)
-    finalize_bmesh_object(bm_rbhood, "ruined_bin_dented_hood", mats["psd_ivory"], rb_root, u_scale=0.8)
+    finalize_bmesh_object(bm_rbbody, "ruined_bin_battered_body", mats["bin_charcoal"], rb_root, u_scale=0.8, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rbhood, "ruined_bin_dented_hood", mats["psd_ivory"], rb_root, u_scale=0.8, contact_mode="weathered-rest")
 
     # =========================================================================
     # 3. Bent Tilted Broken Hanging Sign Frame (`ruined_hanging_sign`, x = -1.7m)
@@ -575,16 +626,18 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
             v.co.y += bend
             v.co = sign_tilt @ (v.co - Vector((0, 0, 0.48))) + Vector((0, 0, 0.48))
 
-    # Left hanger rod intact & taut reaching up to beam clamp; Right hanger rod SNAPPED & bent dangling!
+    # Left hanger rod intact & taut reaching up to beam clamp + suspension U-brackets; Right hanger rod SNAPPED & bent!
     rod_sec = [(math.cos(2 * math.pi * i / 8) * 0.015, math.sin(2 * math.pi * i / 8) * 0.015) for i in range(8)]
     left_anchor = sign_tilt @ Vector((-0.74, 0.0, 0.27)) + Vector((0, 0, 0.48))
     add_extruded_section_along_axis(
         bm_rsframe, rod_sec, tuple(left_anchor), (left_anchor.x, left_anchor.y, 1.18), up_hint=(0, 1, 0)
     )
     add_beveled_box(bm_rsframe, (0.095, 0.14, 0.065), (left_anchor.x, left_anchor.y, 1.19), bevel=0.010)
+    add_beveled_box(bm_rsframe, (0.090, 0.21, 0.036), tuple(left_anchor), bevel=0.007, rot_euler=(0.06, -0.25, 0.04))
 
-    # Snapped bent right hanger stub curling outward!
+    # Snapped bent right hanger stub + torn U-bracket + snapped central electrical conduit stub
     right_anchor = sign_tilt @ Vector((0.74, 0.0, 0.27)) + Vector((0, 0, 0.48))
+    add_beveled_box(bm_rsframe, (0.090, 0.21, 0.036), tuple(right_anchor), bevel=0.007, rot_euler=(0.12, -0.35, 0.08))
     snapped_pts = [
         tuple(right_anchor),
         (right_anchor.x + 0.04, right_anchor.y + 0.03, right_anchor.z + 0.14),
@@ -592,6 +645,14 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         (right_anchor.x + 0.24, right_anchor.y + 0.11, right_anchor.z + 0.18),
     ]
     add_spline_tube(bm_rsframe, snapped_pts, [0.015, 0.015, 0.014, 0.013], sides=8, samples_per_seg=3)
+    mid_anchor = sign_tilt @ Vector((0.0, 0.0, 0.28)) + Vector((0, 0, 0.48))
+    add_spline_tube(
+        bm_rsframe,
+        [tuple(mid_anchor), (mid_anchor.x - 0.05, mid_anchor.y - 0.06, mid_anchor.z + 0.14), (mid_anchor.x - 0.14, mid_anchor.y - 0.10, mid_anchor.z + 0.22)],
+        [0.015, 0.014, 0.013],
+        sides=8,
+        samples_per_seg=3,
+    )
 
     sign_min_z = min(
         min(v.co.z for v in bm_rsframe.verts),
@@ -602,9 +663,9 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         for v in sbm.verts:
             v.co.z -= sign_min_z
 
-    finalize_bmesh_object(bm_rsframe, "ruined_sign_bent_frame_and_rods", mats["brushed_stainless"], rs_root, u_scale=0.8)
-    finalize_bmesh_object(bm_rsface, "ruined_sign_cracked_faces", mats["vending_white"], rs_root, u_scale=0.8)
-    finalize_bmesh_object(bm_rsgreen, "ruined_sign_faded_green_band", mats["jr_green"], rs_root, u_scale=1.0)
+    finalize_bmesh_object(bm_rsframe, "ruined_sign_bent_frame_and_rods", mats["brushed_stainless"], rs_root, u_scale=0.8, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rsface, "ruined_sign_cracked_faces", mats["vending_white"], rs_root, u_scale=0.8, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rsgreen, "ruined_sign_faded_green_band", mats["jr_green"], rs_root, u_scale=1.0, contact_mode="weathered-rest")
 
     # =========================================================================
     # 4. Fractured / Lifted Concrete Platform Slabs + Bent Rebar (`ruined_concrete_slabs`, x = +1.3m)
@@ -661,17 +722,17 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         for v in t_bm.verts:
             v.co.z -= slab_min_z
 
-    finalize_bmesh_object(bm_slabs, "ruined_fractured_concrete_slabs", mats["concrete_tile"], slab_root, u_scale=0.65)
-    finalize_bmesh_object(bm_stact, "ruined_heaved_tactile_tiles", mats["tactile_yellow"], slab_root, u_scale=0.65)
-    finalize_bmesh_object(bm_rebar, "ruined_exposed_bent_rebar", mats["rusted_rebar"], slab_root, u_scale=2.0)
+    finalize_bmesh_object(bm_slabs, "ruined_fractured_concrete_slabs", mats["concrete_tile"], slab_root, u_scale=0.65, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_stact, "ruined_heaved_tactile_tiles", mats["tactile_yellow"], slab_root, u_scale=0.65, contact_mode="weathered-rest")
+    finalize_bmesh_object(bm_rebar, "ruined_exposed_bent_rebar", mats["rusted_rebar"], slab_root, u_scale=2.0, contact_mode="weathered-rest")
 
     # =========================================================================
-    # 5. Hero Gnarled Leaning Deciduous Tree Trunk (`ruined_gnarled_tree_trunk`, x = +4.4m)
+    # 5. 360° Gnarled Multi-Limb Deciduous Tree w/ Flared Root Collars (`ruined_gnarled_tree_trunk`, x = +4.4m)
     # =========================================================================
-    tree_root = make_empty("ruined_gnarled_tree_trunk", kit_root, (4.4, 0.0, 0.0), {"prefabId": "gnarledTreeTrunk"})
+    tree_root = make_empty("ruined_gnarled_tree_trunk", kit_root, (4.4, 0.0, 0.0), {"prefabId": "gnarledTreeTrunk", "contactMode": "organic-grow"})
 
     bm_tree = bmesh.new()
-    # S-curving overarching primary trunk leaning -X (from flooded right trackside over platform canopy!)
+    # S-curving overarching primary trunk leaning -X + flared basal root collar swell
     main_trunk_pts = [
         (0.00, 0.00, 0.02),
         (-0.08, 0.04, 0.65),
@@ -681,26 +742,27 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         (-1.88, -0.16, 4.15),
         (-2.36, -0.10, 4.95),
     ]
-    main_trunk_rad = [0.36, 0.28, 0.24, 0.20, 0.155, 0.105, 0.055]
+    main_trunk_rad = [0.42, 0.29, 0.24, 0.20, 0.155, 0.105, 0.055]
     add_spline_tube(
-        bm_tree, main_trunk_pts, main_trunk_rad, sides=12, samples_per_seg=5, bark_furrow_amp=0.085, seed_phase=0.4
+        bm_tree, main_trunk_pts, main_trunk_rad, sides=12, samples_per_seg=5, bark_furrow_amp=0.095, seed_phase=0.4
     )
 
-    # 5 flaring organic root buttresses spreading radially onto the track bed at Z = 0.000m!
-    for r_i in range(5):
-        ang = (2.0 * math.pi * r_i) / 5.0 + 0.25
+    # 7 organic flared root buttress collars radiating 360° onto ground bed at minZ = 0.000m!
+    for r_i in range(7):
+        ang = (2.0 * math.pi * r_i) / 7.0 + 0.18
         ca, sa = math.cos(ang), math.sin(ang)
+        reach = 0.88 if r_i % 2 == 0 else 0.72
         buttress_pts = [
-            (-0.06 + ca * 0.12, 0.02 + sa * 0.12, 0.72),
-            (ca * 0.28, sa * 0.28, 0.34),
-            (ca * 0.56, sa * 0.54, 0.11),
-            (ca * 0.84, sa * 0.80, 0.035),
+            (-0.06 + ca * 0.14, 0.02 + sa * 0.14, 0.82),
+            (ca * 0.30, sa * 0.30, 0.36),
+            (ca * (reach * 0.68), sa * (reach * 0.68), 0.11),
+            (ca * reach, sa * reach, 0.030),
         ]
         add_spline_tube(
-            bm_tree, buttress_pts, [0.13, 0.115, 0.082, 0.042], sides=9, samples_per_seg=4, bark_furrow_amp=0.06, seed_phase=r_i
+            bm_tree, buttress_pts, [0.145, 0.125, 0.085, 0.040], sides=9, samples_per_seg=4, bark_furrow_amp=0.07, seed_phase=r_i
         )
 
-    # Twisting secondary & tertiary boughs (ZERO straight sticks!)
+    # 360° twisting multi-limb crown spanning all 4 horizontal quadrants (Front/Back/Left/Right/Top)
     branches = [
         # Secondary bough 1 sweeping forward-left (-X, +Y)
         (
@@ -717,7 +779,12 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
             [(-1.26, -0.06, 3.15), (-1.58, -0.56, 3.75), (-2.04, -1.08, 4.38), (-2.48, -1.42, 4.88)],
             [0.115, 0.088, 0.058, 0.032],
         ),
-        # Tertiary limbs for rich silhouette crown
+        # Secondary bough 4 sweeping rear-right (+X, +Y) for balanced 360° silhouette
+        (
+            [(-0.36, 0.12, 1.48), (0.14, 0.48, 2.08), (0.64, 0.92, 2.74), (1.02, 1.28, 3.35)],
+            [0.120, 0.092, 0.062, 0.034],
+        ),
+        # Tertiary limbs across all 4 quadrants
         (
             [(-1.35, 0.88, 3.02), (-1.22, 1.34, 3.48), (-1.05, 1.72, 3.92)],
             [0.062, 0.044, 0.026],
@@ -734,19 +801,27 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
             [(0.24, -0.70, 2.90), (0.58, -0.42, 3.42), (0.88, -0.18, 3.88)],
             [0.058, 0.040, 0.024],
         ),
+        (
+            [(0.48, 0.76, 2.52), (0.86, 0.44, 3.02), (1.16, 0.14, 3.48)],
+            [0.056, 0.038, 0.024],
+        ),
+        (
+            [(-1.05, 0.04, 2.78), (-0.54, 0.32, 3.42), (-0.12, 0.62, 4.02)],
+            [0.078, 0.052, 0.028],
+        ),
     ]
     for b_idx, (b_pts, b_rads) in enumerate(branches):
         add_spline_tube(
-            bm_tree, b_pts, b_rads, sides=9, samples_per_seg=4, bark_furrow_amp=0.05, seed_phase=b_idx * 1.3
+            bm_tree, b_pts, b_rads, sides=8, samples_per_seg=3, bark_furrow_amp=0.05, seed_phase=b_idx * 1.3
         )
 
     _shift_bmesh_ground_zero(bm_tree, 0.0)
-    finalize_bmesh_object(bm_tree, "ruined_hero_gnarled_tree", mats["tree_bark"], tree_root, u_scale=0.55)
+    finalize_bmesh_object(bm_tree, "ruined_hero_gnarled_tree", mats["tree_bark"], tree_root, u_scale=0.55, contact_mode="organic-grow")
 
     # =========================================================================
     # 6. 3D Curving Climbing & Draping Vine Stems (`ruined_climbing_vines`, x = +7.4m)
     # =========================================================================
-    vine_root = make_empty("ruined_climbing_vines", kit_root, (7.4, 0.0, 0.0), {"prefabId": "climbingVines"})
+    vine_root = make_empty("ruined_climbing_vines", kit_root, (7.4, 0.0, 0.0), {"prefabId": "climbingVines", "contactMode": "organic-grow"})
 
     bm_vines = bmesh.new()
     # Helical pillar-wrapping primary woody vine ascending from Z = 0.02m -> 3.18m around a 0.54m pillar envelope!
@@ -790,7 +865,18 @@ def build_jr_props_ruined(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     ]
     add_spline_tube(bm_vines, drape_pts, [0.017, 0.015, 0.014, 0.015, 0.017], sides=8, samples_per_seg=4)
 
+    # Flared organic vine root-entry collar at minZ = 0.000m
+    for v_ang in (0.3, 2.4, 4.5):
+        vc, vs = math.cos(v_ang), math.sin(v_ang)
+        add_spline_tube(
+            bm_vines,
+            [(vc * 0.30, vs * 0.30, 0.14), (vc * 0.38, vs * 0.38, 0.045), (vc * 0.48, vs * 0.48, 0.015)],
+            [0.024, 0.020, 0.014],
+            sides=8,
+            samples_per_seg=3,
+        )
+
     _shift_bmesh_ground_zero(bm_vines, 0.0)
-    finalize_bmesh_object(bm_vines, "ruined_3d_climbing_vine_stems", mats["vine_woody"], vine_root, u_scale=1.6)
+    finalize_bmesh_object(bm_vines, "ruined_3d_climbing_vine_stems", mats["vine_woody"], vine_root, u_scale=1.6, contact_mode="organic-grow")
 
     return kit_root

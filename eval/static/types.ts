@@ -2,6 +2,7 @@ export type VerificationStage = 'LAW' | 'LENS';
 export type FaultOwner = 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT';
 export type LensId = 'photoreal' | 'anime';
 export type AttachmentKind = 'ground' | 'rest' | 'anchor' | 'foliage-card' | 'water-plane' | 'decal';
+export type ContactMode = 'organic-grow' | 'weathered-rest' | 'clean-gasket';
 export type OpticalClass = 'dielectric' | 'metal' | 'transmissive' | 'emissive';
 
 export type Band2 = readonly [number, number];
@@ -152,6 +153,21 @@ export interface LensCrossBoundaryCouplingProfile {
   readonly sunlitLightWrap: LensSunlitLightWrapProfile;
 }
 
+export interface LensBoundaryColorContinuityProfile {
+  readonly enabled: boolean;
+  readonly maxContactDepthDeltaM: number;
+  readonly organicMaxContactDepthDeltaM: number;
+  readonly minGrooveAlbedoRatio: number;
+  readonly minGrooveChromaRatio: number;
+  readonly chromaShoulderFloor: number;
+  readonly minGrooveShadingRatio: number;
+  readonly organicMaxDeltaEOklabP75: number;
+  readonly monotonicBounceEnabled: boolean;
+  readonly minActiveBouncePull: number;
+  readonly minNearOverMidBounceRatio: number;
+  readonly minBounceDeficit: number;
+}
+
 export interface LensProfile {
   readonly lensId: LensId;
   readonly description: string;
@@ -182,6 +198,7 @@ export interface LensProfile {
   readonly optics: LensOpticsProfile;
   readonly instanceVariation: LensInstanceVariationProfile;
   readonly crossBoundaryCoupling: LensCrossBoundaryCouplingProfile;
+  readonly boundaryColorContinuity: LensBoundaryColorContinuityProfile;
   readonly relight: {
     readonly azimuthDeltaDeg: 90;
     readonly maxBlackCrushShare: number;
@@ -229,12 +246,25 @@ export interface LawHorizonClosureAudit {
   readonly totalRays: number;
   readonly missedRays: number;
   readonly subHorizonVoidShare: number;
+  readonly oblique45TotalRays?: number;
+  readonly oblique45MissedRays?: number;
+  readonly oblique45VoidShare?: number;
+  readonly roam360TotalRays?: number;
+  readonly roam360MissedRays?: number;
+  readonly roam360VoidShare?: number;
+  readonly failingAzimuthsDeg?: readonly number[];
   readonly pass: boolean;
 }
 
 export interface LawStyleSourceAudit {
   readonly filePath: string;
   readonly hardcodedCoordHits: number;
+  readonly pass: boolean;
+}
+
+export interface LawSceneSourceAudit {
+  readonly filePath: string;
+  readonly cameraDependentBakeHits: number;
   readonly pass: boolean;
 }
 
@@ -247,6 +277,7 @@ export interface LawReport {
   readonly scaleDensity: LawScaleDensityAudit;
   readonly horizonClosure: LawHorizonClosureAudit;
   readonly styleOps: readonly LawStyleSourceAudit[];
+  readonly sceneSources?: readonly LawSceneSourceAudit[];
   readonly gauges: readonly LawGaugeAudit[];
   readonly meshes: readonly LawMeshAudit[];
   readonly faults: readonly Fault[];
@@ -303,6 +334,12 @@ export interface LensObjectAudit {
     readonly strokeBlock4Delta: number;
     readonly strokePixel1Noise: number;
     readonly strokeCoherenceRatio: number;
+    readonly boundaryGrooveAlbedoRatio?: number;
+    readonly boundaryGrooveChromaRatio?: number;
+    readonly boundaryGrooveShadingRatio?: number;
+    readonly boundaryOrganicDeltaEOklabP75?: number;
+    readonly boundaryNearBouncePull?: number;
+    readonly boundaryMidBouncePull?: number;
     readonly relightBlackCrushShare: number;
     readonly relightWhiteClipShare: number;
     readonly relightMeanDelta: number;
@@ -404,6 +441,10 @@ export function isAttachmentKind(v: unknown): v is AttachmentKind {
     v === 'water-plane' ||
     v === 'decal'
   );
+}
+
+export function isContactMode(v: unknown): v is ContactMode {
+  return v === 'organic-grow' || v === 'weathered-rest' || v === 'clean-gasket';
 }
 
 const VALID_GAUGE_MEASURES = new Set<GaugeMeasureKind>([
@@ -543,6 +584,11 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
   if (!isRecord(raw.crossBoundaryCoupling)) {
     throw new Error(`${ctx}.crossBoundaryCoupling: expected object`);
   }
+  const bcc = raw.boundaryColorContinuity;
+  const bccCtx = `${ctx}.boundaryColorContinuity`;
+  if (!isRecord(bcc)) {
+    throw new Error(`${bccCtx}: expected object`);
+  }
   if (!isRecord(raw.relight)) throw new Error(`${ctx}.relight: expected object`);
   if (raw.relight.azimuthDeltaDeg !== 90) {
     throw new Error(`${ctx}.relight.azimuthDeltaDeg: expected 90`);
@@ -637,6 +683,20 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
         minBrightDonorLin: readNumber(lw, 'minBrightDonorLin', lwCtx),
         minDarkSideWrap: readNumber(lw, 'minDarkSideWrap', lwCtx),
       },
+    },
+    boundaryColorContinuity: {
+      enabled: readBoolean(bcc, 'enabled', bccCtx),
+      maxContactDepthDeltaM: readNumber(bcc, 'maxContactDepthDeltaM', bccCtx),
+      organicMaxContactDepthDeltaM: readNumber(bcc, 'organicMaxContactDepthDeltaM', bccCtx),
+      minGrooveAlbedoRatio: readNumber(bcc, 'minGrooveAlbedoRatio', bccCtx),
+      minGrooveChromaRatio: readNumber(bcc, 'minGrooveChromaRatio', bccCtx),
+      chromaShoulderFloor: readNumber(bcc, 'chromaShoulderFloor', bccCtx),
+      minGrooveShadingRatio: readNumber(bcc, 'minGrooveShadingRatio', bccCtx),
+      organicMaxDeltaEOklabP75: readNumber(bcc, 'organicMaxDeltaEOklabP75', bccCtx),
+      monotonicBounceEnabled: readBoolean(bcc, 'monotonicBounceEnabled', bccCtx),
+      minActiveBouncePull: readNumber(bcc, 'minActiveBouncePull', bccCtx),
+      minNearOverMidBounceRatio: readNumber(bcc, 'minNearOverMidBounceRatio', bccCtx),
+      minBounceDeficit: readNumber(bcc, 'minBounceDeficit', bccCtx),
     },
     relight: {
       azimuthDeltaDeg: 90,

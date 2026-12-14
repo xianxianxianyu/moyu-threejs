@@ -338,3 +338,65 @@ export function composeSideBySideStrip(params: {
 function rightWidth(img: RgbaImage): number {
   return img.width;
 }
+
+/**
+ * Compose an arbitrary `cols x rows` labeled diagnostic contact sheet (`4x2` Tier-1 or `2x2` Tier-2)
+ * with top banner header, per-tile captions, and PASS/FAIL status badge.
+ */
+export function composeContactSheetGrid(params: {
+  panels: ReadonlyArray<{ readonly image: RgbaImage; readonly title: string }>;
+  cols: number;
+  rows: number;
+  headerTitle: string;
+  statusBadge?: 'PASS' | 'FAIL';
+}): Buffer {
+  if (params.panels.length === 0 || params.cols <= 0 || params.rows <= 0) {
+    throw new Error('composeContactSheetGrid requires >= 1 panel and positive cols/rows');
+  }
+  const tileW = params.panels[0].image.width;
+  const tileH = params.panels[0].image.height;
+  const pad = 12;
+  const topBannerH = 44;
+  const tileLabelH = 26;
+  const cellW = tileW;
+  const cellH = tileH + tileLabelH;
+
+  const outW = params.cols * cellW + (params.cols + 1) * pad;
+  const outH = topBannerH + params.rows * cellH + (params.rows + 1) * pad;
+  const rgba = new Uint8Array(outW * outH * 4);
+
+  for (let i = 0; i < outW * outH; i++) {
+    rgba[i * 4] = 24;
+    rgba[i * 4 + 1] = 27;
+    rgba[i * 4 + 2] = 32;
+    rgba[i * 4 + 3] = 255;
+  }
+
+  const canvas: RgbaImage = { width: outW, height: outH, rgba };
+  drawBitmapText(canvas, params.headerTitle, pad + 4, 15, 2, [226, 232, 240]);
+  if (params.statusBadge) {
+    const badgeColor: readonly [number, number, number] =
+      params.statusBadge === 'PASS' ? [74, 222, 128] : [248, 113, 113];
+    drawBitmapText(canvas, `[${params.statusBadge}]`, outW - 110, 15, 2, badgeColor);
+  }
+
+  const maxSlots = Math.min(params.panels.length, params.cols * params.rows);
+  for (let idx = 0; idx < maxSlots; idx++) {
+    const col = idx % params.cols;
+    const row = Math.floor(idx / params.cols);
+    const ox = pad + col * (cellW + pad);
+    const oy = topBannerH + pad + row * (cellH + pad);
+    const panel = params.panels[idx];
+    const aligned = resizeBilinear(panel.image, tileW, tileH);
+
+    drawBitmapText(canvas, panel.title, ox + 4, oy + 6, 2, [203, 213, 225]);
+    const imgY = oy + tileLabelH;
+    for (let y = 0; y < tileH; y++) {
+      const srcOff = y * tileW * 4;
+      const dstOff = ((imgY + y) * outW + ox) * 4;
+      rgba.set(aligned.rgba.subarray(srcOff, srcOff + tileW * 4), dstOff);
+    }
+  }
+
+  return encodePngRgba(canvas);
+}

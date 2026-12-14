@@ -1,19 +1,20 @@
 # `moyu-threejs` — Static Environment Formal Verification (`Datum · Law · Lens`)
 
-> **Version**: `3.0 (Ratchet v3 — N-Body Coupling)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
+> **Version**: `4.0 (Ratchet v4 — Omnidirectional Closure, World-Space Invariance & OKLab Boundary Continuity)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
 > **Archive**: [`docs/archive/v1-static-2x2/`](archive/v1-static-2x2/ARCHIVE-NOTE.md)
 
-Static 3D environment verification in `moyu-threejs` uses **three orthogonal physical concepts** — **`Datum`**, **`Law`**, and **`Lens`** — upgraded in **v3** from 1-Body `ObjectID` atomism to **N-Body cross-boundary optical coupling, modular instance variation, shift-invariant style operators, and `背景美術` painterly anime background craft**, with zero composite `c = a + b` scalar scores, zero arbitrary weights, and 100% mesh/ObjectID/file root-cause traceability.
+Static 3D environment verification in `moyu-threejs` uses **three orthogonal physical concepts** — **`Datum`**, **`Law`**, and **`Lens`** — paired with an isolated **`6+2` Omnidirectional Asset & 3-Bay Tiling Verifier** (`scripts/verify-asset-views.ts`), with zero composite `c = a + b` scalar scores, zero arbitrary weights, and 100% mesh/ObjectID/file root-cause traceability.
 
 ---
 
-## 1. Three Orthogonal Concepts
+## 1. Three Orthogonal Concepts + Isolated `6+2` Asset Rig
 
 | Concept | Physical Role | Canonical Artifact | Runner |
 |---|---|---|---|
 | **`Datum`** | Real-world metric scale gauges (`1 unit = 1 m`), vetted reference keyframes, sun azimuth/elevation, horizon closure contract, and calibrated cameras (`hero`, `oblique_45`, `ortho_top`) | `src/scenes/<id>/datum.json` + `src/scenes/<id>/refs/*.png` | Read by both `verify-law.ts` and `verify-lens.ts` |
-| **`Law`** | Pure Node (`< 1s`, zero browser) geometric, per-mesh bevel/box, sub-horizon closure, structural attachment & shift-invariant `src/styles/` AST invariants across 100% of scene meshes and imported style operators | `eval/static/types.ts`, `eval/static/geometryMath.ts`, `eval/static/styleSourceAudit.ts` | `scripts/verify-law.ts` (`npm run verify:law`) |
-| **`Lens`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` & 2-body boundary AOV optical bounds, modular instance anti-clone spread, inter-object radiometric bounce & silhouette integration, `背景美術` painterly Kuwahara stroke coherence, `+90°` sun azimuth relight honesty, and 3 full-resolution comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`) |
+| **`Law`** | Pure Node (`< 1s`, zero browser) geometric, per-mesh bevel/box, `hero` + omnidirectional `oblique_45`/360° horizon closure, structural attachment, shift-invariant `src/styles/` AST, and world-space camera-invariant `src/scenes/` baking invariants across 100% of scene meshes and sources | `eval/static/types.ts`, `eval/static/geometryMath.ts`, `eval/static/lawChecks.ts`, `eval/static/styleSourceAudit.ts` | `scripts/verify-law.ts` (`npm run verify:law`) |
+| **`Lens`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` & 2-body OKLab `[-12px, +12px]` boundary continuity bounds (`contactMode`), modular instance anti-clone spread, inter-object radiometric bounce & silhouette integration, `背景美術` painterly Kuwahara stroke coherence, `+90°` sun azimuth relight honesty, and 3 full-resolution comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensChecks.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`) |
+| **`6+2` Asset Rig** | Isolated Neutral CIE D65 PhysicalSkyPMREM + Key/Fill LookDev rig (Clay+Crease & D65 Material modes), rendering Tier-1 `6+2` (`4×2`) contact sheets and Tier-2 `4-View + 3-Bay Tiling Seam (-pitch, 0, +pitch)` (`2×2` + `1.000 mm/px` seam continuity pass) | `eval/static/assetRig.ts`, `eval/static/assetBrowserHarness.ts`, `eval/static/asset-harness.html` | `scripts/verify-asset-views.ts` (`npx tsx scripts/verify-asset-views.ts`) |
 
 ### Lexicographical Short-Circuit & 100% Coverage Ledger
 
@@ -65,7 +66,9 @@ Runs in pure Node in `< 1s` on exported `.glb` assets or Three.js scene modules:
 | `DATUM_SCALE_GAUGE` | Every declared `datum.json` gauge measures within `bandM`, reporting exact millimeter delta on failure. | `LAYOUT` |
 | `GEOMETRIC_DENSITY_3SCALE` | Inside the hero camera frustum, solid geometry must span Macro (`> 2 m`), Meso (`0.1–2 m`), and Micro (`5–100 mm`) scales with closed interior dihedral structural creases (`>= 8°`, `edge.normals.length >= 2` — `foliage-card` open edges never count) and `macroShare <= 90%`. | `GEOMETRY` |
 | `FRUSTUM_HORIZON_CLOSURE` | Deterministic sub-horizon ray grid (`pitch ∈ [-15°, -0.4°]`) from the `hero` camera must hit solid or `water-plane` geometry across 100% of rays (`subHorizonVoidShare === 0`, zero `t = ∞` void leaks). | `LAYOUT` |
+| `OMNIDIRECTIONAL_HORIZON_CLOSURE` | Extends horizon closure (`eval/static/lawChecks.ts`) across **BOTH** `datum.cameras.oblique_45` (`pitch ∈ [-22°, -1.5°]`, plus elevated 45° orbit fallback) **AND** an 8-azimuth `0°..315°` 360° roam envelope around platform center; rejects floating rectangular island slabs. | `LAYOUT` |
 | `NO_HARDCODED_WORLD_COORDS_IN_STYLE_OPS` | Static TypeScript lexer/AST audit (`eval/static/styleSourceAudit.ts`) across all `.ts` files under `src/styles/` imported by the scene: bans hardcoded scene world-coordinate offsets (`p.x.add(2.85)`, `p.y.sub(1.099)`), fixed X/Z world region gates, and coordinate array tables (`canopyBayZs`), while allowing shift-invariant frequency tiling (`positionWorld.mul(scale)`), normal vectors (`normalWorld.y`), and uniform-bounded `WorldCouplingField` texture sampling. | `MATERIAL` |
+| `NO_CAMERA_DEPENDENT_SCENE_BAKING` | Static TypeScript AST audit (`eval/static/styleSourceAudit.ts`) across `src/scenes/<id>/`: bans camera-frustum or hero-camera dependencies (`camInvWorld`, `cameras.hero`, `.project()`, `edgePxSq`, `dCam <= 40m` cutoffs) inside geometry subdivision or vertex Contact AO (`aAutoOcc`) baking loops. Seam subdivision and Contact AO must be 100% world-space camera-invariant. | `GEOMETRY` |
 
 ---
 
@@ -88,6 +91,7 @@ Runs in pure Node in `< 1s` on exported `.glb` assets or Three.js scene modules:
 | `KEY_SHADOW_CONTRAST_AND_CONTACT_SEAM` | Lit+shadow solids (`>= 1.5%` screen): `P90/P10(beautyLin/albedoLin) >= 2.4` & warm/cool `ΔHue >= 6°`. Full-scale (`>= 0.5%` screen) 3D concave solid seams (`\|Δdepth\| <= 0.12 m`, `n_i · n_j < 0.82`) within `3px`: `contactAoDrop >= 0.16` | Lit+shadow solids (`>= 1.5%` screen): `P90/P10 >= 2.2` & warm/cool `ΔHue >= 14°`. Full-scale (`>= 0.5%` screen) 3D concave solid seams within `3px`: `contactAoDrop >= 0.10` | `LIGHT` |
 | `INSTANCE_VARIATION` | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share after stripping trailing numeric/bay indices): unweighted $L_\infty$ `crossInstanceSpread >= 0.058` across median `albedoLin`, ambient `beautyLin/albedoLin`, `roughness`, warm-cool tint & chroma | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share): unweighted $L_\infty$ `crossInstanceSpread >= 0.045` | `MATERIAL` |
 | `CROSS_BOUNDARY_COUPLING` | ① **2-Body Radiometric Bounce / Color Bleed** (`owner: LIGHT`): across 3D concave solid junctions (`\|Δdepth\| <= 0.15 m`, interior `n_A · n_B < 0.80`) with warm sunlit donor `A`, receiver `B`'s `4–18px` lower bounce zone requires `bounceIrradianceLift >= 0.035` & `bounceWarmBleed >= 0.022` over its `22–34px` shadow zone (preserving `1–3px` contact AO). ② **Optical Silhouette Integration** (`owner: LIGHT`): high-contrast depth edges (`ΔbeautyLin >= 0.45`, `\|Δdepth\| >= 1.5 m`) require `silhouetteSpreadPx` in `[1.25, 4.5] px`. | ① **Painterly Brushstroke Patch Coherence** (`owner: MATERIAL`): large solids (`>= 2.0%` screen) require `4px`-block gouache stroke variation in `[0.0045, 0.12]` AND `strokeCoherenceRatio >= 1.35` over `1px` Laplacian noise (rejecting both dead-flat vector plastic and raw `1px` static). ② **Painterly Silhouette Dissolution & Sunlit Light-Wrap** (`owner: LIGHT`): high-contrast silhouettes (`ΔbeautyLin >= 0.35`, `\|Δdepth\| >= 0.5 m`) require `silhouetteSpreadPx` in `[1.5, 7.5] px` & `sunlitDarkSideWrap >= 0.035`. | `LIGHT` / `MATERIAL` |
+| `BOUNDARY_COLOR_CONTINUITY` | Perceptual OKLab `[-12px, +16px]` cross-boundary profiles (`eval/static/lensChecks.ts`) respecting `mesh.userData.contactMode` (`'organic-grow' \| 'weathered-rest' \| 'clean-gasket'`): ① **No Achromatic Black Moat**: reject `[-3px, +3px]` unlit albedo crush `< 0.35×` (`MATERIAL`) OR beauty chroma/shading crush (`C_groove/max(C_shoulder, 0.018) < 0.40` or `grooveShadingRatio < 0.24 & grooveS < 0.10`, `LIGHT`). ② **Organic Root Continuity (`organic-grow`)**: `P75(ΔE_oklab_2px) <= 0.14` (`MATERIAL`). ③ **Monotonic `0cm`-Start Ground Bounce**: `[2..6px]` bounce pull `>= 0.80 × [8..16px]` pull (`LIGHT`, catching `seamClear` `0–11cm` gaps). | Same black-moat (`0.35×` albedo / `0.40` chroma / `0.24` shading ratio) & monotonic `0cm` bounce checks, with `organic-grow` threshold `P75(ΔE_oklab_2px) <= 0.16`. | `MATERIAL` / `LIGHT` |
 | `RELIGHT_BLACK_CRUSH` | `< 2%` crushed black pixels under `+90°` sun azimuth | `< 2%` crushed black pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_WHITE_CLIP` | `< 3%` clipped white pixels under `+90°` sun azimuth | `< 4%` clipped white pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_BAKED_SHADOW_FREEZE` | `<= 5%` frozen dark shadow patch on `+90°` sunlit faces & live diffuse response | `<= 5%` frozen dark shadow patch & live cel band rotation | `LIGHT` |
@@ -101,18 +105,37 @@ Every `verify-lens.ts` run writes 1:1 native-resolution side-by-side PNG strips:
 
 ---
 
-## 5. CLI Usage & Calibration Self-Tests
+## 5. Isolated `6+2` Omnidirectional Asset & 3-Bay Tiling Verifier (`scripts/verify-asset-views.ts`)
+
+Independent of scene context (`eval/static/assetRig.ts`), standalone and modular assets are rendered under a **Pure Neutral CIE D65 PhysicalSkyPMREM + Key/Fill LookDev rig** (zero horizon/sunset tint) in both **Clay+Crease** (`18°` edges) and **D65 Material** modes:
+
+- **Tier-1 `6+2` Contact Sheet (`4×2`)**: `Front (0°)`, `Right (+90°)`, `Back (180°)`, `Left (270°)`, `Top (+90° pitch, 18° FOV)`, `Bottom / Plinth (-78° pitch)`, `Upper-3/4 (+35°/+28°)`, `Lower-3/4 (-145°/-22°)`.
+- **Tier-2 `4-View + 3-Bay Tiling Seam` (`2×2`)**: `Front-3/4`, `Back-3/4`, `Top (+90°)`, and `3-Bay Tiling (-pitch, 0, +pitch)` plus a dedicated `1.000 mm/px` orthographic join pass.
+
+| Rule ID | Physical Invariant | Owner |
+|---|---|---|
+| `BACK_AND_TOP_DETAIL_PARITY` | `Back` / `Back-3/4` and `Top` Clay+Crease edge energy, luma relief, and depth variance must not collapse relative to `Front` (`edgeRatio >= 0.25` OR `(lumaRatio >= 0.35 & depthRatio >= 0.20)` with non-flat relief), rejecting blank backplates and featureless roof boxes. | `GEOMETRY` |
+| `INTRINSIC_D65_ALBEDO_CALIBRATION` | Dielectric unlit linear albedo must lie within `[0.03, 0.85]` with baked black shadow `< 0.015` share `<= 3%` and zero pre-baked uniform or top-vs-side sunset/sky color bias (`\|Δtop-side\| <= 0.20`). | `MATERIAL` |
+| `MODULAR_3BAY_SEAM_CONTINUITY` | Tier-2 modular join (`-pitch, 0, +pitch`) must exhibit zero background void crack (`gap <= 2.0 mm` & `medianDepthStep <= 15.0 mm`). | `GEOMETRY` |
+
+---
+
+## 6. CLI Usage & Calibration Self-Tests
 
 ```bash
-# Pure-Node Law verification (<1s, 12 positive + negative fixtures incl. shift-invariant style-op AST checks)
+# Pure-Node Law verification (<1s, 15 positive + negative fixtures incl. camera-invariant baking & 360deg closure)
 npm run verify:law -- --scene 017-koenji-ruins-anime --out renders/law-017.json
 npm run verify:law -- --self-test
 
-# Headless GPU Lens verification (runs Law first by default and short-circuits on Law FAIL; 19 self-test checks)
+# Headless GPU Lens verification (runs Law first by default and short-circuits on Law FAIL; 23 self-test checks)
 npm run verify:lens -- --scene 018-koenji-golden-photoreal --lens photoreal
 npm run verify:lens -- --self-test
 
-# Combined static calibration self-test gate (31 checks across Law & Lens)
+# Isolated 6+2 Omnidirectional Asset & 3-Bay Tiling verification (6 self-test checks)
+npx tsx scripts/verify-asset-views.ts --asset src/assets/station-bay.glb --mode tier2 --pitch 2.4
+npx tsx scripts/verify-asset-views.ts --self-test
+
+# Combined static calibration self-test gate (38 checks across Law & Lens)
 npm run verify:static:self-test
 ```
 

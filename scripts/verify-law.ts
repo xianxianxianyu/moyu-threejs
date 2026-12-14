@@ -15,6 +15,11 @@ import {
   type WorldTriangle,
 } from '../eval/static/geometryMath';
 import { buildLawSelfTestFixtures } from '../eval/static/lawFixtures';
+import {
+  evaluateOmnidirectionalHorizonClosure,
+  evaluateSceneSourceCameraInvariance,
+  type HorizonMeshEntry,
+} from '../eval/static/lawChecks';
 import { loadSceneForLaw } from '../eval/static/sceneLoader';
 import {
   buildHardcodedWorldCoordFault,
@@ -39,6 +44,7 @@ import {
 export interface EvaluateSceneLawOptions {
   readonly sceneDir?: string;
   readonly styleSources?: readonly StyleSourceInput[];
+  readonly sceneSources?: readonly StyleSourceInput[];
 }
 
 const ROOT = process.cwd();
@@ -637,14 +643,15 @@ export function evaluateSceneLaw(
     });
   }
 
-  // Check 6: FRUSTUM_HORIZON_CLOSURE (deterministic sub-horizon ray grid across pitch in [-15deg, -0.4deg] from hero camera)
+  // Check 6: FRUSTUM_HORIZON_CLOSURE (hero camera) + OMNIDIRECTIONAL_HORIZON_CLOSURE (oblique_45 + 360deg roam)
   const checkHorizon = datum.horizonClosure !== false;
   let horizonTotalRays = 0;
   let horizonMissedRays = 0;
+  let horizonRecords: HorizonMeshEntry[] = [];
 
   if (checkHorizon && records.length > 0) {
     // Sort largest solid/water meshes first so ground slabs & horizon skirts early-exit in 1-2 ray tests!
-    const horizonRecords = records
+    horizonRecords = records
       .filter((r) => !r.hasNonFinite && (r.isSolid || r.attachment === 'water-plane'))
       .sort((a, b) => b.orthoBevel.surfaceAreaM2 - a.orthoBevel.surfaceAreaM2);
 
@@ -704,7 +711,7 @@ export function evaluateSceneLaw(
     }
   }
 
-  const horizonAudit: LawHorizonClosureAudit = {
+  let horizonAudit: LawHorizonClosureAudit = {
     checked: checkHorizon,
     totalRays: horizonTotalRays,
     missedRays: horizonMissedRays,
@@ -714,6 +721,18 @@ export function evaluateSceneLaw(
         : 0,
     pass: !checkHorizon || horizonMissedRays === 0,
   };
+
+  if (checkHorizon && records.length > 0) {
+    const omni = evaluateOmnidirectionalHorizonClosure({
+      root,
+      datum,
+      horizonRecords,
+      heroTotalRays: horizonTotalRays,
+      heroMissedRays: horizonMissedRays,
+    });
+    horizonAudit = omni.audit;
+    faults.push(...omni.faults);
+  }
 
   // Check 3: Controlled Attachment Graph + >100mm Deep Collision Ban
   const solidRecords = records.filter((r) => r.isSolid);
@@ -961,6 +980,13 @@ export function evaluateSceneLaw(
     }
   }
 
+  // Check 8: NO_CAMERA_DEPENDENT_SCENE_BAKING (world-space camera-invariance of scene geometry subdivision & Contact AO)
+  const sceneSourceEval = evaluateSceneSourceCameraInvariance({
+    sceneDir: options?.sceneDir,
+    sceneSources: options?.sceneSources,
+  });
+  faults.push(...sceneSourceEval.faults);
+
   const meshAudits: LawMeshAudit[] = records.map((rec) => ({
     mesh: rec.name,
     material: rec.materialName,
@@ -995,6 +1021,7 @@ export function evaluateSceneLaw(
     },
     horizonClosure: horizonAudit,
     styleOps: styleOpAudits,
+    sceneSources: sceneSourceEval.audits,
     gauges: gaugeAudits,
     meshes: meshAudits,
     faults,
@@ -1009,7 +1036,10 @@ export function runLawSelfTests(): { pass: boolean; summaryLines: string[] } {
 
   for (const fx of fixtures) {
     const group = fx.build();
-    const report = evaluateSceneLaw(group, fx.datum, { styleSources: fx.styleSources });
+    const report = evaluateSceneLaw(group, fx.datum, {
+      styleSources: fx.styleSources,
+      sceneSources: fx.sceneSources,
+    });
     const coverageFull =
       report.coverage.totalMeshes > 0 &&
       report.coverage.checkedMeshes === report.coverage.totalMeshes;
@@ -1095,7 +1125,10 @@ async function main(): Promise<void> {
     `[LAW] ${report.sceneId}: ${report.status} | coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
       `gauges=${report.gauges.filter((g) => g.pass).length}/${report.gauges.length} | ` +
       `styleOps=${report.styleOps.filter((s) => s.pass).length}/${report.styleOps.length} | ` +
-      `horizonVoid=${report.horizonClosure.missedRays}/${report.horizonClosure.totalRays} | ` +
+      `sceneSrc=${(report.sceneSources ?? []).filter((s) => s.pass).length}/${(report.sceneSources ?? []).length} | ` +
+      `horizonVoid=${report.horizonClosure.missedRays}/${report.horizonClosure.totalRays} ` +
+      `(ob45=${report.horizonClosure.oblique45MissedRays ?? 0}/${report.horizonClosure.oblique45TotalRays ?? 0}, ` +
+      `360=${report.horizonClosure.roam360MissedRays ?? 0}/${report.horizonClosure.roam360TotalRays ?? 0}) | ` +
       `macro=${(report.scaleDensity.macroShare * 100).toFixed(1)}% mesoCreases=${report.scaleDensity.mesoCreaseEdges} microCreases=${report.scaleDensity.microCreaseEdges} | ` +
       `${report.durationMs}ms`,
   );

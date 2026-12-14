@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "verify:law": "tsx scripts/verify-law.ts",
     "verify:lens": "tsx scripts/verify-lens.ts",
+    "verify:assets": "tsx scripts/verify-asset-views.ts",
     "verify:static:self-test": "tsx scripts/verify-law.ts --self-test && tsx scripts/verify-lens.ts --self-test",
     "verify:coupling": "tsx scripts/verify-coupling-runtime.ts",
     "verify:skills": "tsx scripts/verify-skills.ts",

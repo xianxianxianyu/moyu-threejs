@@ -29,6 +29,30 @@ export type RuinedPropId =
 
 export type OpticalClassTag = 'dielectric' | 'metal' | 'transmissive' | 'emissive';
 
+export type ContactModeTag = 'organic-grow' | 'weathered-rest' | 'clean-gasket';
+
+export type OverpassPartId = 'bridgeSpan' | 'supportPiers' | 'stairwellCore' | 'rooftopPlant';
+
+export const OVERPASS_PART_IDS: readonly OverpassPartId[] = [
+  'bridgeSpan',
+  'supportPiers',
+  'stairwellCore',
+  'rooftopPlant',
+];
+
+export type TokyoBuildingId =
+  | 'building_shopfront_3f'
+  | 'building_apartment_4f'
+  | 'building_clinic_karaoke_3f'
+  | 'building_corner_office_5f';
+
+export const TOKYO_BUILDING_IDS: readonly TokyoBuildingId[] = [
+  'building_shopfront_3f',
+  'building_apartment_4f',
+  'building_clinic_karaoke_3f',
+  'building_corner_office_5f',
+];
+
 /**
  * Exact glTF UV `V` ranges (`flipY = false`, `0.0` = top of PNG, `1.0` = bottom of PNG)
  * matching `tools/blender-env-gen/generate_station_trimsheet.py` and `kit_builders_core.py`.
@@ -60,6 +84,20 @@ const RUINED_PROP_NODE_NAMES: Readonly<Record<RuinedPropId, string>> = {
   climbingVines: 'ruined_climbing_vines',
 };
 
+const OVERPASS_PART_NODE_NAMES: Readonly<Record<OverpassPartId, string>> = {
+  bridgeSpan: 'overpass_bridge_span',
+  supportPiers: 'overpass_support_piers',
+  stairwellCore: 'overpass_stairwell_core',
+  rooftopPlant: 'overpass_rooftop_plant',
+};
+
+const TOKYO_BUILDING_NODE_NAMES: Readonly<Record<TokyoBuildingId, string>> = {
+  building_shopfront_3f: 'building_shopfront_3f',
+  building_apartment_4f: 'building_apartment_4f',
+  building_clinic_karaoke_3f: 'building_clinic_karaoke_3f',
+  building_corner_office_5f: 'building_corner_office_5f',
+};
+
 // Static relative `new URL(..., import.meta.url)` literals resolve across ALL THREE runtimes:
 // 1. Vite singlefile production build (`assetsInlineLimit: Infinity` -> offline `data:...;base64,...`)
 // 2. Vite dev server (`verify-lens.ts` -> `http://127.0.0.1:<port>/...`)
@@ -69,6 +107,8 @@ const CANOPY_GLB_URL = new URL('./models/jr-canopy-truss-bay.glb', import.meta.u
 const SCREEN_DOOR_GLB_URL = new URL('./models/jr-screen-door-bay.glb', import.meta.url).href;
 const PROPS_CLEAN_GLB_URL = new URL('./models/jr-props-clean.glb', import.meta.url).href;
 const PROPS_RUINED_GLB_URL = new URL('./models/jr-props-ruined.glb', import.meta.url).href;
+const OVERPASS_GLB_URL = new URL('./models/jr-overpass-concourse.glb', import.meta.url).href;
+const TOKYO_BUILDINGS_GLB_URL = new URL('./models/jr-tokyo-buildings-kit.glb', import.meta.url).href;
 
 const TRIM_ALBEDO_URL = new URL('./textures/station-trim-albedo.png', import.meta.url).href;
 const TRIM_NORMAL_URL = new URL('./textures/station-trim-normal.png', import.meta.url).href;
@@ -111,6 +151,8 @@ export interface StationKitBundle {
     readonly screenDoorBay: THREE.Group;
     readonly cleanPropsPack: THREE.Group;
     readonly ruinedPropsPack: THREE.Group;
+    readonly overpassConcourse: THREE.Group;
+    readonly tokyoBuildingsPack: THREE.Group;
   };
   readonly stats: {
     readonly totalTriangles: number;
@@ -119,6 +161,8 @@ export interface StationKitBundle {
     readonly screenDoorBay: StationModuleMeta;
     readonly cleanPropsPack: StationModuleMeta;
     readonly ruinedPropsPack: StationModuleMeta;
+    readonly overpassConcourse: StationModuleMeta;
+    readonly tokyoBuildingsPack: StationModuleMeta;
   };
   /** Clone a 20.0m-pitch (`19.5m` body) JR E233-0 Chuo Line commuter car grounded at `minY = 0.000m`. */
   createE233Car(): THREE.Group;
@@ -130,6 +174,12 @@ export interface StationKitBundle {
   createCleanProp(id: CleanPropId): THREE.Group;
   /** Clone a post-apocalyptic `017` ruined/organic hero prop centered at `(0, 0, 0)` with grounded `minY = 0.000m`. */
   createRuinedProp(id: RuinedPropId): THREE.Group;
+  /** Clone the complete 18.0m JR elevated station overpass concourse grounded at `minY = 0.000m`. */
+  createOverpassConcourse(): THREE.Group;
+  /** Clone a named sub-assembly of the JR elevated overpass concourse (`bridgeSpan`, `supportPiers`, `stairwellCore`, `rooftopPlant`). */
+  createOverpassPart(id: OverpassPartId): THREE.Group;
+  /** Clone one of the 4 tileable multi-story Tokyo Koenji architectural modules centered at `(0, 0, 0)` with `minY = 0.000m`. */
+  createTokyoBuilding(id: TokyoBuildingId): THREE.Group;
   /** Create a standalone TSL `MeshStandardNodeMaterial` mapped to one of the 5 Trim Sheet bands. */
   createTrimMaterial(band: TrimBandId, opts?: CreateTrimMaterialOptions): MeshStandardNodeMaterial;
   dispose(): void;
@@ -153,6 +203,54 @@ function isOpticalClassTag(value: unknown): value is OpticalClassTag {
     value === 'transmissive' ||
     value === 'emissive'
   );
+}
+
+function isContactModeTag(value: unknown): value is ContactModeTag {
+  return (
+    value === 'organic-grow' ||
+    value === 'weathered-rest' ||
+    value === 'clean-gasket'
+  );
+}
+
+function resolveContactMode(
+  obj: THREE.Object3D,
+  mat: THREE.Material | null | undefined,
+  fallback: ContactModeTag,
+): ContactModeTag {
+  if (isContactModeTag(obj.userData?.contactMode)) {
+    return obj.userData.contactMode;
+  }
+  let cur: THREE.Object3D | null = obj.parent;
+  while (cur) {
+    if (isContactModeTag(cur.userData?.contactMode)) {
+      return cur.userData.contactMode;
+    }
+    cur = cur.parent;
+  }
+  if (isContactModeTag(mat?.userData?.contactMode)) {
+    return mat.userData.contactMode;
+  }
+  const combined = `${obj.name} ${mat?.name ?? ''}`.toLowerCase();
+  if (/tree|bark|vine|root/.test(combined)) {
+    return 'organic-grow';
+  }
+  if (/ruined|canopy|pillar|rafter|truss|purlin|gutter|downspout|ridge|skylight|overpass|shopfront|apartment|clinic|office|catenary|hvac|tank|concrete|roof|awning/.test(combined)) {
+    return 'weathered-rest';
+  }
+  return fallback;
+}
+
+function applyContactModeTags(root: THREE.Object3D, fallback: ContactModeTag): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    const mode = resolveContactMode(obj, mat, fallback);
+    obj.userData.contactMode = mode;
+    if (mat && !isContactModeTag(mat.userData?.contactMode)) {
+      mat.userData.contactMode = mode;
+    }
+  });
 }
 
 function decodeBase64DataUri(dataUri: string): ArrayBuffer {
@@ -450,6 +548,7 @@ function buildTrimNodeMaterial(
   name: string,
   band: TrimBandId,
   opticalClass: OpticalClassTag,
+  contactMode: ContactModeTag,
   trimTextures: StationTrimTextures,
   normalStrength = 1.0,
   uvCoordNode: Node<'vec2'> = uv(),
@@ -466,6 +565,7 @@ function buildTrimNodeMaterial(
   );
   mat.userData.trimBand = band;
   mat.userData.opticalClass = opticalClass;
+  mat.userData.contactMode = contactMode;
   return mat;
 }
 
@@ -473,14 +573,21 @@ function upgradeGroupMaterialsToNode(
   root: THREE.Object3D,
   trimTextures: StationTrimTextures,
   cache: Map<string, MeshStandardNodeMaterial>,
+  fallbackMode: ContactModeTag,
 ): void {
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
     const src = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-    if (!src || src instanceof MeshStandardNodeMaterial) return;
+    const contactMode = resolveContactMode(obj, src, fallbackMode);
+    obj.userData.contactMode = contactMode;
+    if (!src || src instanceof MeshStandardNodeMaterial) {
+      if (src) src.userData.contactMode = contactMode;
+      return;
+    }
 
     const std = src as THREE.MeshStandardMaterial;
-    const key = std.name || std.uuid;
+    const baseKey = std.name || std.uuid;
+    const key = `${baseKey}::${contactMode}`;
     let upgraded = cache.get(key);
     if (!upgraded) {
       const rawBand = std.userData?.trimBand;
@@ -494,7 +601,7 @@ function upgradeGroupMaterialsToNode(
             : 'dielectric';
 
       if (isTrimBandId(rawBand)) {
-        upgraded = buildTrimNodeMaterial(std.name, rawBand, opticalClass, trimTextures, 1.0);
+        upgraded = buildTrimNodeMaterial(std.name, rawBand, opticalClass, contactMode, trimTextures, 1.0);
       } else {
         upgraded = new MeshStandardNodeMaterial({
           name: std.name,
@@ -516,7 +623,7 @@ function upgradeGroupMaterialsToNode(
           upgraded.roughnessNode = float(0.06);
           upgraded.metalnessNode = float(0.0);
         }
-        upgraded.userData = { ...std.userData, opticalClass };
+        upgraded.userData = { ...std.userData, opticalClass, contactMode };
       }
       if (std.userData?.moyuSlot) {
         upgraded.userData.moyuSlot = std.userData.moyuSlot;
@@ -586,8 +693,9 @@ function cloneSubPrefabCentered(packRoot: THREE.Group, nodeName: string): THREE.
 /**
  * Load the complete JR Koenji Station Modular Architecture & Hero Prop Kit (`017` & `018`):
  * - 3 shared `1024x1024` baked industrial trim sheet maps (`albedo`, `normal`, `orm`)
- * - 5 modular Blender 5.3 `.glb` packs (`jr-e233-car-module`, `jr-canopy-truss-bay`,
- *   `jr-screen-door-bay`, `jr-props-clean`, `jr-props-ruined`)
+ * - 7 modular Blender 5.3 `.glb` packs (`jr-e233-car-module`, `jr-canopy-truss-bay`,
+ *   `jr-screen-door-bay`, `jr-props-clean`, `jr-props-ruined`,
+ *   `jr-overpass-concourse`, `jr-tokyo-buildings-kit`)
  *
  * Works identically across WebGPU, WebGL2, offline `file://` standalone HTML, and pure-Node `verify:law`.
  */
@@ -595,17 +703,29 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
   const maxAniso = options.maxAnisotropy ?? 8;
   const shouldUpgrade = options.upgradeNodeMaterials ?? typeof window !== 'undefined';
 
-  const [albedo, normal, orm, e233Car, canopyBay, screenDoorBay, cleanPropsPack, ruinedPropsPack] =
-    await Promise.all([
-      loadImageTextureOffline(TRIM_ALBEDO_URL, 'jr-station/trim-albedo', true, maxAniso),
-      loadImageTextureOffline(TRIM_NORMAL_URL, 'jr-station/trim-normal', false, maxAniso),
-      loadImageTextureOffline(TRIM_ORM_URL, 'jr-station/trim-orm', false, maxAniso),
-      loadGlbGroupOffline(E233_GLB_URL, 'jr-e233-car-module'),
-      loadGlbGroupOffline(CANOPY_GLB_URL, 'jr-canopy-truss-bay'),
-      loadGlbGroupOffline(SCREEN_DOOR_GLB_URL, 'jr-screen-door-bay'),
-      loadGlbGroupOffline(PROPS_CLEAN_GLB_URL, 'jr-props-clean'),
-      loadGlbGroupOffline(PROPS_RUINED_GLB_URL, 'jr-props-ruined'),
-    ]);
+  const [
+    albedo,
+    normal,
+    orm,
+    e233Car,
+    canopyBay,
+    screenDoorBay,
+    cleanPropsPack,
+    ruinedPropsPack,
+    overpassConcourse,
+    tokyoBuildingsPack,
+  ] = await Promise.all([
+    loadImageTextureOffline(TRIM_ALBEDO_URL, 'jr-station/trim-albedo', true, maxAniso),
+    loadImageTextureOffline(TRIM_NORMAL_URL, 'jr-station/trim-normal', false, maxAniso),
+    loadImageTextureOffline(TRIM_ORM_URL, 'jr-station/trim-orm', false, maxAniso),
+    loadGlbGroupOffline(E233_GLB_URL, 'jr-e233-car-module'),
+    loadGlbGroupOffline(CANOPY_GLB_URL, 'jr-canopy-truss-bay'),
+    loadGlbGroupOffline(SCREEN_DOOR_GLB_URL, 'jr-screen-door-bay'),
+    loadGlbGroupOffline(PROPS_CLEAN_GLB_URL, 'jr-props-clean'),
+    loadGlbGroupOffline(PROPS_RUINED_GLB_URL, 'jr-props-ruined'),
+    loadGlbGroupOffline(OVERPASS_GLB_URL, 'jr-overpass-concourse'),
+    loadGlbGroupOffline(TOKYO_BUILDINGS_GLB_URL, 'jr-tokyo-buildings-kit'),
+  ]);
 
   const trimTextures: StationTrimTextures = {
     albedo,
@@ -618,12 +738,23 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
     },
   };
 
+  const moduleEntries: ReadonlyArray<readonly [THREE.Group, ContactModeTag]> = [
+    [e233Car, 'clean-gasket'],
+    [canopyBay, 'weathered-rest'],
+    [screenDoorBay, 'clean-gasket'],
+    [cleanPropsPack, 'clean-gasket'],
+    [ruinedPropsPack, 'weathered-rest'],
+    [overpassConcourse, 'weathered-rest'],
+    [tokyoBuildingsPack, 'weathered-rest'],
+  ];
+
   const nodeMatCache = new Map<string, MeshStandardNodeMaterial>();
   const customTrimMats: MeshStandardNodeMaterial[] = [];
 
-  if (shouldUpgrade) {
-    for (const grp of [e233Car, canopyBay, screenDoorBay, cleanPropsPack, ruinedPropsPack]) {
-      upgradeGroupMaterialsToNode(grp, trimTextures, nodeMatCache);
+  for (const [grp, fallbackMode] of moduleEntries) {
+    applyContactModeTags(grp, fallbackMode);
+    if (shouldUpgrade) {
+      upgradeGroupMaterialsToNode(grp, trimTextures, nodeMatCache, fallbackMode);
     }
   }
 
@@ -632,6 +763,8 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
   const psdMeta = measureGroupMeta('jr-screen-door-bay', screenDoorBay);
   const cleanMeta = measureGroupMeta('jr-props-clean', cleanPropsPack);
   const ruinedMeta = measureGroupMeta('jr-props-ruined', ruinedPropsPack);
+  const overpassMeta = measureGroupMeta('jr-overpass-concourse', overpassConcourse);
+  const tokyoBuildingsMeta = measureGroupMeta('jr-tokyo-buildings-kit', tokyoBuildingsPack);
 
   return {
     trimTextures,
@@ -641,6 +774,8 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
       screenDoorBay,
       cleanPropsPack,
       ruinedPropsPack,
+      overpassConcourse,
+      tokyoBuildingsPack,
     },
     stats: {
       totalTriangles:
@@ -648,12 +783,16 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
         canopyMeta.triangles +
         psdMeta.triangles +
         cleanMeta.triangles +
-        ruinedMeta.triangles,
+        ruinedMeta.triangles +
+        overpassMeta.triangles +
+        tokyoBuildingsMeta.triangles,
       e233Car: e233Meta,
       canopyBay: canopyMeta,
       screenDoorBay: psdMeta,
       cleanPropsPack: cleanMeta,
       ruinedPropsPack: ruinedMeta,
+      overpassConcourse: overpassMeta,
+      tokyoBuildingsPack: tokyoBuildingsMeta,
     },
     createE233Car(): THREE.Group {
       return e233Car.clone(true);
@@ -670,6 +809,15 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
     createRuinedProp(id: RuinedPropId): THREE.Group {
       return cloneSubPrefabCentered(ruinedPropsPack, RUINED_PROP_NODE_NAMES[id]);
     },
+    createOverpassConcourse(): THREE.Group {
+      return overpassConcourse.clone(true);
+    },
+    createOverpassPart(id: OverpassPartId): THREE.Group {
+      return cloneSubPrefabCentered(overpassConcourse, OVERPASS_PART_NODE_NAMES[id]);
+    },
+    createTokyoBuilding(id: TokyoBuildingId): THREE.Group {
+      return cloneSubPrefabCentered(tokyoBuildingsPack, TOKYO_BUILDING_NODE_NAMES[id]);
+    },
     createTrimMaterial(band: TrimBandId, opts: CreateTrimMaterialOptions = {}): MeshStandardNodeMaterial {
       const [vLo, vHi] = STATION_TRIM_UV_BANDS_GLTF[band];
       const uScale = opts.uScale ?? 1.0;
@@ -678,10 +826,13 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
       const mappedUv = vec2(baseUv.x.mul(uScale), baseUv.y.mul(vScale).fract().mul(vHi - vLo).add(vLo));
       const opticalClass: OpticalClassTag =
         band === 'corrugated_roof' || band === 'brushed_stainless' ? 'metal' : 'dielectric';
+      const contactMode: ContactModeTag =
+        band === 'concrete_tile' || band === 'corrugated_roof' ? 'weathered-rest' : 'clean-gasket';
       const mat = buildTrimNodeMaterial(
         opts.name ?? `jr_trim_${band}`,
         band,
         opticalClass,
+        contactMode,
         trimTextures,
         opts.normalScale ?? 1.0,
         mappedUv,
@@ -693,7 +844,7 @@ export async function loadStationKit(options: LoadStationKitOptions = {}): Promi
       trimTextures.dispose();
       for (const m of nodeMatCache.values()) m.dispose();
       for (const m of customTrimMats) m.dispose();
-      for (const grp of [e233Car, canopyBay, screenDoorBay, cleanPropsPack, ruinedPropsPack]) {
+      for (const [grp] of moduleEntries) {
         grp.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
             obj.geometry.dispose();

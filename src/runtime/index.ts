@@ -192,6 +192,8 @@ export {
   wireMaterialToWorldCouplingField,
   bakeInstanceVariationAttribute,
   instanceVariationNode,
+  computeTwoBodyColoredContactAO,
+  type ContactCouplingMode,
   type WorldCouplingFieldOptions,
   type WorldCouplingFieldBounds,
   type WorldCouplingFieldStats,

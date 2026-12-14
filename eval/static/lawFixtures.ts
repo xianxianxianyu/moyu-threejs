@@ -11,6 +11,7 @@ export interface LawFixtureCase {
   readonly expectedOwner?: 'GEOMETRY' | 'LAYOUT' | 'MATERIAL' | 'LIGHT';
   readonly datum: DatumSpec;
   readonly styleSources?: readonly StyleSourceInput[];
+  readonly sceneSources?: readonly StyleSourceInput[];
   readonly build: () => THREE.Group;
 }
 
@@ -204,22 +205,22 @@ export function buildPositiveStationBayGroup(): THREE.Group {
   const root = new THREE.Group();
   root.name = 'jr_station_bay_root';
 
-  // 1. Root ground slab (Y: -0.60 .. 0.00, X: -5.2 .. +4.4, Z: -6.5 .. +6.5)
+  // 1. Root ground slab (Y: -0.10 .. 0.00, X: -5.2 .. +4.4, Z: -6.5 .. +6.5 -> 50mm embedded in 360deg ground skirt)
   addSolidPart(root, {
     name: 'track_ballast_bed',
-    size: [9.6, 0.6, 13.0],
-    pos: [-0.4, -0.3, 0],
-    chamfer: 0.03,
+    size: [9.6, 0.1, 13.0],
+    pos: [-0.4, -0.05, 0],
+    chamfer: 0.025,
     attachment: 'ground',
     colorHex: 0x5c5852,
     roughness: 0.88,
   });
 
-  // 1b. Horizon ground skirt + distant stepped viaduct wall closing 100% of hero sub-horizon rays (horizonClosure: true)
+  // 1b. Continuous 360deg omnidirectional ground skirt + distant stepped viaduct + perimeter horizon walls
   addSolidPart(root, {
     name: 'urban_ground_skirt',
-    size: [62.0, 0.52, 40.0],
-    pos: [-8.0, -0.3, -26.45], // Z: [-46.45, -6.45] -> 50mm overlap with track_ballast_bed
+    size: [196.0, 0.6, 196.0],
+    pos: [-2.0, -0.35, -2.0], // Y: [-0.65, -0.05], X: [-100, +96], Z: [-100, +96]
     chamfer: 0.04,
     attachment: 'ground',
     colorHex: 0x55514b,
@@ -228,12 +229,52 @@ export function buildPositiveStationBayGroup(): THREE.Group {
   addSolidPart(root, {
     name: 'horizon_viaduct_backdrop',
     size: [61.6, 5.4, 1.2],
-    pos: [-8.0, 2.61, -45.8], // Y: [-0.09, +5.31] -> 50mm anchored into urban_ground_skirt (top -0.04m)
+    pos: [-8.0, 2.6, -45.8], // Y: [-0.10, +5.30] -> 50mm anchored into urban_ground_skirt (top -0.05m)
     chamfer: 0.06,
     attachment: 'anchor',
     supportParent: 'urban_ground_skirt',
     colorHex: 0x9b968c,
     roughness: 0.8,
+  });
+  addSolidPart(root, {
+    name: 'horizon_ring_north',
+    size: [196.0, 6.5, 1.2],
+    pos: [-2.0, 3.15, -99.4],
+    chamfer: 0.08,
+    attachment: 'anchor',
+    supportParent: 'urban_ground_skirt',
+    colorHex: 0x8f8a80,
+    roughness: 0.82,
+  });
+  addSolidPart(root, {
+    name: 'horizon_ring_south',
+    size: [196.0, 6.5, 1.2],
+    pos: [-2.0, 3.15, 95.4],
+    chamfer: 0.08,
+    attachment: 'anchor',
+    supportParent: 'urban_ground_skirt',
+    colorHex: 0x8f8a80,
+    roughness: 0.82,
+  });
+  addSolidPart(root, {
+    name: 'horizon_ring_west',
+    size: [1.2, 6.5, 193.6],
+    pos: [-99.4, 3.15, -2.0],
+    chamfer: 0.08,
+    attachment: 'anchor',
+    supportParent: 'urban_ground_skirt',
+    colorHex: 0x8f8a80,
+    roughness: 0.82,
+  });
+  addSolidPart(root, {
+    name: 'horizon_ring_east',
+    size: [1.2, 6.5, 193.6],
+    pos: [95.4, 3.15, -2.0],
+    chamfer: 0.08,
+    attachment: 'anchor',
+    supportParent: 'urban_ground_skirt',
+    colorHex: 0x8f8a80,
+    roughness: 0.82,
   });
 
   // 2. Elevated platform deck (Y: -0.04 .. +1.10 -> 40mm embed into ballast, top +1.10m)
@@ -670,10 +711,17 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     datum: { ...baseDatum, sceneId: 'neg_sub_horizon_void_leak' },
     build: () => {
       const g = buildPositiveStationBayGroup();
-      const skirt = g.getObjectByName('urban_ground_skirt');
-      const backdrop = g.getObjectByName('horizon_viaduct_backdrop');
-      if (skirt) g.remove(skirt);
-      if (backdrop) g.remove(backdrop);
+      for (const name of [
+        'urban_ground_skirt',
+        'horizon_viaduct_backdrop',
+        'horizon_ring_north',
+        'horizon_ring_south',
+        'horizon_ring_west',
+        'horizon_ring_east',
+      ]) {
+        const obj = g.getObjectByName(name);
+        if (obj) g.remove(obj);
+      }
       g.updateMatrixWorld(true);
       return g;
     },
@@ -768,9 +816,113 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     build: () => buildPositiveStationBayGroup(),
   };
 
+  // 13. NEW Positive (Law v4): World-space camera-invariant baking + showcase camera setup (zero false positives)
+  const posWorldSpaceCameraInvariant: LawFixtureCase = {
+    id: 'pos_world_space_camera_invariant_baking',
+    expectPass: true,
+    datum: { ...baseDatum, sceneId: 'pos_world_space_camera_invariant_baking' },
+    sceneSources: [
+      {
+        filePath: 'src/scenes/test-good-baking/scene.ts',
+        sourceText: `
+          import * as THREE from 'three';
+          import { bakeAutoContactOcclusion } from '@/runtime';
+
+          export function bakeWorldSpaceContactAo(root: THREE.Object3D): void {
+            bakeAutoContactOcclusion(root, {
+              radius: 0.14,
+              seamRadius: 0.045,
+              minOcclusion: 0.16,
+            });
+          }
+
+          export function buildScene(datum: { cameras: { hero: { pos: number[]; target: number[]; fov: number } } }) {
+            const root = new THREE.Group();
+            bakeWorldSpaceContactAo(root);
+            const cam = new THREE.PerspectiveCamera(datum.cameras.hero.fov, 16 / 9, 0.2, 220);
+            cam.position.set(datum.cameras.hero.pos[0], datum.cameras.hero.pos[1], datum.cameras.hero.pos[2]);
+            return { root, cam };
+          }
+        `,
+      },
+    ],
+    build: () => buildPositiveStationBayGroup(),
+  };
+
+  // 14. NEW Negative 11 (Law v4): Hero-only skirt exposing floating rectangular island in oblique_45 / 360deg roam
+  const negFloatingIslandOblique360: LawFixtureCase = {
+    id: 'neg_floating_island_oblique_360',
+    expectPass: false,
+    expectedRule: 'OMNIDIRECTIONAL_HORIZON_CLOSURE',
+    expectedMesh: '<scene-horizon-360>',
+    expectedOwner: 'LAYOUT',
+    datum: { ...baseDatum, sceneId: 'neg_floating_island_oblique_360' },
+    build: () => {
+      const g = buildPositiveStationBayGroup();
+      for (const name of [
+        'urban_ground_skirt',
+        'horizon_ring_north',
+        'horizon_ring_south',
+        'horizon_ring_west',
+        'horizon_ring_east',
+      ]) {
+        const obj = g.getObjectByName(name);
+        if (obj) g.remove(obj);
+      }
+      // Hero-narrow skirt ONLY covering -Z frustum while leaving +X, -X, +Z open to void under oblique_45 / 360deg roam!
+      addSolidPart(g, {
+        name: 'urban_ground_skirt',
+        size: [62.0, 0.52, 40.0],
+        pos: [-8.0, -0.31, -26.45],
+        chamfer: 0.04,
+        attachment: 'ground',
+        colorHex: 0x55514b,
+        roughness: 0.9,
+      });
+      g.updateMatrixWorld(true);
+      return g;
+    },
+  };
+
+  // 15. NEW Negative 12 (Law v4): Camera-dependent geometry subdivision & vertex AO baking (`NO_CAMERA_DEPENDENT_SCENE_BAKING`)
+  const negCameraDependentSceneBaking: LawFixtureCase = {
+    id: 'neg_camera_dependent_scene_baking',
+    expectPass: false,
+    expectedRule: 'NO_CAMERA_DEPENDENT_SCENE_BAKING',
+    expectedMesh: 'src/scenes/test-bad-baking/scene.ts',
+    expectedOwner: 'GEOMETRY',
+    datum: { ...baseDatum, sceneId: 'neg_camera_dependent_scene_baking' },
+    sceneSources: [
+      {
+        filePath: 'src/scenes/test-bad-baking/scene.ts',
+        sourceText: `
+          import * as THREE from 'three';
+
+          function subdivideAndBakeScaleAwareContactAo(root: THREE.Object3D, datum: any): void {
+            const heroCam = new THREE.PerspectiveCamera(datum.cameras.hero.fov, 16 / 9, 0.1, 220);
+            const camInvWorld = heroCam.matrixWorldInverse.elements;
+            const cpx = heroCam.position.x;
+            root.traverse((obj) => {
+              if (!(obj instanceof THREE.Mesh)) return;
+              const dCam = Math.hypot(obj.position.x - cpx, obj.position.y, obj.position.z);
+              if (dCam > 37.0) return;
+              const vCount = obj.geometry.getAttribute('position').count;
+              const occ = new Float32Array(vCount).fill(1.0);
+              const edgePxSq = (camInvWorld[0] * 1280) ** 2;
+              if (edgePxSq > 9.0) occ[0] = 0.25;
+              obj.geometry.setAttribute('aAutoOcc', new THREE.Float32BufferAttribute(occ, 1));
+            });
+          }
+        `,
+      },
+    ],
+    build: () => buildPositiveStationBayGroup(),
+  };
+
   return [
     positive,
     posShiftInvariantStyleOp,
+    posWorldSpaceCameraInvariant,
     negPaperWall,
     negFloatingSign,
     negDeepCollision,
@@ -779,7 +931,9 @@ export function buildLawSelfTestFixtures(): readonly LawFixtureCase[] {
     negNanVertex,
     negOrthoBoxCanopy,
     negHorizonVoidLeak,
+    negFloatingIslandOblique360,
     negHardcodedWorldOffsetsStyleOp,
     negCoordTableStyleOp,
+    negCameraDependentSceneBaking,
   ];
 }

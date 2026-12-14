@@ -117,7 +117,7 @@ function canStartRegex(prev: Token | undefined): boolean {
   return false;
 }
 
-function tokenizeTs(src: string): Token[] {
+export function tokenizeTs(src: string): Token[] {
   const tokens: Token[] = [];
   const n = src.length;
   let i = 0;
@@ -1605,5 +1605,472 @@ export function buildHardcodedWorldCoordFault(scanRes: StyleSourceScanResult): F
       `Style operator "${scanRes.filePath}" hardcodes ${scanRes.hits.length} scene-specific world-coordinate offset(s)/gate(s) against positionWorld (${preview}${suffix}); ` +
       'reusable src/styles/ operators must stay shift-invariant and sample bound WorldCouplingField uniforms instead of fixed scene XYZ coordinates.',
     owner: 'MATERIAL',
+  };
+}
+
+export interface CameraDependentBakeHit {
+  readonly line: number;
+  readonly column: number;
+  readonly kind: 'camera-matrix-proj' | 'hero-camera-ref' | 'camera-distance-cutoff';
+  readonly scopeName: string;
+  readonly snippet: string;
+  readonly reason: string;
+}
+
+export interface CameraDependentBakeScanResult {
+  readonly filePath: string;
+  readonly pass: boolean;
+  readonly hits: readonly CameraDependentBakeHit[];
+}
+
+interface FunctionScopeSpan {
+  readonly name: string;
+  readonly startIdx: number;
+  readonly endIdx: number;
+  readonly parentIdx: number | null;
+}
+
+function findMatchingBraceToken(tokens: readonly Token[], openBraceIdx: number): number {
+  let depth = 0;
+  for (let i = openBraceIdx; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.kind === 'punct') {
+      if (t.text === '{') depth++;
+      else if (t.text === '}') {
+        depth--;
+        if (depth === 0) return i;
+      }
+    }
+  }
+  return tokens.length - 1;
+}
+
+function extractFunctionScopeSpans(tokens: readonly Token[]): FunctionScopeSpan[] {
+  const spans: FunctionScopeSpan[] = [];
+  const activeStack: Array<{ spanIdx: number; endIdx: number }> = [];
+
+  for (let i = 0; i < tokens.length; i++) {
+    while (activeStack.length > 0 && i > activeStack[activeStack.length - 1].endIdx) {
+      activeStack.pop();
+    }
+    const t = tokens[i];
+
+    if (t.kind === 'ident' && t.text === 'function') {
+      const nameTok = tokens[i + 1];
+      let k = i + 1;
+      if (nameTok?.kind === 'ident') k++;
+      while (k < tokens.length && tokens[k]?.text !== '(' && tokens[k]?.text !== ';') k++;
+      if (tokens[k]?.text === '(') {
+        let pDepth = 0;
+        while (k < tokens.length) {
+          if (tokens[k].text === '(') pDepth++;
+          else if (tokens[k].text === ')') {
+            pDepth--;
+            if (pDepth === 0) {
+              k++;
+              break;
+            }
+          }
+          k++;
+        }
+        // Skip optional return type up to `{`
+        while (k < tokens.length && tokens[k]?.text !== '{' && tokens[k]?.text !== ';') k++;
+        if (tokens[k]?.text === '{') {
+          const endIdx = findMatchingBraceToken(tokens, k);
+          const parentIdx = activeStack.length > 0 ? activeStack[activeStack.length - 1].spanIdx : null;
+          const spanIdx = spans.length;
+          spans.push({
+            name: nameTok?.kind === 'ident' ? nameTok.text : '<anonymous_fn>',
+            startIdx: k,
+            endIdx,
+            parentIdx,
+          });
+          activeStack.push({ spanIdx, endIdx });
+        }
+      }
+      continue;
+    }
+
+    if (
+      t.kind === 'ident' &&
+      (t.text === 'const' || t.text === 'let') &&
+      tokens[i + 1]?.kind === 'ident'
+    ) {
+      const fnName = tokens[i + 1].text;
+      let eqIdx = i + 2;
+      let dA = 0;
+      let dP = 0;
+      let dB = 0;
+      let dC = 0;
+      while (eqIdx < tokens.length) {
+        const tk = tokens[eqIdx];
+        if (dA === 0 && dP === 0 && dB === 0 && dC === 0) {
+          if (tk.kind === 'punct' && tk.text === '=') break;
+          if (
+            (tk.kind === 'punct' && tk.text === ';') ||
+            (tk.kind === 'ident' && (tk.text === 'in' || tk.text === 'of'))
+          ) {
+            eqIdx = -1;
+            break;
+          }
+        }
+        if (tk.kind === 'punct') {
+          if (tk.text === '<') dA++;
+          else if (tk.text === '>') dA = Math.max(0, dA - 1);
+          else if (tk.text === '(') dP++;
+          else if (tk.text === ')') dP = Math.max(0, dP - 1);
+          else if (tk.text === '[') dB++;
+          else if (tk.text === ']') dB = Math.max(0, dB - 1);
+          else if (tk.text === '{') dC++;
+          else if (tk.text === '}') dC = Math.max(0, dC - 1);
+        }
+        eqIdx++;
+      }
+      if (eqIdx > 0 && tokens[eqIdx]?.text === '=') {
+        let probe = eqIdx + 1;
+        if (tokens[probe]?.kind === 'ident' && tokens[probe]?.text === 'async') probe++;
+        if (tokens[probe]?.text === '<') {
+          let aDepth = 0;
+          while (probe < tokens.length) {
+            if (tokens[probe].text === '<') aDepth++;
+            else if (tokens[probe].text === '>') {
+              aDepth--;
+              if (aDepth === 0) {
+                probe++;
+                break;
+              }
+            }
+            probe++;
+          }
+        }
+        if (tokens[probe]?.text === '(') {
+          let pDepth = 0;
+          while (probe < tokens.length) {
+            if (tokens[probe].text === '(') pDepth++;
+            else if (tokens[probe].text === ')') {
+              pDepth--;
+              if (pDepth === 0) {
+                probe++;
+                break;
+              }
+            }
+            probe++;
+          }
+          let arrowProbe = probe;
+          while (
+            arrowProbe < tokens.length &&
+            tokens[arrowProbe]?.text !== '=>' &&
+            tokens[arrowProbe]?.text !== ';' &&
+            tokens[arrowProbe]?.text !== '{'
+          ) {
+            arrowProbe++;
+          }
+          if (tokens[arrowProbe]?.text === '=>' && tokens[arrowProbe + 1]?.text === '{') {
+            const openBrace = arrowProbe + 1;
+            const endIdx = findMatchingBraceToken(tokens, openBrace);
+            const parentIdx = activeStack.length > 0 ? activeStack[activeStack.length - 1].spanIdx : null;
+            const spanIdx = spans.length;
+            spans.push({
+              name: fnName,
+              startIdx: openBrace,
+              endIdx,
+              parentIdx,
+            });
+            activeStack.push({ spanIdx, endIdx });
+          }
+        }
+      }
+    }
+  }
+
+  return spans;
+}
+
+const BAKE_SCOPE_NAME_RE = /(?:subdiv|bake.*(?:ao|occ|contact|seam)|contactAo|seamAo|vertexOcc)/i;
+const SUBDIV_CALLEE_RE = /^subdivide(?:LongEdges|Manifold)/i;
+const VERTEX_AO_ATTR_NAMES = new Set(['aAutoOcc', 'aIntraOcc', 'aVertexOcc']);
+const CAMERA_PROJ_SYMBOLS = new Set([
+  'camInvWorld',
+  'matrixWorldInverse',
+  'projectionMatrix',
+  'estimateProjectedScreenShare',
+  'pxPerMeterAt1m',
+  'pxPerMeter',
+  'edgePxSq',
+  'MAX_SEAM_PX',
+  'setFromProjectionMatrix',
+]);
+const CAMERA_DIST_VARS_RE = /^(?:dCam|camDist|distCam|distToCam|meshDistArr)$/i;
+
+function scopeIsGeometryOrAoBaker(
+  span: FunctionScopeSpan,
+  tokens: readonly Token[],
+): boolean {
+  if (BAKE_SCOPE_NAME_RE.test(span.name)) return true;
+
+  let hasVertexAoAttr = false;
+  let hasAttrWriteOrSubdiv = false;
+  let hasLoop = false;
+  let hasGeometryAssign = false;
+
+  for (let i = span.startIdx; i <= span.endIdx && i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.kind === 'ident' && SUBDIV_CALLEE_RE.test(t.text)) {
+      return true;
+    }
+    if (t.kind === 'string' && VERTEX_AO_ATTR_NAMES.has(t.text)) {
+      hasVertexAoAttr = true;
+    }
+    if (t.kind === 'ident' && (t.text === 'setAttribute' || t.text === 'occArr' || t.text === 'occOut')) {
+      hasAttrWriteOrSubdiv = true;
+    }
+    if (t.kind === 'ident' && (t.text === 'for' || t.text === 'while')) {
+      hasLoop = true;
+    }
+    if (
+      t.kind === 'ident' &&
+      t.text === 'geometry' &&
+      tokens[i - 1]?.text === '.' &&
+      tokens[i + 1]?.text === '='
+    ) {
+      hasGeometryAssign = true;
+    }
+  }
+
+  if (hasVertexAoAttr && hasAttrWriteOrSubdiv) return true;
+  if (hasLoop && hasGeometryAssign) return true;
+  return false;
+}
+
+/**
+ * Collect all `.ts` / `.tsx` scene files under `sceneDir` with paths relative to the worktree root.
+ */
+export function collectSceneBuilderSources(sceneDir: string): readonly StyleSourceInput[] {
+  const worktreeRoot = findWorktreeRootFromDir(sceneDir);
+  const files = listSceneTsEntries(sceneDir);
+  const out: StyleSourceInput[] = [];
+  for (const absPath of files) {
+    try {
+      const sourceText = fs.readFileSync(absPath, 'utf8');
+      const relPosix = path.relative(worktreeRoot, absPath).split(path.sep).join('/');
+      out.push({ filePath: relPosix, sourceText });
+    } catch {
+      // Skip unreadable file
+    }
+  }
+  return out;
+}
+
+/**
+ * Statically audit a scene TypeScript file for camera-frustum-dependent geometry subdivision or
+ * vertex Contact AO baking (`NO_CAMERA_DEPENDENT_SCENE_BAKING`).
+ *
+ * Seam subdivision and vertex AO (`aAutoOcc`) must be 100% world-space camera-invariant so
+ * scenes remain solid under arbitrary `oblique_45`, `360°` roam, and interactive camera orbits.
+ */
+export function scanSceneSourceForCameraDependentBaking(
+  sourceText: string,
+  filePath: string,
+): CameraDependentBakeScanResult {
+  const tokens = tokenizeTs(sourceText);
+  const spans = extractFunctionScopeSpans(tokens);
+
+  const bakingSpanIndices = new Set<number>();
+  for (let s = 0; s < spans.length; s++) {
+    if (scopeIsGeometryOrAoBaker(spans[s], tokens)) {
+      bakingSpanIndices.add(s);
+    }
+  }
+
+  // Propagate to top-level helper functions directly called from inside a baking scope
+  const spansByName = new Map<string, number[]>();
+  for (let s = 0; s < spans.length; s++) {
+    const name = spans[s].name;
+    const list = spansByName.get(name) ?? [];
+    list.push(s);
+    spansByName.set(name, list);
+  }
+  const propQueue = Array.from(bakingSpanIndices);
+  while (propQueue.length > 0) {
+    const sIdx = propQueue.shift()!;
+    const sp = spans[sIdx];
+    for (let i = sp.startIdx; i <= sp.endIdx && i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t.kind === 'ident' && tokens[i + 1]?.text === '(') {
+        const targets = spansByName.get(t.text);
+        if (targets) {
+          for (const tgt of targets) {
+            if (!bakingSpanIndices.has(tgt)) {
+              bakingSpanIndices.add(tgt);
+              propQueue.push(tgt);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Build non-overlapping token index ranges for all baking scopes (plus top-level residue if top-level does baking)
+  const ranges: Array<{ name: string; startIdx: number; endIdx: number }> = [];
+  for (const sIdx of bakingSpanIndices) {
+    const sp = spans[sIdx];
+    // Skip if an ancestor scope is already in bakingSpanIndices
+    let anc = sp.parentIdx;
+    let coveredByAncestor = false;
+    while (anc !== null) {
+      if (bakingSpanIndices.has(anc)) {
+        coveredByAncestor = true;
+        break;
+      }
+      anc = spans[anc].parentIdx;
+    }
+    if (!coveredByAncestor) {
+      ranges.push({ name: sp.name, startIdx: sp.startIdx, endIdx: sp.endIdx });
+    }
+  }
+
+  const hits: CameraDependentBakeHit[] = [];
+  const seenOffsets = new Set<number>();
+
+  const pushHit = (
+    tokIdx: number,
+    endTokIdx: number,
+    kind: CameraDependentBakeHit['kind'],
+    scopeName: string,
+    reason: string,
+  ): void => {
+    const startTok = tokens[tokIdx];
+    const endTok = tokens[Math.min(tokens.length - 1, endTokIdx)];
+    if (!startTok || !endTok) return;
+    if (seenOffsets.has(startTok.offset)) return;
+    seenOffsets.add(startTok.offset);
+    const raw = sourceText.slice(startTok.offset, endTok.endOffset).replace(/\s+/g, ' ').trim();
+    const snippet = raw.length > 72 ? `${raw.slice(0, 69)}...` : raw;
+    hits.push({
+      line: startTok.line,
+      column: startTok.column,
+      kind,
+      scopeName,
+      snippet,
+      reason,
+    });
+  };
+
+  for (const range of ranges) {
+    for (let i = range.startIdx; i <= range.endIdx && i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t.kind !== 'ident') continue;
+
+      // 1. Camera matrix / screen-space projection dependencies inside geometry/AO baking
+      if (CAMERA_PROJ_SYMBOLS.has(t.text)) {
+        pushHit(
+          i,
+          i,
+          'camera-matrix-proj',
+          range.name,
+          `camera-dependent projection symbol "${t.text}" inside "${range.name}"`,
+        );
+        continue;
+      }
+      if (
+        (t.text === 'project' || t.text === 'unproject') &&
+        tokens[i - 1]?.text === '.' &&
+        tokens[i + 1]?.text === '('
+      ) {
+        pushHit(
+          Math.max(range.startIdx, i - 2),
+          i + 1,
+          'camera-matrix-proj',
+          range.name,
+          `camera ".${t.text}()" screen projection inside "${range.name}"`,
+        );
+        continue;
+      }
+
+      // 2. References to `cameras.hero` inside geometry/AO baking
+      if (t.text === 'cameras' && tokens[i + 1]?.text === '.' && tokens[i + 2]?.text === 'hero') {
+        const startI = tokens[i - 1]?.text === '.' && i >= 2 ? i - 2 : i;
+        pushHit(
+          startI,
+          i + 2,
+          'hero-camera-ref',
+          range.name,
+          `hero camera reference "cameras.hero" inside "${range.name}"`,
+        );
+        continue;
+      }
+
+      // 3. Camera distance cutoffs (e.g. `dCam > 37.0`, `meshDistArr[i] > 38.5`, `dist <= 40`)
+      if (CAMERA_DIST_VARS_RE.test(t.text)) {
+        let j = i + 1;
+        if (tokens[j]?.text === '[') {
+          while (j <= range.endIdx && tokens[j]?.text !== ']') j++;
+          j++;
+        }
+        const op = tokens[j];
+        const rhs = tokens[j + 1];
+        if (
+          op?.kind === 'punct' &&
+          (op.text === '<' || op.text === '<=' || op.text === '>' || op.text === '>=') &&
+          rhs?.kind === 'number'
+        ) {
+          pushHit(
+            i,
+            j + 1,
+            'camera-distance-cutoff',
+            range.name,
+            `camera distance cutoff "${t.text} ${op.text} ${rhs.text}" inside "${range.name}"`,
+          );
+          continue;
+        }
+      }
+      if (
+        t.text === 'distanceTo' &&
+        tokens[i - 1]?.text === '.' &&
+        tokens[i + 1]?.text === '(' &&
+        tokens[i + 2]?.kind === 'ident' &&
+        /cam/i.test(tokens[i + 2].text)
+      ) {
+        pushHit(
+          Math.max(range.startIdx, i - 2),
+          i + 3,
+          'camera-distance-cutoff',
+          range.name,
+          `camera distance measurement ".distanceTo(${tokens[i + 2].text})" inside "${range.name}"`,
+        );
+      }
+    }
+  }
+
+  return {
+    filePath,
+    pass: hits.length === 0,
+    hits,
+  };
+}
+
+export function buildCameraDependentBakingFault(scanRes: CameraDependentBakeScanResult): Fault {
+  const preview = scanRes.hits
+    .slice(0, 4)
+    .map((h) => `L${h.line} \`${h.snippet}\``)
+    .join(', ');
+  const extraCount = Math.max(0, scanRes.hits.length - 4);
+  const suffix = extraCount > 0 ? ` (+${extraCount} more)` : '';
+  return {
+    stage: 'LAW',
+    rule: 'NO_CAMERA_DEPENDENT_SCENE_BAKING',
+    status: 'FAIL',
+    mesh: scanRes.filePath,
+    measured: {
+      cameraDependentBakeHits: scanRes.hits.length,
+      firstLine: scanRes.hits[0]?.line ?? 0,
+    },
+    expectedBand: {
+      cameraDependentBakeHits: 0,
+    },
+    physicalCause:
+      `Scene builder "${scanRes.filePath}" uses ${scanRes.hits.length} camera-frustum / hero-camera dependency(ies) inside geometry subdivision or vertex Contact AO baking (${preview}${suffix}); ` +
+      'seam subdivision and Contact AO (aAutoOcc) must be 100% world-space camera-invariant.',
+    owner: 'GEOMETRY',
   };
 }

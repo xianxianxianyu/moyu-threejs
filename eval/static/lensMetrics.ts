@@ -1,5 +1,8 @@
+import { evaluateBoundaryColorContinuity } from './lensChecks';
 import type {
+  AttachmentKind,
   BBoxPx,
+  ContactMode,
   Fault,
   LensInstanceFamilyAudit,
   LensObjectAudit,
@@ -23,6 +26,8 @@ export interface RegisteredLensObject {
   readonly material: string;
   readonly opticalClass: OpticalClass;
   readonly isSolid: boolean;
+  readonly attachment?: AttachmentKind;
+  readonly contactMode?: ContactMode;
   readonly worldPos: Vec3Tuple;
 }
 
@@ -839,6 +844,44 @@ export function evaluateLensBuffers(params: {
       ambientIrrMed,
     });
   };
+
+  const screenShareByObj = new Map<number, number>();
+  const objectMedianAlbLinById = new Map<number, number>();
+  for (const reg of registered) {
+    const pxList = pixelsByObj.get(reg.objectId) ?? [];
+    screenShareByObj.set(reg.objectId, round3((pxList.length / totalPixels) * 100));
+    if (pxList.length > 0) {
+      const sampleStep = Math.max(1, Math.floor(pxList.length / 512));
+      const vals: number[] = [];
+      for (let i = 0; i < pxList.length; i += sampleStep) {
+        vals.push(albLinMap[pxList[i]]);
+      }
+      objectMedianAlbLinById.set(reg.objectId, quantile(Float64Array.from(vals).sort(), 0.5));
+    }
+  }
+
+  const boundaryEval = evaluateBoundaryColorContinuity({
+    width,
+    height,
+    profile,
+    regById,
+    screenShareByObj,
+    bboxByObj,
+    objectMedianAlbLinById,
+    idMap,
+    depthM,
+    normX,
+    normY,
+    normZ,
+    worldX,
+    worldY,
+    worldZ,
+    albLinMap,
+    beaLinMap,
+    beaRLinMap,
+    beaGLinMap,
+    beaBLinMap,
+  });
 
   const audits: LensObjectAudit[] = [];
   let objectsWithCheckedSilhouette = 0;
@@ -2187,6 +2230,7 @@ export function evaluateLensBuffers(params: {
       }
     }
 
+    const bMetrics = boundaryEval.metricsByObjectId.get(reg.objectId);
     audits.push({
       objectId: reg.objectId,
       mesh: reg.mesh,
@@ -2226,6 +2270,7 @@ export function evaluateLensBuffers(params: {
         strokeBlock4Delta,
         strokePixel1Noise,
         strokeCoherenceRatio,
+        ...(bMetrics ?? {}),
         relightBlackCrushShare,
         relightWhiteClipShare,
         relightMeanDelta,
@@ -2233,6 +2278,8 @@ export function evaluateLensBuffers(params: {
       },
     });
   }
+
+  faults.push(...boundaryEval.faults);
 
   // Fallback silhouette spread check if scene has >= 24 total high-contrast silhouette samples distributed across thin trusses (< 24 each)
   if (

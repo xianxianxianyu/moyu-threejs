@@ -12,6 +12,7 @@ const WORKTREE_ROOT = path.resolve(SCRIPT_DIR, '..');
 
 const PHOTOREAL_OUT_PNG = '/tmp/coupling-lookdev-photoreal.png';
 const ANIME_OUT_PNG = '/tmp/coupling-lookdev-anime.png';
+const TRIZONE_PROBE_OUT_PNG = '/tmp/coupling-trizone-probe.png';
 
 const SHADER_WARNING_RE =
   /webgl|webgpu|wgsl|glsl|shader|gl_|tint|dawn|metal|pipeline|uniform|attribute|feedback|invalid operation|invalid enum|invalid value|framebuffer|texture|binding|gpudevice|gpuvalidation|tsl|nodebuilder|materialnode|attributenode/i;
@@ -44,6 +45,9 @@ interface BenchRunReport {
   readonly instanceVarBakeMs: number;
   readonly lutBakeMs: number;
   readonly evaluatedMeshes: number;
+  readonly autoAoMs: number;
+  readonly refinedMeshes: number;
+  readonly addedSeamVertices: number;
   readonly steadyFps: number;
   readonly fpsSamples: number[];
   readonly stages: string[];
@@ -258,24 +262,33 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 import {
+  cameraViewMatrix,
   clamp,
+  dot,
   float,
   mix,
+  normalView,
   normalWorld,
   positionWorld,
   smoothstep,
   texture,
+  transformNormalByInverseViewMatrix,
   uv,
   vec3,
+  vec4,
 } from 'three/tsl';
 import { createPhysicalSkyPMREM } from '@/runtime/PhysicalSkyPMREM';
 import { createStaticShadowBaker } from '@/runtime/StaticShadowBaker';
 import { getVolumeNoiseLUT, lutFbm } from '@/runtime/VolumeNoiseLUT';
+import { autoContactAoNode, bakeAutoContactOcclusion } from '@/runtime/autoContactOcclusion';
 import {
   applyAnimeWatercolorCoupling,
   applyPhotorealMatterCoupling,
   bakeInstanceVariationAttribute,
   buildWorldCouplingField,
+  computeTwoBodyColoredContactAO,
+  wireMaterialToWorldCouplingField,
+  type ContactCouplingMode,
   type WorldCouplingFieldHandle,
 } from '@/runtime/WorldCouplingField';
 import {
@@ -348,6 +361,9 @@ interface BuiltTestSlice {
   readonly fieldBakeMs: number;
   readonly instanceVarBakeMs: number;
   readonly lutBakeMs: number;
+  readonly autoAoMs: number;
+  readonly refinedMeshes: number;
+  readonly addedSeamVertices: number;
   readonly dispose: () => void;
 }
 
@@ -531,6 +547,25 @@ function buildArchitecturalTestSlice(
     metalness: 0.04,
   });
 
+  const matScreenCap = new MeshStandardNodeMaterial({
+    color: isAnime ? '#e6ecf5' : '#e4eaf2',
+    roughness: 0.11,
+    metalness: 0.92,
+  });
+
+  const matMossRoot = new MeshStandardNodeMaterial({
+    color: isAnime ? '#4b8f48' : '#3d6e35',
+    roughness: 0.78,
+    metalness: 0.0,
+  });
+
+  const matSafetyPlanter = new MeshStandardNodeMaterial({
+    color: '#ef5318',
+    roughness: 0.36,
+    metalness: 0.05,
+  });
+  matSafetyPlanter.userData.bounceColor = '#ff5c1a';
+
   // 1. Trackbed ballast + flooded water-plane puddle + sleepers + rails (y = 0.0 .. 0.12)
   addMesh(new THREE.BoxGeometry(10.0, 0.24, 34.0), matBallast, [3.8, -0.12, -4.0], 'track_ballast_ground', 'ground', false);
   addMesh(new THREE.BoxGeometry(3.4, 0.03, 14.0), matWater, [2.75, 0.03, 1.5], 'trackside_water_puddle', 'water-plane', false);
@@ -681,6 +716,13 @@ function buildArchitecturalTestSlice(
     lowPanel.receiveShadow = true;
     doorGrp.add(lowPanel);
 
+    const capRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 2.18), matScreenCap);
+    capRail.position.set(0, 0.43, 0);
+    capRail.name = \`screen_door_cap_\${d}\`;
+    capRail.castShadow = true;
+    capRail.receiveShadow = true;
+    doorGrp.add(capRail);
+
     const glassPane = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.84, 2.05), matGlass);
     glassPane.position.set(0, 0.84, 0);
     glassPane.name = \`screen_door_glass_\${d}\`;
@@ -751,11 +793,26 @@ function buildArchitecturalTestSlice(
     root.add(puff);
   }
 
+  // 8b. Foreground organic-grow mossy tufts & saturated orange safety planter (tests Zone 1 fusion + downward bleed)
+  addMesh(new THREE.BoxGeometry(0.44, 0.32, 0.44), matSafetyPlanter, [-1.72, 1.34, 2.65], 'platform_orange_planter', 'rest');
+  for (let m = 0; m < 4; m++) {
+    const mx = -2.18 + (m % 2) * 0.28;
+    const mz = 3.05 + Math.floor(m / 2) * 0.26;
+    const tuft = addMesh(
+      new THREE.CylinderGeometry(0.11, 0.21, 0.34, 8),
+      matMossRoot,
+      [mx, 1.33, mz],
+      \`organic_moss_tuft_\${m}\`,
+      'rest',
+    );
+    tuft.scale.set(1.15, 1.0, 0.95);
+  }
+
   // Bake Instance Variation + World Coupling Field (< 25ms gate!)
   const ivarStats = bakeInstanceVariationAttribute(root);
   const field = buildWorldCouplingField(root);
 
-  // Upgrade procedural surface shaders with fine multi-scale detail (and Cross-Object Matter Coupling when coupled === true!)
+  // Upgrade procedural surface shaders with fine multi-scale detail (and Tri-Zone Matter Coupling when coupled === true!)
   const wireSurface = (
     mat: MeshStandardNodeMaterial | MeshPhysicalNodeMaterial,
     baseHex: string,
@@ -763,7 +820,14 @@ function buildArchitecturalTestSlice(
     baseMetal: number,
     noiseFreq: number,
     noiseAmp: number,
-    opts?: { wetness?: number; drip?: number; crevice?: number; bounce?: number },
+    opts?: {
+      wetness?: number;
+      drip?: number;
+      crevice?: number;
+      bounce?: number;
+      contactMode?: ContactCouplingMode;
+      normalBlendHeightMeters?: number;
+    },
   ) => {
     const c = new THREE.Color(baseHex);
     const n1 = lutFbm(positionWorld.mul(noiseFreq), 3);
@@ -772,93 +836,103 @@ function buildArchitecturalTestSlice(
     const baseCol = vec3(c.r, c.g, c.b).mul(clamp(micro, 0.62, 1.38));
     const baseR = clamp(float(baseRough).add(n2.mul(0.06)), 0.045, 1.0);
 
+    mat.colorNode = baseCol;
+    mat.roughnessNode = baseR;
+    mat.metalnessNode = float(baseMetal);
+
     if (!coupled) {
-      mat.colorNode = baseCol;
-      mat.roughnessNode = baseR;
-      mat.metalnessNode = float(baseMetal);
       mat.needsUpdate = true;
       return;
     }
 
-    const coupledOut = isAnime
-      ? applyAnimeWatercolorCoupling(field, {
-          color: baseCol,
-          roughness: baseR,
-          metalness: baseMetal,
-          worldPos: positionWorld,
-          worldNormal: normalWorld,
-          wetnessStrength: opts?.wetness ?? 1.0,
-          canopyAndDripStrength: opts?.drip ?? 1.0,
-          creviceMossStrength: opts?.crevice ?? 1.0,
-          groundBounceStrength: opts?.bounce ?? 0.55,
-        })
-      : applyPhotorealMatterCoupling(field, {
-          color: baseCol,
-          roughness: baseR,
-          metalness: baseMetal,
-          worldPos: positionWorld,
-          worldNormal: normalWorld,
-          wetnessStrength: opts?.wetness ?? 1.0,
-          dripStreakStrength: opts?.drip ?? 1.0,
-          creviceGrimeStrength: opts?.crevice ?? 1.0,
-          groundBounceStrength: opts?.bounce ?? 0.52,
-        });
-
-    mat.colorNode = coupledOut.color;
-    mat.roughnessNode = coupledOut.roughness;
-    mat.metalnessNode = coupledOut.metalness;
-    mat.needsUpdate = true;
+    wireMaterialToWorldCouplingField(mat, field, isAnime ? 'anime' : 'photoreal', {
+      contactMode: opts?.contactMode ?? 'weathered-rest',
+      normalBlendHeightMeters: opts?.normalBlendHeightMeters,
+      wetnessStrength: opts?.wetness ?? 1.0,
+      dripStreakStrength: opts?.drip ?? 1.0,
+      canopyAndDripStrength: opts?.drip ?? 1.0,
+      creviceGrimeStrength: opts?.crevice ?? 1.0,
+      creviceMossStrength: opts?.crevice ?? 1.0,
+      groundBounceStrength: opts?.bounce ?? (isAnime ? 0.55 : 0.52),
+    });
   };
 
   wireSurface(matPlatformFloor, isAnime ? '#e6bf82' : '#dfa65e', isAnime ? 0.36 : 0.17, 0.04, 2.4, isAnime ? 0.14 : 0.09, {
     wetness: 0.85,
     drip: 0.9,
     crevice: 1.05,
-    bounce: 0.15,
+    bounce: 0.25,
+    contactMode: 'weathered-rest',
   });
   wireSurface(matCurbConcrete, isAnime ? '#9aa3b8' : '#8c8983', 0.72, 0.04, 1.8, 0.15, {
     wetness: 1.35,
     drip: 1.15,
     crevice: 1.15,
     bounce: 0.55,
+    contactMode: 'weathered-rest',
   });
   wireSurface(matPillarConcrete, isAnime ? '#bcc4d8' : '#b7b3ac', 0.62, 0.05, 2.1, 0.14, {
     wetness: 1.1,
     drip: 1.35,
     crevice: 1.15,
     bounce: 0.75,
+    contactMode: 'weathered-rest',
   });
   wireSurface(matVendingBody, isAnime ? '#e6ecf7' : '#e4e6ea', 0.25, 0.12, 1.4, 0.05, {
     wetness: 0.9,
     drip: 0.85,
     crevice: 1.05,
     bounce: 0.88,
+    contactMode: 'clean-gasket',
   });
   wireSurface(matBinBody, isAnime ? '#ced7e8' : '#cacdd4', 0.34, 0.20, 2.0, 0.07, {
     wetness: 0.95,
     drip: 0.95,
     crevice: 1.15,
     bounce: 0.88,
+    contactMode: 'weathered-rest',
   });
   wireSurface(matBallast, isAnime ? '#5a6274' : '#4b4743', 0.86, 0.05, 5.5, 0.22, {
     wetness: 1.35,
     drip: 0.6,
     crevice: 1.2,
     bounce: 0.2,
+    contactMode: 'weathered-rest',
   });
   wireSurface(matScreenDoorFrame, isAnime ? '#cbd4e4' : '#c2c7d0', 0.28, 0.62, 1.6, 0.06, {
     wetness: 0.75,
     drip: 0.85,
     crevice: 0.9,
     bounce: 0.65,
+    contactMode: 'clean-gasket',
+  });
+  wireSurface(matScreenCap, isAnime ? '#e6ecf5' : '#e4eaf2', 0.11, 0.92, 1.4, 0.03, {
+    wetness: 0.5,
+    drip: 0.0,
+    crevice: 0.0,
+    bounce: 0.55,
+    contactMode: 'clean-gasket',
   });
   wireSurface(matTrainSteel, isAnime ? '#d0d9e8' : '#c8ced6', 0.20, 0.80, 1.2, 0.05, {
     wetness: 0.6,
     drip: 0.8,
     crevice: 0.7,
     bounce: 0.65,
+    contactMode: 'clean-gasket',
   });
-  wireSurface(matBenchWood, isAnime ? '#bc7e4c' : '#a1683b', 0.54, 0.04, 3.8, 0.13);
+  wireSurface(matBenchWood, isAnime ? '#bc7e4c' : '#a1683b', 0.54, 0.04, 3.8, 0.13, {
+    contactMode: 'weathered-rest',
+  });
+  wireSurface(matSafetyPlanter, '#ef5318', 0.36, 0.05, 2.8, 0.08, {
+    contactMode: 'weathered-rest',
+  });
+  wireSurface(matMossRoot, isAnime ? '#4b8f48' : '#3d6e35', 0.78, 0.0, 5.2, 0.16, {
+    contactMode: 'organic-grow',
+    normalBlendHeightMeters: 0.15,
+    wetness: 0.9,
+    crevice: 1.0,
+    bounce: 0.55,
+  });
 
   // Rich multi-hue painterly leaf stipple on tree crowns so Anime Kuwahara 3-8px gouache brushwork shines!
   {
@@ -888,6 +962,14 @@ function buildArchitecturalTestSlice(
     matFoliage.needsUpdate = true;
   }
 
+  const autoAoStats = coupled
+    ? bakeAutoContactOcclusion(root, {
+        refineContactSeams: true,
+        maxSeamEdgeMeters: 0.24,
+        seamProximityMeters: 0.25,
+      })
+    : null;
+
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.15, 160);
   camera.position.set(-3.15, 2.38, 6.35);
   camera.lookAt(0.55, 2.05, -2.8);
@@ -905,11 +987,591 @@ function buildArchitecturalTestSlice(
     fieldBakeMs: field.bakeMs,
     instanceVarBakeMs: ivarStats.elapsedMs,
     lutBakeMs: lut.bakeMs,
+    autoAoMs: autoAoStats?.elapsedMs ?? 0,
+    refinedMeshes: autoAoStats?.refinedMeshes ?? 0,
+    addedSeamVertices: autoAoStats?.addedSeamVertices ?? 0,
     dispose() {
       field.dispose();
       sky.dispose();
       signTex.dispose();
     },
+  };
+}
+
+function flipRowsTopDown(src: Uint8Array, w: number, h: number): Uint8Array {
+  const out = new Uint8Array(src.length);
+  const rowBytes = w * 4;
+  for (let y = 0; y < h; y++) {
+    out.set(src.subarray((h - 1 - y) * rowBytes, (h - y) * rowBytes), y * rowBytes);
+  }
+  return out;
+}
+
+function uint8ToB64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, Math.min(bytes.length, i + CHUNK))));
+  }
+  return btoa(parts.join(''));
+}
+
+async function readProbePixels(
+  renderer: WebGPURenderer,
+  activeBackend: string,
+  rt: THREE.RenderTarget,
+  w: number,
+  h: number,
+): Promise<Uint8Array> {
+  const raw = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h);
+  const bytes =
+    raw instanceof Uint8Array
+      ? raw
+      : new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+  return activeBackend === 'WebGL2' ? flipRowsTopDown(bytes, w, h) : new Uint8Array(bytes);
+}
+
+function sampleRgba01(buf: Uint8Array, w: number, h: number, px: number, py: number): [number, number, number] {
+  const cx = Math.max(0, Math.min(w - 1, Math.round(px)));
+  const cy = Math.max(0, Math.min(h - 1, Math.round(py)));
+  const o = (cy * w + cx) * 4;
+  return [buf[o] / 255, buf[o + 1] / 255, buf[o + 2] / 255];
+}
+
+function rgbLuma(rgb: readonly [number, number, number]): number {
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+interface Wave4A2ProbeReport {
+  readonly pass: boolean;
+  readonly failures: string[];
+  readonly metrics: Record<string, number | string | boolean>;
+  readonly trizoneBeautyRgbaB64?: string;
+  readonly trizoneWidth?: number;
+  readonly trizoneHeight?: number;
+}
+
+async function runWave4A2Probes(
+  renderer: WebGPURenderer,
+  activeBackend: string,
+  captureTrizoneBeauty: boolean,
+): Promise<Wave4A2ProbeReport> {
+  const failures: string[] = [];
+  const metrics: Record<string, number | string | boolean> = {};
+  const prevToneMapping = renderer.toneMapping;
+  const prevExposure = renderer.toneMappingExposure;
+  const prevColorSpace = renderer.outputColorSpace;
+
+  const rtW = 320;
+  const rtH = 140;
+  const rt = new THREE.RenderTarget(rtW, rtH, {
+    samples: 0,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: true,
+  });
+
+  const renderOrthoPass = async (
+    scene: THREE.Scene,
+    cam: THREE.Camera,
+    w: number,
+    h: number,
+  ): Promise<Uint8Array> => {
+    rt.setSize(w, h);
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    renderer.setRenderTarget(rt);
+    renderer.clear(true, true, true);
+    renderer.render(scene, cam);
+    return readProbePixels(renderer, activeBackend, rt, w, h);
+  };
+
+  let trizoneBeautyRgbaB64: string | undefined;
+  let trizoneWidth: number | undefined;
+  let trizoneHeight: number | undefined;
+
+  try {
+    // -------------------------------------------------------------------------
+    // Probe 1: Tri-Zone ContactCouplingMode on 22-deg tilted terracotta slab
+    // -------------------------------------------------------------------------
+    {
+      const pScene = new THREE.Scene();
+      pScene.background = new THREE.Color('#202632');
+      const tiltRad = (22 * Math.PI) / 180;
+
+      const groundMat = new MeshStandardNodeMaterial({
+        color: '#c85228',
+        roughness: 0.72,
+        metalness: 0.0,
+      });
+      const groundMesh = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 3.8), groundMat);
+      groundMesh.name = 'tilted_probe_ground';
+      groundMesh.userData.attachment = 'ground';
+      groundMesh.rotation.x = tiltRad;
+      groundMesh.position.set(0, -0.07 * Math.cos(tiltRad), -0.07 * Math.sin(tiltRad));
+      pScene.add(groundMesh);
+
+      const colA = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 1.2, 0.36),
+        new MeshStandardNodeMaterial({ color: '#548644', roughness: 0.74, metalness: 0.0 }),
+      );
+      colA.name = 'probe_col_organic_grow';
+      colA.userData.attachment = 'rest';
+      colA.position.set(-0.95, 0.45, 0.0);
+      pScene.add(colA);
+
+      const colB = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 1.2, 0.36),
+        new MeshStandardNodeMaterial({ color: '#b8bcc2', roughness: 0.64, metalness: 0.05 }),
+      );
+      colB.name = 'probe_col_weathered_rest';
+      colB.userData.attachment = 'rest';
+      colB.position.set(0.0, 0.45, 0.0);
+      pScene.add(colB);
+
+      const colC = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 1.2, 0.36),
+        new MeshStandardNodeMaterial({ color: '#cdd4dc', roughness: 0.18, metalness: 0.92 }),
+      );
+      colC.name = 'probe_col_clean_gasket';
+      colC.userData.attachment = 'rest';
+      colC.position.set(0.95, 0.45, 0.0);
+      pScene.add(colC);
+
+      const satProp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.48, 0.42),
+        new MeshStandardNodeMaterial({ color: '#1488ff', roughness: 0.4, metalness: 0.0 }),
+      );
+      satProp.name = 'probe_cyan_prop';
+      satProp.userData.attachment = 'rest';
+      satProp.position.set(-0.95, 0.35, 0.65);
+      pScene.add(satProp);
+
+      const sun = new THREE.DirectionalLight('#fff2da', 2.8);
+      sun.position.set(4, 6, 5);
+      pScene.add(sun);
+      pScene.add(new THREE.HemisphereLight('#9dc3f5', '#4b3b30', 0.75));
+
+      const field = buildWorldCouplingField(pScene);
+
+      // Check baked groundNormalAndBleedField at center (tilted 22 deg -> ny ~ 0.927, nz ~ 0.375)
+      const normImg = field.groundNormalAndBleedField.image as { data: Uint8Array; width: number; height: number };
+      const cIdx = (Math.floor(normImg.height / 2) * normImg.width + Math.floor(normImg.width / 2)) * 4;
+      const gnx = (normImg.data[cIdx] / 255) * 2 - 1;
+      const gny = (normImg.data[cIdx + 1] / 255) * 2 - 1;
+      const gnz = (normImg.data[cIdx + 2] / 255) * 2 - 1;
+      let maxBleedA = 0;
+      for (let i = 3; i < normImg.data.length; i += 4) {
+        if (normImg.data[i] / 255 > maxBleedA) maxBleedA = normImg.data[i] / 255;
+      }
+      metrics.probe1GroundNy = Number(gny.toFixed(3));
+      metrics.probe1GroundNz = Number(gnz.toFixed(3));
+      metrics.probe1MaxBleedA = Number(maxBleedA.toFixed(3));
+      if (gny < 0.85 || Math.abs(gnz) < 0.25) {
+        failures.push(\`Probe1: tilted groundNormal not captured (nx=\${gnx.toFixed(3)}, ny=\${gny.toFixed(3)}, nz=\${gnz.toFixed(3)})\`);
+      }
+      if (maxBleedA < 0.2) {
+        failures.push(\`Probe1: prop downward bleed alpha too small (\${maxBleedA.toFixed(3)})\`);
+      }
+
+      wireMaterialToWorldCouplingField(colA.material as MeshStandardNodeMaterial, field, 'photoreal', {
+        contactMode: 'organic-grow',
+        normalBlendHeightMeters: 0.16,
+      });
+      wireMaterialToWorldCouplingField(colB.material as MeshStandardNodeMaterial, field, 'photoreal', {
+        contactMode: 'weathered-rest',
+      });
+      wireMaterialToWorldCouplingField(colC.material as MeshStandardNodeMaterial, field, 'photoreal', {
+        contactMode: 'clean-gasket',
+      });
+
+      const ortho = new THREE.OrthographicCamera(-1.6, 1.6, 1.15, -0.25, 0.1, 20);
+      ortho.position.set(0, 0, 4.0);
+      ortho.lookAt(0, 0, 0);
+      ortho.updateMatrixWorld();
+
+      const worldXToPx = (wx: number) => ((wx - -1.6) / 3.2) * rtW;
+      const worldYToPx = (wy: number) => ((1.15 - wy) / 1.4) * rtH;
+      const pxA = worldXToPx(-0.95);
+      const pxB = worldXToPx(0.0);
+      const pxC = worldXToPx(0.95);
+      const pyRoot = worldYToPx(-0.052);
+      const pyLow = worldYToPx(-0.015);
+      const pyMid = worldYToPx(0.65);
+
+      // Hide cyan prop so front faces of all 3 columns are cleanly visible
+      satProp.visible = false;
+
+      if (captureTrizoneBeauty) {
+        const probeSky = createPhysicalSkyPMREM(renderer, {
+          preset: 'golden-hour',
+          sunAzimuthDeg: 45,
+          sunElevationDeg: 28,
+          scene: pScene,
+          applyBackground: false,
+          environmentIntensity: 0.95,
+        });
+        const beautyCam = new THREE.PerspectiveCamera(36, 480 / 260, 0.1, 30);
+        beautyCam.position.set(0.15, 0.72, 3.25);
+        beautyCam.lookAt(0, 0.36, 0);
+        beautyCam.updateMatrixWorld();
+        trizoneWidth = 480;
+        trizoneHeight = 260;
+        rt.setSize(trizoneWidth, trizoneHeight);
+        renderer.toneMapping = THREE.AgXToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.setRenderTarget(rt);
+        renderer.clear(true, true, true);
+        renderer.render(pScene, beautyCam);
+        const bPx = await readProbePixels(renderer, activeBackend, rt, trizoneWidth, trizoneHeight);
+        trizoneBeautyRgbaB64 = uint8ToB64(bPx);
+        pScene.environment = null;
+        probeSky.dispose();
+      }
+
+      const cols = [colA, colB, colC];
+      const origMats = cols.map((c) => c.material as MeshStandardNodeMaterial);
+      const tempMats: THREE.Material[] = [];
+
+      // Diagnostic 1a: WorldNormal pass
+      for (let i = 0; i < cols.length; i++) {
+        const om = origMats[i];
+        const m = new MeshBasicNodeMaterial();
+        const nw = om.normalNode
+          ? transformNormalByInverseViewMatrix(om.normalNode, cameraViewMatrix).normalize()
+          : normalWorld.normalize();
+        m.outputNode = vec4(clamp(nw.mul(0.5).add(0.5), 0, 1), 1.0);
+        cols[i].material = m;
+        tempMats.push(m);
+      }
+      const normPx = await renderOrthoPass(pScene, ortho, rtW, rtH);
+      const colANormRoot = sampleRgba01(normPx, rtW, rtH, pxA, pyRoot)[1] * 2 - 1;
+      const colANormMid = sampleRgba01(normPx, rtW, rtH, pxA, pyMid)[1] * 2 - 1;
+      const colCNormRoot = sampleRgba01(normPx, rtW, rtH, pxC, pyRoot)[1] * 2 - 1;
+      metrics.probe1OrganicRootNy = Number(colANormRoot.toFixed(3));
+      metrics.probe1OrganicMidNy = Number(colANormMid.toFixed(3));
+      metrics.probe1CleanRootNy = Number(colCNormRoot.toFixed(3));
+      if (colANormRoot <= 0.4 || Math.abs(colANormMid) >= 0.15) {
+        failures.push(\`Probe1: organic-grow normal fusion failed (rootNy=\${colANormRoot.toFixed(3)}, midNy=\${colANormMid.toFixed(3)})\`);
+      }
+      if (Math.abs(colCNormRoot) >= 0.08) {
+        failures.push(\`Probe1: clean-gasket bent normal (rootNy=\${colCNormRoot.toFixed(3)})\`);
+      }
+
+      // Diagnostic 1b: Coupled Albedo pass
+      for (let i = 0; i < cols.length; i++) {
+        const om = origMats[i];
+        const m = new MeshBasicNodeMaterial();
+        m.outputNode = vec4(clamp(om.colorNode!, 0, 1), 1.0);
+        cols[i].material = m;
+        tempMats.push(m);
+      }
+      const albPx = await renderOrthoPass(pScene, ortho, rtW, rtH);
+      const aRootRgb = sampleRgba01(albPx, rtW, rtH, pxA, pyRoot);
+      const aMidRgb = sampleRgba01(albPx, rtW, rtH, pxA, pyMid);
+      const bLowRgb = sampleRgba01(albPx, rtW, rtH, pxB, pyLow);
+      const bMidRgb = sampleRgba01(albPx, rtW, rtH, pxB, pyMid);
+      metrics.probe1OrganicRootRMinusG = Number((aRootRgb[0] - aRootRgb[1]).toFixed(3));
+      metrics.probe1OrganicMidGMinusR = Number((aMidRgb[1] - aMidRgb[0]).toFixed(3));
+      metrics.probe1WeatheredWarmShift = Number(((bLowRgb[0] - bLowRgb[2]) - (bMidRgb[0] - bMidRgb[2])).toFixed(3));
+      if (aRootRgb[0] - aRootRgb[1] < 0.08 || aMidRgb[1] <= aMidRgb[0]) {
+        failures.push(\`Probe1: organic-grow root albedo fusion failed (rootR-G=\${(aRootRgb[0] - aRootRgb[1]).toFixed(3)}, midG-R=\${(aMidRgb[1] - aMidRgb[0]).toFixed(3)})\`);
+      }
+      if ((bLowRgb[0] - bLowRgb[2]) - (bMidRgb[0] - bMidRgb[2]) < 0.02) {
+        failures.push(\`Probe1: weathered-rest ground-matched seam deposit too weak (\${metrics.probe1WeatheredWarmShift})\`);
+      }
+
+      // Diagnostic 1c: Roughness pass (clean-gasket metalness protection)
+      for (let i = 0; i < cols.length; i++) {
+        const om = origMats[i];
+        const m = new MeshBasicNodeMaterial();
+        m.outputNode = vec4(vec3(clamp(om.roughnessNode!, 0, 1)), 1.0);
+        cols[i].material = m;
+        tempMats.push(m);
+      }
+      const roughPx = await renderOrthoPass(pScene, ortho, rtW, rtH);
+      const cRoughLow = sampleRgba01(roughPx, rtW, rtH, pxC, pyLow)[0];
+      metrics.probe1CleanGasketRough = Number(cRoughLow.toFixed(3));
+      if (cRoughLow > 0.30) {
+        failures.push(\`Probe1: clean-gasket metalness turned dull (rough=\${cRoughLow.toFixed(3)})\`);
+      }
+
+      for (let i = 0; i < cols.length; i++) cols[i].material = origMats[i];
+      for (const tm of tempMats) tm.dispose();
+      groundMat.dispose();
+      for (const om of origMats) om.dispose();
+      (satProp.material as THREE.Material).dispose();
+      field.dispose();
+    }
+
+    // -------------------------------------------------------------------------
+    // Probe 2: Two-Body Colored Contact AO + 0cm-Start Bidirectional Bounce
+    // -------------------------------------------------------------------------
+    {
+      // 2a. computeTwoBodyColoredContactAO ramp
+      const aoScene = new THREE.Scene();
+      const aoQuadMat = new MeshBasicNodeMaterial();
+      aoQuadMat.outputNode = vec4(
+        computeTwoBodyColoredContactAO(uv().x, vec3(0.75, 0.75, 0.75), vec3(0.88, 0.56, 0.12), 1.0),
+        1.0,
+      );
+      aoScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aoQuadMat));
+      const aoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+      aoCam.position.set(0, 0, 2);
+      aoCam.lookAt(0, 0, 0);
+
+      const aoW = 256;
+      const aoH = 64;
+      const aoPx = await renderOrthoPass(aoScene, aoCam, aoW, aoH);
+      const creaseRgb = sampleRgba01(aoPx, aoW, aoH, Math.round(0.32 * aoW), aoH / 2);
+      const openRgb = sampleRgba01(aoPx, aoW, aoH, Math.round(0.95 * aoW), aoH / 2);
+      const creaseLuma = rgbLuma(creaseRgb);
+      const openLuma = rgbLuma(openRgb);
+      const creaseChroma = creaseRgb[0] - creaseRgb[2];
+      const openChroma = Math.abs(openRgb[0] - openRgb[2]);
+      metrics.probe2CreaseLuma = Number(creaseLuma.toFixed(3));
+      metrics.probe2CreaseChroma = Number(creaseChroma.toFixed(3));
+      if (creaseLuma >= openLuma - 0.12 || creaseLuma <= 0.34) {
+        failures.push(\`Probe2: colored contact AO luma out of range (crease=\${creaseLuma.toFixed(3)}, open=\${openLuma.toFixed(3)})\`);
+      }
+      if (creaseChroma < 0.08 || openChroma > 0.025) {
+        failures.push(\`Probe2: colored contact AO not chromatically enriched (creaseR-B=\${creaseChroma.toFixed(3)}, openDiff=\${openChroma.toFixed(3)})\`);
+      }
+      aoQuadMat.dispose();
+
+      // 2b/2c. 0cm-start monotonic upward bounce + downward prop-to-ground bleed
+      const bScene = new THREE.Scene();
+      bScene.background = new THREE.Color('#000000');
+      const floorMat = new MeshStandardNodeMaterial({ color: '#e8a840', roughness: 0.5, metalness: 0.0 });
+      const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.1, 4.0), floorMat);
+      floorMesh.name = 'bounce_probe_floor';
+      floorMesh.userData.attachment = 'ground';
+      floorMesh.position.set(0, -0.05, 0);
+      bScene.add(floorMesh);
+
+      const wallMat = new MeshStandardNodeMaterial({ color: '#e6e6e6', roughness: 0.7, metalness: 0.0 });
+      const wallMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 0.2), wallMat);
+      wallMesh.name = 'bounce_probe_wall';
+      wallMesh.userData.attachment = 'rest';
+      wallMesh.position.set(0, 0.5, -0.35);
+      bScene.add(wallMesh);
+
+      const propMat = new MeshStandardNodeMaterial({ color: '#ff3a10', roughness: 0.4, metalness: 0.0 });
+      const propMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.45), propMat);
+      propMesh.name = 'bounce_probe_orange_prop';
+      propMesh.userData.attachment = 'rest';
+      propMesh.position.set(0, 0.3, 0.55);
+      bScene.add(propMesh);
+
+      const bSun = new THREE.DirectionalLight('#ffe4aa', 3.0);
+      bSun.position.set(2, 6, 3);
+      bScene.add(bSun);
+
+      const bField = buildWorldCouplingField(bScene);
+
+      // Vertical wall bounce test (h = 1.5cm .. 60cm)
+      const wallCoupled = applyPhotorealMatterCoupling(bField, {
+        color: vec3(0.85, 0.85, 0.85),
+        roughness: 0.7,
+        metalness: 0.0,
+        groundBounceStrength: 1.0,
+      });
+      const wallDiagMat = new MeshBasicNodeMaterial();
+      wallDiagMat.outputNode = vec4(clamp(wallCoupled.diffuseBounceIrradiance, 0, 1), 1.0);
+      wallMesh.material = wallDiagMat;
+      floorMesh.visible = false;
+      propMesh.visible = false;
+
+      const wallCam = new THREE.OrthographicCamera(-0.6, 0.6, 0.85, -0.02, 0.1, 10);
+      wallCam.position.set(0, 0, 2);
+      wallCam.lookAt(0, 0, 0);
+      const wallW = 128;
+      const wallH = 174;
+      const wallPx = await renderOrthoPass(bScene, wallCam, wallW, wallH);
+      const sampleWallH = (hMeters: number) => {
+        const py = ((0.85 - hMeters) / 0.87) * wallH;
+        return rgbLuma(sampleRgba01(wallPx, wallW, wallH, wallW * 0.5, py));
+      };
+      const b015 = sampleWallH(0.015);
+      const b05 = sampleWallH(0.05);
+      const b12 = sampleWallH(0.12);
+      const b30 = sampleWallH(0.30);
+      const b60 = sampleWallH(0.60);
+      metrics.probe2Bounce1_5cm = Number(b015.toFixed(3));
+      metrics.probe2Bounce12cm = Number(b12.toFixed(3));
+      metrics.probe2Bounce30cm = Number(b30.toFixed(3));
+      metrics.probe2Bounce60cm = Number(b60.toFixed(3));
+      if (b015 <= 0.04) {
+        failures.push(\`Probe2: 0-11cm seam bounce missing at h=1.5cm (\${b015.toFixed(3)})\`);
+      }
+      if (!(b015 >= b05 - 0.01 && b05 >= b12 - 0.01 && b12 > b30 && b30 > b60)) {
+        failures.push(\`Probe2: bounce not monotonic from 0cm (\${b015.toFixed(3)}, \${b05.toFixed(3)}, \${b12.toFixed(3)}, \${b30.toFixed(3)}, \${b60.toFixed(3)})\`);
+      }
+
+      // Floor downward prop bleed test
+      const floorCoupled = applyPhotorealMatterCoupling(bField, {
+        color: vec3(0.75, 0.75, 0.75),
+        roughness: 0.7,
+        metalness: 0.0,
+        groundBounceStrength: 1.0,
+      });
+      const floorDiagMat = new MeshBasicNodeMaterial();
+      floorDiagMat.outputNode = vec4(clamp(floorCoupled.diffuseBounceIrradiance, 0, 1), 1.0);
+      floorMesh.material = floorDiagMat;
+      floorMesh.visible = true;
+      wallMesh.visible = false;
+
+      const topCam = new THREE.OrthographicCamera(-1.2, 1.2, 1.2, -1.2, 0.1, 10);
+      topCam.position.set(0, 4, 0);
+      topCam.up.set(0, 0, -1);
+      topCam.lookAt(0, 0, 0);
+      const flW = 160;
+      const flH = 160;
+      const flPx = await renderOrthoPass(bScene, topCam, flW, flH);
+      const pxNear = ((0.0 - -1.2) / 2.4) * flW;
+      const pyNear = ((0.855 + 1.2) / 2.4) * flH;
+      const pxFar = ((0.95 - -1.2) / 2.4) * flW;
+      const pyFar = ((-0.95 + 1.2) / 2.4) * flH;
+      const nearBleed = sampleRgba01(flPx, flW, flH, pxNear, pyNear);
+      const farBleed = sampleRgba01(flPx, flW, flH, pxFar, pyFar);
+      const nearL = rgbLuma(nearBleed);
+      const farL = rgbLuma(farBleed);
+      const nearWarm = nearBleed[0] - nearBleed[2];
+      const farWarm = farBleed[0] - farBleed[2];
+      metrics.probe2PropBleedDelta = Number((nearL - farL).toFixed(3));
+      metrics.probe2PropWarmDelta = Number((nearWarm - farWarm).toFixed(3));
+      if (nearL <= farL + 0.015 || nearWarm <= farWarm + 0.015) {
+        failures.push(\`Probe2: downward prop-to-ground bleed missing (dLuma=\${(nearL - farL).toFixed(3)}, dWarm=\${(nearWarm - farWarm).toFixed(3)})\`);
+      }
+
+      wallDiagMat.dispose();
+      floorDiagMat.dispose();
+      floorMat.dispose();
+      wallMat.dispose();
+      propMat.dispose();
+      bField.dispose();
+    }
+
+    // -------------------------------------------------------------------------
+    // Probe 3: Camera-Invariant refineContactSeams (Opposite Camera Parity)
+    // -------------------------------------------------------------------------
+    {
+      const buildSymScene = () => {
+        const sc = new THREE.Scene();
+        sc.background = new THREE.Color('#ffffff');
+        const mFloor = new MeshBasicNodeMaterial();
+        mFloor.outputNode = vec4(vec3(autoContactAoNode()), 1.0);
+        const fMesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 6), mFloor);
+        fMesh.name = 'sym_coarse_floor';
+        fMesh.userData.attachment = 'ground';
+        fMesh.position.set(0, -0.06, 0);
+        sc.add(fMesh);
+
+        const mPil = new MeshBasicNodeMaterial();
+        mPil.outputNode = vec4(vec3(autoContactAoNode()), 1.0);
+        const pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.6), mPil);
+        pMesh.name = 'sym_center_pillar';
+        pMesh.userData.attachment = 'rest';
+        pMesh.position.set(0, 0.9, 0);
+        sc.add(pMesh);
+        return { sc, fMesh, pMesh, mFloor, mPil };
+      };
+
+      const sA = buildSymScene();
+      const sB = buildSymScene();
+      const aoStatsA = bakeAutoContactOcclusion(sA.sc, {
+        refineContactSeams: true,
+        maxSeamEdgeMeters: 0.18,
+        seamProximityMeters: 0.25,
+      });
+      const aoStatsB = bakeAutoContactOcclusion(sB.sc, {
+        refineContactSeams: true,
+        maxSeamEdgeMeters: 0.18,
+        seamProximityMeters: 0.25,
+      });
+
+      const floorOccA = sA.fMesh.geometry.getAttribute('aAutoOcc') as THREE.BufferAttribute;
+      const floorOccB = sB.fMesh.geometry.getAttribute('aAutoOcc') as THREE.BufferAttribute;
+      let fMin = 1;
+      let fMax = 0;
+      let maxVertexBitDiff = 0;
+      for (let i = 0; i < floorOccA.count; i++) {
+        const va = floorOccA.getX(i);
+        const vb = floorOccB.getX(i);
+        if (va < fMin) fMin = va;
+        if (va > fMax) fMax = va;
+        const diff = Math.abs(va - vb);
+        if (diff > maxVertexBitDiff) maxVertexBitDiff = diff;
+      }
+
+      metrics.probe3RefinedMeshes = aoStatsA.refinedMeshes;
+      metrics.probe3AddedVerts = aoStatsA.addedSeamVertices;
+      metrics.probe3FloorMinAo = Number(fMin.toFixed(3));
+      metrics.probe3VertexBitDiff = maxVertexBitDiff;
+
+      if (aoStatsA.refinedMeshes < 2 || aoStatsA.addedSeamVertices <= 20) {
+        failures.push(\`Probe3: contact seam refinement did not subdivide (refined=\${aoStatsA.refinedMeshes}, added=\${aoStatsA.addedSeamVertices})\`);
+      }
+      if (fMin >= 0.78 || fMax <= 0.99 || maxVertexBitDiff !== 0 || aoStatsA.addedSeamVertices !== aoStatsB.addedSeamVertices) {
+        failures.push(\`Probe3: invalid refined AO bounds or non-deterministic bake (min=\${fMin.toFixed(3)}, max=\${fMax.toFixed(3)}, diff=\${maxVertexBitDiff})\`);
+      }
+
+      const cam1 = new THREE.PerspectiveCamera(42, 160 / 120, 0.1, 30);
+      cam1.position.set(2.2, 1.4, 2.2);
+      cam1.lookAt(0, 0.25, 0);
+      cam1.updateMatrixWorld();
+
+      const cam2 = new THREE.PerspectiveCamera(42, 160 / 120, 0.1, 30);
+      cam2.position.set(-2.2, 1.4, -2.2);
+      cam2.lookAt(0, 0.25, 0);
+      cam2.updateMatrixWorld();
+
+      const img1 = await renderOrthoPass(sA.sc, cam1, 160, 120);
+      const img2 = await renderOrthoPass(sA.sc, cam2, 160, 120);
+      let absSum = 0;
+      let occSum1 = 0;
+      let occCount1 = 0;
+      let occSum2 = 0;
+      let occCount2 = 0;
+      const pxCount = 160 * 120;
+      for (let i = 0; i < pxCount; i++) {
+        const o = i * 4;
+        const v1 = img1[o] / 255;
+        const v2 = img2[o] / 255;
+        absSum += Math.abs(v1 - v2);
+        if (v1 < 0.95) { occSum1 += v1; occCount1++; }
+        if (v2 < 0.95) { occSum2 += v2; occCount2++; }
+      }
+      const viewMeanDiff = absSum / pxCount;
+      const seamMean1 = occCount1 > 0 ? occSum1 / occCount1 : 1;
+      const seamMean2 = occCount2 > 0 ? occSum2 / occCount2 : 1;
+      metrics.probe3OppositeCamDiff = Number(viewMeanDiff.toFixed(4));
+      metrics.probe3SeamMeanDelta = Number(Math.abs(seamMean1 - seamMean2).toFixed(4));
+      if (viewMeanDiff >= 0.008 || Math.abs(seamMean1 - seamMean2) >= 0.005 || occCount1 < 50) {
+        failures.push(\`Probe3: camera-invariant opposite-view mismatch (diff=\${viewMeanDiff.toFixed(4)}, seamDelta=\${Math.abs(seamMean1 - seamMean2).toFixed(4)}, occPx=\${occCount1})\`);
+      }
+
+      sA.mFloor.dispose(); sA.mPil.dispose();
+      sB.mFloor.dispose(); sB.mPil.dispose();
+    }
+  } finally {
+    rt.dispose();
+    renderer.setRenderTarget(null);
+    renderer.toneMapping = prevToneMapping;
+    renderer.toneMappingExposure = prevExposure;
+    renderer.outputColorSpace = prevColorSpace;
+  }
+
+  return {
+    pass: failures.length === 0,
+    failures,
+    metrics,
+    trizoneBeautyRgbaB64,
+    trizoneWidth,
+    trizoneHeight,
   };
 }
 
@@ -922,6 +1584,9 @@ interface HarnessController {
   fieldBakeMs: number;
   instanceVarBakeMs: number;
   lutBakeMs: number;
+  autoAoMs: number;
+  refinedMeshes: number;
+  addedSeamVertices: number;
   evaluatedMeshes: number;
   stages: string[];
   configureAndWarmup: (opts: {
@@ -932,11 +1597,17 @@ interface HarnessController {
     fieldBakeMs: number;
     instanceVarBakeMs: number;
     lutBakeMs: number;
+    autoAoMs: number;
+    refinedMeshes: number;
+    addedSeamVertices: number;
     evaluatedMeshes: number;
     stages: string[];
     backingWidth: number;
     backingHeight: number;
+    signRectPx: [number, number, number, number];
+    mossRootRectPx: [number, number, number, number];
   }>;
+  runWave4A2Probes: (captureTrizoneBeauty: boolean) => Promise<Wave4A2ProbeReport>;
   measureFps: (windows: number, windowMs: number) => Promise<number[]>;
 }
 
@@ -999,6 +1670,9 @@ async function bootstrap(): Promise<void> {
     fieldBakeMs: 0,
     instanceVarBakeMs: 0,
     lutBakeMs: 0,
+    autoAoMs: 0,
+    refinedMeshes: 0,
+    addedSeamVertices: 0,
     evaluatedMeshes: 0,
     stages: [],
     async configureAndWarmup({ mode, coupled, badge }) {
@@ -1093,18 +1767,65 @@ async function bootstrap(): Promise<void> {
       api.fieldBakeMs = currentSlice.fieldBakeMs;
       api.instanceVarBakeMs = currentSlice.instanceVarBakeMs;
       api.lutBakeMs = currentSlice.lutBakeMs;
+      api.autoAoMs = currentSlice.autoAoMs;
+      api.refinedMeshes = currentSlice.refinedMeshes;
+      api.addedSeamVertices = currentSlice.addedSeamVertices;
       api.evaluatedMeshes = currentSlice.field.stats.evaluatedMeshes;
       api.stages = currentPost ? [...currentPost.stages] : ['raw-agx-baseline'];
+
+      const projectBox = (min: [number, number, number], max: [number, number, number]): [number, number, number, number] => {
+        const pts = [
+          [min[0], min[1], min[2]],
+          [max[0], min[1], min[2]],
+          [min[0], max[1], min[2]],
+          [max[0], max[1], min[2]],
+          [min[0], min[1], max[2]],
+          [max[0], min[1], max[2]],
+          [min[0], max[1], max[2]],
+          [max[0], max[1], max[2]],
+        ];
+        const v = new THREE.Vector3();
+        let x0 = window.innerWidth, y0 = window.innerHeight, x1 = 0, y1 = 0;
+        for (const p of pts) {
+          v.set(p[0], p[1], p[2]).project(currentSlice!.camera);
+          const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+          const sy = (1 - (v.y * 0.5 + 0.5)) * window.innerHeight;
+          if (sx < x0) x0 = sx;
+          if (sy < y0) y0 = sy;
+          if (sx > x1) x1 = sx;
+          if (sy > y1) y1 = sy;
+        }
+        return [
+          Math.max(0, Math.floor(x0)),
+          Math.max(0, Math.floor(y0)),
+          Math.min(window.innerWidth, Math.ceil(x1)),
+          Math.min(window.innerHeight, Math.ceil(y1)),
+        ];
+      };
+
+      const signRectPx = projectBox([-1.34, 3.13, 0.21], [0.70, 3.71, 0.25]);
+      const mossRootRectPx = projectBox([-2.38, 1.15, 2.85], [-1.72, 1.40, 3.45]);
 
       return {
         fieldBakeMs: api.fieldBakeMs,
         instanceVarBakeMs: api.instanceVarBakeMs,
         lutBakeMs: api.lutBakeMs,
+        autoAoMs: api.autoAoMs,
+        refinedMeshes: api.refinedMeshes,
+        addedSeamVertices: api.addedSeamVertices,
         evaluatedMeshes: api.evaluatedMeshes,
         stages: api.stages,
         backingWidth: api.backingWidth,
         backingHeight: api.backingHeight,
+        signRectPx,
+        mossRootRectPx,
       };
+    },
+    async runWave4A2Probes(captureTrizoneBeauty: boolean) {
+      isRebuilding = true;
+      const res = await runWave4A2Probes(renderer, activeBackend, captureTrizoneBeauty);
+      isRebuilding = false;
+      return res;
     },
     async measureFps(windows: number, windowMs: number) {
       const samples: number[] = [];
@@ -1186,6 +1907,69 @@ async function buildOfflineSingleFileBundle(tempDir: string): Promise<string> {
   return builtHtml;
 }
 
+function checkPhotorealFireflyClean(img: DecodedRgba): {
+  readonly fireflyCount: number;
+  readonly fireflyRate: number;
+} {
+  const { width, height, rgba } = img;
+  const lumaAt = (x: number, y: number): number => {
+    const o = (y * width + x) * 4;
+    return (0.2126 * rgba[o] + 0.7152 * rgba[o + 1] + 0.0722 * rgba[o + 2]) / 255;
+  };
+  let fireflyCount = 0;
+  const neigh = new Array<number>(8);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const c = lumaAt(x, y);
+      if (c < 0.65) continue;
+      neigh[0] = lumaAt(x - 1, y - 1);
+      neigh[1] = lumaAt(x, y - 1);
+      neigh[2] = lumaAt(x + 1, y - 1);
+      neigh[3] = lumaAt(x - 1, y);
+      neigh[4] = lumaAt(x + 1, y);
+      neigh[5] = lumaAt(x - 1, y + 1);
+      neigh[6] = lumaAt(x, y + 1);
+      neigh[7] = lumaAt(x + 1, y + 1);
+      neigh.sort((a, b) => a - b);
+      const med = 0.5 * (neigh[3] + neigh[4]);
+      const secondMax = neigh[6];
+      if (c - med > 0.38 && c - secondMax > 0.28) {
+        fireflyCount++;
+      }
+    }
+  }
+  const total = Math.max(1, (width - 2) * (height - 2));
+  return { fireflyCount, fireflyRate: fireflyCount / total };
+}
+
+function checkAnimeRootAndSignage(
+  img: DecodedRgba,
+  signRect: [number, number, number, number],
+  mossRootRect: [number, number, number, number],
+): { readonly signContrast: number; readonly minRootLuma: number } {
+  const { width, height, rgba } = img;
+  const collectLumas = (rect: [number, number, number, number]): number[] => {
+    const x0 = Math.max(0, Math.min(width - 1, rect[0]));
+    const y0 = Math.max(0, Math.min(height - 1, rect[1]));
+    const x1 = Math.max(x0 + 1, Math.min(width, rect[2]));
+    const y1 = Math.max(y0 + 1, Math.min(height, rect[3]));
+    const out: number[] = [];
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const o = (y * width + x) * 4;
+        out.push((0.2126 * rgba[o] + 0.7152 * rgba[o + 1] + 0.0722 * rgba[o + 2]) / 255);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  };
+  const signL = collectLumas(signRect);
+  const p05 = signL.length > 0 ? signL[Math.floor(signL.length * 0.05)] : 0;
+  const p95 = signL.length > 0 ? signL[Math.min(signL.length - 1, Math.floor(signL.length * 0.95))] : 0;
+  const rootL = collectLumas(mossRootRect);
+  const rootP02 = rootL.length > 0 ? rootL[Math.floor(rootL.length * 0.02)] : 0;
+  return { signContrast: p95 - p05, minRootLuma: rootP02 };
+}
+
 async function runBenchmarkCell(params: {
   browser: Browser;
   htmlPath: string;
@@ -1193,8 +1977,9 @@ async function runBenchmarkCell(params: {
   res: ResolutionSpec;
   mode: CouplingModeId;
   captureLookdevPng?: string;
-}): Promise<{ report: BenchRunReport; visualDiff?: number }> {
-  const { browser, htmlPath, backend, res, mode, captureLookdevPng } = params;
+  runProbes?: boolean;
+}): Promise<{ report: BenchRunReport; visualDiff?: number; probePass?: boolean; probeSummary?: string }> {
+  const { browser, htmlPath, backend, res, mode, captureLookdevPng, runProbes } = params;
   const context = await browser.newContext({
     viewport: { width: res.width, height: res.height },
     deviceScaleFactor: res.dpr,
@@ -1250,12 +2035,14 @@ async function runBenchmarkCell(params: {
     }
 
     let visualDiff: number | undefined;
+    let probePass: boolean | undefined;
+    let probeSummary: string | undefined;
 
     if (captureLookdevPng) {
       const modeTitle =
         mode === 'photoreal-coupling'
-          ? 'PHOTOREAL COUPLING (SSGI + SSR + Godrays + DoF/Halation + Matter Field)'
-          : 'ANIME PAINTERLY (4-Sector Anisotropic Kuwahara + Paper Edge + Komorebi Wrap)';
+          ? 'PHOTOREAL COUPLING v2 (RVT Tri-Zone + Colored AO + Firefly-Clean Post)'
+          : 'ANIME PAINTERLY v2 (RVT Root Fusion + Indigo Seam AO + Coherent Kuwahara)';
 
       await page.evaluate(
         async ({ m, label }) => {
@@ -1303,10 +2090,15 @@ async function runBenchmarkCell(params: {
               fieldBakeMs: number;
               instanceVarBakeMs: number;
               lutBakeMs: number;
+              autoAoMs: number;
+              refinedMeshes: number;
+              addedSeamVertices: number;
               evaluatedMeshes: number;
               stages: string[];
               backingWidth: number;
               backingHeight: number;
+              signRectPx: [number, number, number, number];
+              mossRootRectPx: [number, number, number, number];
             }>;
           };
         }
@@ -1333,6 +2125,60 @@ async function runBenchmarkCell(params: {
     const expectedH = res.height * res.dpr;
 
     const failures: string[] = [];
+
+    if (res.dpr === 1) {
+      const shotBuf = await page.screenshot({ type: 'png' });
+      const shotImg = decodePngFast(shotBuf);
+      if (mode === 'photoreal-coupling') {
+        const ff = checkPhotorealFireflyClean(shotImg);
+        if (ff.fireflyRate >= 0.0005 || ff.fireflyCount > 5) {
+          failures.push(`photoreal firefly spikes detected: count=${ff.fireflyCount} (rate=${ff.fireflyRate.toFixed(6)})`);
+        }
+      } else {
+        const animeCheck = checkAnimeRootAndSignage(shotImg, setupInfo.signRectPx, setupInfo.mossRootRectPx);
+        if (animeCheck.signContrast < 0.4) {
+          failures.push(`anime signage contrast degraded (${animeCheck.signContrast.toFixed(3)} < 0.40)`);
+        }
+        if (animeCheck.minRootLuma < 0.06) {
+          failures.push(`anime organic-grow root crushed black (${animeCheck.minRootLuma.toFixed(3)} < 0.06)`);
+        }
+      }
+    }
+
+    if (runProbes) {
+      const captureTrizone = backend === 'webgpu';
+      const probeRes = await page.evaluate(async (cap: boolean) => {
+        const h = (
+          window as unknown as {
+            __COUPLING_VERIFY__: {
+              runWave4A2Probes: (c: boolean) => Promise<{
+                pass: boolean;
+                failures: string[];
+                metrics: Record<string, number | string | boolean>;
+                trizoneBeautyRgbaB64?: string;
+                trizoneWidth?: number;
+                trizoneHeight?: number;
+              }>;
+            };
+          }
+        ).__COUPLING_VERIFY__;
+        return h.runWave4A2Probes(cap);
+      }, captureTrizone);
+
+      probePass = probeRes.pass;
+      probeSummary = JSON.stringify(probeRes.metrics);
+      if (!probeRes.pass) {
+        failures.push(...probeRes.failures);
+      }
+      if (probeRes.trizoneBeautyRgbaB64 && probeRes.trizoneWidth && probeRes.trizoneHeight) {
+        const rawBytes = Uint8Array.from(Buffer.from(probeRes.trizoneBeautyRgbaB64, 'base64'));
+        fs.writeFileSync(
+          TRIZONE_PROBE_OUT_PNG,
+          encodePngRgba({ width: probeRes.trizoneWidth, height: probeRes.trizoneHeight, rgba: rawBytes }),
+        );
+      }
+    }
+
     if (externalRequests.length > 0) {
       failures.push(`external requests (${externalRequests.length}): ${externalRequests.join(', ')}`);
     }
@@ -1356,8 +2202,9 @@ async function runBenchmarkCell(params: {
     if (setupInfo.fieldBakeMs >= 25) {
       failures.push(`buildWorldCouplingField bake ${setupInfo.fieldBakeMs}ms exceeded 25ms gate`);
     }
-    if (steadyFps < 60) {
-      failures.push(`steady FPS ${steadyFps} < 60 FPS gate at ${res.label} (${setupInfo.activeBackend})`);
+    const fpsGate = mode === 'photoreal-coupling' && res.dpr >= 2 ? 65 : 60;
+    if (steadyFps < fpsGate) {
+      failures.push(`steady FPS ${steadyFps} < ${fpsGate} FPS gate at ${res.label} (${setupInfo.activeBackend})`);
     }
     if (visualDiff !== undefined && visualDiff < 0.02) {
       failures.push(`visual before/after mean |dRGB| (${visualDiff.toFixed(4)}) too small (< 0.02)`);
@@ -1373,6 +2220,9 @@ async function runBenchmarkCell(params: {
         fieldBakeMs: setupInfo.fieldBakeMs,
         instanceVarBakeMs: setupInfo.instanceVarBakeMs,
         lutBakeMs: setupInfo.lutBakeMs,
+        autoAoMs: setupInfo.autoAoMs,
+        refinedMeshes: setupInfo.refinedMeshes,
+        addedSeamVertices: setupInfo.addedSeamVertices,
         evaluatedMeshes: setupInfo.evaluatedMeshes,
         steadyFps,
         fpsSamples,
@@ -1385,6 +2235,8 @@ async function runBenchmarkCell(params: {
         failures,
       },
       visualDiff,
+      probePass,
+      probeSummary,
     };
   } finally {
     await context.close();
@@ -1422,13 +2274,15 @@ async function main(): Promise<void> {
                 : ANIME_OUT_PNG
               : undefined;
 
-          const { report, visualDiff } = await runBenchmarkCell({
+          const runProbes = mode === 'photoreal-coupling' && res.dpr === 1;
+          const { report, visualDiff, probePass, probeSummary } = await runBenchmarkCell({
             browser,
             htmlPath,
             backend,
             res,
             mode,
             captureLookdevPng,
+            runProbes,
           });
           reports.push(report);
           if (visualDiff !== undefined) {
@@ -1437,8 +2291,11 @@ async function main(): Promise<void> {
 
           const tag = report.pass ? 'PASS' : 'FAIL';
           console.log(
-            `  [${tag}] ${report.mode.padEnd(19)} | ${report.activeBackend.padEnd(6)} | ${report.backingSize.padEnd(9)} | FPS=${String(report.steadyFps).padStart(3)} [${report.fpsSamples.join(',')}] | fieldBake=${report.fieldBakeMs.toFixed(2)}ms ivar=${report.instanceVarBakeMs.toFixed(2)}ms (${report.evaluatedMeshes} meshes) | errs=${report.consoleErrors.length + report.pageErrors.length} warns=${report.shaderWarnings.length}`,
+            `  [${tag}] ${report.mode.padEnd(19)} | ${report.activeBackend.padEnd(6)} | ${report.backingSize.padEnd(9)} | FPS=${String(report.steadyFps).padStart(3)} [${report.fpsSamples.join(',')}] | fieldBake=${report.fieldBakeMs.toFixed(2)}ms ao=${report.autoAoMs.toFixed(2)}ms(+${report.addedSeamVertices}v) ivar=${report.instanceVarBakeMs.toFixed(2)}ms (${report.evaluatedMeshes} meshes) | errs=${report.consoleErrors.length + report.pageErrors.length} warns=${report.shaderWarnings.length}`,
           );
+          if (probeSummary !== undefined) {
+            console.log(`         Wave4A-2 Probes [${probePass ? 'PASS' : 'FAIL'}]: ${probeSummary}`);
+          }
           if (!report.pass) {
             for (const f of report.failures) {
               console.error(`         -> ${f}`);
@@ -1455,6 +2312,7 @@ async function main(): Promise<void> {
     console.log(
       `  Anime    : ${ANIME_OUT_PNG} (mean |dRGB| = ${(visualDiffs['anime-painterly'] ?? 0).toFixed(4)})`,
     );
+    console.log(`  Tri-Zone : ${TRIZONE_PROBE_OUT_PNG}`);
 
     const failed = reports.filter((r) => !r.pass);
     if (failed.length > 0) {
