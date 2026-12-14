@@ -8,7 +8,7 @@ description: L1 Runtime Acceleration Core skill for moyu-threejs. Use when wirin
 Pure style-agnostic algorithmic, rendering, and simulation playbook for **Universal Runtime** (`src/runtime/`) and the **Dynamic 4-Domain Tick DAG** (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v3.0 §2.1 and §4). Compatible with both `WebGPURenderer` (`ShadowNode`, TSL) and `WebGL2`.
 
 > **Core Invariants — Runtime Purity, Zero-Detail-Loss Law & Tick DAG Single-Writer Rule**
-> 1. **Runtime Purity**: `src/runtime/` holds **only** cross-style universal functions (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `SimulationKernel`, plus the dynamic primitives `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`). Style-specific craft primitives (such as `PainterlyCloudSky`) live in `src/styles/<style>/ops/`, never here.
+> 1. **Runtime Purity**: `src/runtime/` holds **only** cross-style universal functions (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `SimulationKernel`, plus the dynamic primitives `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `AutomotiveStudioIBL`, `BakedContactShadow`, `detMath`). Style-specific craft primitives (such as `PainterlyCloudSky`) live in `src/styles/<style>/ops/`, never here.
 > 2. **Zero-Detail-Loss Law**: NEVER truncate vertex buffers, reduce pine needle tufts, drop bamboo culms/foliage/props, flatten bevels, or disable shadows, planar reflections, or cinematic post to inflate FPS numbers. Every optimization must keep 100% of scene geometry and visual features intact and prove parity via pixel-diff (`mean |ΔRGB|`).
 > 3. **Tick DAG Single-Writer Rule**: every dynamic solver belongs to exactly one domain (① Control FSM, ② Physics, ③ Motion/IK/PBD, ④ Camera) and writes only that domain's state, on the fixed kernel tick. Rendering code reads α-interpolated snapshots and writes nothing back (§4).
 
@@ -82,10 +82,17 @@ Always import from `@/runtime` (or `src/runtime/index.ts`). Do not duplicate the
   - `pixelSize()`, `lod(freq)`, `aaFactor(freq, cutoff = 0.7)` — screen-space world pixel footprint & distance anti-aliasing fades
   - `surfaceCurvature()` (signed mean curvature), `unsignedCurvature()` (unsigned edge bevel curvature)
 
-### 1.7 `contactOcclusion` (`src/runtime/contactOcclusion.ts`)
-- **Why**: Baking contact grime and terrain skirts into vertex `aOcc` once on the CPU grounds props, stairs, boulders, and trunks with 0 per-frame GPU ray cost.
+### 1.7 `contactOcclusion` (`src/runtime/contactOcclusion.ts`) & `autoContactOcclusion` (`src/runtime/autoContactOcclusion.ts`)
+- **Why**: Baking contact grime and terrain skirts into vertex `aOcc` / `aAutoOcc` once on the CPU grounds props, stairs, boulders, and trunks with 0 per-frame GPU ray cost.
 - **Exact Exports**:
   - `ensureContactOcclusion(geometry)`, `bakeOcc(mesh, fn)`, `contactOccNode()`
+  - `bakeAutoContactOcclusion(root, opts?)` (`{ refineContactSeams: true }` performs camera-invariant 3D world-space seam refinement + `aAutoOcc` baking), `autoContactAoNode()`
+
+### 1.8 `WorldCouplingField` v2 (`src/runtime/WorldCouplingField.ts`) & `CouplingPostStack` (`src/runtime/CouplingPostStack.ts`)
+- **Why**: Eliminates plastic cutout intersections, achromatic black seam moats, and grazing highlight half-res sparkles across both Photoreal and Anime tracks while staying shift-invariant and `>= 60 FPS` at Native Retina (`2.0×`).
+- **Exact Exports**:
+  - `buildWorldCouplingField`, `sampleWorldCouplingField`, `applyPhotorealMatterCoupling`, `applyAnimeWatercolorCoupling`, `wireMaterialToWorldCouplingField`, `bakeInstanceVariationAttribute`, `computeTwoBodyColoredContactAO`, `ContactCouplingMode` (`'organic-grow' | 'weathered-rest' | 'clean-gasket'`), Tri-Zone Ground RVT (`groundIntrinsicAlbedoField`, `groundNormalAndBleedField`, `propDownwardBleedField`).
+  - `CouplingPostStack`, `createCouplingPostStack`, `createCouplingRenderBeauty` (SSGI/SSR/godrays/lens optics + anime Kuwahara/watercolor/light-wrap with Karis highlight clamp).
 
 *(Note: `PainterlyCloudSky` is a style-specific Q3 operator and lives at `src/styles/anime-painterly/ops/PainterlyCloudSky.ts`, powered by Q1 `VolumeNoiseLUT`.)*
 

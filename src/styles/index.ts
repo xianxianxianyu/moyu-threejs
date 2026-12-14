@@ -8,4 +8,5 @@
 export * as photorealOrnateOps from './photoreal-ornate/ops';
 export * as photorealCinematicOps from './photoreal-cinematic/ops';
 export * as animePainterlyOps from './anime-painterly/ops';
+export * as animeGhibliOps from './anime-ghibli/ops';
 export * as photorealGrittyOps from './photoreal-gritty/ops';

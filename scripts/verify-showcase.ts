@@ -10,6 +10,8 @@ const DEFAULT_R7_SHOWCASES = [
   'dist-showcase/vice-ocean-drive-7r.html',
   'dist-showcase/shinkai-coastal-anime-7r.html',
   'dist-showcase/battlefield-urban-ruins-7r.html',
+  'dist-showcase/koenji-ruins-anime-7r.html',
+  'dist-showcase/koenji-golden-photoreal-7r.html',
 ] as const;
 
 const SHADER_WARNING_RE =

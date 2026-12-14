@@ -1629,7 +1629,7 @@
     }
   },
   "jrStation/e233CarModule": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-e233-car-module.glb",
@@ -1639,15 +1639,19 @@
     "realDims": [
       2.972,
       4.273,
-      20.0
+      20
     ],
     "triangleCount": 32914,
     "sizeBytes": 1315172,
     "contactMode": "clean-gasket",
-    "description": "20.0m-pitch (19.5m body) D65-calibrated JR East E233-0 Series Chuo Line commuter car with curved cantrail roof, 4 recessed double doors/side, rounded-corner rubber-gasket windows, modeled interior cabin with seats & straps, slatted AU726B HVAC, articulated PS33D pantograph on 4-shed ceramic insulators & HV busbar, pleated gangway bellows, dual Scharfenberg couplers, compressed-air tanks, and DT71 1.067m bogies."
+    "description": "20.0m-pitch (19.5m body) D65-calibrated JR East E233-0 Series Chuo Line commuter car with curved cantrail roof, 4 recessed double doors/side, rounded-corner rubber-gasket windows, modeled interior cabin with seats & straps, slatted AU726B HVAC, articulated PS33D pantograph on 4-shed ceramic insulators & HV busbar, pleated gangway bellows, dual Scharfenberg couplers, compressed-air tanks, and DT71 1.067m bogies.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/canopyTrussBay": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-canopy-truss-bay.glb",
@@ -1662,10 +1666,14 @@
     "triangleCount": 14392,
     "sizeBytes": 625168,
     "contactMode": "weathered-rest",
-    "description": "Exact 6.500m repeatable JR island-platform canopy bay (exact 3.35m beam clearance) with perimeter U-profile box gutters, pillar-hugging rainwater downspouts & drainage boots, raised louvered longitudinal ridge ventilator cap, bay-end seam flashing strips, glazed skylight truss purlin bays, 3D lattice truss, ridged corrugated roof deck, cable ladder tray, and dual T8 fixtures."
+    "description": "Exact 6.500m repeatable JR island-platform canopy bay (exact 3.35m beam clearance) with perimeter U-profile box gutters, pillar-hugging rainwater downspouts & drainage boots, raised louvered longitudinal ridge ventilator cap, bay-end seam flashing strips, glazed skylight truss purlin bays, 3D lattice truss, ridged corrugated roof deck, cable ladder tray, and dual T8 fixtures.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/screenDoorBay": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-screen-door-bay.glb",
@@ -1680,10 +1688,14 @@
     "triangleCount": 4468,
     "sizeBytes": 192620,
     "contactMode": "clean-gasket",
-    "description": "3.250m repeatable Japanese half-height automatic platform screen door bay (exact 1.100m top height) with swept bullnose brushed-stainless top cap, platform-side concave pocket maintenance handles, full track-side rear motor maintenance hatches, hinge knuckles, louver vents, train-presence optical sensor housings, NEMA junction box, continuous EMT conduit manifold, and beveled sliding tinted-glass gates."
+    "description": "3.250m repeatable Japanese half-height automatic platform screen door bay (exact 1.100m top height) with swept bullnose brushed-stainless top cap, platform-side concave pocket maintenance handles, full track-side rear motor maintenance hatches, hinge knuckles, louver vents, train-presence optical sensor housings, NEMA junction box, continuous EMT conduit manifold, and beveled sliding tinted-glass gates.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/propsClean": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-props-clean.glb",
@@ -1706,10 +1718,14 @@
       "foldedUmbrella",
       "catenaryMast"
     ],
-    "description": "Full 360-degree D65-calibrated operational JR station hero props for 018: vending machine with 3D cans, rear compressor louver bay, junction box, power cord & 4 rubber damper feet; twin-hole recycling bin with rear hinge panel & bolted base flange; curved-slat bench with rear diagonal steel brace & bolts; JC 07 lightbox with top suspension U-brackets & power conduit; folded umbrella; and catenary mast with base gussets, rear conduit & transformers."
+    "description": "Full 360-degree D65-calibrated operational JR station hero props for 018: vending machine with 3D cans, rear compressor louver bay, junction box, power cord & 4 rubber damper feet; twin-hole recycling bin with rear hinge panel & bolted base flange; curved-slat bench with rear diagonal steel brace & bolts; JC 07 lightbox with top suspension U-brackets & power conduit; folded umbrella; and catenary mast with base gussets, rear conduit & transformers.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/propsRuined": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-props-ruined.glb",
@@ -1732,10 +1748,14 @@
       "gnarledTreeTrunk",
       "climbingVines"
     ],
-    "description": "360-degree post-apocalyptic ruined & organic hero props for 017: buckled vending machine with rear louver bay, ripped junction box, rubber feet & spilled cans; battered leaning recycling bin with rear hinge panel; crooked hanging sign with suspension U-brackets & snapped conduit; fractured concrete slabs with bent rebar; 360-degree multi-limb gnarled tree with 7 flared root collars (contactMode='organic-grow'); and 3D climbing vines."
+    "description": "360-degree post-apocalyptic ruined & organic hero props for 017: buckled vending machine with rear louver bay, ripped junction box, rubber feet & spilled cans; battered leaning recycling bin with rear hinge panel; crooked hanging sign with suspension U-brackets & snapped conduit; fractured concrete slabs with bent rebar; 360-degree multi-limb gnarled tree with 7 flared root collars (contactMode='organic-grow'); and 3D climbing vines.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/overpassConcourse": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-overpass-concourse.glb",
@@ -1756,10 +1776,14 @@
       "stairwellCore",
       "rooftopPlant"
     ],
-    "description": "18.0m JR elevated station overpass concourse span (4.40m girder clearance) with 4 grounded concrete piers & steel seismic braces, enclosed +X stairwell core with slit glazing & downspout, underside I-beam girder soffit, 4-sided corrugated cladding ribs, dual glazed clerestory concourse bays with interior corridor handrails, coped roof parapet, and dual packaged rooftop HVAC chillers."
+    "description": "18.0m JR elevated station overpass concourse span (4.40m girder clearance) with 4 grounded concrete piers & steel seismic braces, enclosed +X stairwell core with slit glazing & downspout, underside I-beam girder soffit, 4-sided corrugated cladding ribs, dual glazed clerestory concourse bays with interior corridor handrails, coped roof parapet, and dual packaged rooftop HVAC chillers.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   },
   "jrStation/tokyoBuildingsKit": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "file": "src/assets/environments/jr-station/loadStationKit.ts",
     "source": "src/assets/environments/jr-station/models/jr-tokyo-buildings-kit.glb",
@@ -1780,6 +1804,10 @@
       "building_clinic_karaoke_3f",
       "building_corner_office_5f"
     ],
-    "description": "4 tileable multi-story Tokyo Koenji architectural modules with 360-degree rear elevations and full rooftop engineering: 3F mixed shopfront (fabric awning, shutter box, rear AC & downspout), 4F Tokyo mansion apartment (balconies, balustrades, rear steel fire-escape stair & rooftop FRP water tank), 3F commercial corner (rooftop signboard armature & HVAC bank), and 5F setback corner office (shasen-seigen setbacks, elevator penthouse, guardrail & chiller bank)."
+    "description": "4 tileable multi-story Tokyo Koenji architectural modules with 360-degree rear elevations and full rooftop engineering: 3F mixed shopfront (fabric awning, shutter box, rear AC & downspout), 4F Tokyo mansion apartment (balconies, balustrades, rear steel fire-escape stair & rooftop FRP water tank), 3F commercial corner (rooftop signboard armature & HVAC bank), and 5F setback corner office (shasen-seigen setbacks, elevator penthouse, guardrail & chiller bank).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/jr-station/models/kit-audit.json"
+    }
   }
 }

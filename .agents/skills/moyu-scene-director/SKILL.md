@@ -5,7 +5,7 @@ description: Scene Assembly, Datum Blueprinting & Visual Critique skill for moyu
 
 # `moyu-scene-director` — Scene Assembly, `Datum · Law · Lens` & Visual Critique
 
-Governs `src/scenes/<id>/` under **Architecture v3.0** ([`ARCHITECTURE.md`](../../../ARCHITECTURE.md) and [`STATIC-VERIFICATION.md`](../../../docs/STATIC-VERIFICATION.md)): reference screening, `datum.json` physical gauges & cameras, closed `>= 8 mm` solid geometry assembly, controlled attachment graphs, physical/cel lighting, and honest full-resolution strip critique.
+Governs `src/scenes/<id>/` under **Architecture v4.0** ([`ARCHITECTURE.md`](../../../ARCHITECTURE.md) and [`STATIC-VERIFICATION.md`](../../../docs/STATIC-VERIFICATION.md)): reference screening, `datum.json` physical gauges & calibrated `hero`/`oblique_45`/`ortho_top` cameras, 3-ring omnidirectional closure (`Stage 0`), closed `>= 8 mm` solid geometry assembly & camera-invariant contact baking, Tri-Zone RVT boundary fusion (`Stage 2`), physical/cel lighting, and honest full-resolution strip critique.
 
 ---
 
@@ -32,9 +32,13 @@ Every scene must pass `npx tsx scripts/verify-law.ts --scene <id>` (`< 1s` pure 
    - `"ground"` meshes form the root support component.
    - `"rest"` meshes sit on an upward-facing support surface beneath their XZ footprint within `[-2 mm, +15 mm]` embed (no floating `> 2 mm`, no sinking `> 15 mm`).
    - `"anchor"` meshes (columns embedded in platforms, cantilevered canopies on columns, hanging station signs on beams, steel rails on sleepers) intersect a structural peer within `[2 mm, 100 mm]` 3D OBB penetration, with a connected path back to `"ground"` (`0` floating islands) and `0` illegal deep collisions `> 100 mm`.
-3. **Metric Gauges & 3-Scale Density**:
+3. **Metric Gauges, 3-Scale Density & Omnidirectional Closure**:
    - Every `datum.json` gauge must fall inside `bandM` (`0` millimeter out-of-tolerance errors).
-   - Visible geometry in the `hero` camera frustum must combine Macro (`> 2 m`), Meso (`0.1–2 m` columns, beams, sleepers, signs, benches), and Micro (`5–100 mm` rail heads, flanges, tactile tile ribs, 45° bevel chamfers) dihedral creases (`macroShare <= 90%`).
+   - Geometry across `hero`, `oblique_45`, and 8-azimuth `360°` roam must combine Macro (`> 2 m`), Meso (`0.1–2 m` columns, beams, sleepers, signs, benches), and Micro (`5–100 mm` rail heads, flanges, tactile tile ribs, 45° bevel chamfers) dihedral creases (`macroShare <= 90%`).
+4. **Stage 0 Greybox & 3-Ring `360°` Horizon Closure (`OMNIDIRECTIONAL_HORIZON_CLOSURE`)**:
+   - Surround the active scene in 3 concentric depth rings so no aerial or `oblique_45` orbit exposes a bare ground slab or ad-hoc greybox stand-in: Ring 1 (foreground/midground grounded props & tracks), Ring 2 (modular urban blocks via `src/assets/environments/jr-station/models/jr-tokyo-buildings-kit.glb` & `src/assets/environments/jr-station/models/jr-overpass-concourse.glb`), Ring 3 (distant skyline silhouette ring).
+5. **Camera-Invariant Contact Baking (`NO_CAMERA_DEPENDENT_SCENE_BAKING`)**:
+   - Always refine contact seams and bake vertex occlusion (`aAutoOcc`) purely in 3D world space via `bakeAutoContactOcclusion({ refineContactSeams: true })` (`src/runtime/autoContactOcclusion.ts`). Never gate seam subdivision or AO density on camera frustum, view angle, or camera distance.
 
 ---
 
@@ -49,8 +53,11 @@ Every scene must pass `npx tsx scripts/verify-law.ts --scene <id>` (`< 1s` pure 
 - **Anime (`eval/lenses/anime.json`)**:
   - Clean hand-painted flat/gradient color faces (`albedoHfNoise <= 0.035`), smooth low-noise micro-normals (`normalMicroHf <= 0.028`), and low roughness clutter (`roughnessIqr <= 0.08`) — detail belongs in 3D silhouettes and structural bevel creases, not noisy micro-bumps.
   - Crisp cel value grouping (`2–4` luminance clusters, terminator plateau sharpness `>= 0.55`) with measurable warm-key / cool-shadow hue shift (`ΔHue >= 12°`).
+- **Stage 2 Tri-Zone Ground RVT & Boundary Color Continuity (`BOUNDARY_COLOR_CONTINUITY`)**:
+  - Wire `WorldCouplingField` v2 (`src/runtime/WorldCouplingField.ts`) with per-mesh `ContactCouplingMode` (`'organic-grow' | 'weathered-rest' | 'clean-gasket'`), Tri-Zone Ground RVT (`groundIntrinsicAlbedoField`, `groundNormalAndBleedField`, `propDownwardBleedField`), and `computeTwoBodyColoredContactAO` — eliminating achromatic black seam moats, `0–11 cm` bounce starvation gaps, and unblended plastic grass cutouts across perceptual OKLab `[-12px, +16px]`.
+  - Wire `CouplingPostStack` (`src/runtime/CouplingPostStack.ts`, Karis highlight clamp) so grazing metallic/wet edges stay free of half-res sparkles at `>= 60 FPS` Retina.
 - **Relight (`+90°` Sun Azimuth) Honesty (Both Lenses)**:
-  - Rotating key sun azimuth by `+90°` must keep black-crush `< 2%`, white-clip `< 3–4%`, and `bakedShadowFreezeShare <= 5%`. Never bake dark cast shadows into base color or unlit textures.
+  - Rotating key sun azimuth by `+90°` must keep black-crush `< 2%`, white-clip `< 3–4%`, and `bakedShadowFreezeShare <= 5%`. Never bake dark cast shadows or fixed sunset tints into base color or unlit textures.
 
 ---
 

@@ -130,3 +130,21 @@ export {
   type CombatFireCurtainOptions,
   type DustShaftCurtainOptions,
 } from './battlefieldSmokeFireSky';
+
+export {
+  bindMaterialToStationCouplingField,
+  createTrimPlatformTileMaterial,
+  createTrimTactileYellowMaterial,
+  createTrimBrushedStainlessMaterial,
+  createTrimDarkCorrugatedCanopyMaterial,
+  createTrimPaintedSteelMaterial,
+  createTrimRubberGasketMaterial,
+  createStructuredDielectricMaterial,
+  createTexturedSignageDielectricMaterial,
+  createDeciduousFoliageSprigMaterial,
+  createReflectiveArchitecturalGlassMaterial,
+  createHdrEmissiveFixtureMaterial,
+  type PhotorealCouplingRole,
+  type PhotorealCouplingRoleConfig,
+  type StructuredCraftAxis,
+} from './koenjiStationPbr';

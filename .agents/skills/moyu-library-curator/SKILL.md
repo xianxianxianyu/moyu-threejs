@@ -5,7 +5,7 @@ description: L2 Library & Design Tokens skill for moyu-threejs. Use before creat
 
 # `moyu-library-curator` — Materials, Style Ops, Assets & Design Tokens
 
-Governs the reusable craft and asset libraries in `moyu-threejs` (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v3.0 and [`STATIC-VERIFICATION.md`](../../../docs/STATIC-VERIFICATION.md)): **73 procedural materials** (69 LookDev-verified TSL recipes), **53 promoted modular assets**, **18 normalized vehicles across 6 families**, **4 Style Profiles**, and **35 style operators** (`src/styles/<style>/ops/`).
+Governs the reusable craft and asset libraries in `moyu-threejs` (see [`ARCHITECTURE.md`](../../../ARCHITECTURE.md) v4.0 and [`STATIC-VERIFICATION.md`](../../../docs/STATIC-VERIFICATION.md)): **75 procedural materials** (71 LookDev-verified TSL recipes), **60 promoted modular assets**, **18 normalized vehicles across 6 families**, **4 Style Profiles**, and **37 style operators** across `src/styles/` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly`, `anime-ghibli`, `photoreal-gritty`).
 
 ---
 
@@ -29,12 +29,31 @@ for (const [k, v] of Object.entries(assets)) {
 ```
 
 ### Decision Tree (Lookup-Before-Create across Q1, Q3 & Q4)
-1. **Universal math (`bumpNormal`, `bakeOcc`, `lutFbm`, `lod`, `aaFactor`, `surfaceCurvature`)** → Import directly from **Q1** (`@/runtime`).
-2. **Style-defining shading or geometry op exists in Q3 (`src/styles/<style>/ops/`)** → Import in 1 line from `@/styles/<style>/ops` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly` incl. `PainterlyCloudSky`, `photoreal-gritty`).
-3. **Exact material/asset match exists** → Import directly from `src/materials/<pack>/` or `src/assets/<pack>/`.
+1. **Universal math (`bumpNormal`, `bakeOcc`, `bakeAutoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `lutFbm`, `lod`, `aaFactor`, `surfaceCurvature`)** → Import directly from **Q1** (`@/runtime`).
+2. **Style-defining shading or geometry op exists in Q3 (`src/styles/<style>/ops/`)** → Import in 1 line from `@/styles/<style>/ops` (`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly` incl. `PainterlyCloudSky`, `anime-ghibli`, `photoreal-gritty`).
+3. **Exact material/asset match exists** → Import directly from `src/materials/` or `src/assets/` (`jrStation/*` kits under `src/assets/environments/jr-station/`).
 4. **Close match exists (different tint/wear/scale)** → Add a named `variant` or parameter option rather than duplicating a recipe or asset file.
-5. **Genuinely new style craft needed (Lift-to-Function)** → Author a strictly-typed pure operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, then compose it inside `src/materials/<pack>/` or `src/assets/<pack>/` and verify per-`ObjectID` optical bounds via `npm run verify:lens` against `eval/lenses/photoreal.json` or `eval/lenses/anime.json`. **Only for surface craft on valid `Law`-passing geometry.**
-6. **Silhouette, thickness (`< 8 mm` paper wall), anatomy, sculpt, or clipping defect (`Fault.owner: "GEOMETRY"`)** → Fix the geometry source directly (`tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`, `scripts/ingest-car-glb.mjs`, or solid asset builders in `src/assets/`), never in shaders. Compose any baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen) so the material writes `normalNode` at most once.
+5. **Genuinely new style craft needed (Lift-to-Function)** → Author a strictly-typed pure shift-invariant operator under `src/styles/<style>/ops/`, export from `src/styles/<style>/ops/index.ts`, sample bound `WorldCouplingField` uniforms instead of hardcoded world XYZ, then verify per-`ObjectID` optical bounds via `npm run verify:lens` against `eval/lenses/photoreal.json` or `eval/lenses/anime.json`. **Only for surface craft on valid `Law`-passing geometry.**
+6. **Silhouette, thickness (`< 8 mm` paper wall), missing back/top detail, or clipping defect (`Fault.owner: "GEOMETRY"`)** → Fix the geometry source directly (`tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`, `scripts/ingest-car-glb.mjs`, or solid asset builders in `src/assets/`), never in shaders. Compose any baked normal maps with procedural bump as **summed surface gradients** (Mikkelsen) so the material writes `normalNode` at most once.
+
+---
+
+## 1.5 Stage 1: 4-Class Topology Split, `6+2` Neutral D65 Calibration & `ContactCouplingMode`
+
+Before scene assembly (`分` stage), classify every asset and calibrate it in isolation:
+
+1. **4-Class Topology Split**:
+   - **Class A (Discrete Hero Props)**: Grounded props (vending machines, benches, vehicles, signs, trees) modeled full-360° with real underside, back louver/hinge details, and flared roots/feet.
+   - **Class B (Modular Repeatable Kits)**: Bays (`3.25 m`, `6.5 m`, `20.0 m` pitch) built with closed seam end-caps, interlocking flashing, and full back/top parity (`BACK_AND_TOP_DETAIL_PARITY`, `MODULAR_3BAY_SEAM_CONTINUITY <= 2 mm`).
+   - **Class C (Continuous Splines)**: Rails, curbs, tactile strips, overhead catenary/conduit runs, and vines parameterized smoothly along paths.
+   - **Class D (3-Ring Horizon Modules)**: Multi-story urban blocks (`src/assets/environments/jr-station/models/jr-tokyo-buildings-kit.glb`, `src/assets/environments/jr-station/models/jr-overpass-concourse.glb`) with rear elevations and rooftop plant equipment instead of ad-hoc boxes.
+2. **Isolated Neutral CIE D65 Verification (`npm run verify:assets`)**:
+   - Run `scripts/verify-asset-views.ts` (`eval/static/assetRig.ts`) under pure neutral 6500K D65 lighting (`createNeutralD65LookDevRig`) — **never** approve assets from a single hero camera or sunset-lit scene render:
+     - **Tier-1 `6+2` (8-View)**: `Front`, `Right`, `Back`, `Left`, `Top (+90°)`, `Bottom`, `Upper-3/4`, `Lower-3/4` (`--mode tier1`).
+     - **Tier-2 `4-View + 3-Bay`**: `Front-3/4`, `Back-3/4`, `Top (+90°)`, and `-pitch, 0, +pitch` seam test (`--mode tier2 --pitch <m> --tile-axis x|z`).
+   - Enforces `BACK_AND_TOP_DETAIL_PARITY`, `INTRINSIC_D65_ALBEDO_CALIBRATION` (dielectric `[0.03, 0.85]`, zero pre-baked sunset/sky bias or shadow crush), and `MODULAR_3BAY_SEAM_CONTINUITY` (`gap <= 2 mm`).
+3. **Mandatory `ContactCouplingMode` Tagging**:
+   - Tag every asset manifest entry (`contactMode`) and runtime mesh (`mesh.userData.contactMode`) with `'organic-grow' | 'weathered-rest' | 'clean-gasket'` so `WorldCouplingField` v2 (`src/runtime/WorldCouplingField.ts`) and `verify:lens` (`BOUNDARY_COLOR_CONTINUITY`) evaluate the true physical junction class.
 
 ---
 
@@ -119,9 +138,9 @@ Every material in L2 must pass R4 LookDev **before** entering R5 scene integrati
 4. **Runtime Compatibility Flags**:
    - If a shader uses local object coordinates (e.g., radial tire treads, per-frond wind sway), set `material.userData.assetLocal = true` and read `attribute('assetLocal', 'vec3')` so `StaticMergeProxy` preserves local space after world-space merging.
    - If a shader samples a multi-receiver `DirtyPlanarReflector`, set `material.userData.reflective = true` so `collectReceivers()` automatically hides it during the mirror pass (preventing WebGL2 feedback loops).
-5. **Dual-Backend Safety**:
+5. **Dual-Backend & Multi-View LookDev Safety**:
    - Pure TSL (`three/tsl` + `three/webgpu` node materials). Zero raw GLSL `onBeforeCompile` or WebGL-only extensions.
-   - Render in the isolated LookDev studio (`src/scenes/005-vice-ocean-drive-7r/lookdev.ts`, `src/scenes/006-shinkai-coastal-anime/lookdev.ts`, or `src/scenes/011-battlefield-urban-ruins/lookdev.ts`) on sphere, rounded cube, and bevel plate; assert **0 shader/GL warnings** on both WebGPU and WebGL2, and verify AOV albedo/roughness/metalness lint passes with **0 errors**.
+   - Calibrate standalone/modular assets across all `6+2` / `3-Bay` views under pure neutral D65 (`npm run verify:assets -- --asset <path>`), and verify material lookdev (`0` shader/GL warnings on WebGPU and WebGL2, AOV albedo/roughness/metalness bounds with `0` errors).
 
 ---
 
@@ -130,16 +149,16 @@ Every material in L2 must pass R4 LookDev **before** entering R5 scene integrati
 Promotion is **monotonic** and happens **only** in R7 after every machine gate and visual critique has passed:
 
 ### Material Promotion (`lookdev.status: "verified"`)
-- [ ] Recipe lives in `src/materials/<pack>/` and uses `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`).
-- [ ] Passed R4 LookDev sheet + AOV physical-bounds lint (`0` errors).
+- [ ] Recipe lives in `src/materials/` or `src/styles/`, uses `VolumeNoiseLUT` (`src/runtime/VolumeNoiseLUT.ts`), and stays shift-invariant (zero hardcoded world XYZ).
+- [ ] Passed neutral D65 `INTRINSIC_D65_ALBEDO_CALIBRATION` + AOV physical-bounds lint (`0` errors, zero pre-baked sunset/sky bias).
 - [ ] Passed R5–R7 scene integration (0 normal-overwrite violations, `flatBlockMaxFrac <= 0.10`, 0 console/shader warnings on WebGPU & WebGL2).
-- [ ] `src/materials/manifest.json` updated with `lookdev.status = "verified"` and evidence pointers (`metrics.json` / `lookdev-sheet.png` or AOV stats).
+- [ ] `src/materials/manifest.json` updated with `lookdev.status = "verified"` and evidence pointers (`metrics.json` / `lookdev-sheet.png` or `datum.json`).
 
 ### Asset Promotion (`status: "promoted"`)
-- [ ] Modular factory lives in `src/assets/<pack>/<name>.ts` (pure, parameterized, zero hardcoded scene globals).
-- [ ] Real-world dimensions (`realDims`) match live bounding box within `1–5%` (`assetDims` gate pass).
-- [ ] Passes contact grounding (`|dy| <= 0.02 m`), 0 illegal clipping pairs, and 100% PBR material coverage.
-- [ ] `src/assets/manifest.json` updated to `"status": "promoted"` with `file`/`source`, `realDims`, `materials`/`recipes`, and `promotion` evidence.
+- [ ] Modular factory or GLB loader lives under `src/assets/` (pure, parameterized, zero hardcoded scene globals) with explicit `contactMode` (`'organic-grow' | 'weathered-rest' | 'clean-gasket'`).
+- [ ] Passed isolated neutral D65 `npm run verify:assets` (`BACK_AND_TOP_DETAIL_PARITY`, `INTRINSIC_D65_ALBEDO_CALIBRATION`, and `MODULAR_3BAY_SEAM_CONTINUITY <= 2 mm` for Tier-2 kits).
+- [ ] Real-world dimensions (`realDims`) match live bounding box within `1–5%` (`assetDims` gate pass), contact grounding (`|dy| <= 0.02 m`), 0 illegal clipping pairs, and 100% PBR material coverage.
+- [ ] `src/assets/manifest.json` updated to `"status": "promoted"` with `file`/`source`, `realDims`, `contactMode`, `materials`/`recipes`, and `promotion` evidence.
 - [ ] Earlier rounds (`R5`/`R6`) accept both `"candidate"` and `"promoted"` so monotonic promotion never breaks prior gates.
 
 ### Automated Promotion & Integrity CLI (`scripts/promote.ts`)

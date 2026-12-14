@@ -1939,5 +1939,59 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/016-character-optics-lab/r7/renders/macro-cloth-armor.png"
     }
+  },
+  "koenji017/overgrown-cel": {
+    "type": "koenji-ruins-anime-7r",
+    "styleProfile": "anime-ghibli",
+    "class": "dielectric",
+    "file": "src/styles/anime-ghibli/ops/koenjiOvergrownCel.ts",
+    "q3Op": "koenjiOvergrownCel",
+    "base": {
+      "color": "#8c938a",
+      "roughness": [
+        0.65,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "Shift-invariant gouache painterly cel ramp backed by VolumeNoiseLUT",
+      "WorldCouplingField v2 Tri-Zone RVT root/seam color bridge and capillary moss/waterline coupling",
+      "Mirror puddle, flooded canal water reflection, and multi-layer train glass"
+    ],
+    "description": "Overgrown ruined JR Koenji Station painterly cel, flooded canal/puddle, and RVT seam-coupled material operator.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/017-koenji-ruins-anime/datum.json"
+    }
+  },
+  "koenji018/station-pbr": {
+    "type": "koenji-golden-photoreal-7r",
+    "styleProfile": "photoreal-gritty",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-gritty/ops/koenjiStationPbr.ts",
+    "q3Op": "koenjiStationPbr",
+    "base": {
+      "color": "#8a857d",
+      "roughness": [
+        0.22,
+        0.92
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "Neutral D65-calibrated station trimsheet PBR (platform tile, tactile yellow, brushed stainless, corrugated canopy, painted steel, rubber gasket)",
+      "WorldCouplingField v2 Tri-Zone RVT weathering, downward prop bleed, and warm ground bounce coupling",
+      "Structured dielectric weathering, signage textures, deciduous foliage sprig, architectural glass, and HDR emissive fixtures"
+    ],
+    "description": "Active golden-hour JR Koenji Station D65-calibrated PBR trimsheet, signage, foliage, and RVT-coupled material operator.",
+    "lookdev": {
+      "status": "verified",
+      "lookdevRound": "r7",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/018-koenji-golden-photoreal/datum.json"
+    }
   }
 }
