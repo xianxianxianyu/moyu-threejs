@@ -1,7 +1,11 @@
-
-node_modules
-dist
+node_modules/
+dist/
 .env
+.env.local
+.env.*.local
 .DS_Store
-renders/static-eval
-renders/static-eval-selftest
+*.log
+tmp/
+*.tmp
+renders/static-eval/
+renders/static-eval-selftest/
