@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蔚州玉皇阁 · 靖边暮雪 · 019-yuhuang-snow-bastion</title>
+  <style>
+    :root {
+      --glass: rgba(13, 18, 28, 0.72);
+      --edge: rgba(214, 178, 118, 0.28);
+      --ink: #f3efe6;
+      --dim: #a8b2c2;
+      --gold: #e6a85c;
+      --cinnabar: #a63429;
+      --jade: #6eb59e;
+      --ice: #8db3d9;
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1320;
+      color: var(--ink);
+      font: 13px/1.44 "PingFang SC", "Hiragino Sans GB", "Songti SC", "Microsoft YaHei", -apple-system, sans-serif;
+    }
+    #stage, #stage canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--dim);
+      letter-spacing: 0.16em;
+      font-size: 13px;
+      transition: opacity 0.45s;
+      pointer-events: none;
+    }
+    body.ready #loading { opacity: 0; }
+    body.hud-hidden.ready #loading { opacity: 0 !important; visibility: hidden !important; transition: none !important; }
+    #zone-banner {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      padding: 6px 22px;
+      background: rgba(12, 17, 26, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--edge);
+      border-radius: 999px;
+      font-size: 14px;
+      letter-spacing: 0.18em;
+      color: #f8e8ca;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+      transition: opacity 0.24s, visibility 0.24s;
+    }
+    body.hud-hidden #zone-banner,
+    body.hud-hidden #hud,
+    body.hud-hidden #show-hud {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 344px;
+      max-height: calc(100% - 32px);
+      overflow: auto;
+      z-index: 3;
+      background: var(--glass);
+      backdrop-filter: blur(16px) saturate(1.25);
+      -webkit-backdrop-filter: blur(16px) saturate(1.25);
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.54);
+      transition: opacity 0.24s, transform 0.24s, visibility 0.24s;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--edge);
+    }
+    .seal {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      border: 1px solid #d97c6e;
+      background: linear-gradient(160deg, #b83b2e 0%, #86241b 100%);
+      color: #fdf4e3;
+      font-weight: 700;
+      font-size: 11px;
+      line-height: 1.08;
+      letter-spacing: 0.06em;
+      text-align: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 198, 0.35);
+    }
+    header h1 {
+      flex: 1;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+    header h1 small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--dim);
+      letter-spacing: 0.04em;
+    }
+    .icon {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .icon:hover { background: rgba(255, 255, 255, 0.16); }
+    #collapse::before { content: "▾"; }
+    #hud.collapsed #collapse::before { content: "▸"; }
+    #hud.collapsed .body { display: none; }
+    .body { padding: 10px 14px 14px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .stats div {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    .stats span {
+      display: block;
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 0.05em;
+    }
+    .stats b {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .zone-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background: rgba(230, 168, 92, 0.09);
+      border: 1px solid rgba(230, 168, 92, 0.24);
+      border-radius: 6px;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .zone-strip span { color: var(--dim); }
+    .zone-strip b { color: #f6dec0; letter-spacing: 0.06em; }
+    .sec {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      margin: 10px 0 6px;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    button.btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 5.5px 9px;
+      cursor: pointer;
+      font-size: 11.5px;
+      text-align: left;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button.btn:hover { background: rgba(255, 255, 255, 0.14); }
+    button.btn.on {
+      background: rgba(230, 168, 92, 0.22);
+      border-color: rgba(230, 168, 92, 0.72);
+      color: #fff6e6;
+    }
+    ul#layers {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 5px;
+      font-size: 11px;
+    }
+    ul#layers li {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+    ul#layers b {
+      color: var(--jade);
+      font-size: 10px;
+      margin-right: 4px;
+    }
+    ul#layers .ln {
+      color: var(--ice);
+      font-weight: 600;
+    }
+    ul#layers .ld {
+      display: block;
+      color: var(--dim);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    #show-hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 2;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hint {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--dim);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="loading">正在构建明洪武蔚州玉皇阁 · 燕山暮雪城台…</div>
+  <div id="zone-banner">城南瓮道</div>
+  <button id="show-hud" class="icon" title="显示界面 (H)">HUD</button>
+  <aside id="hud">
+    <header>
+      <span class="seal">玉皇<br/>雪阁</span>
+      <h1>
+        蔚州玉皇阁 · 靖边暮雪
+        <small>019-yuhuang-snow-bastion · Ming 1377 Fortress</small>
+      </h1>
+      <button id="collapse" class="icon" title="折叠"></button>
+      <button id="hide" class="icon" title="隐藏界面 (H)">H</button>
+    </header>
+    <div class="body">
+      <div class="stats">
+        <div><span>后端</span><b id="backend">…</b></div>
+        <div><span>帧率</span><b id="fps">…</b></div>
+        <div><span>分辨率</span><b id="res">…</b></div>
+        <div><span>Draw</span><b id="draws">…</b></div>
+        <div><span>Tris</span><b id="tris">…</b></div>
+        <div><span>载入</span><b id="load">…</b></div>
+      </div>
+
+      <div class="zone-strip">
+        <span>当前区域</span>
+        <b id="zone-val">城南瓮道</b>
+      </div>
+
+      <div class="sec">漫游控制</div>
+      <div class="row">
+        <button id="mode-toggle" class="btn on">漫游行走 · Tab 切换</button>
+        <button id="persp-toggle" class="btn on">第一人称 · V 切换</button>
+      </div>
+
+      <div class="sec">八景速览 (快捷键 1–8)</div>
+      <div class="presets">
+        <button class="btn on" data-preset="south_approach_upward">1 · 城南瓮道 · 仰望雪阁</button>
+        <button class="btn" data-preset="lower_courtyard_censer">2 · 前院香炉 · 天王殿</button>
+        <button class="btn" data-preset="stair_gate_canyon">3 · 十八级陡阶 · 过山门</button>
+        <button class="btn" data-preset="upper_bastion_bell_pavilion">4 · 上院城台 · 钟鼓二楼</button>
+        <button class="btn" data-preset="main_veranda_polychrome">5 · 靖边楼 · 副阶周廊</button>
+        <button class="btn" data-preset="balcony_2f_vista">6 · 靖边楼 · 二层平座</button>
+        <button class="btn" data-preset="north_rampart_mountains">7 · 明北城垣 · 马道敌台</button>
+        <button class="btn" data-preset="aerial_fortress_dusk">8 · 暮雪俯瞰 · 蔚州城台</button>
+      </div>
+
+      <div class="sec">光照与画质</div>
+      <div class="row">
+        <button id="mood" class="btn on">暮雪斜阳 · 14°</button>
+        <button id="post" class="btn on">后期: AgX 开</button>
+      </div>
+      <div class="row">
+        <button id="quality" class="btn on" style="grid-column: 1 / -1">画质: Native Retina (2.0×)</button>
+      </div>
+
+      <div class="sec">Architecture v4.0 · 实测参数</div>
+      <ul id="layers"></ul>
+      <div class="hint">WASD 移动 · Shift 疾行 · 拖拽环顾 · V 切换一/三人称 · Tab 漫游/导演 · 1–8 景位 · H 显隐 HUD</div>
+    </div>
+  </aside>
+  <script type="module" src="./showcase.ts"></script>
+</body>
+</html>

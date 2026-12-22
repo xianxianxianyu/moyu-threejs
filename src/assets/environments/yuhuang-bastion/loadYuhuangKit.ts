@@ -197,6 +197,7 @@ export interface YuhuangFortressKitBundle {
 }
 
 export interface YuhuangKitBundle extends YuhuangFortressKitBundle {
+  readonly timberTrimTextures: YuhuangTrimTextures;
   readonly templates: YuhuangFortressKitBundle['templates'] & {
     readonly mainPavilion: THREE.Group;
     readonly bellDrumTower: THREE.Group;
@@ -218,15 +219,31 @@ export interface YuhuangKitBundle extends YuhuangFortressKitBundle {
   createHangingFlowerGate(): THREE.Group;
 }
 
-// Resolve URLs dynamically at runtime via string concat so TypeScript/Vite compile cleanly
-// even before Wave 1C's 5 pavilion GLBs and timber trim textures are merged.
-function resolveModelUrl(filename: string): string {
-  return new URL('./models/' + filename, import.meta.url).href;
-}
+// Static literal `new URL(..., import.meta.url)` constants so Vite 8 `vite-plugin-singlefile`
+// (`assetsInlineLimit: Infinity`) inlines every GLB and PNG trimsheet into offline single-file HTML.
+const MODEL_URLS: Readonly<Record<YuhuangModuleId, string>> = {
+  mainPavilion: new URL('./models/yh-main-pavilion.glb', import.meta.url).href,
+  bellDrumTower: new URL('./models/yh-bell-drum-tower.glb', import.meta.url).href,
+  tianwangHall: new URL('./models/yh-tianwang-hall.glb', import.meta.url).href,
+  sideHall: new URL('./models/yh-side-hall.glb', import.meta.url).href,
+  hangingFlowerGate: new URL('./models/yh-hanging-flower-gate.glb', import.meta.url).href,
+  citywallBay: new URL('./models/yh-citywall-bay.glb', import.meta.url).href,
+  bastionStairGate: new URL('./models/yh-bastion-stair-gate.glb', import.meta.url).href,
+  stoneMoatBridge: new URL('./models/yh-stone-moat-bridge.glb', import.meta.url).href,
+  garrisonProps: new URL('./models/yh-garrison-props.glb', import.meta.url).href,
+};
 
-function resolveTextureUrl(filename: string): string {
-  return new URL('./textures/' + filename, import.meta.url).href;
-}
+const MASONRY_TRIM_URLS = {
+  albedo: new URL('./textures/yh-masonry-trim-albedo.png', import.meta.url).href,
+  normal: new URL('./textures/yh-masonry-trim-normal.png', import.meta.url).href,
+  orm: new URL('./textures/yh-masonry-trim-orm.png', import.meta.url).href,
+} as const;
+
+const TIMBER_TRIM_URLS = {
+  albedo: new URL('./textures/yh-timber-trim-albedo.png', import.meta.url).href,
+  normal: new URL('./textures/yh-timber-trim-normal.png', import.meta.url).href,
+  orm: new URL('./textures/yh-timber-trim-orm.png', import.meta.url).href,
+} as const;
 
 export function getMasonryTrimUvRange(band: MasonryTrimBandId): readonly [number, number] {
   return YH_MASONRY_TRIM_UV_BANDS_GLTF[band];
@@ -747,9 +764,30 @@ export async function loadYuhuangMasonryTrimTextures(
 ): Promise<YuhuangTrimTextures> {
   const maxAniso = options.maxAnisotropy ?? 8;
   const [albedo, normal, orm] = await Promise.all([
-    loadImageTextureOffline(resolveTextureUrl(YUHUANG_MASONRY_TRIM_FILES.albedo), 'yuhuang/masonry-trim-albedo', true, maxAniso),
-    loadImageTextureOffline(resolveTextureUrl(YUHUANG_MASONRY_TRIM_FILES.normal), 'yuhuang/masonry-trim-normal', false, maxAniso),
-    loadImageTextureOffline(resolveTextureUrl(YUHUANG_MASONRY_TRIM_FILES.orm), 'yuhuang/masonry-trim-orm', false, maxAniso),
+    loadImageTextureOffline(MASONRY_TRIM_URLS.albedo, 'yuhuang/masonry-trim-albedo', true, maxAniso),
+    loadImageTextureOffline(MASONRY_TRIM_URLS.normal, 'yuhuang/masonry-trim-normal', false, maxAniso),
+    loadImageTextureOffline(MASONRY_TRIM_URLS.orm, 'yuhuang/masonry-trim-orm', false, maxAniso),
+  ]);
+  return {
+    albedo,
+    normal,
+    orm,
+    dispose(): void {
+      albedo.dispose();
+      normal.dispose();
+      orm.dispose();
+    },
+  };
+}
+
+export async function loadYuhuangTimberTrimTextures(
+  options: Pick<LoadYuhuangKitOptions, 'maxAnisotropy'> = {},
+): Promise<YuhuangTrimTextures> {
+  const maxAniso = options.maxAnisotropy ?? 8;
+  const [albedo, normal, orm] = await Promise.all([
+    loadImageTextureOffline(TIMBER_TRIM_URLS.albedo, 'yuhuang/timber-trim-albedo', true, maxAniso),
+    loadImageTextureOffline(TIMBER_TRIM_URLS.normal, 'yuhuang/timber-trim-normal', false, maxAniso),
+    loadImageTextureOffline(TIMBER_TRIM_URLS.orm, 'yuhuang/timber-trim-orm', false, maxAniso),
   ]);
   return {
     albedo,
@@ -768,7 +806,7 @@ export async function loadYuhuangModule(
   options: LoadYuhuangKitOptions & { masonryTrimTextures?: YuhuangTrimTextures } = {},
 ): Promise<THREE.Group> {
   const file = YUHUANG_MODULE_FILES[id];
-  const group = await loadGlbGroupOffline(resolveModelUrl(file), file.replace(/\.glb$/, ''));
+  const group = await loadGlbGroupOffline(MODEL_URLS[id], file.replace(/\.glb$/, ''));
   applyYuhuangSemanticTags(group);
   const shouldUpgrade = options.upgradeNodeMaterials ?? typeof window !== 'undefined';
   if (shouldUpgrade && options.masonryTrimTextures) {
@@ -795,10 +833,10 @@ export async function loadYuhuangFortressKit(options: LoadYuhuangKitOptions = {}
   const [masonryTrimTextures, citywallBay, bastionStairGate, stoneMoatBridge, garrisonPropsPack] =
     await Promise.all([
       loadYuhuangMasonryTrimTextures(options),
-      loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.citywallBay), 'yh-citywall-bay'),
-      loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.bastionStairGate), 'yh-bastion-stair-gate'),
-      loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.stoneMoatBridge), 'yh-stone-moat-bridge'),
-      loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.garrisonProps), 'yh-garrison-props'),
+      loadGlbGroupOffline(MODEL_URLS.citywallBay, 'yh-citywall-bay'),
+      loadGlbGroupOffline(MODEL_URLS.bastionStairGate, 'yh-bastion-stair-gate'),
+      loadGlbGroupOffline(MODEL_URLS.stoneMoatBridge, 'yh-stone-moat-bridge'),
+      loadGlbGroupOffline(MODEL_URLS.garrisonProps, 'yh-garrison-props'),
     ]);
 
   const templates = { citywallBay, bastionStairGate, stoneMoatBridge, garrisonPropsPack };
@@ -870,6 +908,7 @@ export async function loadYuhuangKit(options: LoadYuhuangKitOptions = {}): Promi
   const shouldUpgrade = options.upgradeNodeMaterials ?? typeof window !== 'undefined';
   const [
     fortressKit,
+    timberTrimTextures,
     mainPavilion,
     bellDrumTower,
     tianwangHall,
@@ -877,11 +916,12 @@ export async function loadYuhuangKit(options: LoadYuhuangKitOptions = {}): Promi
     hangingFlowerGate,
   ] = await Promise.all([
     loadYuhuangFortressKit(options),
-    loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.mainPavilion), 'yh-main-pavilion'),
-    loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.bellDrumTower), 'yh-bell-drum-tower'),
-    loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.tianwangHall), 'yh-tianwang-hall'),
-    loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.sideHall), 'yh-side-hall'),
-    loadGlbGroupOffline(resolveModelUrl(YUHUANG_MODULE_FILES.hangingFlowerGate), 'yh-hanging-flower-gate'),
+    loadYuhuangTimberTrimTextures(options),
+    loadGlbGroupOffline(MODEL_URLS.mainPavilion, 'yh-main-pavilion'),
+    loadGlbGroupOffline(MODEL_URLS.bellDrumTower, 'yh-bell-drum-tower'),
+    loadGlbGroupOffline(MODEL_URLS.tianwangHall, 'yh-tianwang-hall'),
+    loadGlbGroupOffline(MODEL_URLS.sideHall, 'yh-side-hall'),
+    loadGlbGroupOffline(MODEL_URLS.hangingFlowerGate, 'yh-hanging-flower-gate'),
   ]);
 
   const pavilionTemplates = {
@@ -907,6 +947,7 @@ export async function loadYuhuangKit(options: LoadYuhuangKitOptions = {}): Promi
 
   return {
     ...fortressKit,
+    timberTrimTextures,
     templates: {
       ...fortressKit.templates,
       ...pavilionTemplates,
@@ -943,6 +984,7 @@ export async function loadYuhuangKit(options: LoadYuhuangKitOptions = {}): Promi
     },
     dispose(): void {
       fortressKit.dispose();
+      timberTrimTextures.dispose();
       for (const m of pavMatCache.values()) m.dispose();
       for (const grp of Object.values(pavilionTemplates)) {
         grp.traverse((obj) => {

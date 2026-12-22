@@ -12,6 +12,7 @@ const DEFAULT_R7_SHOWCASES = [
   'dist-showcase/battlefield-urban-ruins-7r.html',
   'dist-showcase/koenji-ruins-anime-7r.html',
   'dist-showcase/koenji-golden-photoreal-7r.html',
+  'dist-showcase/yuhuang-snow-bastion-7r.html',
 ] as const;
 
 const SHADER_WARNING_RE =

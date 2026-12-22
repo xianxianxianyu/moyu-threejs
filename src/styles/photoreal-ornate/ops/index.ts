@@ -154,6 +154,7 @@ export {
   createWindSculptedSnowGroundMaterial,
   createFrozenMoatIceMaterial,
   createWarmLanternAndBrazierMaterial,
+  createMingFortressCompoundMaterial,
   type MingBastionMaterialBaseOptions,
   type MingFortressBrickOptions,
   type GlazedRoofTileVariant,
@@ -165,4 +166,5 @@ export {
   type FrozenMoatIceOptions,
   type WarmLanternBrazierVariant,
   type WarmLanternAndBrazierOptions,
+  type MingFortressCompoundOptions,
 } from './mingSnowBastionPbr';
