@@ -1,0 +1,740 @@
+{
+  "blenderVersion": "5.3.1",
+  "trimsheet": {
+    "sizesBytes": {
+      "yh-timber-trim-albedo.png": 221293,
+      "yh-timber-trim-normal.png": 115462,
+      "yh-timber-trim-orm.png": 171079
+    },
+    "totalMB": 0.484,
+    "minChannelSRGB": 63,
+    "bands": {
+      "roof_grey_tile": {
+        "anisoP50": 0.978,
+        "anisoP85": 0.998,
+        "medianSRGB": 119.7
+      },
+      "roof_green_glazed": {
+        "anisoP50": 0.993,
+        "anisoP85": 0.999,
+        "medianSRGB": 132.1
+      },
+      "timber_crimson": {
+        "anisoP50": 0.974,
+        "anisoP85": 0.997,
+        "medianSRGB": 103.8
+      },
+      "timber_xuanzi": {
+        "anisoP50": 1.0,
+        "anisoP85": 1.0,
+        "medianSRGB": 114.5
+      },
+      "bluestone_plinth": {
+        "anisoP50": 0.998,
+        "anisoP85": 1.0,
+        "medianSRGB": 131.7
+      },
+      "lattice_door": {
+        "anisoP50": 0.742,
+        "anisoP85": 0.997,
+        "medianSRGB": 98.7
+      }
+    }
+  },
+  "totalTriangles": 164932,
+  "totalVertices": 89596,
+  "totalOpenEdges": 0,
+  "totalSizeBytes": 12408608,
+  "modules": [
+    {
+      "module": "yh-main-pavilion.glb",
+      "meshCount": 12,
+      "vertices": 49808,
+      "triangles": 91464,
+      "realDimsGltf": [
+        21.559,
+        17.941,
+        15.78
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 0.627,
+      "meshes": [
+        {
+          "mesh": "main_pavilion_bluestone_plinth",
+          "tris": 3716,
+          "areaM2": 2691.54,
+          "minDimMm": 10637.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.773
+        },
+        {
+          "mesh": "main_pavilion_iron_bell",
+          "tris": 1920,
+          "areaM2": 3.031,
+          "minDimMm": 9811.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 31.963
+        },
+        {
+          "mesh": "main_pavilion_lantern_paper",
+          "tris": 512,
+          "areaM2": 6.887,
+          "minDimMm": 5044.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 11.057
+        },
+        {
+          "mesh": "main_pavilion_lattice_door",
+          "tris": 1320,
+          "areaM2": 221.248,
+          "minDimMm": 6205.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.043
+        },
+        {
+          "mesh": "main_pavilion_masonry_grey_brick",
+          "tris": 86,
+          "areaM2": 432.925,
+          "minDimMm": 6100.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.627
+        },
+        {
+          "mesh": "main_pavilion_plaque_gold",
+          "tris": 1408,
+          "areaM2": 7.171,
+          "minDimMm": 2425.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 29.133
+        },
+        {
+          "mesh": "main_pavilion_plaque_tablet",
+          "tris": 60,
+          "areaM2": 9.869,
+          "minDimMm": 2214.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 3.404
+        },
+        {
+          "mesh": "main_pavilion_roof_green_glazed",
+          "tris": 7360,
+          "areaM2": 245.941,
+          "minDimMm": 14428.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.998
+        },
+        {
+          "mesh": "main_pavilion_roof_grey_tile",
+          "tris": 21754,
+          "areaM2": 1575.227,
+          "minDimMm": 13067.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.131
+        },
+        {
+          "mesh": "main_pavilion_timber_crimson",
+          "tris": 25604,
+          "areaM2": 988.601,
+          "minDimMm": 11350.3,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.756
+        },
+        {
+          "mesh": "main_pavilion_timber_plank",
+          "tris": 968,
+          "areaM2": 296.809,
+          "minDimMm": 3405.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.902
+        },
+        {
+          "mesh": "main_pavilion_timber_xuanzi",
+          "tris": 26756,
+          "areaM2": 387.732,
+          "minDimMm": 11928.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.587
+        }
+      ],
+      "file": "yh-main-pavilion.glb",
+      "sizeBytes": 5820980,
+      "sizeKB": 5684.6,
+      "clearanceChecks": {
+        "ground_south_veranda": {
+          "boxMin": [
+            -4.8,
+            -5.05,
+            0.96
+          ],
+          "boxMax": [
+            4.8,
+            -3.35,
+            2.8
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "ground_north_veranda": {
+          "boxMin": [
+            -4.8,
+            3.35,
+            0.96
+          ],
+          "boxMax": [
+            4.8,
+            5.05,
+            2.8
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "ground_west_veranda": {
+          "boxMin": [
+            -8.1,
+            -4.8,
+            0.96
+          ],
+          "boxMax": [
+            -5.2,
+            4.8,
+            2.8
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "ground_east_veranda_outer": {
+          "boxMin": [
+            6.58,
+            -4.8,
+            0.96
+          ],
+          "boxMax": [
+            8.23,
+            4.8,
+            2.8
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "floor2_south_corridor": {
+          "boxMin": [
+            -4.8,
+            -4.45,
+            4.46
+          ],
+          "boxMax": [
+            4.8,
+            -3.19,
+            6.4
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "floor2_north_corridor": {
+          "boxMin": [
+            -4.8,
+            3.19,
+            4.46
+          ],
+          "boxMax": [
+            4.8,
+            4.45,
+            6.4
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "floor2_west_corridor": {
+          "boxMin": [
+            -6.46,
+            -3.1,
+            4.46
+          ],
+          "boxMax": [
+            -5.16,
+            3.1,
+            6.4
+          ],
+          "obstructedBy": [],
+          "pass": true
+        },
+        "floor2_east_stair_landing": {
+          "boxMin": [
+            5.16,
+            2.75,
+            4.46
+          ],
+          "boxMax": [
+            6.36,
+            4.35,
+            6.4
+          ],
+          "obstructedBy": [],
+          "pass": true
+        }
+      }
+    },
+    {
+      "module": "yh-bell-drum-tower.glb",
+      "meshCount": 12,
+      "vertices": 16710,
+      "triangles": 30892,
+      "realDimsGltf": [
+        7.309,
+        9.075,
+        7.47
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 1.42,
+      "meshes": [
+        {
+          "mesh": "bell_drum_bluestone_plinth",
+          "tris": 2608,
+          "areaM2": 378.026,
+          "minDimMm": 1412.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.072
+        },
+        {
+          "mesh": "bell_drum_bronze_bell",
+          "tris": 392,
+          "areaM2": 4.561,
+          "minDimMm": 1009.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.769
+        },
+        {
+          "mesh": "bell_drum_iron_bell",
+          "tris": 1280,
+          "areaM2": 1.366,
+          "minDimMm": 3055.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 38.871
+        },
+        {
+          "mesh": "bell_drum_lantern_paper",
+          "tris": 64,
+          "areaM2": 0.597,
+          "minDimMm": 224.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 13.292
+        },
+        {
+          "mesh": "bell_drum_lattice_door",
+          "tris": 176,
+          "areaM2": 21.22,
+          "minDimMm": 2293.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.876
+        },
+        {
+          "mesh": "bell_drum_masonry_grey_brick",
+          "tris": 44,
+          "areaM2": 47.858,
+          "minDimMm": 2640.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.42
+        },
+        {
+          "mesh": "bell_drum_plaque_gold",
+          "tris": 176,
+          "areaM2": 0.105,
+          "minDimMm": 95.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 63.804
+        },
+        {
+          "mesh": "bell_drum_roof_green_glazed",
+          "tris": 4288,
+          "areaM2": 76.621,
+          "minDimMm": 5844.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.922
+        },
+        {
+          "mesh": "bell_drum_roof_grey_tile",
+          "tris": 7856,
+          "areaM2": 232.749,
+          "minDimMm": 4887.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.706
+        },
+        {
+          "mesh": "bell_drum_timber_crimson",
+          "tris": 6124,
+          "areaM2": 113.296,
+          "minDimMm": 4110.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.684
+        },
+        {
+          "mesh": "bell_drum_timber_plank",
+          "tris": 44,
+          "areaM2": 37.991,
+          "minDimMm": 220.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.793
+        },
+        {
+          "mesh": "bell_drum_timber_xuanzi",
+          "tris": 7840,
+          "areaM2": 62.209,
+          "minDimMm": 4590.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.131
+        }
+      ],
+      "file": "yh-bell-drum-tower.glb",
+      "sizeBytes": 2266484,
+      "sizeKB": 2213.4,
+      "clearanceChecks": {}
+    },
+    {
+      "module": "yh-tianwang-hall.glb",
+      "meshCount": 11,
+      "vertices": 9638,
+      "triangles": 17776,
+      "realDimsGltf": [
+        13.4,
+        7.66,
+        8.63
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 0.962,
+      "meshes": [
+        {
+          "mesh": "tianwang_hall_bluestone_plinth",
+          "tris": 3564,
+          "areaM2": 993.818,
+          "minDimMm": 1985.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.411
+        },
+        {
+          "mesh": "tianwang_hall_iron_bell",
+          "tris": 640,
+          "areaM2": 0.7,
+          "minDimMm": 475.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 38.4
+        },
+        {
+          "mesh": "tianwang_hall_lantern_paper",
+          "tris": 128,
+          "areaM2": 1.379,
+          "minDimMm": 240.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 12.365
+        },
+        {
+          "mesh": "tianwang_hall_lattice_door",
+          "tris": 352,
+          "areaM2": 44.012,
+          "minDimMm": 1796.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.715
+        },
+        {
+          "mesh": "tianwang_hall_masonry_grey_brick",
+          "tris": 368,
+          "areaM2": 346.91,
+          "minDimMm": 6090.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.962
+        },
+        {
+          "mesh": "tianwang_hall_plaque_gold",
+          "tris": 88,
+          "areaM2": 0.2,
+          "minDimMm": 140.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 31.101
+        },
+        {
+          "mesh": "tianwang_hall_roof_green_glazed",
+          "tris": 784,
+          "areaM2": 55.965,
+          "minDimMm": 3624.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.58
+        },
+        {
+          "mesh": "tianwang_hall_roof_grey_tile",
+          "tris": 3680,
+          "areaM2": 312.528,
+          "minDimMm": 2633.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.753
+        },
+        {
+          "mesh": "tianwang_hall_timber_crimson",
+          "tris": 3640,
+          "areaM2": 98.25,
+          "minDimMm": 3520.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 13.891
+        },
+        {
+          "mesh": "tianwang_hall_timber_plank",
+          "tris": 44,
+          "areaM2": 42.567,
+          "minDimMm": 240.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.694
+        },
+        {
+          "mesh": "tianwang_hall_timber_xuanzi",
+          "tris": 4488,
+          "areaM2": 65.893,
+          "minDimMm": 520.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 11.388
+        }
+      ],
+      "file": "yh-tianwang-hall.glb",
+      "sizeBytes": 1650984,
+      "sizeKB": 1612.3,
+      "clearanceChecks": {
+        "central_pass_through_bay": {
+          "boxMin": [
+            -1.8,
+            -3.2,
+            0.58
+          ],
+          "boxMax": [
+            1.8,
+            3.2,
+            3.68
+          ],
+          "obstructedBy": [],
+          "pass": true
+        }
+      }
+    },
+    {
+      "module": "yh-side-hall.glb",
+      "meshCount": 10,
+      "vertices": 8262,
+      "triangles": 15228,
+      "realDimsGltf": [
+        11.8,
+        6.385,
+        7.18
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 1.096,
+      "meshes": [
+        {
+          "mesh": "side_hall_bluestone_plinth",
+          "tris": 2432,
+          "areaM2": 730.657,
+          "minDimMm": 3200.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.595
+        },
+        {
+          "mesh": "side_hall_iron_bell",
+          "tris": 640,
+          "areaM2": 0.601,
+          "minDimMm": 440.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 41.418
+        },
+        {
+          "mesh": "side_hall_lantern_paper",
+          "tris": 64,
+          "areaM2": 0.597,
+          "minDimMm": 224.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 13.292
+        },
+        {
+          "mesh": "side_hall_lattice_door",
+          "tris": 352,
+          "areaM2": 35.72,
+          "minDimMm": 2398.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 5.215
+        },
+        {
+          "mesh": "side_hall_masonry_grey_brick",
+          "tris": 412,
+          "areaM2": 221.323,
+          "minDimMm": 4960.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.096
+        },
+        {
+          "mesh": "side_hall_plaque_gold",
+          "tris": 88,
+          "areaM2": 0.052,
+          "minDimMm": 36.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 63.804
+        },
+        {
+          "mesh": "side_hall_roof_green_glazed",
+          "tris": 784,
+          "areaM2": 47.944,
+          "minDimMm": 3140.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 4.702
+        },
+        {
+          "mesh": "side_hall_roof_grey_tile",
+          "tris": 3332,
+          "areaM2": 234.572,
+          "minDimMm": 2283.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.843
+        },
+        {
+          "mesh": "side_hall_timber_crimson",
+          "tris": 2768,
+          "areaM2": 119.887,
+          "minDimMm": 2840.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 8.132
+        },
+        {
+          "mesh": "side_hall_timber_xuanzi",
+          "tris": 4356,
+          "areaM2": 20.2,
+          "minDimMm": 330.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 21.453
+        }
+      ],
+      "file": "yh-side-hall.glb",
+      "sizeBytes": 1507500,
+      "sizeKB": 1472.2,
+      "clearanceChecks": {
+        "front_veranda_walkway": {
+          "boxMin": [
+            -4.2,
+            -2.2,
+            0.54
+          ],
+          "boxMax": [
+            4.2,
+            -1.35,
+            2.5
+          ],
+          "obstructedBy": [],
+          "pass": true
+        }
+      }
+    },
+    {
+      "module": "yh-hanging-flower-gate.glb",
+      "meshCount": 9,
+      "vertices": 5178,
+      "triangles": 9572,
+      "realDimsGltf": [
+        4.8,
+        5.613,
+        3.35
+      ],
+      "minYGltf": 0.0,
+      "totalOpenEdges": 0,
+      "minBevelCreaseMPerM2": 2.462,
+      "meshes": [
+        {
+          "mesh": "hanging_gate_bluestone_plinth",
+          "tris": 868,
+          "areaM2": 31.53,
+          "minDimMm": 690.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 5.068
+        },
+        {
+          "mesh": "hanging_gate_iron_bell",
+          "tris": 640,
+          "areaM2": 0.541,
+          "minDimMm": 417.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 43.666
+        },
+        {
+          "mesh": "hanging_gate_lattice_door",
+          "tris": 88,
+          "areaM2": 6.274,
+          "minDimMm": 1093.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 6.294
+        },
+        {
+          "mesh": "hanging_gate_masonry_grey_brick",
+          "tris": 88,
+          "areaM2": 11.289,
+          "minDimMm": 520.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 5.129
+        },
+        {
+          "mesh": "hanging_gate_plaque_gold",
+          "tris": 112,
+          "areaM2": 0.23,
+          "minDimMm": 50.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 14.684
+        },
+        {
+          "mesh": "hanging_gate_roof_green_glazed",
+          "tris": 1576,
+          "areaM2": 25.02,
+          "minDimMm": 2962.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 7.268
+        },
+        {
+          "mesh": "hanging_gate_roof_grey_tile",
+          "tris": 1560,
+          "areaM2": 48.085,
+          "minDimMm": 1391.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.462
+        },
+        {
+          "mesh": "hanging_gate_timber_crimson",
+          "tris": 992,
+          "areaM2": 26.431,
+          "minDimMm": 2660.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.304
+        },
+        {
+          "mesh": "hanging_gate_timber_xuanzi",
+          "tris": 3648,
+          "areaM2": 26.916,
+          "minDimMm": 1798.0,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.731
+        }
+      ],
+      "file": "yh-hanging-flower-gate.glb",
+      "sizeBytes": 1162660,
+      "sizeKB": 1135.4,
+      "clearanceChecks": {
+        "central_open_doorway": {
+          "boxMin": [
+            -1.22,
+            -1.4,
+            0.06
+          ],
+          "boxMax": [
+            1.22,
+            1.4,
+            2.91
+          ],
+          "obstructedBy": [],
+          "pass": true
+        }
+      }
+    }
+  ]
+}
