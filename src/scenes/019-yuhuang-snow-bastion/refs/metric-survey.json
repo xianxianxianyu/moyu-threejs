@@ -1,0 +1,420 @@
+{
+  "sceneId": "019-yuhuang-snow-bastion",
+  "source": {
+    "dataset": "FUNES Open 3D Architecture Dataset",
+    "repository": "FUNESWORLD/open-3d-architecture-dataset",
+    "archive": "pinhole_1600/yuhuang-pavilion.zip",
+    "url": "https://huggingface.co/datasets/FUNESWORLD/open-3d-architecture-dataset/resolve/main/pinhole_1600/yuhuang-pavilion.zip",
+    "archiveSizeBytes": 1277314195,
+    "license": "CC BY-NC 4.0",
+    "transformsFile": "yuhuang-pavilion/transforms.json",
+    "sourceCoordinateConvention": "COLMAP / NeRF Z-up meters (elevation above sea level), +Y = North, +X = East",
+    "sceneWorldMapping": "Three.js Y-up meters (1:1 scale), +Z = South approach, -Z = North moat/mountains, +X = East; lower courtyard Z≈831.8m -> Y=+2.2m, upper bastion Z≈835.0m -> Y=+5.4m (~3.2m step rise)"
+  },
+  "totals": {
+    "frameCount": 1433,
+    "trainCount": 1253,
+    "valCount": 180,
+    "testCount": 180,
+    "sonyA7crCount": 924,
+    "djiMini4ProCount": 509
+  },
+  "overallSpan": {
+    "frameCount": 1433,
+    "widths": [
+      1600
+    ],
+    "heights": [
+      897,
+      1059,
+      1060,
+      1064,
+      1069,
+      1070
+    ],
+    "focalXRangePx": [
+      1060.56,
+      3423.26
+    ],
+    "focalYRangePx": [
+      1061.02,
+      3424.65
+    ],
+    "distinctFocalXValuesPx": [
+      1060.56,
+      1200.68,
+      1621.17,
+      1854.64,
+      3139.4,
+      3338.4,
+      3423.26
+    ],
+    "positionSpanMeters": {
+      "xEastWest": [
+        -63.8,
+        71.63
+      ],
+      "yNorthSouth": [
+        -84.91,
+        87.95
+      ],
+      "zElevation": [
+        828.79,
+        859.1
+      ]
+    }
+  },
+  "cameraGroups": {
+    "sonyA7CR": {
+      "frameCount": 924,
+      "widths": [
+        1600
+      ],
+      "heights": [
+        1059,
+        1060,
+        1064,
+        1069,
+        1070
+      ],
+      "focalXRangePx": [
+        1060.56,
+        3423.26
+      ],
+      "focalYRangePx": [
+        1061.02,
+        3424.65
+      ],
+      "distinctFocalXValuesPx": [
+        1060.56,
+        1621.17,
+        1854.64,
+        3139.4,
+        3338.4,
+        3423.26
+      ],
+      "positionSpanMeters": {
+        "xEastWest": [
+          -28.25,
+          31.41
+        ],
+        "yNorthSouth": [
+          -44.32,
+          74.2
+        ],
+        "zElevation": [
+          828.79,
+          851.49
+        ]
+      }
+    },
+    "djiMini4Pro": {
+      "frameCount": 509,
+      "widths": [
+        1600
+      ],
+      "heights": [
+        897
+      ],
+      "focalXRangePx": [
+        1200.68,
+        1200.68
+      ],
+      "focalYRangePx": [
+        1200.83,
+        1200.83
+      ],
+      "distinctFocalXValuesPx": [
+        1200.68
+      ],
+      "positionSpanMeters": {
+        "xEastWest": [
+          -63.8,
+          71.63
+        ],
+        "yNorthSouth": [
+          -84.91,
+          87.95
+        ],
+        "zElevation": [
+          836.47,
+          859.1
+        ]
+      }
+    }
+  },
+  "elevationTiers": [
+    {
+      "id": "south_approach",
+      "label": "South Approach Forecourt",
+      "elevationRangeM": [
+        828.0,
+        830.5
+      ],
+      "sonyA7crFrames": 18,
+      "djiMini4ProFrames": 0,
+      "totalFrames": 18
+    },
+    {
+      "id": "lower_courtyard",
+      "label": "Lower Courtyard (前院)",
+      "elevationRangeM": [
+        830.5,
+        832.5
+      ],
+      "sonyA7crFrames": 286,
+      "djiMini4ProFrames": 0,
+      "totalFrames": 286
+    },
+    {
+      "id": "stairway_transition",
+      "label": "18-Step Stairway & Gate Transition",
+      "elevationRangeM": [
+        832.5,
+        834.5
+      ],
+      "sonyA7crFrames": 64,
+      "djiMini4ProFrames": 0,
+      "totalFrames": 64
+    },
+    {
+      "id": "upper_bastion",
+      "label": "Upper City-Wall Bastion & Ramparts (后院城台)",
+      "elevationRangeM": [
+        834.5,
+        836.5
+      ],
+      "sonyA7crFrames": 509,
+      "djiMini4ProFrames": 2,
+      "totalFrames": 511
+    },
+    {
+      "id": "plinth_veranda_or_low_drone",
+      "label": "Pavilion Plinth / Veranda / Low Drone",
+      "elevationRangeM": [
+        836.5,
+        839.5
+      ],
+      "sonyA7crFrames": 31,
+      "djiMini4ProFrames": 59,
+      "totalFrames": 90
+    },
+    {
+      "id": "balcony_or_mid_drone",
+      "label": "2F Balcony / Mid-Altitude Drone",
+      "elevationRangeM": [
+        839.5,
+        843.0
+      ],
+      "sonyA7crFrames": 12,
+      "djiMini4ProFrames": 202,
+      "totalFrames": 214
+    },
+    {
+      "id": "aerial_overview_drone",
+      "label": "Aerial Compound Overview (DJI Mini 4 Pro)",
+      "elevationRangeM": [
+        843.0,
+        860.0
+      ],
+      "sonyA7crFrames": 4,
+      "djiMini4ProFrames": 246,
+      "totalFrames": 250
+    }
+  ],
+  "measuredBastionRiseM": 3.2,
+  "selectedReferences": [
+    {
+      "file": "refs/hero-01-lower-courtyard-upward.jpg",
+      "sourceImage": "images/_DSC0951.JPG",
+      "camera": "Sony A7CR",
+      "colmapImageId": 89,
+      "originalSize": [
+        1600,
+        1060
+      ],
+      "resizedSize": [
+        1280,
+        848
+      ],
+      "fileSizeBytes": 247793,
+      "flX": 1060.56,
+      "flY": 1061.02,
+      "sourcePoseXYZ": [
+        0.96,
+        -8.19,
+        832.12
+      ],
+      "yawDeg": 104.9,
+      "pitchDeg": 16.8
+    },
+    {
+      "file": "refs/ref-02-18step-mountain-gate.jpg",
+      "sourceImage": "images/_DSC2268.JPG",
+      "camera": "Sony A7CR",
+      "colmapImageId": 917,
+      "originalSize": [
+        1600,
+        1059
+      ],
+      "resizedSize": [
+        1280,
+        847
+      ],
+      "fileSizeBytes": 324124,
+      "flX": 1621.17,
+      "flY": 1621.47,
+      "sourcePoseXYZ": [
+        -0.03,
+        -0.57,
+        832.11
+      ],
+      "yawDeg": 89.0,
+      "pitchDeg": 14.6
+    },
+    {
+      "file": "refs/ref-03-upper-bell-drum-bastion.jpg",
+      "sourceImage": "images/_DSC1103.JPG",
+      "camera": "Sony A7CR",
+      "colmapImageId": 239,
+      "originalSize": [
+        1600,
+        1060
+      ],
+      "resizedSize": [
+        1280,
+        848
+      ],
+      "fileSizeBytes": 271044,
+      "flX": 1060.56,
+      "flY": 1061.02,
+      "sourcePoseXYZ": [
+        -6.57,
+        9.82,
+        835.26
+      ],
+      "yawDeg": -11.4,
+      "pitchDeg": 4.5
+    },
+    {
+      "file": "refs/ref-04-main-pavilion-front-snow.jpg",
+      "sourceImage": "images/DJI_20241125100408_0153_D.JPG",
+      "camera": "DJI Mini 4 Pro",
+      "colmapImageId": 1075,
+      "originalSize": [
+        1600,
+        897
+      ],
+      "resizedSize": [
+        1280,
+        717
+      ],
+      "fileSizeBytes": 290756,
+      "flX": 1200.68,
+      "flY": 1200.83,
+      "sourcePoseXYZ": [
+        0.02,
+        0.02,
+        842.14
+      ],
+      "yawDeg": 89.0,
+      "pitchDeg": -1.7
+    },
+    {
+      "file": "refs/ref-05-main-pavilion-rear-dougong.jpg",
+      "sourceImage": "images/DJI_20241125102205_0424_D.JPG",
+      "camera": "DJI Mini 4 Pro",
+      "colmapImageId": 1345,
+      "originalSize": [
+        1600,
+        897
+      ],
+      "resizedSize": [
+        1280,
+        717
+      ],
+      "fileSizeBytes": 307703,
+      "flX": 1200.68,
+      "flY": 1200.83,
+      "sourcePoseXYZ": [
+        -23.3,
+        33.44,
+        838.34
+      ],
+      "yawDeg": -41.5,
+      "pitchDeg": -1.3
+    },
+    {
+      "file": "refs/ref-06-north-citywall-rampart.jpg",
+      "sourceImage": "images/DJI_20241125101808_0370_D.JPG",
+      "camera": "DJI Mini 4 Pro",
+      "colmapImageId": 1291,
+      "originalSize": [
+        1600,
+        897
+      ],
+      "resizedSize": [
+        1280,
+        717
+      ],
+      "fileSizeBytes": 347900,
+      "flX": 1200.68,
+      "flY": 1200.83,
+      "sourcePoseXYZ": [
+        -52.41,
+        33.68,
+        845.89
+      ],
+      "yawDeg": -14.7,
+      "pitchDeg": -11.5
+    },
+    {
+      "file": "refs/ref-07-hanging-gate-snow-mountains.jpg",
+      "sourceImage": "images/DJI_20241125100228_0111_D.JPG",
+      "camera": "DJI Mini 4 Pro",
+      "colmapImageId": 1033,
+      "originalSize": [
+        1600,
+        897
+      ],
+      "resizedSize": [
+        1280,
+        717
+      ],
+      "fileSizeBytes": 276644,
+      "flX": 1200.68,
+      "flY": 1200.83,
+      "sourcePoseXYZ": [
+        -34.26,
+        14.03,
+        840.65
+      ],
+      "yawDeg": 14.7,
+      "pitchDeg": -5.1
+    },
+    {
+      "file": "refs/ref-08-aerial-compound-overview.jpg",
+      "sourceImage": "images/DJI_20241125100654_0208_D.JPG",
+      "camera": "DJI Mini 4 Pro",
+      "colmapImageId": 1129,
+      "originalSize": [
+        1600,
+        897
+      ],
+      "resizedSize": [
+        1280,
+        717
+      ],
+      "fileSizeBytes": 375227,
+      "flX": 1200.68,
+      "flY": 1200.83,
+      "sourcePoseXYZ": [
+        -41.3,
+        -39.72,
+        859.0
+      ],
+      "yawDeg": 44.1,
+      "pitchDeg": -27.0
+    }
+  ]
+}

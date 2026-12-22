@@ -1,0 +1,31 @@
+{
+  "sceneId": "019-yuhuang-snow-bastion",
+  "title": "Yuhuang Snow Bastion — Ming City-Wall Watchtower & Multi-Tier Temple Complex (Photoreal)",
+  "lens": "photoreal",
+  "units": "meters",
+  "heroReference": "refs/hero-01-lower-courtyard-upward.jpg",
+  "references": [
+    "refs/hero-01-lower-courtyard-upward.jpg",
+    "refs/ref-02-18step-mountain-gate.jpg",
+    "refs/ref-03-upper-bell-drum-bastion.jpg",
+    "refs/ref-04-main-pavilion-front-snow.jpg",
+    "refs/ref-05-main-pavilion-rear-dougong.jpg",
+    "refs/ref-06-north-citywall-rampart.jpg",
+    "refs/ref-07-hanging-gate-snow-mountains.jpg",
+    "refs/ref-08-aerial-compound-overview.jpg"
+  ],
+  "sun": { "azimuthDeg": 242, "elevationDeg": 14 },
+  "cameras": {
+    "hero": { "pos": [-2.2, 4.15, 26.2], "target": [0.0, 11.5, -15.5], "fov": 48, "near": 0.25, "far": 950 },
+    "oblique_45": { "pos": [72.0, 46.0, -58.0], "target": [0.0, 4.5, -4.0], "fov": 46, "near": 0.5, "far": 1200 },
+    "ortho_top": { "pos": [0.0, 120.0, -4.0], "target": [0.0, 4.0, -4.0], "orthoHalfHeight": 58.0, "near": 1.0, "far": 240 }
+  },
+  "gauges": {
+    "bastion_courtyard_step_rise": { "measure": "top-offset-y", "targets": ["yh_upper_bastion_deck", "yh_lower_courtyard_deck"], "bandM": [3.05, 3.35], "nominalM": 3.2 },
+    "north_wall_exterior_height": { "measure": "top-offset-y", "targets": ["yh_upper_bastion_deck", "yh_outer_north_moat_ground"], "bandM": [10.0, 11.6], "nominalM": 10.6 },
+    "main_pavilion_total_height": { "measure": "span-y", "targets": ["yh_main_pavilion"], "bandM": [16.0, 19.5], "nominalM": 17.6 },
+    "main_plinth_height": { "measure": "top-offset-y", "targets": ["yh_main_pavilion_plinth", "yh_upper_bastion_deck"], "bandM": [0.82, 0.98], "nominalM": 0.9 },
+    "bell_drum_spacing_x": { "measure": "center-dist-x", "targets": ["yh_east_bell_tower", "yh_west_drum_tower"], "bandM": [21.0, 25.0], "nominalM": 23.0 },
+    "rampart_walkway_width": { "measure": "span-z", "targets": ["yh_west_rampart_deck"], "bandM": [8.2, 10.2], "nominalM": 9.0 }
+  }
+}
