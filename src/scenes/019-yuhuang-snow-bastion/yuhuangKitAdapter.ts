@@ -4,6 +4,7 @@ import {
   type YuhuangPropId,
 } from '@/assets/environments/yuhuang-bastion/loadYuhuangKit';
 import { bakeAutoContactOcclusion } from '@/runtime/autoContactOcclusion';
+import { createJaggedPineBoughClusterGeometry } from './geometry';
 
 /**
  * Compound Solid GLB Adapter for `019-yuhuang-snow-bastion`:
@@ -453,9 +454,66 @@ export function prepareYuhuangKit(kit: YuhuangKitBundle): PreparedYuhuangKit {
 
   const props = {} as Record<YuhuangPropId, THREE.BufferGeometry>;
   for (const pid of propIds) {
-    props[pid] = mergeGroupToCompoundGeometry(propClones[pid], {
-      enableBannerWind: pid === 'mingWarBanner',
-    });
+    if (pid === 'gnarledSnowPine') {
+      // Keep rugged gnarled pine trunk intact from GLB, replace puffy rounded cushion pads
+      // with sharp radiating jagged dark-evergreen pine-needle bough sprays!
+      const pineClone = propClones[pid];
+      const trunkGeo = mergeGroupToCompoundGeometry(pineClone, {
+        keepMesh: (m) => !/pine_needles/i.test(m.name),
+      });
+      const positions: number[] = Array.from((trunkGeo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array);
+      const normals: number[] = Array.from((trunkGeo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array);
+      const uvs: number[] = Array.from((trunkGeo.getAttribute('uv') as THREE.BufferAttribute).array as Float32Array);
+      const metas: number[] = Array.from((trunkGeo.getAttribute('aPartMeta') as THREE.BufferAttribute).array as Float32Array);
+      trunkGeo.dispose();
+
+      pineClone.updateMatrixWorld(true);
+      const rootInv = new THREE.Matrix4().copy(pineClone.matrixWorld).invert();
+      const relMat = new THREE.Matrix4();
+      const cVec = new THREE.Vector3();
+      const sVec = new THREE.Vector3();
+      let padSeed = 1;
+      pineClone.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh) || !/pine_needles/i.test(obj.name)) return;
+        relMat.multiplyMatrices(rootInv, obj.matrixWorld);
+        const comps = extractConnectedComponents(obj.geometry);
+        for (const comp of comps) {
+          const wBox = comp.box.clone().applyMatrix4(relMat);
+          wBox.getCenter(cVec);
+          wBox.getSize(sVec);
+          const spray = createJaggedPineBoughClusterGeometry(
+            [cVec.x, cVec.y, cVec.z],
+            [sVec.x, sVec.y, sVec.z],
+            padSeed++ * 3.7,
+            0.84,
+          );
+          const sp = spray.getAttribute('position') as THREE.BufferAttribute;
+          const sn = spray.getAttribute('normal') as THREE.BufferAttribute;
+          const su = spray.getAttribute('uv') as THREE.BufferAttribute;
+          const sm = spray.getAttribute('aPartMeta') as THREE.BufferAttribute;
+          for (let i = 0; i < sp.count; i++) {
+            positions.push(sp.getX(i), sp.getY(i), sp.getZ(i));
+            normals.push(sn.getX(i), sn.getY(i), sn.getZ(i));
+            uvs.push(su.getX(i), su.getY(i));
+            metas.push(sm.getX(i), sm.getY(i), sm.getZ(i), sm.getW(i));
+          }
+          spray.dispose();
+        }
+      });
+
+      const outPine = new THREE.BufferGeometry();
+      outPine.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      outPine.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      outPine.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      outPine.setAttribute('aPartMeta', new THREE.Float32BufferAttribute(metas, 4));
+      outPine.computeBoundingBox();
+      outPine.computeBoundingSphere();
+      props[pid] = outPine;
+    } else {
+      props[pid] = mergeGroupToCompoundGeometry(propClones[pid], {
+        enableBannerWind: pid === 'mingWarBanner',
+      });
+    }
   }
 
   return {

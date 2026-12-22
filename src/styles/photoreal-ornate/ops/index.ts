@@ -155,6 +155,7 @@ export {
   createFrozenMoatIceMaterial,
   createWarmLanternAndBrazierMaterial,
   createMingFortressCompoundMaterial,
+  createYanshanAlpineTerrainMaterial,
   type MingBastionMaterialBaseOptions,
   type MingFortressBrickOptions,
   type GlazedRoofTileVariant,

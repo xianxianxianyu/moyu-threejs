@@ -477,7 +477,7 @@ export const YUHUANG_PARAPET_PROBES: readonly ParapetProbeSpec[] = [
 ];
 
 export const YUHUANG_CAMERA_PRESETS: readonly CameraPresetSpec[] = [
-  { id: 'south_approach_upward', hotkey: 1, label: '城南瓮道 · 仰望雪阁', pos: [0.0, 1.95, 48.2], target: [0.0, 7.8, -15.5], fov: 54, zoneId: 'zone_1_forecourt' },
+  { id: 'south_approach_upward', hotkey: 1, label: '城南瓮道 · 仰望雪阁', pos: [-13.2, 6.4, 57.5], target: [0.5, 10.6, -10.0], fov: 48, zoneId: 'zone_1_forecourt' },
   { id: 'lower_courtyard_censer', hotkey: 2, label: '前院香炉 · 天王殿', pos: [-2.2, 4.15, 26.2], target: [0.0, 11.5, -15.5], fov: 48, zoneId: 'zone_2_lower_courtyard' },
   { id: 'stair_gate_canyon', hotkey: 3, label: '十八级陡阶 · 过山门', pos: [0.65, 3.85, 11.6], target: [0.0, 7.6, 1.8], fov: 48, zoneId: 'zone_3_stair_gate' },
   { id: 'upper_bastion_bell_pavilion', hotkey: 4, label: '上院城台 · 钟鼓二楼', pos: [-7.2, 7.25, -0.6], target: [1.2, 11.6, -15.5], fov: 52, zoneId: 'zone_4_upper_bastion' },

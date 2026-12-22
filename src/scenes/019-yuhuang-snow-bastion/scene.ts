@@ -16,6 +16,7 @@ import {
   createMingFortressBrickMaterial,
   createMingFortressCompoundMaterial,
   createWindSculptedSnowGroundMaterial,
+  createYanshanAlpineTerrainMaterial,
 } from '@/styles/photoreal-ornate/ops/mingSnowBastionPbr';
 import type { BuiltLensScene } from '../../../eval/static/lensFixtures';
 import type { AttachmentKind, DatumSpec } from '../../../eval/static/types';
@@ -25,13 +26,15 @@ import {
   createBeveledRampGeometry,
   createChamferSolidGeometry,
   createCrenellatedBattlementRunGeometry,
-  createMingCourtyardHouseGeometry,
-  createMountainRidgeMassifGeometry,
+  createErodedHillockGeometry,
+  createErodedYanshanMassifGeometry,
+  createMingSiheyuanBlockGeometry,
   createNorthBatteredSlabGeometry,
+  createSculptedBoulderGeometry,
   createSnowDriftMoundGeometry,
   createSubdividedChamferSlabGeometry,
+  createUndulatingMoatBankGeometry,
   createVaultedFoundationTerraceGeometry,
-  stampPartMeta,
 } from './geometry';
 import { attachYuhuangLighting, type YuhuangLightingRig } from './lighting';
 import { createYuhuangPost } from './post';
@@ -237,6 +240,16 @@ function buildYuhuangWorldGroup(
     supportParent: 'yh_south_city_ground',
     castShadow: false,
   });
+  // Extended ceremonial snow-dusted avenue continuing between walled Ming Siheyuan street blocks
+  addSolidMesh(root, {
+    name: 'z1_south_avenue_ext',
+    geometry: createSubdividedChamferSlabGeometry(7.6, 0.09, 56.2, 0.025, 4, 10),
+    material: mats.bluestoneMat,
+    pos: [0, 0.015, 87.95], // Z[59.85, 116.05], 30mm embed into yh_south_city_ground
+    attachment: 'anchor',
+    supportParent: 'yh_south_city_ground',
+    castShadow: false,
+  });
   addSolidMesh(root, {
     name: 'z1_approach_ramp',
     geometry: createBeveledRampGeometry(9.0, 46.02, 0.0, 37.98, 2.2, -0.04),
@@ -245,13 +258,43 @@ function buildYuhuangWorldGroup(
     attachment: 'anchor',
     supportParent: 'yh_south_city_ground',
   });
-  // Flanking forecourt snow-capped Ming brick screen walls (照壁侧翼)
+  // Battered Ming brick terrace retaining walls, ramp bluestone cheeks, screen walls & snowdrifts
   for (const [tag, sx] of [['w', -1], ['e', 1]] as const) {
+    // Masks bare snow south edge of yh_lower_courtyard_deck (`Z=38.02..38.94`, `|X|=5.17..17.99`)
+    addSolidMesh(root, {
+      name: `z1_terrace_retaining_${tag}`,
+      geometry: createBatteredBlockGeometry(12.82, 0.92, 12.72, 0.60, 2.22, 0.05),
+      material: mats.brickMat,
+      pos: [sx * 11.58, 0.0, 38.48],
+      attachment: 'rest',
+      supportParent: 'yh_south_city_ground',
+    });
+    // Sloped battered carved bluestone ramp parapet cheek (clears ramp at |X|=4.50 and terrace at |X|=5.17)
+    addSolidMesh(root, {
+      name: `z1_ramp_cheek_${tag}`,
+      geometry: createBeveledRampGeometry(0.28, 46.0, 0.62, 38.06, 2.82, -0.04, 0.22),
+      material: mats.bluestoneMat,
+      pos: [sx * 4.78, 0.0, 0.0],
+      attachment: 'anchor',
+      supportParent: 'yh_south_city_ground',
+    });
+    // Sculpted snowdrifts piled naturally along the base of the battered retaining terrace
+    addSolidMesh(root, {
+      name: `z1_ramp_snowdrift_${tag}`,
+      geometry: createSnowDriftMoundGeometry(2.2, 1.3, 0.42, sx < 0 ? 5 : 9),
+      material: mats.snowGroundMat,
+      pos: [sx * 9.5, 0.0, 40.3],
+      attachment: 'anchor',
+      supportParent: 'yh_south_city_ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+    });
     addSolidMesh(root, {
       name: `z1_screen_wall_${tag}`,
-      geometry: createBatteredBlockGeometry(10.5, 0.72, 10.35, 0.62, 3.2, 0.08),
+      geometry: createBatteredBlockGeometry(8.6, 0.72, 8.45, 0.62, 3.2, 0.08),
       material: mats.brickMat,
-      pos: [sx * 11.4, 0.0, 42.4],
+      pos: [sx * 13.6, 0.0, 43.2],
       attachment: 'rest',
       supportParent: 'yh_south_city_ground',
     });
@@ -277,7 +320,7 @@ function buildYuhuangWorldGroup(
       name: `z1_pine_${tag}`,
       geometry: prep.geometries.props.gnarledSnowPine,
       material: mats.compoundMat,
-      pos: [sx * 13.8, 0.0, 48.2],
+      pos: [sx * 17.8, 0.0, 48.4],
       rotY: sx < 0 ? 0.5 : -0.8,
       scale: [1.18, 1.15, 1.18],
       attachment: 'rest',
@@ -288,7 +331,7 @@ function buildYuhuangWorldGroup(
       name: `z1_locust_${tag}`,
       geometry: prep.geometries.props.frostLocustTree,
       material: mats.compoundMat,
-      pos: [sx * 21.8, 0.0, 43.2],
+      pos: [sx * 24.4, 0.0, 43.2],
       rotY: sx < 0 ? 1.2 : -1.4,
       attachment: 'rest',
       supportParent: 'yh_south_city_ground',
@@ -415,7 +458,7 @@ function buildYuhuangWorldGroup(
       name: `z2_pine_${tag}`,
       geometry: prep.geometries.props.gnarledSnowPine,
       material: mats.compoundMat,
-      pos: [sx * 5.8, 2.2, 14.8],
+      pos: [sx < 0 ? -5.8 : 6.2, 2.2, sx < 0 ? 14.8 : 16.6],
       rotY: sx < 0 ? 0.9 : -0.4,
       scale: [0.92, 0.98, 0.92],
       attachment: 'rest',
@@ -438,7 +481,7 @@ function buildYuhuangWorldGroup(
       name: `z2_snowdrift_${tag}`,
       geometry: createSnowDriftMoundGeometry(2.6, 1.9, 0.36, sx < 0 ? 3 : 7),
       material: mats.snowGroundMat,
-      pos: [sx * 6.4, 2.2, 21.8],
+      pos: [sx * 6.4, 2.2, sx < 0 ? 21.8 : 22.4],
       attachment: 'anchor',
       supportParent: 'yh_lower_courtyard_deck',
       castShadow: false,
@@ -774,10 +817,129 @@ function buildYuhuangWorldGroup(
     attachment: 'rest',
     supportParent: 'yh_frozen_moat_ice',
   });
-
-  // East/West outer city wall continuations receding into mist (`|X| = 74.1..406m`, 8deg N/S batter!)
+  // Sloped carved-bluestone bridge approach causeways (`桥台石坡引道`, zStart > zEnd for outward CCW!)
+  addSolidMesh(root, {
+    name: 'yh_bridge_approach_s',
+    geometry: createBeveledRampGeometry(5.4, -28.50, -5.20, -31.72, -3.67, -5.22, 0.22),
+    material: mats.bluestoneMat,
+    pos: [0, 0, 0],
+    attachment: 'anchor',
+    supportParent: 'yh_outer_north_moat_ground',
+  });
+  addSolidMesh(root, {
+    name: 'yh_bridge_approach_n',
+    geometry: createBeveledRampGeometry(5.4, -50.28, -3.67, -56.6, -5.20, -5.22, 0.22),
+    material: mats.bluestoneMat,
+    pos: [0, 0, 0],
+    attachment: 'anchor',
+    supportParent: 'yh_outer_north_plain',
+  });
   for (const [tag, sx] of [['w', -1], ['e', 1]] as const) {
-    for (let k = 0; k < 6; k++) {
+    addSolidMesh(root, {
+      name: `yh_bridge_cheek_s_${tag}`,
+      geometry: createBeveledRampGeometry(0.28, -28.50, -4.68, -31.72, -3.15, -5.22, 0.18),
+      material: mats.bluestoneMat,
+      pos: [sx * 2.98, 0, 0],
+      attachment: 'anchor',
+      supportParent: 'yh_outer_north_moat_ground',
+    });
+    addSolidMesh(root, {
+      name: `yh_bridge_cheek_n_${tag}`,
+      geometry: createBeveledRampGeometry(0.28, -50.28, -3.15, -56.6, -4.68, -5.22, 0.18),
+      material: mats.bluestoneMat,
+      pos: [sx * 2.98, 0, 0],
+      attachment: 'anchor',
+      supportParent: 'yh_outer_north_plain',
+    });
+  }
+  // North glacis snow-dusted frontier road leading beyond the stone bridge
+  addSolidMesh(root, {
+    name: 'yh_north_frontier_road',
+    geometry: createSubdividedChamferSlabGeometry(5.2, 0.08, 56.0, 0.02, 3, 10),
+    material: mats.bluestoneMat,
+    pos: [0, -5.195, -84.65], // Z[-112.65, -56.65], top Y = -5.155
+    attachment: 'anchor',
+    supportParent: 'yh_outer_north_plain',
+    castShadow: false,
+  });
+
+  // Natural undulating snow embankments nestled inside frozen moat channel (clear of ground/ice OBBs!)
+  for (const [tag, sx] of [['w', -1], ['e', 1]] as const) {
+    addSolidMesh(root, {
+      name: `moat_bank_s_${tag}`,
+      geometry: createUndulatingMoatBankGeometry(210.0, 1.75, -5.18, -5.54, -1, sx < 0 ? 1.7 : 4.3),
+      material: mats.snowGroundMat,
+      pos: [sx * 109.0, 0, -31.78], // max reach Z[-34.45..-31.74], Y[-5.66..-5.18] -> sits cleanly on ice!
+      attachment: 'ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+      skipCouplingField: true,
+      skipContactAo: true,
+    });
+    addSolidMesh(root, {
+      name: `moat_bank_n_${tag}`,
+      geometry: createUndulatingMoatBankGeometry(210.0, 1.75, -5.18, -5.54, 1, sx < 0 ? 6.1 : 9.4),
+      material: mats.snowGroundMat,
+      pos: [sx * 109.0, 0, -50.22], // max reach Z[-50.26..-47.55], Y[-5.66..-5.18]
+      attachment: 'ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+      skipCouplingField: true,
+      skipContactAo: true,
+    });
+  }
+  // Shoreline granite boulders spaced evenly inside the frozen moat channel clear of banks & shrubs
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const isNorth = i % 4 < 2;
+    const slot = Math.floor(i / 4); // 0..3 per quadrant
+    const bx = side * (12.0 + slot * 22.0 + (detRand(i * 11 + 2) - 0.5) * 4.0);
+    const bz = isNorth ? -45.2 - detRand(i * 13 + 7) * 0.35 : -36.8 + detRand(i * 17 + 5) * 0.35;
+    const rx = 0.62 + detRand(i * 19 + 1) * 0.56;
+    const ry = 0.44 + detRand(i * 23 + 3) * 0.44;
+    const rz = 0.54 + detRand(i * 29 + 9) * 0.40;
+    addSolidMesh(root, {
+      name: `moat_boulder_${i}`,
+      geometry: createSculptedBoulderGeometry(rx, ry, rz, i * 2.7 + 1.1),
+      material: mats.bluestoneMat,
+      pos: [bx, -5.60, bz],
+      rotY: detRand(i * 31) * Math.PI * 2,
+      attachment: 'ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+      skipCouplingField: true,
+      skipContactAo: true,
+    });
+  }
+  for (let i = 0; i < 12; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const isNorth = i % 4 < 2;
+    const slot = Math.floor(i / 4); // 0..2 per quadrant
+    const sx = side * (32.0 + slot * 26.0);
+    const sz = isNorth ? -54.5 : -28.8;
+    const sc = 0.34 + detRand(i * 47) * 0.14;
+    addSolidMesh(root, {
+      name: `moat_shrub_${i}`,
+      geometry: prep.geometries.props.frostLocustTree,
+      material: mats.compoundMat,
+      pos: [sx, -5.20, sz],
+      rotY: detRand(i * 53) * Math.PI * 2,
+      scale: [sc * 1.4, sc * 0.65, sc * 1.4],
+      attachment: 'ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+      skipCouplingField: true,
+      skipContactAo: true,
+    });
+  }
+
+  // East/West outer city wall continuations receding cleanly to Ring A mountains (`|X| = 74.1..294.9m`)
+  for (const [tag, sx] of [['w', -1], ['e', 1]] as const) {
+    for (let k = 0; k < 4; k++) {
       const cx = sx * (101.6 + k * 55.2);
       addSolidMesh(root, {
         name: `outer_wall_ext_${tag}_${k}`,
@@ -795,22 +957,35 @@ function buildYuhuangWorldGroup(
     }
   }
 
-  // North frontier snow-pine groves & 5 Ming beacon watchtowers (`烽火墩`)
-  const beaconCoords: ReadonlyArray<readonly [number, number, number]> = [
-    [-145, -135, 11.5],
-    [-68, -165, 10.2],
-    [42, -182, 12.0],
-    [138, -148, 11.0],
-    [235, -210, 13.5],
+  // North frontier snow-pine groves & 5 Ming beacon watchtowers (`烽火墩`) seated on sculpted hillocks!
+  const beaconCoords: ReadonlyArray<readonly [number, number, number, number]> = [
+    [-145, -135, 11.5, 5.2],
+    [-68, -165, 10.2, 4.6],
+    [42, -182, 12.0, 6.4],
+    [138, -148, 11.0, 5.6],
+    [235, -210, 13.5, 7.2],
   ];
-  beaconCoords.forEach(([bx, bz, bh], idx) => {
+  beaconCoords.forEach(([bx, bz, bh, hillH], idx) => {
+    const hillName = `beacon_hillock_${idx}`;
+    addSolidMesh(root, {
+      name: hillName,
+      geometry: createErodedHillockGeometry(20.0, 17.0, hillH, 6.8, idx * 3.1 + 1.4),
+      material: mats.yanshanSnowMat,
+      pos: [bx, -5.22, bz],
+      attachment: 'ground',
+      castShadow: false,
+      noCollider: true,
+      roamIgnore: true,
+      skipCouplingField: true,
+      skipContactAo: true,
+    });
     addSolidMesh(root, {
       name: `beacon_tower_${idx}`,
       geometry: createBatteredBlockGeometry(9.2, 9.2, 6.8, 6.8, bh, 0.35),
       material: mats.brickMat,
-      pos: [bx, -5.2, bz],
+      pos: [bx, -5.22 + hillH, bz],
       attachment: 'rest',
-      supportParent: 'yh_outer_north_plain',
+      supportParent: hillName,
       castShadow: false,
       noCollider: true,
       roamIgnore: true,
@@ -819,12 +994,15 @@ function buildYuhuangWorldGroup(
     });
   });
 
-  // Scattered snow pines along outer North glacis bank & moat shore
+  // Staggered 2-row snow-pine & bare frost-locust groves along outer North glacis (zero overlap, clear of beacon hillocks!)
   for (let i = 0; i < 24; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    const tx = side * (16 + ((i * 19) % 165));
-    const tz = -58 - ((i * 23) % 72);
-    const sc = 0.95 + detRand(i + 5) * 0.85;
+    const k = Math.floor(i / 2); // 0..11 per side
+    const row = k % 2;
+    const col = Math.floor(k / 2); // 0..5
+    const tx = side * (22 + col * 24 + row * 12 + (detRand(i * 13 + 3) - 0.5) * 3.5);
+    const tz = -72 - row * 28 - detRand(i * 17 + 7) * 8.0;
+    const sc = 0.92 + detRand(i + 5) * 0.55;
     addSolidMesh(root, {
       name: `outer_pine_${i}`,
       geometry: i % 3 === 0 ? prep.geometries.props.frostLocustTree : prep.geometries.props.gnarledSnowPine,
@@ -843,47 +1021,49 @@ function buildYuhuangWorldGroup(
     });
   }
 
-  // Period-authentic 1377 Ming Yuzhou grey-tiled snow courtyard rooftops (South, East, West!)
-  const houseProtoSmall = createMingCourtyardHouseGeometry(10.5, 6.2, 3.6, 2.2, true);
-  const houseProtoMed = createMingCourtyardHouseGeometry(14.5, 7.6, 4.1, 2.6, true);
-  const houseProtoGate = createMingCourtyardHouseGeometry(18.0, 8.2, 4.6, 2.9, true);
-  const houseProtos = [houseProtoSmall, houseProtoMed, houseProtoGate];
+  // Dense enclosed 1377 Ming Yuzhou `四合院` courtyard street blocks along coherent `胡同` lanes!
+  const siheyuanProtos = [
+    createMingSiheyuanBlockGeometry(19.5, 22.0, 2.55, 0.96),
+    createMingSiheyuanBlockGeometry(22.5, 24.5, 2.75, 1.05),
+    createMingSiheyuanBlockGeometry(18.0, 20.0, 2.45, 0.92),
+  ];
 
-  const oldTownSpots: Array<{ x: number; z: number; rotY: number; p: number; s: number }> = [];
-  // South & flanking courtyard street grid (`Z = +62..+260m`, keeping axial approach corridor `|X| < 18` open!)
+  const townBlocks: Array<{ x: number; z: number; rotY: number; p: number; s: number }> = [];
+  // South walled Hutong grid (`Z = 74..210m, |X| <= 122m` -> max R=261m, well inside Ring A!)
   for (let row = 0; row < 5; row++) {
-    const rz = 68 + row * 38;
+    const rz = 74 + row * 34;
     for (let col = -4; col <= 4; col++) {
-      if (row <= 1 && Math.abs(col) === 0) continue; // Keep South entrance road clear!
-      const cx = col * 34 + (detRand(row * 17 + col + 3) - 0.5) * 6;
-      const cz = rz + (detRand(row * 29 + col + 9) - 0.5) * 6;
-      oldTownSpots.push({
+      if (row <= 1 && Math.abs(col) === 0) continue;
+      if (row === 0 && col === -1) continue; // Keep Shot 1 SW diagonal hero sightline clear!
+      const cx = col * 30.5 + (detRand(row * 17 + col + 3) - 0.5) * 1.6;
+      const cz = rz + (detRand(row * 29 + col + 9) - 0.5) * 1.6;
+      townBlocks.push({
         x: cx,
         z: cz,
-        rotY: (col % 2 === 0 ? 0 : Math.PI * 0.5) + (detRand(row + col * 5) - 0.5) * 0.08,
-        p: Math.abs(row + col) % 3,
-        s: 0.92 + detRand(row * 41 + col * 11) * 0.36,
+        rotY: col === 0 ? Math.PI : (col < 0 ? 0 : Math.PI * 0.5 * (row % 2)),
+        p: Math.abs(row * 3 + col) % 3,
+        s: 0.94 + detRand(row * 41 + col * 11) * 0.14,
       });
     }
   }
-  // Inner East & West districts south of city wall (`Z = +8..+52m, |X| = 36..170m`)
+  // Inner East & West Hutong blocks south of the city wall (`Z = 22..34m, |X| = 49..181m`)
   for (const sx of [-1, 1]) {
-    for (let k = 0; k < 6; k++) {
-      const cx = sx * (42 + (k % 3) * 38 + detRand(k * 13 + sx) * 6);
-      const cz = 14 + Math.floor(k / 3) * 28;
-      oldTownSpots.push({
+    for (let k = 0; k < 5; k++) {
+      const cx = sx * (49 + k * 33);
+      const cz = k % 2 === 0 ? 22 : 34;
+      townBlocks.push({
         x: cx,
         z: cz,
-        rotY: k % 2 === 0 ? 0 : Math.PI * 0.5,
+        rotY: k % 2 === 0 ? 0 : Math.PI,
         p: (k + (sx > 0 ? 1 : 0)) % 3,
-        s: 0.94 + detRand(k * 19 + sx * 7) * 0.28,
+        s: 0.95 + detRand(k * 19 + sx * 7) * 0.12,
       });
     }
   }
-  oldTownSpots.forEach((spot, idx) => {
+  townBlocks.forEach((spot, idx) => {
     addSolidMesh(root, {
-      name: `oldtown_house_${idx}`,
-      geometry: houseProtos[spot.p],
+      name: `oldtown_siheyuan_${idx}`,
+      geometry: siheyuanProtos[spot.p],
       material: mats.backdropCompoundMat,
       pos: [spot.x, 0.0, spot.z],
       rotY: spot.rotY,
@@ -898,59 +1078,69 @@ function buildYuhuangWorldGroup(
     });
   });
 
-  // =========================================================================
-  // 7. RING 3 (`468..623m`) — 24 STAGGERED YANSHAN SNOW MOUNTAIN RIDGES
-  // 12 inner foothills (R=490m) + 12 outer peaks (R=595m): 160% azimuth overlap,
-  // 0 OBB collisions between neighboring ridges, layered dusk silhouettes!
-  // =========================================================================
-  for (let i = 0; i < 12; i++) {
-    const thetaIn = (i / 12) * Math.PI * 2;
-    const northIn = Math.max(0.28, 0.55 - 0.65 * Math.sin(thetaIn));
-    const baseIn = Math.sin(thetaIn) < -0.18 ? -5.24 : -0.04;
-    const hIn = (38 + northIn * 56) * (0.86 + detRand(i + 3) * 0.28);
-    addSolidMesh(root, {
-      name: `yanshan_foothill_${i}`,
-      geometry: stampPartMeta(
-        createMountainRidgeMassifGeometry(220, 44, hIn, i * 1.7 + 0.5),
-        1,
-        1.0,
-        0.0,
-        1.2,
-      ),
-      material: mats.yanshanSnowMat,
-      pos: [Math.cos(thetaIn) * 490, baseIn, Math.sin(thetaIn) * 490],
-      rotY: -thetaIn + Math.PI * 0.5,
-      attachment: 'ground',
-      castShadow: false,
-      noCollider: true,
-      roamIgnore: true,
-      skipCouplingField: true,
-      skipContactAo: true,
-    });
+  // Hutong bare frost-locust trees & gnarled snow pines placed uniquely in open cross-lane intersections
+  for (let row = 0; row < 4; row++) {
+    for (let col = -3; col <= 3; col++) {
+      if ((row + col + 10) % 2 !== 0) continue;
+      const tx = col * 30.5 + 15.25;
+      const tz = 91.0 + row * 34.0;
+      const idx = row * 7 + (col + 3);
+      const sc = 0.78 + detRand(idx * 17 + 13) * 0.22;
+      addSolidMesh(root, {
+        name: `hutong_tree_${idx}`,
+        geometry: idx % 3 === 0 ? prep.geometries.props.gnarledSnowPine : prep.geometries.props.frostLocustTree,
+        material: mats.compoundMat,
+        pos: [tx, 0.0, tz],
+        rotY: detRand(idx * 23) * Math.PI * 2,
+        scale: [sc, sc, sc],
+        attachment: 'rest',
+        supportParent: 'yh_south_city_ground',
+        contactMode: 'weathered-rest',
+        castShadow: false,
+        noCollider: true,
+        roamIgnore: true,
+        skipCouplingField: true,
+        skipContactAo: true,
+      });
+    }
+  }
 
-    const thetaOut = ((i + 0.5) / 12) * Math.PI * 2;
-    const northOut = Math.max(0.32, 0.55 - 0.65 * Math.sin(thetaOut));
-    const baseOut = Math.sin(thetaOut) < -0.18 ? -5.24 : -0.04;
-    const hOut = (62 + northOut * 96) * (0.88 + detRand(i + 41) * 0.26);
-    addSolidMesh(root, {
-      name: `yanshan_peak_${i}`,
-      geometry: stampPartMeta(
-        createMountainRidgeMassifGeometry(275, 56, hOut, i * 2.3 + 4.1),
-        1,
-        1.0,
-        0.0,
-        1.2,
-      ),
-      material: mats.yanshanSnowMat,
-      pos: [Math.cos(thetaOut) * 595, baseOut, Math.sin(thetaOut) * 595],
-      rotY: -thetaOut + Math.PI * 0.5,
-      attachment: 'ground',
-      castShadow: false,
-      noCollider: true,
-      roamIgnore: true,
-      skipCouplingField: true,
-      skipContactAo: true,
-    });
+  // =========================================================================
+  // 7. RING 3 — 4-RING SMOOTH ERODED YANSHAN SNOW MOUNTAINS (`R = 365..648m`)
+  // 48 high-subdivision ridged-FBM alpine massifs with smooth normals & granite cliffs!
+  // Exact radial clearance (A[339..391], B[415..475], C[520..590], D[613..683]) guarantees
+  // ZERO OBB collisions and 0/912 omnidirectional horizonVoid rays!
+  // =========================================================================
+  const ringsSpec = [
+    { name: 'yanshan_foothill', count: 12, radius: 365, len: 180, dep: 52, hBase: 28, hNorth: 28, phase: 0.0, seed0: 1.3 },
+    { name: 'yanshan_spur', count: 12, radius: 445, len: 200, dep: 60, hBase: 50, hNorth: 48, phase: 0.5, seed0: 7.9 },
+    { name: 'yanshan_midpeak', count: 12, radius: 555, len: 268, dep: 70, hBase: 82, hNorth: 72, phase: 0.0, seed0: 13.7 },
+    { name: 'yanshan_peak', count: 12, radius: 648, len: 312, dep: 70, hBase: 102, hNorth: 88, phase: 0.5, seed0: 21.1 },
+  ] as const;
+
+  for (const rs of ringsSpec) {
+    for (let i = 0; i < rs.count; i++) {
+      const theta = ((i + rs.phase) / rs.count) * Math.PI * 2;
+      const northW = Math.max(0.28, 0.55 - 0.65 * Math.sin(theta));
+      const halfExtZ = 0.5 * rs.len * Math.abs(Math.cos(theta)) + 0.5 * rs.dep * Math.abs(Math.sin(theta));
+      const centerZ = Math.sin(theta) * rs.radius;
+      const straddlesStep = centerZ + halfExtZ >= -7.5 && centerZ - halfExtZ <= 0.45;
+      const baseY = !straddlesStep && centerZ < -7.5 ? -5.24 : -0.04;
+      const peakH = (rs.hBase + northW * rs.hNorth) * (0.86 + detRand(i * 7 + rs.seed0) * 0.30);
+      addSolidMesh(root, {
+        name: `${rs.name}_${i}`,
+        geometry: createErodedYanshanMassifGeometry(rs.len, rs.dep, peakH, rs.seed0 + i * 2.41, 44, 18),
+        material: mats.yanshanSnowMat,
+        pos: [Math.cos(theta) * rs.radius, baseY, Math.sin(theta) * rs.radius],
+        rotY: -theta + Math.PI * 0.5,
+        attachment: 'ground',
+        castShadow: false,
+        noCollider: true,
+        roamIgnore: true,
+        skipCouplingField: true,
+        skipContactAo: true,
+      });
+    }
   }
 
   root.updateMatrixWorld(true);
@@ -1093,7 +1283,7 @@ export async function buildLensScene(
   const couplingField = buildWorldCouplingField(scene, {
     resolution: 256,
     bakeInstanceVariation: false,
-    sunColor: 0xff9c30,
+    sunColor: 0xffc680,
     sunIntensity: 1.65,
     shouldSkipMesh: (m) => Boolean(m.userData.skipCouplingField),
   });
@@ -1126,7 +1316,8 @@ export async function buildLensScene(
     gustStrengthUniform: windUniforms.gustStrengthUniform,
     windDirUniform: windUniforms.windDirUniform,
     bounceActivityUniform,
-    groundBounceStrength: 0.45,
+    contactAoStrength: 1.32,
+    groundBounceStrength: 0.42,
     snowAmount: 1.0,
     lanternIntensity: 3.1,
     emberIntensity: 4.8,
@@ -1177,12 +1368,10 @@ export async function buildLensScene(
     snowDustAmount: 0.38,
     crackStrength: 0.85,
   });
-  const yanshanSnowMat = createWindSculptedSnowGroundMaterial({
+  const yanshanSnowMat = createYanshanAlpineTerrainMaterial({
     name: 'yuhuang/yanshan-mountains',
     couplingField: null,
     sunDir: sunVec,
-    rippleFreq: 0.045,
-    glintStrength: 0.14,
   });
 
   const upgradeMat = (orig: THREE.Material | THREE.Material[]): THREE.Material => {
