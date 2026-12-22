@@ -145,3 +145,24 @@ export {
   type ClothSilkSheenOptions,
   type ClothSilkSheenHandle,
 } from './clothSilkSheen';
+
+export {
+  createMingFortressBrickMaterial,
+  createGlazedSnowRoofTileMaterial,
+  createWeatheredPolychromeTimberMaterial,
+  createCarvedBluestoneMaterial,
+  createWindSculptedSnowGroundMaterial,
+  createFrozenMoatIceMaterial,
+  createWarmLanternAndBrazierMaterial,
+  type MingBastionMaterialBaseOptions,
+  type MingFortressBrickOptions,
+  type GlazedRoofTileVariant,
+  type GlazedSnowRoofTileOptions,
+  type PolychromeTimberVariant,
+  type WeatheredPolychromeTimberOptions,
+  type CarvedBluestoneOptions,
+  type WindSculptedSnowGroundOptions,
+  type FrozenMoatIceOptions,
+  type WarmLanternBrazierVariant,
+  type WarmLanternAndBrazierOptions,
+} from './mingSnowBastionPbr';

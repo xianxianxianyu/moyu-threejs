@@ -262,10 +262,10 @@ function collectNameChain(obj: THREE.Object3D, mat: THREE.Material | null | unde
 }
 
 function resolveOpticalClass(obj: THREE.Object3D, mat: THREE.Material | null | undefined): OpticalClassTag {
-  if (isOpticalClassTag(mat?.userData?.opticalClass)) return mat.userData.opticalClass;
-  if (isOpticalClassTag(obj.userData?.opticalClass)) return obj.userData.opticalClass;
   const combined = collectNameChain(obj, mat);
   if (/brazier_embers|lantern_paper|ember|lantern_glow/.test(combined)) return 'emissive';
+  if (isOpticalClassTag(mat?.userData?.opticalClass)) return mat.userData.opticalClass;
+  if (isOpticalClassTag(obj.userData?.opticalClass)) return obj.userData.opticalClass;
   if (/bronze_bell|iron_bell|plaque_gold|bronze_patina|cast_iron/.test(combined)) return 'metal';
   if (mat instanceof THREE.MeshStandardMaterial) {
     if (mat.emissive.r + mat.emissive.g + mat.emissive.b > 0.25) return 'emissive';

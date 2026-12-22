@@ -221,3 +221,28 @@ export {
   type AnimeLightWrapConfig,
   type CouplingPostStackOptions,
 } from './CouplingPostStack';
+
+export {
+  FreeRoamController,
+  createFreeRoamController,
+  buildCollider,
+  type FreeRoamMode,
+  type FreeRoamPerspective,
+  type FreeRoamCameraPreset,
+  type FreeRoamSpawnConfig,
+  type FreeRoamInputState,
+  type OrbitControlsLike,
+  type OrbitControlsConstructor,
+  type FreeRoamColliderStats,
+  type FreeRoamCollider,
+  type FreeRoamStateSnapshot,
+  type FreeRoamControllerOptions,
+} from './FreeRoamController';
+
+export {
+  WinterAtmospherePool,
+  createWinterAtmospherePool,
+  type WinterAtmosphereOptions,
+  type WinterAtmosphereCounts,
+  type WinterAtmospherePoolHandle,
+} from './WinterAtmospherePool';

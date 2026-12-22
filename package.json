@@ -11,6 +11,8 @@
     "verify:law": "tsx scripts/verify-law.ts",
     "verify:law:017": "tsx scripts/verify-law.ts --scene 017-koenji-ruins-anime",
     "verify:law:018": "tsx scripts/verify-law.ts --scene 018-koenji-golden-photoreal",
+    "verify:roam": "tsx scripts/verify-roam.ts",
+    "verify:freeroam-snow": "tsx scripts/verify-freeroam-snow.ts",
     "verify:lens": "tsx scripts/verify-lens.ts",
     "verify:lens:017": "tsx scripts/verify-lens.ts --scene 017-koenji-ruins-anime --lens anime",
     "verify:lens:018": "tsx scripts/verify-lens.ts --scene 018-koenji-golden-photoreal --lens photoreal",
