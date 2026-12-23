@@ -39,7 +39,7 @@ from fortress_builders import (
     reset_blender_scene,
 )
 
-MAX_TOTAL_TRIANGLES = 115_000
+MAX_TOTAL_TRIANGLES = 155_000
 
 
 def parse_args() -> argparse.Namespace:

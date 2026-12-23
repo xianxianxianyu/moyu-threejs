@@ -27,6 +27,14 @@ import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
+from snow_shell_helpers import (
+    add_coping_snow_cap,
+    add_corner_quoin_stack,
+    add_icicle_cluster,
+    add_overhanging_snow_blanket_grid,
+    make_snow_materials,
+)
+
 # Trimsheet V bands in Blender UV space (`v_blender = 1.0 - png_row / 1024`, >= 6px padding).
 TRIM_BANDS: dict[str, tuple[float, float]] = {
     "roof_grey_tile": (0.830, 0.994),      # PNG rows   0..179
@@ -256,6 +264,7 @@ def create_yuhuang_materials(
         mats["plaque_tablet"] = _make_scalar_material(
             "mat_plaque_tablet", "plaque_tablet", (74, 82, 98), metallic=0.0, roughness=0.44, optical_class="dielectric", contact_mode="clean-gasket"
         )
+    mats.update(make_snow_materials())
     return mats
 
 
@@ -666,6 +675,14 @@ def add_sumeru_plinth(
             py = -hy + 0.25 + (2.0 * hy - 0.50) * (j / ny)
             for sx in (-1.0, 1.0):
                 add_beveled_box(bm_stone, (0.14, 0.20, waist_h), (sx * (hx - 0.06), py, waist_z), bevel=0.012)
+        # Alternating chamfered corner stone quoins on all 4 Sumeru plinth corners
+        for sx in (-1.0, 1.0):
+            for sy in (-1.0, 1.0):
+                add_corner_quoin_stack(
+                    bm_stone, sx * (hx + 0.02), sy * (hy + 0.02),
+                    z_bot + 0.16 * h, z_top - 0.08 * h,
+                    -sx, -sy, course_h=max(0.24, h * 0.34), long_len=0.42, short_len=0.24, depth=0.14, protrude=0.028,
+                )
 
 
 def add_stone_stair(
@@ -1052,6 +1069,24 @@ def _eval_hip_skirt_pt(
     return Vector(((x_edge + flare * 0.72), su * (y_edge + flare), z_slope + lift))
 
 
+def _add_round_rafter(
+    bm_wood: bmesh.types.BMesh,
+    p0: Vector,
+    p1: Vector,
+    rad: float = 0.036,
+    sides: int = 6,
+) -> None:
+    chord = p1 - p0
+    if chord.length < 0.03:
+        return
+    fwd = chord.normalized()
+    up = Vector((0.0, 0.0, 1.0)) if abs(fwd.z) < 0.92 else Vector((1.0, 0.0, 0.0))
+    ax_u = fwd.cross(up).normalized()
+    ax_v = ax_u.cross(fwd).normalized()
+    sec = [(math.cos(2.0 * math.pi * i / sides) * rad, math.sin(2.0 * math.pi * i / sides) * rad) for i in range(sides)]
+    add_lofted_prism(bm_wood, sec, [(p0, ax_u, ax_v, fwd, (1.0, 1.0)), (p1, ax_u, ax_v, fwd, (1.0, 1.0))])
+
+
 def add_curved_hip_skirt(
     bm_tile: bmesh.types.BMesh,
     bm_glazed: bmesh.types.BMesh,
@@ -1074,9 +1109,14 @@ def add_curved_hip_skirt(
     rib_h: float = 0.056,
     beast_count: int = 4,
     bell_scale: float = 1.0,
+    bm_snow: bmesh.types.BMesh | None = None,
+    bm_icicle: bmesh.types.BMesh | None = None,
+    bm_rafter: bmesh.types.BMesh | None = None,
+    min_icicle_z: float | None = None,
+    snow_seed: float = 0.0,
 ) -> None:
-    """Watertight 4-sided curved Ming eave skirt with real 3D 筒瓦 ribs, green-glazed hip ridges & 铁铎 bells."""
-    for side, nu in (("-Y", nu_x), ("+Y", nu_x), ("-X", nu_y), ("+X", nu_y)):
+    """Watertight 4-sided curved Ming eave skirt with 3D 筒瓦 ribs, exposed 飞椽, 3D snow blankets & icicles."""
+    for s_idx, (side, nu) in enumerate((("-Y", nu_x), ("+Y", nu_x), ("-X", nu_y), ("+X", nu_y))):
         pts_t: list[list[Vector]] = []
         pts_b: list[list[Vector]] = []
         for i in range(nu + 1):
@@ -1091,6 +1131,37 @@ def add_curved_hip_skirt(
             pts_t.append(col_t)
             pts_b.append(col_b)
         add_closed_slab_grid(bm_tile, pts_t, pts_b)
+
+        # 3D overhanging rounded snow cushion blanket + eave icicles
+        if bm_snow is not None:
+            out_dir = {"-Y": Vector((0, -1, 0)), "+Y": Vector((0, 1, 0)), "-X": Vector((-1, 0, 0)), "+X": Vector((1, 0, 0))}[side]
+            add_overhanging_snow_blanket_grid(
+                bm_snow, pts_t,
+                thickness_min=0.068, thickness_max=0.138,
+                lip_overhang=0.082, lip_droop=0.052,
+                eave_out_dirs=[out_dir] * len(pts_t),
+                seed=snow_seed + s_idx * 1.9,
+            )
+            if bm_icicle is not None:
+                anchors = [
+                    pts_t[k][0] + out_dir * 0.068 + Vector((0.0, 0.0, -0.04))
+                    for k in range(1, nu, max(1, nu // 8))
+                ]
+                add_icicle_cluster(bm_icicle, anchors, min_len=0.15, max_len=0.31, max_rad=0.016, seed=snow_seed + s_idx * 3.1, min_z_floor=min_icicle_z)
+
+        # Exposed round timber `飞椽` eave rafter tails beneath curved drip fascia
+        if bm_rafter is not None:
+            n_raf = max(6, int(round(2.0 * (hx_out if side in ("-Y", "+Y") else hy_out) / 0.72)))
+            for r_k in range(1, n_raf):
+                u = r_k / n_raf
+                p_out = _eval_hip_skirt_pt(hx_out, hy_out, hx_in, hy_in, z_out, z_in, corner_lift, curve_pow, side, u, 0.02)
+                p_in = _eval_hip_skirt_pt(hx_out, hy_out, hx_in, hy_in, z_out, z_in, corner_lift, curve_pow, side, u, 0.30)
+                _add_round_rafter(
+                    bm_rafter,
+                    p_in + Vector((0.0, 0.0, -thickness - 0.035)),
+                    p_out + Vector((0.0, 0.0, -thickness - 0.028)),
+                    rad=0.034, sides=6,
+                )
 
         # 3D cylindrical 筒瓦 tile ribs following the concave slope
         span_len = 2.0 * (hx_out if side in ("-Y", "+Y") else hy_out)
@@ -1172,8 +1243,13 @@ def add_curved_gable_crown(
     finial_scale: float = 1.0,
     add_cloud_bargeboard: bool = False,
     add_hanging_pendant: bool = False,
+    bm_snow: bmesh.types.BMesh | None = None,
+    bm_icicle: bmesh.types.BMesh | None = None,
+    bm_rafter: bmesh.types.BMesh | None = None,
+    min_icicle_z: float | None = None,
+    snow_seed: float = 0.0,
 ) -> None:
-    """Curved concave double-slope gable roof (upper 歇山顶 crown or full 硬山顶), sealed gable triangles & 盘龙大吻."""
+    """Curved concave double-slope gable roof with exposed 飞椽, 3D overhanging snow blankets & icicles."""
     def slope_pt(sy: float, x: float, v: float) -> Vector:
         # v=0 eave, v=1 ridge
         su = abs(x) / max(0.01, hx_span)
@@ -1199,6 +1275,35 @@ def add_curved_gable_crown(
             pts_t.append(col_t)
             pts_b.append(col_b)
         add_closed_slab_grid(bm_tile, pts_t, pts_b)
+
+        if bm_snow is not None:
+            out_dir = Vector((0.0, sy, 0.0))
+            add_overhanging_snow_blanket_grid(
+                bm_snow, pts_t,
+                thickness_min=0.075, thickness_max=0.148,
+                lip_overhang=0.088, lip_droop=0.056,
+                eave_out_dirs=[out_dir] * len(pts_t),
+                seed=snow_seed + sy * 1.6,
+            )
+            if bm_icicle is not None:
+                anchors = [
+                    pts_t[k][0] + out_dir * 0.070 + Vector((0.0, 0.0, -0.04))
+                    for k in range(1, nu, max(1, nu // 9))
+                ]
+                add_icicle_cluster(bm_icicle, anchors, min_len=0.16, max_len=0.33, max_rad=0.016, seed=snow_seed + sy * 2.9, min_z_floor=min_icicle_z)
+
+        if bm_rafter is not None:
+            n_raf = max(6, int(round(2.0 * hx_span / 0.68)))
+            for r_k in range(1, n_raf):
+                rx = -hx_span + (2.0 * hx_span) * (r_k / n_raf)
+                p_out = slope_pt(sy, rx, 0.02)
+                p_in = slope_pt(sy, rx, 0.28)
+                _add_round_rafter(
+                    bm_rafter,
+                    p_in + Vector((0.0, 0.0, -thickness - 0.035)),
+                    p_out + Vector((0.0, 0.0, -thickness - 0.028)),
+                    rad=0.034, sides=6,
+                )
 
         # 3D 筒瓦 ribs
         n_ribs = max(4, int(round(2.0 * hx_span / rib_spacing)))
@@ -1229,11 +1334,13 @@ def add_curved_gable_crown(
             e_frames.append((pt, ax_u, ax_v, tang, (1.0, 1.0)))
         add_lofted_prism(bm_glazed, e_sec, e_frames)
 
-    # Main central ridge 正脊 + end finials 盘龙大吻
+    # Main central ridge 正脊 + end finials 盘龙大吻 + rounded snow ridge pillow
     ridge_h = 0.34 * max(0.75, finial_scale * 0.92)
     ridge_w = 0.28 * max(0.75, finial_scale * 0.92)
     add_beveled_box(bm_glazed, (hx_span * 2.0 + 0.14, ridge_w, ridge_h), (0.0, 0.0, z_ridge + ridge_h * 0.38), bevel=0.024)
     add_beveled_box(bm_glazed, (hx_span * 2.0 + 0.20, ridge_w * 1.15, ridge_h * 0.26), (0.0, 0.0, z_ridge + ridge_h * 0.85), bevel=0.018)
+    if bm_snow is not None:
+        add_coping_snow_cap(bm_snow, -(hx_span - 0.30), hx_span - 0.30, -ridge_w * 0.56, ridge_w * 0.56, z_ridge + ridge_h * 0.98, height=0.115, overhang_y=0.042, segs_x=12, seed=snow_seed + 4.4)
     for sx in (-1.0, 1.0):
         add_dragon_finial(bm_glazed, (sx * (hx_span - 0.16), 0.0, z_ridge + ridge_h * 0.55), -sx, scale=finial_scale)
 
@@ -1472,6 +1579,7 @@ def _finalize_bucket_dict(
             bm.free()
             continue
         is_tablet = key == "plaque_tablet"
+        is_snow = key in ("snow_shell", "snow_drift", "snow_icicle")
         finalize_bmesh_object(
             bm,
             f"{prefix}_{key}",
@@ -1479,7 +1587,8 @@ def _finalize_bucket_dict(
             parent=root,
             preserve_uv=is_tablet,
             weighted_normals=not is_tablet,
-            smooth_shade=key in ("bronze_bell", "iron_bell", "roof_grey_tile", "roof_green_glazed", "timber_crimson"),
+            smooth_shade=is_snow or key in ("bronze_bell", "iron_bell", "roof_grey_tile", "roof_green_glazed", "timber_crimson"),
+            extras={"isSnowShell": True} if is_snow else None,
         )
 
 
@@ -1525,6 +1634,7 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         "roof_grey_tile", "roof_green_glazed", "timber_crimson", "timber_xuanzi",
         "timber_plank", "bluestone_plinth", "masonry_grey_brick", "lattice_door",
         "lantern_paper", "plaque_gold", "plaque_tablet", "iron_bell",
+        "snow_shell", "snow_icicle",
     ])
 
     # Ground Sumeru Plinth: 17.9m x 11.9m x 0.90m + South (-Y) 5-step stair (width 4.20m, rise 0.18m)
@@ -1651,6 +1761,8 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         z_out=3.66, z_in=4.46,
         thickness=0.16, corner_lift=0.60, curve_pow=1.42,
         nu_x=18, nu_y=14, nv=6, rib_spacing=0.58, beast_count=4, bell_scale=1.02,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=3.18, snow_seed=1.1,
     )
 
     # 2nd-Story Sanctuary Core (Z = 4.40..8.70m) + 2F Veranda Columns (clear corridor >= 1.25m all 360°)
@@ -1698,6 +1810,8 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         z_out=8.30, z_in=10.40,
         thickness=0.16, corner_lift=0.64, curve_pow=1.48,
         nu_x=16, nu_y=12, nv=7, rib_spacing=0.56, beast_count=4, bell_scale=0.98,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=7.78, snow_seed=2.3,
     )
 
     # 3rd-Story Clerestory Chamber (8.2m x 4.9m, Z = 9.80..13.20m)
@@ -1727,12 +1841,16 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         z_out=12.82, z_in=14.38,
         thickness=0.16, corner_lift=0.66, curve_pow=1.44,
         nu_x=14, nu_y=10, nv=6, rib_spacing=0.52, beast_count=5, bell_scale=0.95,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=12.30, snow_seed=3.5,
     )
     add_curved_gable_crown(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["timber_xuanzi"],
         hx_span=4.78, hy_eave=2.62, z_eave=14.26, z_ridge=16.54,
         thickness=0.16, curve_pow=1.52, corner_lift=0.14,
         rib_spacing=0.50, finial_scale=1.08, add_hanging_pendant=True,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=13.95, snow_seed=4.7,
     )
 
     # Sculpted Gilded Calligraphic Plaques facing South (-Y): positioned cleanly below eave drip undersides!
@@ -1754,6 +1872,7 @@ def build_yh_bell_drum_tower(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         "roof_grey_tile", "roof_green_glazed", "timber_crimson", "timber_xuanzi",
         "timber_plank", "bluestone_plinth", "masonry_grey_brick", "lattice_door",
         "lantern_paper", "bronze_bell", "plaque_gold", "iron_bell",
+        "snow_shell", "snow_icicle",
     ])
 
     # Plinth: 5.4m x 5.4m x 0.60m + front/rear 3-step stairs
@@ -1796,6 +1915,8 @@ def build_yh_bell_drum_tower(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         z_out=3.36, z_in=4.22,
         thickness=0.14, corner_lift=0.44, curve_pow=1.42,
         nu_x=12, nu_y=12, nv=5, rib_spacing=0.52, beast_count=3, bell_scale=0.82,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=2.92, snow_seed=5.1,
     )
 
     # 2nd-Story Open Bell Gallery (Z = 4.20..6.25m)
@@ -1829,12 +1950,16 @@ def build_yh_bell_drum_tower(mats: dict[str, bpy.types.Material]) -> bpy.types.O
         z_out=5.92, z_in=6.88,
         thickness=0.14, corner_lift=0.46, curve_pow=1.44,
         nu_x=12, nu_y=10, nv=5, rib_spacing=0.48, beast_count=3, bell_scale=0.80,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=5.48, snow_seed=6.2,
     )
     add_curved_gable_crown(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["timber_xuanzi"],
         hx_span=1.82, hy_eave=1.48, z_eave=6.80, z_ridge=8.08,
         thickness=0.14, curve_pow=1.48, corner_lift=0.10,
         rib_spacing=0.46, finial_scale=0.76, add_hanging_pendant=True,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=6.42, snow_seed=7.4,
     )
 
     _finalize_bucket_dict(bms, mats, root, "bell_drum")
@@ -1851,6 +1976,7 @@ def build_yh_tianwang_hall(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         "roof_grey_tile", "roof_green_glazed", "timber_crimson", "timber_xuanzi",
         "timber_plank", "bluestone_plinth", "masonry_grey_brick", "lattice_door",
         "lantern_paper", "plaque_gold", "iron_bell",
+        "snow_shell", "snow_icicle",
     ])
 
     # Plinth: 11.8m x 6.8m x 0.54m + front (-Y) & rear (+Y) 3-step stairs (width 4.0m)
@@ -1936,6 +2062,8 @@ def build_yh_tianwang_hall(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         hx_span=6.60, hy_eave=4.02, z_eave=4.18, z_ridge=6.62,
         thickness=0.16, curve_pow=1.48, corner_lift=0.06,
         rib_spacing=0.52, finial_scale=0.80,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=3.75, snow_seed=8.1,
     )
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
@@ -1955,6 +2083,7 @@ def build_yh_side_hall(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
         "roof_grey_tile", "roof_green_glazed", "timber_crimson", "timber_xuanzi",
         "timber_plank", "bluestone_plinth", "masonry_grey_brick", "lattice_door",
         "lantern_paper", "plaque_gold", "iron_bell",
+        "snow_shell", "snow_icicle",
     ])
 
     # Plinth: 10.4m x 5.5m x 0.48m + front (-Y) 3-step stair
@@ -2029,6 +2158,8 @@ def build_yh_side_hall(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
         hx_span=5.80, hy_eave=3.38, z_eave=3.38, z_ridge=5.48,
         thickness=0.15, curve_pow=1.46, corner_lift=0.06,
         rib_spacing=0.50, finial_scale=0.68,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=2.85, snow_seed=9.3,
     )
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
@@ -2048,6 +2179,7 @@ def build_yh_hanging_flower_gate(mats: dict[str, bpy.types.Material]) -> bpy.typ
         "roof_grey_tile", "roof_green_glazed", "timber_crimson", "timber_xuanzi",
         "bluestone_plinth", "masonry_grey_brick", "lattice_door",
         "plaque_gold", "iron_bell",
+        "snow_shell", "snow_icicle",
     ])
 
     # Low chamfered bluestone threshold sill (<= 0.03m so walkthrough is effortless)
@@ -2093,6 +2225,8 @@ def build_yh_hanging_flower_gate(mats: dict[str, bpy.types.Material]) -> bpy.typ
         thickness=0.14, curve_pow=1.38, corner_lift=0.22,
         rib_spacing=0.44, finial_scale=0.58,
         add_cloud_bargeboard=True, add_hanging_pendant=True,
+        bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
+        min_icicle_z=3.15, snow_seed=10.5,
     )
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):

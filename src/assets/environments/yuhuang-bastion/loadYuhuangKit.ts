@@ -46,6 +46,67 @@ export type OpticalClassTag = 'dielectric' | 'metal' | 'emissive';
 
 export type ContactModeTag = 'weathered-rest' | 'organic-grow' | 'clean-gasket';
 
+export type OpenSheetClassTag = 'foliage-card' | 'decal';
+
+export interface YuhuangScannedPbrMaps {
+  readonly albedo: THREE.Texture;
+  readonly normal: THREE.Texture;
+  /** Packed linear RGB: R = Roughness, G = Displacement/Height, B = AO. */
+  readonly rda: THREE.Texture;
+  dispose(): void;
+}
+
+export interface YuhuangScannedPbrPack {
+  readonly brick: YuhuangScannedPbrMaps;
+  readonly stone: YuhuangScannedPbrMaps;
+  readonly timber: YuhuangScannedPbrMaps;
+  readonly roofTile: YuhuangScannedPbrMaps;
+  readonly snow: YuhuangScannedPbrMaps;
+  readonly decals: {
+    readonly color: THREE.Texture;
+    readonly mask: THREE.Texture;
+    dispose(): void;
+  };
+  readonly pineSprig: THREE.Texture;
+  dispose(): void;
+}
+
+/**
+ * Static literal `import.meta.url` texture URLs so Vite 8 `vite-plugin-singlefile`
+ * bundles all CC0 scanned PBR maps, A7CR decal atlas, and alpha pine sprig into
+ * zero-network `file://` HTML showcases.
+ */
+export const YUHUANG_SCANNED_PBR_URLS = {
+  brick: {
+    albedo: new URL('./textures/ming-brick-albedo.webp', import.meta.url).href,
+    normal: new URL('./textures/ming-brick-normal.webp', import.meta.url).href,
+    rda: new URL('./textures/ming-brick-rda.webp', import.meta.url).href,
+  },
+  stone: {
+    albedo: new URL('./textures/ming-stone-albedo.webp', import.meta.url).href,
+    normal: new URL('./textures/ming-stone-normal.webp', import.meta.url).href,
+    rda: new URL('./textures/ming-stone-rda.webp', import.meta.url).href,
+  },
+  timber: {
+    albedo: new URL('./textures/ming-timber-albedo.webp', import.meta.url).href,
+    normal: new URL('./textures/ming-timber-normal.webp', import.meta.url).href,
+    rda: new URL('./textures/ming-timber-rda.webp', import.meta.url).href,
+  },
+  roofTile: {
+    albedo: new URL('./textures/ming-roof-tile-albedo.webp', import.meta.url).href,
+    normal: new URL('./textures/ming-roof-tile-normal.webp', import.meta.url).href,
+    rda: new URL('./textures/ming-roof-tile-rda.webp', import.meta.url).href,
+  },
+  snow: {
+    albedo: new URL('./textures/ming-snow-albedo.webp', import.meta.url).href,
+    normal: new URL('./textures/ming-snow-normal.webp', import.meta.url).href,
+    rda: new URL('./textures/ming-snow-rda.webp', import.meta.url).href,
+  },
+  decalsColor: new URL('./textures/yh-a7cr-decals.jpg', import.meta.url).href,
+  decalsMask: new URL('./textures/yh-a7cr-decals-mask.png', import.meta.url).href,
+  pineSprigAlpha: new URL('./textures/yh-pine-sprig-alpha.png', import.meta.url).href,
+} as const;
+
 export const YUHUANG_PROP_IDS: readonly YuhuangPropId[] = [
   'ironIncenseCenser',
   'garrisonBrazier',
@@ -274,6 +335,29 @@ function resolveOpticalClass(obj: THREE.Object3D, mat: THREE.Material | null | u
   return 'dielectric';
 }
 
+function resolveOpenSheetClass(
+  obj: THREE.Object3D,
+  mat: THREE.Material | null | undefined,
+): OpenSheetClassTag | undefined {
+  const direct = obj.userData?.openSheetClass ?? mat?.userData?.openSheetClass;
+  if (direct === 'foliage-card' || direct === 'decal') return direct;
+  const att = obj.userData?.attachment ?? mat?.userData?.attachment;
+  if (att === 'foliage-card' || att === 'decal') return att;
+  const combined = collectNameChain(obj, mat);
+  if (/foliage[_-]?card|pine_needles|sprig_card/.test(combined)) return 'foliage-card';
+  if (/(?:^|[_\-/ ])decal(?:$|[_\-/ 0-9])/.test(combined)) return 'decal';
+  return undefined;
+}
+
+function resolveIsSnowShell(
+  obj: THREE.Object3D,
+  mat: THREE.Material | null | undefined,
+): boolean {
+  if (obj.userData?.isSnowShell === true || mat?.userData?.isSnowShell === true) return true;
+  const combined = collectNameChain(obj, mat);
+  return /snow_shell|snow_drift|snow_cushion|snow_cap|snow_icicle|icicle/.test(combined);
+}
+
 function resolveContactMode(
   obj: THREE.Object3D,
   mat: THREE.Material | null | undefined,
@@ -286,7 +370,7 @@ function resolveContactMode(
     cur = cur.parent;
   }
   const combined = collectNameChain(obj, mat);
-  if (/gnarled_snow_pine|frost_locust_tree|pine_bark|pine_needles|tree|trunk|root/.test(combined)) {
+  if (/snow_drift|drift_mound|gnarled_snow_pine|frost_locust_tree|pine_bark|pine_needles|tree|trunk|root/.test(combined)) {
     return 'organic-grow';
   }
   if (
@@ -305,11 +389,33 @@ export function applyYuhuangSemanticTags(root: THREE.Object3D): void {
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const opticalClass = resolveOpticalClass(obj, mat);
     const contactMode = resolveContactMode(obj, mat, opticalClass);
+    const openSheetClass = resolveOpenSheetClass(obj, mat);
+    const isSnowShell = resolveIsSnowShell(obj, mat);
     obj.userData.opticalClass = opticalClass;
     obj.userData.contactMode = contactMode;
+    if (openSheetClass) {
+      obj.userData.openSheetClass = openSheetClass;
+      obj.userData.attachment = openSheetClass;
+    }
+    if (isSnowShell) {
+      obj.userData.isSnowShell = true;
+    }
     if (mat) {
       mat.userData.opticalClass = opticalClass;
       mat.userData.contactMode = contactMode;
+      if (openSheetClass) {
+        mat.userData.openSheetClass = openSheetClass;
+        mat.userData.attachment = openSheetClass;
+        if (openSheetClass === 'foliage-card') {
+          mat.side = THREE.DoubleSide;
+          if (mat instanceof THREE.MeshStandardMaterial || mat instanceof MeshStandardNodeMaterial) {
+            mat.alphaTest = Math.max(mat.alphaTest || 0, 0.42);
+          }
+        }
+      }
+      if (isSnowShell) {
+        mat.userData.isSnowShell = true;
+      }
     }
   });
 }
@@ -346,11 +452,14 @@ async function loadImageTextureOffline(
   name: string,
   srgb: boolean,
   maxAnisotropy: number,
+  wrapT: THREE.Wrapping = THREE.ClampToEdgeWrapping,
 ): Promise<THREE.Texture> {
   if (typeof window === 'undefined' || typeof Image === 'undefined') {
     const placeholder = new THREE.DataTexture(new Uint8Array([180, 180, 180, 255]), 1, 1);
     placeholder.name = name;
     placeholder.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    placeholder.wrapS = THREE.RepeatWrapping;
+    placeholder.wrapT = wrapT;
     placeholder.flipY = false;
     placeholder.needsUpdate = true;
     return placeholder;
@@ -366,7 +475,7 @@ async function loadImageTextureOffline(
   tex.name = name;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.wrapT = wrapT;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = maxAnisotropy;
@@ -374,6 +483,74 @@ async function loadImageTextureOffline(
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
+}
+
+export async function loadYuhuangScannedPbrPack(
+  options: Pick<LoadYuhuangKitOptions, 'maxAnisotropy'> = {},
+): Promise<YuhuangScannedPbrPack> {
+  const maxAniso = options.maxAnisotropy ?? 8;
+  const loadTriple = async (
+    label: string,
+    urls: { readonly albedo: string; readonly normal: string; readonly rda: string },
+  ): Promise<YuhuangScannedPbrMaps> => {
+    const [albedo, normal, rda] = await Promise.all([
+      loadImageTextureOffline(urls.albedo, `yuhuang/scanned-${label}-albedo`, true, maxAniso, THREE.RepeatWrapping),
+      loadImageTextureOffline(urls.normal, `yuhuang/scanned-${label}-normal`, false, maxAniso, THREE.RepeatWrapping),
+      loadImageTextureOffline(urls.rda, `yuhuang/scanned-${label}-rda`, false, maxAniso, THREE.RepeatWrapping),
+    ]);
+    return {
+      albedo,
+      normal,
+      rda,
+      dispose(): void {
+        albedo.dispose();
+        normal.dispose();
+        rda.dispose();
+      },
+    };
+  };
+
+  const [brick, stone, timber, roofTile, snow, decalsColor, decalsMask, pineSprig] =
+    await Promise.all([
+      loadTriple('brick', YUHUANG_SCANNED_PBR_URLS.brick),
+      loadTriple('stone', YUHUANG_SCANNED_PBR_URLS.stone),
+      loadTriple('timber', YUHUANG_SCANNED_PBR_URLS.timber),
+      loadTriple('roof-tile', YUHUANG_SCANNED_PBR_URLS.roofTile),
+      loadTriple('snow', YUHUANG_SCANNED_PBR_URLS.snow),
+      loadImageTextureOffline(YUHUANG_SCANNED_PBR_URLS.decalsColor, 'yuhuang/a7cr-decals-color', true, maxAniso, THREE.ClampToEdgeWrapping),
+      loadImageTextureOffline(YUHUANG_SCANNED_PBR_URLS.decalsMask, 'yuhuang/a7cr-decals-mask', false, maxAniso, THREE.ClampToEdgeWrapping),
+      loadImageTextureOffline(YUHUANG_SCANNED_PBR_URLS.pineSprigAlpha, 'yuhuang/pine-sprig-alpha', true, maxAniso, THREE.ClampToEdgeWrapping),
+    ]);
+  decalsColor.wrapS = THREE.ClampToEdgeWrapping;
+  decalsMask.wrapS = THREE.ClampToEdgeWrapping;
+  pineSprig.wrapS = THREE.ClampToEdgeWrapping;
+
+  return {
+    brick,
+    stone,
+    timber,
+    roofTile,
+    snow,
+    decals: {
+      color: decalsColor,
+      mask: decalsMask,
+      dispose(): void {
+        decalsColor.dispose();
+        decalsMask.dispose();
+      },
+    },
+    pineSprig,
+    dispose(): void {
+      brick.dispose();
+      stone.dispose();
+      timber.dispose();
+      roofTile.dispose();
+      snow.dispose();
+      decalsColor.dispose();
+      decalsMask.dispose();
+      pineSprig.dispose();
+    },
+  };
 }
 
 interface MinimalGltfJson {
@@ -402,6 +579,7 @@ interface MinimalGltfJson {
     name?: string;
     doubleSided?: boolean;
     alphaMode?: string;
+    alphaCutoff?: number;
     pbrMetallicRoughness?: {
       baseColorFactor?: [number, number, number, number];
       metallicFactor?: number;
@@ -501,6 +679,7 @@ function parseGlbBufferPure(arrayBuf: ArrayBuffer, rootName: string): THREE.Grou
       roughness: pbr?.roughnessFactor ?? 0.72,
       emissive: new THREE.Color().setRGB(ef[0], ef[1], ef[2], THREE.LinearSRGBColorSpace),
       side: gm.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+      alphaTest: gm.alphaMode === 'MASK' ? (gm.alphaCutoff ?? 0.5) : 0,
     });
     if (gm.extras) Object.assign(mat.userData, gm.extras);
     return mat;

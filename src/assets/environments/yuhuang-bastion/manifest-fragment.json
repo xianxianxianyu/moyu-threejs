@@ -217,8 +217,8 @@
     },
     "yuhuangBastion/citywallBay": {
       "status": "candidate",
-      "version": "1.0.0",
-      "ownerWave": "w1d-019-blender-fortress",
+      "version": "2.0.0",
+      "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
       "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
       "source": "src/assets/environments/yuhuang-bastion/models/yh-citywall-bay.glb",
       "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -227,15 +227,15 @@
       "license": "procedural-clean-room MIT",
       "realDims": [
         20,
-        11.95,
+        12.079,
         10.9
       ],
       "walkwayDeckLocalY": 10.6,
       "tileAxis": "x",
       "tilePitchM": 20,
       "seamGapMaxMm": 0,
-      "triangleCount": 6540,
-      "sizeBytes": 1252900,
+      "triangleCount": 30836,
+      "sizeBytes": 2558188,
       "contactMode": "weathered-rest",
       "sockets": [
         {
@@ -256,8 +256,8 @@
     },
     "yuhuangBastion/bastionStairGate": {
       "status": "candidate",
-      "version": "1.0.0",
-      "ownerWave": "w1d-019-blender-fortress",
+      "version": "2.0.0",
+      "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
       "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
       "source": "src/assets/environments/yuhuang-bastion/models/yh-bastion-stair-gate.glb",
       "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -271,8 +271,8 @@
       ],
       "stairRiseLocalY": 3.2,
       "stepCount": 18,
-      "triangleCount": 20864,
-      "sizeBytes": 2361952,
+      "triangleCount": 41140,
+      "sizeBytes": 3353108,
       "contactMode": "weathered-rest",
       "sockets": [
         {
@@ -299,8 +299,8 @@
     },
     "yuhuangBastion/stoneMoatBridge": {
       "status": "candidate",
-      "version": "1.0.0",
-      "ownerWave": "w1d-019-blender-fortress",
+      "version": "2.0.0",
+      "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
       "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
       "source": "src/assets/environments/yuhuang-bastion/models/yh-stone-moat-bridge.glb",
       "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -312,8 +312,8 @@
         4.66,
         18.523
       ],
-      "triangleCount": 18020,
-      "sizeBytes": 2131572,
+      "triangleCount": 18964,
+      "sizeBytes": 1850640,
       "contactMode": "weathered-rest",
       "sockets": [
         {
@@ -335,8 +335,8 @@
     },
     "yuhuangBastion/garrisonProps": {
       "status": "candidate",
-      "version": "1.0.0",
-      "ownerWave": "w1d-019-blender-fortress",
+      "version": "2.0.0",
+      "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
       "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
       "source": "src/assets/environments/yuhuang-bastion/models/yh-garrison-props.glb",
       "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -348,8 +348,8 @@
         7.821,
         6.204
       ],
-      "triangleCount": 19228,
-      "sizeBytes": 1820828,
+      "triangleCount": 20976,
+      "sizeBytes": 1618936,
       "contactMode": "weathered-rest",
       "prefabs": [
         {
@@ -452,6 +452,33 @@
         "orm": "src/assets/environments/yuhuang-bastion/textures/yh-timber-trim-orm.png"
       }
     }
+  },
+  "scannedPbrPack": {
+    "resolution": [1024, 1024],
+    "format": "WEBP",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
+    "generator": "tools/blender-yuhuang-gen/build_scanned_pbr_pack.py",
+    "attribution": "src/assets/environments/yuhuang-bastion/textures/ATTRIBUTION.json",
+    "license": "CC0 1.0 Public Domain",
+    "rdaPacking": "R=Roughness, G=Displacement/Height, B=AO",
+    "sets": {
+      "brick": "src/assets/environments/yuhuang-bastion/textures/ming-brick-{albedo,normal,rda}.webp",
+      "stone": "src/assets/environments/yuhuang-bastion/textures/ming-stone-{albedo,normal,rda}.webp",
+      "timber": "src/assets/environments/yuhuang-bastion/textures/ming-timber-{albedo,normal,rda}.webp",
+      "roofTile": "src/assets/environments/yuhuang-bastion/textures/ming-roof-tile-{albedo,normal,rda}.webp",
+      "snow": "src/assets/environments/yuhuang-bastion/textures/ming-snow-{albedo,normal,rda}.webp"
+    }
+  },
+  "decalAtlas": {
+    "resolution": [1024, 1024],
+    "color": "src/assets/environments/yuhuang-bastion/textures/yh-a7cr-decals.jpg",
+    "mask": "src/assets/environments/yuhuang-bastion/textures/yh-a7cr-decals-mask.png",
+    "quadrants": ["xuanzi-frieze", "weathered-plaque", "efflorescence-salt", "soot-rain-drip"]
+  },
+  "pineSprigAlpha": {
+    "resolution": [512, 512],
+    "file": "src/assets/environments/yuhuang-bastion/textures/yh-pine-sprig-alpha.png",
+    "alphaCutoff": 0.42
   },
   "lookdevEvidence": {
     "citywall8View": "src/assets/environments/yuhuang-bastion/renders/sheet-citywall-8view.png",
