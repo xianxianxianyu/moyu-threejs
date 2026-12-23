@@ -368,6 +368,55 @@ def add_icicle_cluster(
         _add_closed_ring_loft(bm, (r0, r1, r2), cap_start=True, cap_end=True)
 
 
+def add_irregular_pine_snow_crust(
+    bm: bmesh.types.BMesh,
+    cx: float,
+    cy: float,
+    z_base: float,
+    rx: float,
+    ry: float,
+    height: float,
+    *,
+    yaw: float = 0.0,
+    seed: float = 0.0,
+    sides: int = 12,
+) -> None:
+    """Watertight thin jagged multi-lobe snow-crust patch clinging to evergreen pine needle sprigs."""
+    rot = Euler((0.0, 0.0, yaw), "XYZ").to_matrix()
+    ax_u = rot @ Vector((1.0, 0.0, 0.0))
+    ax_v = rot @ Vector((0.0, 1.0, 0.0))
+    center = Vector((cx, cy, z_base))
+    h_eff = max(0.036, height)
+
+    levels = [
+        (0.96, 0.00),
+        (1.04, 0.42),
+        (0.74, 0.84),
+        (0.22, 1.00),
+    ]
+    rings: list[list[Vector]] = []
+    for r_s, z_s in levels:
+        ring: list[Vector] = []
+        for i in range(sides):
+            ang = 2.0 * math.pi * i / sides
+            # Star-scalloped irregular crust silhouette (zero smooth oval pebbles!)
+            lobe = (
+                1.0
+                + 0.24 * math.sin(5.0 * ang + seed * 1.7)
+                + 0.14 * math.cos(3.0 * ang - seed * 2.3)
+                + 0.09 * math.sin(7.0 * ang + seed * 0.9)
+            )
+            lobe = max(0.56, min(1.34, lobe))
+            px = math.cos(ang) * rx * r_s * lobe
+            py = math.sin(ang) * ry * r_s * lobe
+            crest = 0.84 + 0.22 * math.sin(2.0 * ang + seed)
+            pz = h_eff * z_s * crest if z_s > 0.0 else 0.0
+            ring.append(center + ax_u * px + ax_v * py + Vector((0.0, 0.0, pz)))
+        rings.append(ring)
+
+    _add_closed_ring_loft(bm, rings, cap_start=True, cap_end=True)
+
+
 def add_corner_quoin_stack(
     bm: bmesh.types.BMesh,
     corner_x: float,
@@ -380,23 +429,26 @@ def add_corner_quoin_stack(
     course_h: float = 0.34,
     long_len: float = 0.56,
     short_len: float = 0.32,
-    depth: float = 0.14,
-    protrude: float = 0.032,
+    depth: float = 0.18,
+    protrude: float = 0.010,
+    batter_y_per_z: float = 0.0,
 ) -> None:
-    """Alternating long-short chamfered corner stone quoins (`凿痕倒角条石`) up a masonry edge."""
+    """Alternating long-short chamfered corner stone quoins embedded flush into masonry corners."""
     z = z_bot
     idx = 0
     while z + 0.12 < z_top:
-        ch = min(course_h - 0.02, z_top - z)
+        ch = min(course_h - 0.006, z_top - z)
+        zc = z + ch * 0.5
+        cy_edge = corner_y + batter_y_per_z * (zc - z_bot)
         lx = long_len if (idx % 2 == 0) else short_len
         ly = short_len if (idx % 2 == 0) else long_len
-        # Place two interlocking corner faces extending slightly outward from masonry corner
+        # Interlocking courses embedded deeply into pier with tight 6mm mortar joints
         cx_a = corner_x + dir_x * (lx * 0.5 - protrude)
-        cy_a = corner_y + dir_y * (depth * 0.5 - protrude)
-        _add_bevel_box_local(bm, (lx, depth, ch), (cx_a, cy_a, z + ch * 0.5), 0.018)
+        cy_a = cy_edge + dir_y * (depth * 0.5 - protrude)
+        _add_bevel_box_local(bm, (lx, depth, ch), (cx_a, cy_a, zc), 0.012)
         cx_b = corner_x + dir_x * (depth * 0.5 - protrude)
-        cy_b = corner_y + dir_y * (ly * 0.5 - protrude)
-        _add_bevel_box_local(bm, (depth, ly, ch), (cx_b, cy_b, z + ch * 0.5), 0.018)
+        cy_b = cy_edge + dir_y * (ly * 0.5 - protrude)
+        _add_bevel_box_local(bm, (depth, ly, ch), (cx_b, cy_b, zc), 0.012)
         z += course_h
         idx += 1
 

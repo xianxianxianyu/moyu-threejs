@@ -60,8 +60,8 @@ export function attachYuhuangLighting(
     scene.background = new THREE.Color(0x6e88a8);
   }
 
-  // Subtle far aerial fog complementing height-stratified volumetric ground mist
-  scene.fog = new THREE.FogExp2(0xa8bdd4, 0.00048);
+  // Subtle far aerial fog complementing height-stratified volumetric ground mist (clean aerial oblique_45!)
+  scene.fog = new THREE.FogExp2(0xa8bdd4, 0.00032);
 
   // Crisp freezing winter cobalt sky fill + muted snow-sky ground bounce for crisp 3:1 grouping
   const hemiLight = new THREE.HemisphereLight(0x366ad0, 0x6b8eb8, 0.46);
@@ -84,28 +84,28 @@ export function attachYuhuangLighting(
   sunLight.target.position.set(0.0, 5.0, -4.0);
   scene.add(sunLight.target, sunLight);
 
-  // Synchronized golden sun-break spotlight focused on Upper Bastion hero axis (18-step gate -> Bell/Drum -> Jingbianlou)
-  const heroSunBreakSpot = new THREE.SpotLight(0xffd28e, 4.8, 220.0, 0.30, 0.80, 0.0);
+  // Warm 3450K golden sun-break spotlight focused on Triple-Eave Jingbianlou (>= 3:1 hero pop above cool foreground)
+  const heroSunBreakSpot = new THREE.SpotLight(0xffbe68, 9.8, 240.0, 0.24, 0.72, 0.0);
   heroSunBreakSpot.name = 'yuhuang_cloud_break_spotlight';
   heroSunBreakSpot.castShadow = false;
-  heroSunBreakSpot.target.position.set(0.0, 9.0, -10.5);
+  heroSunBreakSpot.target.position.set(0.0, 12.0, -14.5);
   scene.add(heroSunBreakSpot.target, heroSunBreakSpot);
 
   // Cloud-gobo value-grouping uniforms & live sun direction uniform (updated on relight!)
   const initSunDir = physicalSkySunDirection(currentAzimuthDeg, currentElevationDeg);
   const sunDirUniform = uniform(initSunDir.clone());
   const cloudGoboUniforms = createCloudGoboUniforms({
-    focusCenterXZ: [0.0, -9.5],
+    focusCenterXZ: [0.0, -10.5],
     focusInnerRadiusM: 20.0,
     focusOuterRadiusM: 44.0,
-    shadowFloor: 0.36,
+    shadowFloor: 0.35,
     cloudScaleM: 48.0,
     noiseBreakup: 0.28,
     sunDir: [initSunDir.x, initSunDir.y, initSunDir.z],
   });
 
-  // Subtle anti-solar slate-blue fill preventing dead black shadows under +90deg relight
-  const skyFillLight = new THREE.DirectionalLight(0x528be8, 0.32);
+  // Subtle anti-solar slate-blue fill preventing dead black shadows on East bastion & under +90deg relight
+  const skyFillLight = new THREE.DirectionalLight(0x528be8, 0.36);
   skyFillLight.name = 'yuhuang_cool_sky_fill';
   skyFillLight.castShadow = false;
   skyFillLight.target.position.set(0.0, 4.5, -4.0);
@@ -118,12 +118,12 @@ export function attachYuhuangLighting(
   snowUpBounceLight.target.position.set(0.0, 5.0, -4.0);
   scene.add(snowUpBounceLight.target, snowUpBounceLight);
 
-  // Physically-coupled secondary warm bounce from sunlit 45m x 10.6m south fortress facade (0 when sunDir.z <= 0)
+  // Physically-coupled secondary courtyard-snow bounce during +90deg south-sun relight (strictly 0 when sunDir.z <= 0)
   const facadeBounceLight = new THREE.DirectionalLight(0xffe6c4, 0.0);
   facadeBounceLight.name = 'yuhuang_south_facade_bounce';
   facadeBounceLight.castShadow = false;
-  facadeBounceLight.position.set(0.0, 18.0, 4.0);
-  facadeBounceLight.target.position.set(0.0, 2.2, 22.0);
+  facadeBounceLight.position.set(-8.0, 7.2, 37.0);
+  facadeBounceLight.target.position.set(0.0, 2.8, 19.0);
   scene.add(facadeBounceLight.target, facadeBounceLight);
 
   // Pooled 2200K warm amber local point lights (no shadow maps -> cheap on WebGPU & WebGL2!)
@@ -191,7 +191,7 @@ export function attachYuhuangLighting(
     snowUpBounceLight.updateMatrixWorld(true);
     snowUpBounceLight.target.updateMatrixWorld(true);
 
-    facadeBounceLight.intensity = Math.max(0.0, sunDir.z) * 1.25;
+    facadeBounceLight.intensity = Math.max(0.0, sunDir.z) * 2.4;
     facadeBounceLight.updateMatrixWorld(true);
     facadeBounceLight.target.updateMatrixWorld(true);
   };

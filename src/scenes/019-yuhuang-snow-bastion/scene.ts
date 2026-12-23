@@ -36,6 +36,7 @@ import {
   createCrenellatedBattlementRunGeometry,
   createErodedHillockGeometry,
   createErodedYanshanMassifGeometry,
+  createMingBeaconTowerGeometry,
   createMingSiheyuanBlockGeometry,
   createNorthBatteredSlabGeometry,
   createSculptedBoulderGeometry,
@@ -142,6 +143,7 @@ function addOpenSheetMesh(
     readonly geometry: THREE.BufferGeometry;
     readonly material: THREE.Material;
     readonly pos: readonly [number, number, number];
+    readonly rotX?: number;
     readonly rotY?: number;
     readonly scale?: readonly [number, number, number];
     readonly sheetClass: 'foliage-card' | 'decal';
@@ -152,6 +154,7 @@ function addOpenSheetMesh(
   const mesh = new THREE.Mesh(opts.geometry, opts.material);
   mesh.name = opts.name;
   mesh.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
+  if (opts.rotX !== undefined) mesh.rotation.x = opts.rotX;
   if (opts.rotY !== undefined) mesh.rotation.y = opts.rotY;
   if (opts.scale) mesh.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
   mesh.castShadow = false;
@@ -601,28 +604,31 @@ function buildYuhuangWorldGroup(
     supportParent: 'yh_lower_courtyard_deck',
   });
 
-  // Real-photo Sony A7CR projected decals (3mm offset, non-repeating efflorescence salt & meltwater drips)
+  // Real-photo Sony A7CR projected decals (5mm offset, south flank tilted -0.1359 rad flush to 7.8deg batter!)
+  const southBatterRotX = -Math.atan2(0.35, 2.56);
+  const southBatterZ = (y: number): number => 7.30 - 0.35 * ((y - 2.70) / 2.56) + 0.005;
   const decalSpecs: ReadonlyArray<{
     name: string;
     mat: THREE.Material;
     w: number;
     h: number;
     pos: readonly [number, number, number];
+    rotX?: number;
     rotY: number;
     host: string;
   }> = [
-    // South bastion flanking brick walls (Z = 7.303m)
-    { name: 'yh_decal_effl_sw_outer', mat: mats.decalEfflMat, w: 2.2, h: 1.8, pos: [-6.8, 3.92, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_drip_sw_inner', mat: mats.decalDripMat, w: 1.4, h: 2.0, pos: [-3.15, 4.18, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_effl_se_inner', mat: mats.decalEfflMat, w: 1.5, h: 1.9, pos: [3.2, 3.88, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_drip_se_outer', mat: mats.decalDripMat, w: 2.1, h: 2.1, pos: [6.5, 4.15, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_effl_sw_far', mat: mats.decalEfflMat, w: 2.0, h: 1.6, pos: [-10.0, 4.02, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_effl_se_far', mat: mats.decalEfflMat, w: 1.9, h: 1.7, pos: [9.9, 3.96, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
-    // 18-step stair canyon inner brick flank walls (X = ±1.697m, adjacent to embedded timber tie-beams)
-    { name: 'yh_decal_canyon_w_effl', mat: mats.decalEfflMat, w: 1.85, h: 1.45, pos: [-1.697, 4.28, 6.22], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_canyon_w_drip', mat: mats.decalDripMat, w: 1.15, h: 1.55, pos: [-1.697, 4.55, 5.12], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_canyon_e_effl', mat: mats.decalEfflMat, w: 1.90, h: 1.50, pos: [1.697, 4.24, 6.18], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
-    { name: 'yh_decal_canyon_e_drip', mat: mats.decalDripMat, w: 1.25, h: 1.60, pos: [1.697, 4.52, 5.08], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    // South bastion flanking battered brick walls (exact tilted flush offset)
+    { name: 'yh_decal_effl_sw_outer', mat: mats.decalEfflMat, w: 2.2, h: 1.8, pos: [-6.8, 3.92, southBatterZ(3.92)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_drip_sw_inner', mat: mats.decalDripMat, w: 1.4, h: 2.0, pos: [-3.15, 4.18, southBatterZ(4.18)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_se_inner', mat: mats.decalEfflMat, w: 1.5, h: 1.9, pos: [3.2, 3.88, southBatterZ(3.88)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_drip_se_outer', mat: mats.decalDripMat, w: 2.1, h: 2.1, pos: [6.5, 4.15, southBatterZ(4.15)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_sw_far', mat: mats.decalEfflMat, w: 2.0, h: 1.6, pos: [-10.0, 4.02, southBatterZ(4.02)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_se_far', mat: mats.decalEfflMat, w: 1.9, h: 1.7, pos: [9.9, 3.96, southBatterZ(3.96)], rotX: southBatterRotX, rotY: 0, host: 'yh_bastion_stair_gate' },
+    // 18-step stair canyon inner brick flank walls (X = ±1.696m, adjacent to embedded timber tie-beams)
+    { name: 'yh_decal_canyon_w_effl', mat: mats.decalEfflMat, w: 1.85, h: 1.45, pos: [-1.696, 4.28, 6.22], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_w_drip', mat: mats.decalDripMat, w: 1.15, h: 1.55, pos: [-1.696, 4.55, 5.12], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_e_effl', mat: mats.decalEfflMat, w: 1.90, h: 1.50, pos: [1.696, 4.24, 6.18], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_e_drip', mat: mats.decalDripMat, w: 1.25, h: 1.60, pos: [1.696, 4.52, 5.08], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
     // Gatehouse south brick piers (Z = 3.623m)
     { name: 'yh_decal_gate_w_drip', mat: mats.decalDripMat, w: 1.45, h: 2.4, pos: [-2.82, 7.72, 3.623], rotY: 0, host: 'yh_bastion_stair_gate' },
     { name: 'yh_decal_gate_e_effl', mat: mats.decalEfflMat, w: 1.50, h: 2.1, pos: [2.82, 7.45, 3.623], rotY: 0, host: 'yh_bastion_stair_gate' },
@@ -636,6 +642,7 @@ function buildYuhuangWorldGroup(
       geometry: new THREE.PlaneGeometry(ds.w, ds.h),
       material: ds.mat,
       pos: ds.pos,
+      rotX: ds.rotX,
       rotY: ds.rotY,
       sheetClass: 'decal',
       supportParent: ds.host,
@@ -1121,8 +1128,8 @@ function buildYuhuangWorldGroup(
     });
     addSolidMesh(root, {
       name: `beacon_tower_${idx}`,
-      geometry: createBatteredBlockGeometry(9.2, 9.2, 6.8, 6.8, bh, 0.35),
-      material: mats.brickMat,
+      geometry: createMingBeaconTowerGeometry(9.2, 6.8, bh),
+      material: mats.backdropCompoundMat,
       pos: [bx, -5.22 + hillH, bz],
       attachment: 'rest',
       supportParent: hillName,
@@ -1510,7 +1517,7 @@ export async function buildLensScene(
     windDirUniform: windUniforms.windDirUniform,
     bounceActivityUniform,
     contactAoStrength: 1.24,
-    groundBounceStrength: 0.42,
+    groundBounceStrength: 0.56,
     snowAmount: 1.0,
     lanternIntensity: 3.1,
     emberIntensity: 4.8,
@@ -1646,6 +1653,7 @@ export async function buildLensScene(
     roofRdaTex: scannedPack.roofTile.rda,
     roofTileMeters: 1.6,
     snowAmount: 1.15,
+    emberIntensity: 6.5,
     latticeGlowIntensity: 0.52,
     instanceVariationStrength: 1.15,
   });

@@ -1017,19 +1017,16 @@ def add_dragon_finial(
 
 def add_ridge_beasts(
     bm_glazed: bmesh.types.BMesh,
-    p_start: Vector,
-    p_end: Vector,
-    count: int = 4,
+    beast_pts: Sequence[Vector],
     scale: float = 1.0,
 ) -> None:
-    """Guardian 脊兽 beasts marching cleanly along diagonal hip ridges."""
+    """Guardian 脊兽 beasts seated squarely along the analytical curved diagonal hip ridge."""
     s = scale
-    for k in range(count):
-        t = 0.20 + 0.62 * (k / max(1, count - 1))
-        pt = p_start.lerp(p_end, t)
-        bh = (0.20 - 0.018 * k) * s
-        add_beveled_box(bm_glazed, (0.13 * s, 0.12 * s, bh), (pt.x, pt.y, pt.z + bh * 0.52), bevel=0.014 * s)
-        add_beveled_box(bm_glazed, (0.09 * s, 0.09 * s, bh * 0.48), (pt.x, pt.y, pt.z + bh * 1.15), bevel=0.014 * s)
+    for k, pt in enumerate(beast_pts):
+        bh = (0.18 - 0.014 * k) * s
+        # Embed beast base 3.5cm into the top of hip_sec so zero mid-air gap appears at any angle
+        add_beveled_box(bm_glazed, (0.125 * s, 0.115 * s, bh), (pt.x, pt.y, pt.z + bh * 0.42), bevel=0.014 * s)
+        add_beveled_box(bm_glazed, (0.088 * s, 0.088 * s, bh * 0.46), (pt.x, pt.y, pt.z + bh * 1.00), bevel=0.012 * s)
 
 
 def _eval_hip_skirt_pt(
@@ -1219,7 +1216,14 @@ def add_curved_hip_skirt(
                 r_frames.append((pt, ax_u, ax_v, tang, (1.0, 1.0)))
             add_lofted_prism(bm_glazed, hip_sec, r_frames)
             if beast_count > 0:
-                add_ridge_beasts(bm_glazed, r_pts[0] + Vector((0, 0, 0.11)), r_pts[-1] + Vector((0, 0, 0.11)), count=beast_count, scale=max(0.75, bell_scale))
+                b_pts = [
+                    _eval_hip_skirt_pt(
+                        hx_out, hy_out, hx_in, hy_in, z_out, z_in, corner_lift, curve_pow, side, u_corner,
+                        0.08 + 0.36 * (k / max(1, beast_count - 1)),
+                    ) + Vector((0.0, 0.0, 0.115))
+                    for k in range(beast_count)
+                ]
+                add_ridge_beasts(bm_glazed, b_pts, scale=max(0.75, bell_scale))
             if bm_iron is not None:
                 c_pt = r_pts[0]
                 add_iron_wind_bell(bm_iron, (c_pt.x * 0.985, c_pt.y * 0.985, c_pt.z - thickness * 0.85), scale=bell_scale)
@@ -1668,24 +1672,24 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
     v_ys = (-5.45, -1.95, 1.95, 5.45)
     for vx in v_xs:
         for sy in (-1.0, 1.0):
-            add_tapered_column(bms["timber_crimson"], bms["bluestone_plinth"], vx, sy * 5.45, z_deck, 3.85, r_bot=0.165, r_top=0.148)
+            add_tapered_column(bms["timber_crimson"], bms["bluestone_plinth"], vx, sy * 5.45, z_deck, 3.60, r_bot=0.165, r_top=0.148)
     for vy in (-1.95, 1.95):
         for sx in (-1.0, 1.0):
-            add_tapered_column(bms["timber_crimson"], bms["bluestone_plinth"], sx * 8.45, vy, z_deck, 3.85, r_bot=0.165, r_top=0.148)
+            add_tapered_column(bms["timber_crimson"], bms["bluestone_plinth"], sx * 8.45, vy, z_deck, 3.60, r_bot=0.165, r_top=0.148)
 
     # Outer perimeter architrave beam & Xuanzi frieze band
     for sy in (-1.0, 1.0):
-        add_beveled_box(bms["timber_xuanzi"], (17.20, 0.28, 0.36), (0.0, sy * 5.45, 3.68), bevel=0.016)
+        add_beveled_box(bms["timber_xuanzi"], (17.20, 0.28, 0.34), (0.0, sy * 5.45, 3.44), bevel=0.016)
     for sx in (-1.0, 1.0):
-        add_beveled_box(bms["timber_xuanzi"], (0.28, 11.18, 0.36), (sx * 8.45, 0.0, 3.68), bevel=0.016)
+        add_beveled_box(bms["timber_xuanzi"], (0.28, 11.18, 0.34), (sx * 8.45, 0.0, 3.44), bevel=0.016)
 
     # Palace lanterns suspended in ground veranda bays
     for lx in (-6.72, -3.52, 3.52, 6.72):
-        add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, -5.45, 3.52), scale=1.0)
-        add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, 5.45, 3.52), scale=1.0)
+        add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, -5.45, 3.28), scale=1.0)
+        add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, 5.45, 3.28), scale=1.0)
 
-    # Ground 1st-tier eave 斗栱 ring
-    add_dougong_ring(bms["timber_xuanzi"], 8.55, 5.55, 3.84, spacing=1.65, scale=0.92)
+    # Ground 1st-tier eave 斗栱 ring (tucked strictly below curved roof underside!)
+    add_dougong_ring(bms["timber_xuanzi"], 8.50, 5.50, 3.40, spacing=1.65, scale=0.76)
 
     # Walkable East Timber Stair: X in [5.05, 6.39], clear tread width = 1.24m (>= 1.15m)
     # 18 steps * rise 0.1944m (<= 0.21m), tread 0.28m, Y from -2.40 -> +2.64, Z from 0.90 -> 4.40
@@ -1758,11 +1762,11 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
     add_curved_hip_skirt(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["iron_bell"],
         hx_out=10.40, hy_out=7.55, hx_in=6.92, hy_in=4.88,
-        z_out=3.66, z_in=4.46,
+        z_out=3.74, z_in=4.46,
         thickness=0.16, corner_lift=0.60, curve_pow=1.42,
         nu_x=18, nu_y=14, nv=6, rib_spacing=0.58, beast_count=4, bell_scale=1.02,
         bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
-        min_icicle_z=3.18, snow_seed=1.1,
+        min_icicle_z=3.26, snow_seed=1.1,
     )
 
     # 2nd-Story Sanctuary Core (Z = 4.40..8.70m) + 2F Veranda Columns (clear corridor >= 1.25m all 360°)
@@ -1801,17 +1805,17 @@ def build_yh_main_pavilion(mats: dict[str, bpy.types.Material]) -> bpy.types.Obj
         add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, -4.62, z_f3 - 0.44), scale=0.92)
         add_palace_lantern(bms["timber_crimson"], bms["lantern_paper"], (lx, 4.62, z_f3 - 0.44), scale=0.92)
 
-    add_dougong_ring(bms["timber_xuanzi"], 6.74, 4.72, z_f3 - 0.12, spacing=1.55, scale=0.88)
+    add_dougong_ring(bms["timber_xuanzi"], 6.70, 4.68, 8.38, spacing=1.55, scale=0.80)
 
-    # 2nd-Tier Curved Eave Skirt (17.6m x 12.6m, raised slightly so 靖边楼 plaque reads cleanly!)
+    # 2nd-Tier Curved Eave Skirt (17.6m x 12.6m, raised cleanly above 斗栱 & 靖边楼 plaque!)
     add_curved_hip_skirt(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["iron_bell"],
         hx_out=8.80, hy_out=6.30, hx_in=4.05, hy_in=2.40,
-        z_out=8.30, z_in=10.40,
+        z_out=8.64, z_in=10.58,
         thickness=0.16, corner_lift=0.64, curve_pow=1.48,
         nu_x=16, nu_y=12, nv=7, rib_spacing=0.56, beast_count=4, bell_scale=0.98,
         bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
-        min_icicle_z=7.78, snow_seed=2.3,
+        min_icicle_z=8.12, snow_seed=2.3,
     )
 
     # 3rd-Story Clerestory Chamber (8.2m x 4.9m, Z = 9.80..13.20m)
@@ -1906,17 +1910,17 @@ def build_yh_bell_drum_tower(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     for sx in (-1.0, 1.0):
         add_beveled_box(bms["timber_xuanzi"], (0.22, 4.06, 0.28), (sx * 1.91, 0.0, z_f2 - 0.26), bevel=0.014)
 
-    add_dougong_ring(bms["timber_xuanzi"], 2.02, 2.02, z_f2 - 0.12, spacing=1.28, scale=0.76)
+    add_dougong_ring(bms["timber_xuanzi"], 2.00, 2.00, 3.52, spacing=1.28, scale=0.72)
 
-    # Lower 4-sided curved eave skirt (~6.7m x 6.7m)
+    # Lower 4-sided curved eave skirt (~6.7m x 6.7m, clears 斗栱 tops!)
     add_curved_hip_skirt(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["iron_bell"],
         hx_out=3.35, hy_out=3.35, hx_in=2.04, hy_in=2.04,
-        z_out=3.36, z_in=4.22,
+        z_out=3.46, z_in=4.22,
         thickness=0.14, corner_lift=0.44, curve_pow=1.42,
         nu_x=12, nu_y=12, nv=5, rib_spacing=0.52, beast_count=3, bell_scale=0.82,
         bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
-        min_icicle_z=2.92, snow_seed=5.1,
+        min_icicle_z=3.02, snow_seed=5.1,
     )
 
     # 2nd-Story Open Bell Gallery (Z = 4.20..6.25m)
@@ -1941,25 +1945,25 @@ def build_yh_bell_drum_tower(mats: dict[str, bpy.types.Material]) -> bpy.types.O
     # Suspended Cast-Bronze Ming Bell inside open gallery
     add_cast_bronze_bell(bms["bronze_bell"], bms["timber_crimson"], (0.0, 0.0), z_beam=z_eave2 - 0.20, bell_h=1.28, bell_r=0.49)
 
-    add_dougong_ring(bms["timber_xuanzi"], 1.88, 1.88, z_eave2 - 0.08, spacing=1.22, scale=0.72)
+    add_dougong_ring(bms["timber_xuanzi"], 1.84, 1.84, 5.94, spacing=1.22, scale=0.68)
 
-    # Upper 重檐歇山布瓦顶 reaching ~8.80m
+    # Upper 重檐歇山布瓦顶 reaching ~8.80m (clears 斗栱 tops!)
     add_curved_hip_skirt(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["iron_bell"],
         hx_out=3.18, hy_out=2.92, hx_in=1.68, hy_in=1.35,
-        z_out=5.92, z_in=6.88,
+        z_out=6.14, z_in=7.02,
         thickness=0.14, corner_lift=0.46, curve_pow=1.44,
         nu_x=12, nu_y=10, nv=5, rib_spacing=0.48, beast_count=3, bell_scale=0.80,
         bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
-        min_icicle_z=5.48, snow_seed=6.2,
+        min_icicle_z=5.70, snow_seed=6.2,
     )
     add_curved_gable_crown(
         bms["roof_grey_tile"], bms["roof_green_glazed"], bms["timber_xuanzi"],
-        hx_span=1.82, hy_eave=1.48, z_eave=6.80, z_ridge=8.08,
+        hx_span=1.82, hy_eave=1.48, z_eave=6.94, z_ridge=8.18,
         thickness=0.14, curve_pow=1.48, corner_lift=0.10,
         rib_spacing=0.46, finial_scale=0.76, add_hanging_pendant=True,
         bm_snow=bms["snow_shell"], bm_icicle=bms["snow_icicle"], bm_rafter=bms["timber_crimson"],
-        min_icicle_z=6.42, snow_seed=7.4,
+        min_icicle_z=6.56, snow_seed=7.4,
     )
 
     _finalize_bucket_dict(bms, mats, root, "bell_drum")

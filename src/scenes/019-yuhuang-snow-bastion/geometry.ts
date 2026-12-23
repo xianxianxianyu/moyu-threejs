@@ -655,6 +655,8 @@ export function createAsymmetricBatteredBastionGeometry(
 /**
  * Watertight bastion slab battered ONLY on its exterior North (-Z) face, keeping
  * East/West/South joins strictly vertical for flush 0mm contact with adjoining city wall bays!
+ * Subdivided vertically (dense near base) and horizontally so world-space contact AO never bleeds
+ * a multi-meter dark triangle up the East/West corners.
  */
 export function createNorthBatteredSlabGeometry(
   width: number,
@@ -664,29 +666,46 @@ export function createNorthBatteredSlabGeometry(
 ): THREE.BufferGeometry {
   const hw = width * 0.5;
   const hd = depth * 0.5;
-  const makeQuad = (y: number, bN: number): Array<[number, number, number]> => [
-    [-hw, y, hd],
-    [hw, y, hd],
-    [hw, y, -hd - bN],
-    [-hw, y, -hd - bN],
-  ];
-  const rBot = makeQuad(0, batterNorthZ);
-  const rMid = makeQuad(height * 0.5, batterNorthZ * 0.5);
-  const rTop = makeQuad(height, 0);
+  const segX = 8;
+  const segZ = 6;
+  const yLevels = [0.0, 0.35, 0.85, 2.0, 4.5, 7.6, height];
+
+  // Perimeter ordered CCW from top (+Y) looking down: South -> East -> North -> West
+  const perimUV: Array<[number, number]> = [];
+  for (let i = 0; i < segX; i++) perimUV.push([-1 + (2 * i) / segX, 1]);
+  for (let i = 0; i < segZ; i++) perimUV.push([1, 1 - (2 * i) / segZ]);
+  for (let i = 0; i < segX; i++) perimUV.push([1 - (2 * i) / segX, -1]);
+  for (let i = 0; i < segZ; i++) perimUV.push([-1, -1 + (2 * i) / segZ]);
+
+  const rings: Array<Array<[number, number, number]>> = yLevels.map((y) => {
+    const bN = batterNorthZ * (1.0 - y / height);
+    return perimUV.map(([ux, uz]) => [ux * hw, y, uz > 0 ? uz * hd : uz * (hd + bN)]);
+  });
+
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];
-  for (const [ra, rb] of [[rBot, rMid], [rMid, rTop]] as const) {
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
+  const m = perimUV.length;
+  for (let r = 0; r < rings.length - 1; r++) {
+    const ra = rings[r];
+    const rb = rings[r + 1];
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
       pushTri(pos, nrm, uv, ra[i], ra[j], rb[j]);
       pushTri(pos, nrm, uv, ra[i], rb[j], rb[i]);
     }
   }
-  pushTri(pos, nrm, uv, rBot[0], rBot[2], rBot[1]);
-  pushTri(pos, nrm, uv, rBot[0], rBot[3], rBot[2]);
-  pushTri(pos, nrm, uv, rTop[0], rTop[1], rTop[2]);
-  pushTri(pos, nrm, uv, rTop[0], rTop[2], rTop[3]);
+
+  // Subdivided top (+Y) & bottom (-Y) caps matching perimeter vertices 1:1 (zero T-junctions)
+  const topCenter: [number, number, number] = [0, height, 0];
+  const botCenter: [number, number, number] = [0, 0, -batterNorthZ * 0.5];
+  const rBot = rings[0];
+  const rTop = rings[rings.length - 1];
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m;
+    pushTri(pos, nrm, uv, botCenter, rBot[j], rBot[i]);
+    pushTri(pos, nrm, uv, topCenter, rTop[i], rTop[j]);
+  }
   return finalizeGeometry(pos, nrm, uv);
 }
 
@@ -1486,5 +1505,105 @@ export function createJaggedPineBoughClusterGeometry(
       pushTri(pos, nrm, uv, shRTop, rootBot, rootTop, frondMeta, meta);
     }
   }
+  return finalizeGeometry(pos, nrm, uv, meta);
+}
+
+/**
+ * Watertight crenellated Ming brick beacon watchtower (`烽火台`) with `aPartMeta`:
+ * `0` battered brick shaft & merlons, `1` bluestone plinth/cornice/copings,
+ * `16` overhanging 3D snow caps, and `11` raised glowing 2200K beacon charcoal fire hearth.
+ */
+export function createMingBeaconTowerGeometry(
+  baseW: number,
+  topW: number,
+  height: number,
+): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const uv: number[] = [];
+  const meta: number[] = [];
+
+  const appendChamfer = (
+    cx: number,
+    cy: number,
+    cz: number,
+    w: number,
+    h: number,
+    d: number,
+    partId: number,
+    ch = 0.05,
+    snowBias = 0.9,
+  ): void => {
+    const g = createChamferSolidGeometry(w, h, d, ch);
+    g.translate(cx, cy, cz);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    const n = g.getAttribute('normal') as THREE.BufferAttribute;
+    const u = g.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      nrm.push(n.getX(i), n.getY(i), n.getZ(i));
+      uv.push(u.getX(i), u.getY(i));
+      meta.push(partId, 1.0, 0.0, snowBias);
+    }
+    g.dispose();
+  };
+
+  // Stepped bluestone base plinth
+  appendChamfer(0, 0.45, 0, baseW + 0.56, 0.90, baseW + 0.56, 1, 0.08, 1.1);
+  // Battered grey-brick shaft (`0 -> height`)
+  const shaft = createBatteredBlockGeometry(baseW, baseW, topW, topW, height, 0.34);
+  const sp = shaft.getAttribute('position') as THREE.BufferAttribute;
+  const sn = shaft.getAttribute('normal') as THREE.BufferAttribute;
+  const su = shaft.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < sp.count; i++) {
+    pos.push(sp.getX(i), sp.getY(i), sp.getZ(i));
+    nrm.push(sn.getX(i), sn.getY(i), sn.getZ(i));
+    uv.push(su.getX(i), su.getY(i));
+    meta.push(0, 1.0, 0.0, 0.65);
+  }
+  shaft.dispose();
+
+  // Upper projecting bluestone cornice ring + snow rim cap
+  appendChamfer(0, height - 0.16, 0, topW + 0.68, 0.32, topW + 0.68, 1, 0.05, 1.1);
+  appendChamfer(0, height + 0.06, 0, topW + 0.72, 0.14, topW + 0.72, 16, 0.045, 0.0);
+
+  // 4-sided 1.25m crenellated Ming `雉堞` battlements (3 merlons per face) + 3D snow caps
+  const edge = topW * 0.5 - 0.12;
+  const baseH = 0.62;
+  const merlonH = 0.68;
+  const merlonW = (topW - 0.65) * 0.24;
+  for (let side = 0; side < 4; side++) {
+    const isZ = side < 2;
+    const sgn = side % 2 === 0 ? 1 : -1;
+    // Continuous base parapet
+    if (isZ) {
+      appendChamfer(0, height + baseH * 0.5, sgn * edge, topW + 0.24, baseH, 0.52, 0, 0.04, 0.8);
+    } else {
+      appendChamfer(sgn * edge, height + baseH * 0.5, 0, 0.52, baseH, topW - 0.56, 0, 0.04, 0.8);
+    }
+    // 3 rhythmic merlons + stone coping + crisp snow cap
+    for (const mi of [-1, 0, 1]) {
+      const along = mi * (topW * 0.34);
+      const mx = isZ ? along : sgn * edge;
+      const mz = isZ ? sgn * edge : along;
+      const mw = isZ ? merlonW : 0.50;
+      const md = isZ ? 0.50 : merlonW;
+      appendChamfer(mx, height + baseH + merlonH * 0.44, mz, mw, merlonH * 0.88, md, 0, 0.04, 0.8);
+      appendChamfer(mx, height + baseH + merlonH - 0.04, mz, mw + 0.12, 0.12, md + 0.12, 1, 0.03, 1.1);
+      appendChamfer(mx, height + baseH + merlonH + 0.09, mz, mw + 0.16, 0.16, md + 0.16, 16, 0.05, 0.0);
+    }
+  }
+
+  // Raised brick beacon fire hearth + glowing 2200K charcoal ember bed
+  appendChamfer(0, height + 0.46, 0, 2.55, 0.92, 2.55, 0, 0.06, 0.2);
+  appendChamfer(0, height + 0.96, 0, 1.95, 0.36, 1.95, 11, 0.08, 0.0);
+  // Subtle recessed dark watch embrasure trims on upper shaft
+  for (let side = 0; side < 4; side++) {
+    const isZ = side < 2;
+    const sgn = side % 2 === 0 ? 1 : -1;
+    const off = (topW * 0.5 + 0.10);
+    appendChamfer(isZ ? 0 : sgn * off, height - 1.45, isZ ? sgn * off : 0, isZ ? 0.95 : 0.22, 1.25, isZ ? 0.22 : 0.95, 1, 0.04, 0.2);
+  }
+
   return finalizeGeometry(pos, nrm, uv, meta);
 }

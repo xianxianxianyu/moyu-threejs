@@ -33,6 +33,7 @@ from snow_shell_helpers import (
     add_coping_snow_cap,
     add_corner_quoin_stack,
     add_icicle_cluster,
+    add_irregular_pine_snow_crust,
     add_overhanging_snow_blanket_grid,
     add_wind_drift_mound,
     make_snow_materials,
@@ -1287,10 +1288,10 @@ def build_yh_citywall_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     # 7. Wave 5A-3 Meso-Silhouette Breakup: pilaster corner quoins, periodic 3D overhanging snow caps,
     #    parapet-base wind-drift snow banks & rain-spout icicles (ALL continuous strips strictly [-10.000, +10.000]!)
     for px in pilaster_xs:
-        add_corner_quoin_stack(bm_stone, px - 0.50, 4.86, 0.96, 9.80, 1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.028)
-        add_corner_quoin_stack(bm_stone, px + 0.50, 4.86, 0.96, 9.80, -1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.028)
-        add_corner_quoin_stack(bm_stone, px - 0.48, -5.56, 0.96, 9.80, 1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.026)
-        add_corner_quoin_stack(bm_stone, px + 0.48, -5.56, 0.96, 9.80, -1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.026)
+        add_corner_quoin_stack(bm_stone, px - 0.50, 4.86, 0.96, 9.80, 1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.16, protrude=0.012)
+        add_corner_quoin_stack(bm_stone, px + 0.50, 4.86, 0.96, 9.80, -1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.16, protrude=0.012)
+        add_corner_quoin_stack(bm_stone, px - 0.48, -5.56, 0.96, 9.80, 1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.16, protrude=0.012)
+        add_corner_quoin_stack(bm_stone, px + 0.48, -5.56, 0.96, 9.80, -1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.16, protrude=0.012)
         # Icicles under North projecting 吐水石嘴 rain spouts
         add_icicle_cluster(
             bm_icicle,
@@ -1577,9 +1578,10 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
                 (wing_cx, 4.50 + b_protrude * 0.85, bz),
                 bevel=0.016,
             )
-        # Alternating long-short chamfered stone corner quoins on outer retaining wall corners (`X = ±12.0`)
-        add_corner_quoin_stack(bm_stone, sx * 12.0, -1.52, 0.56, 3.00, -sx, 1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.14, protrude=0.032)
-        add_corner_quoin_stack(bm_stone, sx * 12.0, 4.50, 0.56, 3.00, -sx, -1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.14, protrude=0.032)
+        # Alternating long-short chamfered stone corner quoins embedded flush into outer battered corners
+        south_batter = (-1.25 - (-1.60)) / (3.06 - 0.50)
+        add_corner_quoin_stack(bm_stone, sx * 11.98, -1.59, 0.56, 3.00, -sx, 1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.18, protrude=0.010, batter_y_per_z=south_batter)
+        add_corner_quoin_stack(bm_stone, sx * 11.98, 4.48, 0.56, 3.00, -sx, -1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.18, protrude=0.010)
         # Outer buttress pilasters on both South (-Y) and North (+Y) retaining wall faces
         for bx in (4.6, 8.3, 11.55):
             add_beveled_box(bm_brick, (0.76, 0.42, 2.55), (sx * bx, -1.52, 1.72), bevel=0.028, rot_euler=(-0.10, 0.0, 0.0))
@@ -1649,11 +1651,11 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         for side_s in (-1.0, 1.0):
             py_pier = gate_yc + side_s * (gate_d * 0.5 + 0.015)
             add_beveled_box(bm_beam, (1.82, 0.10, 0.14), (sx * 2.825, py_pier, 4.65), bevel=0.014)
-        # Alternating long-short chamfered corner quoins up inner & outer gatehouse pier edges
+        # Alternating long-short chamfered corner quoins embedded flush (+3cm) into gatehouse brick piers
         for side_s in (-1.0, 1.0):
-            qy = gate_y0 if side_s < 0 else gate_y1
-            add_corner_quoin_stack(bm_stone, sx * 1.70, qy, 3.46, 5.65, sx, -side_s, course_h=0.34, long_len=0.46, short_len=0.28, depth=0.14, protrude=0.028)
-            add_corner_quoin_stack(bm_stone, sx * 3.95, qy, 3.46, 7.38, -sx, -side_s, course_h=0.38, long_len=0.52, short_len=0.30, depth=0.14, protrude=0.030)
+            qy = (gate_y0 + 0.02) if side_s < 0 else (gate_y1 - 0.02)
+            add_corner_quoin_stack(bm_stone, sx * 1.72, qy, 3.46, 5.65, sx, -side_s, course_h=0.34, long_len=0.46, short_len=0.28, depth=0.18, protrude=0.010)
+            add_corner_quoin_stack(bm_stone, sx * 3.93, qy, 3.46, 7.38, -sx, -side_s, course_h=0.38, long_len=0.52, short_len=0.30, depth=0.18, protrude=0.010)
         # Decorative crimson gatehouse corner pilasters
         for sy in (gate_y0 + 0.16, gate_y1 - 0.16):
             add_cylinder_solid(bm_timber, (sx * 3.84, sy, 3.22), (sx * 3.84, sy, 7.62), 0.15, 0.14, sides=10)
@@ -2219,8 +2221,22 @@ def _add_pine_sprig_cluster(
         cw = radius * (0.88 + 0.22 * math.cos(k * 2.7 + seed))
         cl = radius * (0.96 + 0.24 * math.sin(k * 1.5 + seed))
         _add_cupped_pine_sprig_card(bm_cards, c_pt, cw, cl, ang - math.pi * 0.5, tilt, roll, cup_height=0.078)
-    # Small watertight snow tuft sitting atop upper inner needle bough
-    add_wind_drift_mound(bm_snow, center.x, center.y, center.z + 0.02, radius * 0.36, radius * 0.30, 0.11, yaw=yaw_base, seed=seed, sides=9)
+    # Jagged irregular bright snow-crust patches clinging naturally onto upper needle sprays
+    for p_i in range(3):
+        p_ang = yaw_base + p_i * 2.094 + 0.35 * math.sin(seed + p_i)
+        p_off = radius * (0.14 + 0.14 * (p_i % 2))
+        add_irregular_pine_snow_crust(
+            bm_snow,
+            center.x + math.cos(p_ang) * p_off,
+            center.y + math.sin(p_ang) * p_off,
+            center.z + 0.025 + 0.018 * (p_i == 0),
+            radius * (0.28 + 0.07 * (p_i == 0)),
+            radius * (0.21 + 0.05 * (p_i % 2)),
+            0.048 + 0.016 * (p_i == 0),
+            yaw=p_ang + 0.4,
+            seed=seed * 1.7 + p_i * 3.1,
+            sides=12,
+        )
 
 
 def _build_gnarled_snow_pine(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:

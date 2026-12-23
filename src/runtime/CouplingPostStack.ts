@@ -2043,7 +2043,7 @@ function applyStratifiedMist(c: V3, depthNode: TextureNode, rig: StratifiedMistR
       const tB = yHi.sub(rig.camPosU.y).div(safeDirY);
       const tLo = clamp(min(tA, tB), float(0.0), linearDist);
       const tHi = clamp(max(tA, tB), float(0.0), linearDist);
-      const segLen = max(float(0.0), tHi.sub(tLo));
+      const segLen = min(max(float(0.0), tHi.sub(tLo)), float(90.0));
 
       const tMid = tLo.add(tHi).mul(0.5);
       const yMid = rig.camPosU.y.add(rayDir.y.mul(tMid));

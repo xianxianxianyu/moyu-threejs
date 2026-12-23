@@ -44,7 +44,7 @@
   "totalTriangles": 202304,
   "totalVertices": 109731,
   "totalOpenEdges": 0,
-  "totalSizeBytes": 13438396,
+  "totalSizeBytes": 13460220,
   "modules": [
     {
       "module": "yh-main-pavilion.glb",
@@ -63,16 +63,16 @@
         {
           "mesh": "main_pavilion_bluestone_plinth",
           "tris": 4388,
-          "areaM2": 2696.739,
+          "areaM2": 2697.138,
           "minDimMm": 10637.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 0.803
+          "bevelCreaseMPerM2": 0.804
         },
         {
           "mesh": "main_pavilion_iron_bell",
           "tris": 1920,
           "areaM2": 3.031,
-          "minDimMm": 9811.6,
+          "minDimMm": 9731.6,
           "openEdges": 0,
           "bevelCreaseMPerM2": 31.963
         },
@@ -80,7 +80,7 @@
           "mesh": "main_pavilion_lantern_paper",
           "tris": 512,
           "areaM2": 6.887,
-          "minDimMm": 5044.0,
+          "minDimMm": 5284.0,
           "openEdges": 0,
           "bevelCreaseMPerM2": 11.057
         },
@@ -119,42 +119,42 @@
         {
           "mesh": "main_pavilion_roof_green_glazed",
           "tris": 7360,
-          "areaM2": 245.941,
-          "minDimMm": 14428.2,
+          "areaM2": 245.086,
+          "minDimMm": 14348.2,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.998
+          "bevelCreaseMPerM2": 1.949
         },
         {
           "mesh": "main_pavilion_roof_grey_tile",
           "tris": 21754,
-          "areaM2": 1575.227,
-          "minDimMm": 13067.5,
+          "areaM2": 1565.663,
+          "minDimMm": 12987.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.131
+          "bevelCreaseMPerM2": 2.108
         },
         {
           "mesh": "main_pavilion_snow_icicle",
           "tris": 4672,
           "areaM2": 2.206,
-          "minDimMm": 11016.3,
+          "minDimMm": 10936.3,
           "openEdges": 0,
           "bevelCreaseMPerM2": 102.775
         },
         {
           "mesh": "main_pavilion_snow_shell",
           "tris": 7924,
-          "areaM2": 1253.665,
-          "minDimMm": 13402.4,
+          "areaM2": 1246.037,
+          "minDimMm": 13322.4,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.053
+          "bevelCreaseMPerM2": 1.036
         },
         {
           "mesh": "main_pavilion_timber_crimson",
           "tris": 30924,
-          "areaM2": 1048.801,
+          "areaM2": 1044.723,
           "minDimMm": 13795.8,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 10.839
+          "bevelCreaseMPerM2": 10.832
         },
         {
           "mesh": "main_pavilion_timber_plank",
@@ -167,15 +167,15 @@
         {
           "mesh": "main_pavilion_timber_xuanzi",
           "tris": 26756,
-          "areaM2": 387.732,
-          "minDimMm": 11928.0,
+          "areaM2": 363.468,
+          "minDimMm": 11684.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 10.587
+          "bevelCreaseMPerM2": 10.494
         }
       ],
       "file": "yh-main-pavilion.glb",
-      "sizeBytes": 6499272,
-      "sizeKB": 6346.9,
+      "sizeBytes": 6522216,
+      "sizeKB": 6369.4,
       "clearanceChecks": {
         "ground_south_veranda": {
           "boxMin": [
@@ -297,8 +297,8 @@
       "vertices": 21756,
       "triangles": 40296,
       "realDimsGltf": [
-        7.309,
-        9.075,
+        7.311,
+        9.175,
         7.47
       ],
       "minYGltf": 0.0,
@@ -308,10 +308,10 @@
         {
           "mesh": "bell_drum_bluestone_plinth",
           "tris": 3280,
-          "areaM2": 382.262,
+          "areaM2": 382.54,
           "minDimMm": 1412.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.257
+          "bevelCreaseMPerM2": 2.261
         },
         {
           "mesh": "bell_drum_bronze_bell",
@@ -325,7 +325,7 @@
           "mesh": "bell_drum_iron_bell",
           "tris": 1280,
           "areaM2": 1.366,
-          "minDimMm": 3055.6,
+          "minDimMm": 3175.6,
           "openEdges": 0,
           "bevelCreaseMPerM2": 38.871
         },
@@ -364,42 +364,42 @@
         {
           "mesh": "bell_drum_roof_green_glazed",
           "tris": 4288,
-          "areaM2": 76.621,
+          "areaM2": 76.164,
           "minDimMm": 5844.2,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.922
+          "bevelCreaseMPerM2": 2.863
         },
         {
           "mesh": "bell_drum_roof_grey_tile",
           "tris": 7856,
-          "areaM2": 232.749,
-          "minDimMm": 4887.9,
+          "areaM2": 227.908,
+          "minDimMm": 4888.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.706
+          "bevelCreaseMPerM2": 2.631
         },
         {
           "mesh": "bell_drum_snow_icicle",
           "tris": 3136,
           "areaM2": 1.49,
-          "minDimMm": 3814.6,
+          "minDimMm": 3854.6,
           "openEdges": 0,
           "bevelCreaseMPerM2": 103.013
         },
         {
           "mesh": "bell_drum_snow_shell",
           "tris": 4156,
-          "areaM2": 190.98,
+          "areaM2": 187.133,
           "minDimMm": 5154.9,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.327
+          "bevelCreaseMPerM2": 2.294
         },
         {
           "mesh": "bell_drum_timber_crimson",
           "tris": 7564,
-          "areaM2": 120.607,
-          "minDimMm": 6217.2,
+          "areaM2": 120.555,
+          "minDimMm": 6351.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 16.411
+          "bevelCreaseMPerM2": 16.406
         },
         {
           "mesh": "bell_drum_timber_plank",
@@ -412,15 +412,15 @@
         {
           "mesh": "bell_drum_timber_xuanzi",
           "tris": 7840,
-          "areaM2": 62.209,
-          "minDimMm": 4590.0,
+          "areaM2": 59.688,
+          "minDimMm": 4648.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 15.131
+          "bevelCreaseMPerM2": 15.175
         }
       ],
       "file": "yh-bell-drum-tower.glb",
-      "sizeBytes": 2550032,
-      "sizeKB": 2490.3,
+      "sizeBytes": 2548912,
+      "sizeKB": 2489.2,
       "clearanceChecks": {}
     },
     {
@@ -440,10 +440,10 @@
         {
           "mesh": "tianwang_hall_bluestone_plinth",
           "tris": 4236,
-          "areaM2": 997.731,
+          "areaM2": 998.002,
           "minDimMm": 1985.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.482
+          "bevelCreaseMPerM2": 1.484
         },
         {
           "mesh": "tianwang_hall_iron_bell",
@@ -579,10 +579,10 @@
         {
           "mesh": "side_hall_bluestone_plinth",
           "tris": 3104,
-          "areaM2": 734.247,
+          "areaM2": 734.512,
           "minDimMm": 3200.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.688
+          "bevelCreaseMPerM2": 1.691
         },
         {
           "mesh": "side_hall_iron_bell",

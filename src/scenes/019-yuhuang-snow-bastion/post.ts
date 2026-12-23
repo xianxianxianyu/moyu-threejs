@@ -106,20 +106,20 @@ export function createYuhuangPost(
     stratifiedMist: {
       enabled: true,
       bands: [
-        // Frozen moat valley mist
-        { baseY: -6.2, topY: 1.2, density: 0.0155, color: '#c5d6e6' },
-        // Lower courtyard separation veil kept thin & above the 2.2m wall-to-snow contact seam
-        { baseY: 2.45, topY: 3.75, density: 0.0014, color: '#cddbea' },
-        // Upper bastion spindrift
-        { baseY: 5.2, topY: 11.5, density: 0.0018, color: '#d8e3f0' },
+        // Frozen moat valley mist hugging the -5.6m moat channel below +5.4m ramparts
+        { baseY: -6.2, topY: -0.6, density: 0.0115, color: '#c4d8ec' },
+        // Delicate lower courtyard separation veil
+        { baseY: 2.35, topY: 3.65, density: 0.0011, color: '#cedced' },
+        // Light upper spindrift above ramparts
+        { baseY: 5.4, topY: 11.2, density: 0.0007, color: '#d8e4f2' },
       ],
       mieG: 0.62,
-      mieStrength: 0.30,
-      aerialStartM: 85.0,
-      aerialMaxOpacity: 0.46,
+      mieStrength: 0.24,
+      aerialStartM: 145.0,
+      aerialMaxOpacity: 0.34,
       sunColor: '#ffe0b0',
       aerialColor: '#b9cce0',
-      skyDistanceM: 180.0,
+      skyDistanceM: 210.0,
       nearFadeStartM: 3.5,
     },
     aa: opts.aa ?? 'smaa',

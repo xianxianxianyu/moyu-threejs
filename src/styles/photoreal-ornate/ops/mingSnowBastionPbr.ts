@@ -399,7 +399,12 @@ function applyContactAndBounce(
   const bounceAmt = opts.groundBounceStrength ?? 0.36;
   const bounceActivity = opts.bounceActivityUniform ?? float(1.0);
   const bounceFacing = clamp(float(0.82).sub(worldNormal.y.mul(0.75)), 0.0, 1.0);
-  const bounceFalloff = exp(ctx.heightAboveSupport.negate().mul(1.75));
+  const bounceFalloff = exp(ctx.heightAboveSupport.negate().mul(1.25));
+  const creaseBounceGate = mix(
+    float(0.36),
+    float(1.0),
+    smoothstep(float(0.03), float(0.11), ctx.heightAboveSupport),
+  );
   const sunBounceBoost = mix(float(0.55), float(1.0), ctx.cloudGobo);
   const upward = ctx.groundAlbedo
     .mul(bounceFacing)
@@ -410,7 +415,7 @@ function applyContactAndBounce(
     .mul(bounceAmt)
     .mul(bounceActivity)
     .mul(mix(float(0.35), float(1.0), ctx.overheadOcc))
-    .mul(mix(float(0.55), float(1.0), fieldSeamAo));
+    .mul(creaseBounceGate);
 
   const floorMask = smoothstep(0.45, 0.85, worldNormal.y).mul(
     float(1.0).sub(smoothstep(0.04, 0.26, ctx.heightAboveSupport)),
@@ -613,32 +618,33 @@ export function createMingFortressBrickMaterial(
   let scanAo: F = float(1.0);
 
   if (scanned) {
-    // Remap scanned castle_brick_07 to authentic cool charcoal-ash Ming青砖 (#5c6064..#777976)
-    // with 15-20% stochastic warm-ochre firing variation (#847868) and cool recessed lime mortar!
+    // Authentic weathered medium cool ash-grey Ming青砖 (linear ~0.17..0.28)
+    // with ~18% stochastic warm-ochre firing variation & pale #b8b6ae recessed lime mortar!
     const lum = dot(scanned.albedo, vec3(0.2126, 0.7152, 0.0722));
-    const ashGrey = mix(vec3(0.115, 0.125, 0.136), vec3(0.235, 0.242, 0.246), sat(lum.mul(1.85)));
-    const ochreMask = smoothstep(0.82, 0.96, brickHueSeed);
-    const brickToned = mix(ashGrey, vec3(0.255, 0.218, 0.175), ochreMask.mul(0.75));
-    const mortarCol = vec3(0.32, 0.33, 0.34).mul(float(0.88).add(gritN.mul(0.18)));
-    activeMortar = clamp(max(smoothstep(0.38, 0.14, scanned.height), mortarY.mul(0.28)), 0.0, 1.0);
-    const valJitter = float(0.86).add(brickSeed.mul(0.26));
-    const macroWeather = float(0.84).add(macroN.mul(0.30));
+    const ashGrey = mix(vec3(0.168, 0.174, 0.178), vec3(0.282, 0.285, 0.282), sat(lum.mul(1.75)));
+    const ochreMask = smoothstep(0.80, 0.94, brickHueSeed);
+    const brickToned = mix(ashGrey, vec3(0.305, 0.268, 0.218), ochreMask.mul(0.78));
+    const mortarCol = vec3(0.46, 0.45, 0.42).mul(float(0.88).add(gritN.mul(0.18)));
+    activeMortar = clamp(max(smoothstep(0.42, 0.16, scanned.height), mortarY.mul(0.26)), 0.0, 1.0);
+    const valJitter = float(0.88).add(brickSeed.mul(0.22));
+    const macroWeather = float(0.88).add(macroN.mul(0.22));
     const edgeWear = smoothstep(0.45, 3.2, curv);
     col = mix(brickToned.mul(valJitter), mortarCol, activeMortar).mul(macroWeather).mul(scanned.selfShadow);
-    col = mix(col, col.mul(1.18).add(vec3(0.025, 0.024, 0.022)), edgeWear.mul(0.55));
+    col = mix(col, col.mul(1.16).add(vec3(0.024, 0.023, 0.021)), edgeWear.mul(0.45));
     brickRough = clamp(scanned.roughness.add(brickSeed.sub(0.5).mul(0.16)).add(activeMortar.mul(0.10)).sub(edgeWear.mul(0.12)), 0.44, 0.98);
     baseHeight = scanned.height.mul(opts.heightRelief ?? 0.028).add(gritN.mul(0.0022));
     scanNormal = scanned.worldNormal;
     scanAo = scanned.ao;
   } else {
     activeMortar = procMortar;
-    const coldGrey = vec3(0.145, 0.148, 0.142);
-    const warmOchre = vec3(0.245, 0.212, 0.172);
-    const darkSoot = vec3(0.072, 0.070, 0.068);
-    let brickCol = mix(coldGrey, warmOchre, brickSeed.mul(0.72).add(macroN.mul(0.28)));
-    brickCol = mix(brickCol, darkSoot, smoothstep(0.66, 0.90, macroN).mul(0.38));
-    brickCol = brickCol.mul(float(0.84).add(gritN.mul(0.30))).mul(float(1.0).sub(microCrack.mul(0.28)));
-    const mortarCol = vec3(0.28, 0.27, 0.25).mul(float(0.88).add(gritN.mul(0.22)));
+    const coldGrey = vec3(0.168, 0.174, 0.178);
+    const warmOchre = vec3(0.300, 0.262, 0.212);
+    const darkSoot = vec3(0.105, 0.106, 0.108);
+    let brickCol = mix(coldGrey, vec3(0.275, 0.278, 0.276), brickSeed.mul(0.68).add(macroN.mul(0.32)));
+    brickCol = mix(brickCol, warmOchre, smoothstep(0.80, 0.94, brickHueSeed).mul(0.75));
+    brickCol = mix(brickCol, darkSoot, smoothstep(0.66, 0.90, macroN).mul(0.32));
+    brickCol = brickCol.mul(float(0.86).add(gritN.mul(0.26))).mul(float(1.0).sub(microCrack.mul(0.26)));
+    const mortarCol = vec3(0.45, 0.44, 0.41).mul(float(0.88).add(gritN.mul(0.18)));
     col = mix(brickCol, mortarCol, procMortar);
     brickRough = mix(float(0.78), float(0.95), gritN.mul(0.6).add(procMortar.mul(0.4)));
     baseHeight = float(0.018)
@@ -665,11 +671,12 @@ export function createMingFortressBrickMaterial(
   col = col.mul(float(1.0).sub(basalMask.mul(0.52)));
 
   // Windward Northwest snow lodging strictly gated by (1 - overheadShelter) * overheadOcc
+  // Restrain vertical wall frosting so sunlit battered fortress walls remain authentic ash-grey brick.
   const windFace = sat(dot(nW, windVec).mul(0.85).add(0.15));
-  const upLedge = smoothstep(0.36, 0.80, nW.y);
-  const mortarSnow = activeMortar.mul(smoothstep(0.12, 0.65, windFace.add(nW.y.mul(0.5)))).mul(0.75);
+  const upLedge = smoothstep(0.46, 0.84, nW.y);
+  const mortarSnow = activeMortar.mul(smoothstep(0.20, 0.72, windFace.add(nW.y.mul(0.5)))).mul(0.45);
   const snowRaw = max(upLedge.mul(smoothstep(0.28, 0.68, macroN)), mortarSnow)
-    .add(windFace.mul(smoothstep(0.48, 0.84, macroN)).mul(0.42));
+    .add(windFace.mul(smoothstep(0.56, 0.88, macroN)).mul(0.16));
   const snowMask = sat(snowRaw.mul(snowAmt)).mul(ctx.openSky);
   const sssWrap = sat(dot(nW, sunVec).mul(0.5).add(0.5)).mul(mix(float(0.65), float(1.0), ctx.cloudGobo));
   const snowCol = mix(vec3(0.38, 0.49, 0.66), vec3(0.75, 0.79, 0.84), sssWrap);
@@ -1162,13 +1169,18 @@ export function createFrozenMoatIceMaterial(
   const viewDir = safeNorm3(cameraPosition.sub(positionWorld));
   const phaseVec = vec3(ctx.phaseSeed.mul(4.7), ctx.phaseSeed.mul(2.1), ctx.phaseSeed.mul(9.3));
 
-  const spIce = positionWorld.mul(0.48).add(phaseVec);
-  const surfaceCrackEdge = lutCellEdge(positionWorld.mul(0.95).add(phaseVec));
-  const surfaceCrack = float(1.0).sub(smoothstep(0.0, 0.032, surfaceCrackEdge)).mul(lod(3.2));
+  // Domain-warp cracks & snow drifts to prevent repeating diagonal Voronoi grids from aerial views
+  const warpX = lutFbm(positionWorld.mul(0.08).add(phaseVec), 2);
+  const warpZ = lutFbm(positionWorld.mul(0.08).add(phaseVec).add(vec3(7.1, 2.3, 4.7)), 2);
+  const warpedPos = positionWorld.add(vec3(warpX, float(0.0), warpZ).mul(2.8));
+
+  const spIce = warpedPos.mul(0.32).add(phaseVec);
+  const surfaceCrackEdge = lutCellEdge(warpedPos.mul(0.52).add(phaseVec));
+  const surfaceCrack = float(1.0).sub(smoothstep(0.0, 0.026, surfaceCrackEdge)).mul(lod(1.4));
 
   const deepShift = viewDir.mul(vec3(-0.18, 0.0, -0.18));
-  const deepCrackEdge = lutCellEdge(positionWorld.mul(0.62).add(deepShift).add(phaseVec));
-  const deepCrack = float(1.0).sub(smoothstep(0.0, 0.055, deepCrackEdge)).mul(lod(2.5));
+  const deepCrackEdge = lutCellEdge(warpedPos.mul(0.34).add(deepShift).add(phaseVec));
+  const deepCrack = float(1.0).sub(smoothstep(0.0, 0.044, deepCrackEdge)).mul(lod(1.1));
 
   const thicknessN = lutFbm(spIce, 3).mul(0.5).add(0.5);
   const frostMicro = lutFbm(positionWorld.mul(7.2).add(phaseVec), 2).mul(0.5).add(0.5);
@@ -1176,15 +1188,18 @@ export function createFrozenMoatIceMaterial(
   const deepAbsorb = vec3(0.018, 0.058, 0.078);
   const midTeal = vec3(0.048, 0.128, 0.162);
   let iceCol = mix(deepAbsorb, midTeal, thicknessN.mul(0.65).add(frostMicro.mul(0.2)));
-  iceCol = mix(iceCol, vec3(0.19, 0.34, 0.42), deepCrack.mul(0.55 * crackStrength));
-  iceCol = mix(iceCol, vec3(0.58, 0.69, 0.78), surfaceCrack.mul(0.75 * crackStrength));
+  iceCol = mix(iceCol, vec3(0.19, 0.34, 0.42), deepCrack.mul(0.45 * crackStrength));
+  iceCol = mix(iceCol, vec3(0.58, 0.69, 0.78), surfaceCrack.mul(0.58 * crackStrength));
 
   const fresnel = pow(max(float(0.0), float(1.0).sub(max(dot(nW, viewDir), float(0.0)))), float(4.0));
   iceCol = iceCol.add(vec3(0.32, 0.46, 0.62).mul(fresnel.mul(0.32).mul(mix(float(0.72), float(1.0), ctx.overheadOcc))));
 
-  const dustNoise = lutFbm(positionWorld.mul(vec3(0.26, 0.5, 0.72)).add(phaseVec), 3).mul(0.5).add(0.5);
+  // Elongated organic wind-swept snow drift tongues across the frozen moat channel
+  const driftBand = lutFbm(warpedPos.mul(vec3(0.065, 0.5, 0.24)).add(phaseVec), 3).mul(0.5).add(0.5);
+  const driftDetail = lutFbm(warpedPos.mul(vec3(0.18, 0.5, 0.46)).add(phaseVec.mul(1.3)), 2).mul(0.5).add(0.5);
+  const dustNoise = driftBand.mul(0.72).add(driftDetail.mul(0.28));
   const snowMask = sat(
-    smoothstep(0.46, 0.80, dustNoise).mul(snowDustAmt * 1.45),
+    smoothstep(0.44, 0.74, dustNoise).mul(snowDustAmt * 1.55),
   ).mul(ctx.openSky);
   const snowCol = vec3(0.68, 0.74, 0.81).mul(float(0.92).add(frostMicro.mul(0.10)));
   const col = mix(iceCol, snowCol, snowMask);
@@ -1402,7 +1417,7 @@ export function createMingPineSprigMaterial(
       vec3(0.08, 0.14, 0.08),
       vec3(0.18, 0.25, 0.15),
     );
-    baseCol = mix(needleGreen, vec3(0.15, 0.23, 0.16), tipMask);
+    baseCol = mix(needleGreen, vec3(0.34, 0.42, 0.48), tipMask.mul(0.35));
     alphaNode = sp.a;
   } else {
     baseCol = mix(vec3(0.08, 0.14, 0.07), vec3(0.14, 0.22, 0.11), micro);
@@ -1485,6 +1500,10 @@ export function createMingProjectedDecalMaterial(
 
   const colSample = texture(opts.decalColorTexture, quadUv).rgb;
   const maskSample = texture(opts.decalMaskTexture, quadUv).r;
+  const edgeVignette = smoothstep(float(0.0), float(0.28), uv().x)
+    .mul(smoothstep(float(1.0), float(0.72), uv().x))
+    .mul(smoothstep(float(0.0), float(0.28), uv().y))
+    .mul(smoothstep(float(1.0), float(0.72), uv().y));
   const shadeMod = mix(float(0.76), float(1.0), ctx.overheadOcc).mul(mix(float(0.84), float(1.0), ctx.cloudGobo));
   const coupled = applyContactAndBounce(colSample.mul(shadeMod), nW, float(0.0), ctx, opts);
   const grainH = lutFbm(positionWorld.mul(10.0), 2).mul(0.0015);
@@ -1499,7 +1518,7 @@ export function createMingProjectedDecalMaterial(
   });
   mat.name = opts.name ?? `photoreal-ornate/ming-decal-${opts.quadrant}`;
   mat.colorNode = coupled.pureAlbedo;
-  mat.opacityNode = clamp(maskSample.mul(float(opacityMul)), 0.0, 1.0);
+  mat.opacityNode = clamp(maskSample.mul(float(opacityMul)).mul(edgeVignette), 0.0, 1.0);
   mat.roughnessNode = float(roughVal);
   mat.metalnessNode = float(0.0);
   mat.aoNode = coupled.aoLuma;
@@ -1675,8 +1694,8 @@ export function createMingFortressCompoundMaterial(
       )
     : null;
 
-  // Running-bond brick courses (part 0) calibrated to authentic cool charcoal-ash Ming青砖 (#5c6064..#777976)
-  // with 15-20% stochastic warm-ochre firing variation (#847868) & pale cool recessed lime mortar!
+  // Running-bond brick courses (part 0) calibrated to authentic medium cool ash-grey Ming青砖 (linear ~0.17..0.28)
+  // with ~18% stochastic warm-ochre firing variation & pale #b8b6ae recessed lime mortar!
   const spBrick = positionWorld.mul(vec3(2.25, 8.2, 2.25));
   const bHoriz = mix(spBrick.x, spBrick.z, smoothstep(0.45, 0.55, abs(nW.x)));
   const bRow = floor(spBrick.y);
@@ -1688,7 +1707,7 @@ export function createMingFortressCompoundMaterial(
   ).mul(lod(5.2));
   const bSeed = fract(sin(bRow.mul(12.9898).add(floor(bHoriz).mul(78.233))).mul(43758.5453));
   const bHueSeed = fract(sin(bRow.mul(39.3468).add(floor(bHoriz).mul(11.135))).mul(24634.6345));
-  const ochreMask = smoothstep(0.82, 0.96, bHueSeed);
+  const ochreMask = smoothstep(0.80, 0.94, bHueSeed);
 
   let bMortar: F;
   let brickCol: V3;
@@ -1696,20 +1715,20 @@ export function createMingFortressCompoundMaterial(
   let brickH: F;
   if (brickScan) {
     const lum = dot(brickScan.albedo, vec3(0.2126, 0.7152, 0.0722));
-    const ashGrey = mix(vec3(0.115, 0.125, 0.136), vec3(0.235, 0.242, 0.246), sat(lum.mul(1.85)));
-    const brickToned = mix(ashGrey, vec3(0.255, 0.218, 0.175), ochreMask.mul(0.75));
-    const mortarCol = vec3(0.32, 0.33, 0.34).mul(float(0.88).add(fineN.mul(0.18)));
-    bMortar = smoothstep(0.38, 0.14, brickScan.height);
-    brickCol = mix(brickToned.mul(float(0.86).add(bSeed.mul(0.26))), mortarCol, bMortar)
-      .mul(float(0.84).add(macroN.mul(0.30)))
+    const ashGrey = mix(vec3(0.168, 0.174, 0.178), vec3(0.282, 0.285, 0.282), sat(lum.mul(1.75)));
+    const brickToned = mix(ashGrey, vec3(0.305, 0.268, 0.218), ochreMask.mul(0.78));
+    const mortarCol = vec3(0.46, 0.45, 0.42).mul(float(0.88).add(fineN.mul(0.18)));
+    bMortar = smoothstep(0.42, 0.16, brickScan.height);
+    brickCol = mix(brickToned.mul(float(0.88).add(bSeed.mul(0.22))), mortarCol, bMortar)
+      .mul(float(0.88).add(macroN.mul(0.22)))
       .mul(brickScan.selfShadow);
     brickRough = clamp(brickScan.roughness.add(bSeed.sub(0.5).mul(0.16)).add(bMortar.mul(0.10)), 0.56, 0.98);
     brickH = brickScan.height.mul(opts.heightRelief ?? 0.030).add(fineN.mul(0.0022));
   } else {
     bMortar = procBMortar;
-    const ashGrey = mix(vec3(0.115, 0.125, 0.136), vec3(0.228, 0.236, 0.242), bSeed.mul(0.68).add(macroN.mul(0.32)));
-    const brickToned = mix(ashGrey, vec3(0.255, 0.218, 0.175), ochreMask.mul(0.72));
-    brickCol = mix(brickToned, vec3(0.31, 0.32, 0.33), bMortar).mul(float(0.84).add(fineN.mul(0.28)));
+    const ashGrey = mix(vec3(0.168, 0.174, 0.178), vec3(0.275, 0.278, 0.276), bSeed.mul(0.68).add(macroN.mul(0.32)));
+    const brickToned = mix(ashGrey, vec3(0.300, 0.262, 0.212), ochreMask.mul(0.75));
+    brickCol = mix(brickToned, vec3(0.45, 0.44, 0.41), bMortar).mul(float(0.86).add(fineN.mul(0.24)));
     brickRough = mix(float(0.68), float(0.94), fineN.mul(0.6).add(bMortar.mul(0.4)));
     brickH = float(0.015).mul(float(1.0).sub(bMortar)).add(bSeed.mul(0.003)).add(fineN.mul(0.002));
   }
@@ -1812,14 +1831,14 @@ export function createMingFortressCompoundMaterial(
     ? texture(opts.plaqueTexture, uv()).rgb
     : vec3(0.12, 0.16, 0.34);
 
-  // 3D Overhanging snow cushions & icicles (`partId === 16`, mingSnowCushion cool 7800K cyan SSS + sparkle)
+  // 3D Overhanging snow cushions & icicles (`partId === 16`, crisp #e8f0fa winter snow + cool cyan SSS)
   const underMask = sat(float(0.65).sub(nW.y.mul(0.85)));
   const sssWrapShell = sat(dot(nW, sunVec).mul(0.55).add(0.45)).mul(mix(float(0.65), float(1.0), ctx.cloudGobo));
-  const litShellSnow = snowScan ? min(snowScan.albedo.mul(vec3(0.95, 1.00, 1.06)), vec3(0.56, 0.61, 0.68)) : vec3(0.54, 0.59, 0.66);
-  const cyanSss = vec3(0.36, 0.52, 0.72);
-  let snowShellCol = mix(litShellSnow, cyanSss, sat(underMask.mul(0.72).add(float(1.0).sub(sssWrapShell).mul(0.38))).mul(0.58));
+  const litShellSnow = snowScan ? min(snowScan.albedo.mul(vec3(0.98, 1.03, 1.10)), vec3(0.74, 0.78, 0.84)) : vec3(0.74, 0.78, 0.84);
+  const cyanSss = vec3(0.46, 0.60, 0.78);
+  let snowShellCol = mix(litShellSnow, cyanSss, sat(underMask.mul(0.72).add(float(1.0).sub(sssWrapShell).mul(0.38))).mul(0.40));
   const shellRim = pow(max(float(0.0), float(1.0).sub(max(dot(nW, viewDir), float(0.0)))), float(3.0));
-  snowShellCol = snowShellCol.add(vec3(0.52, 0.66, 0.84).mul(shellRim.mul(0.20).mul(ctx.cloudGobo)));
+  snowShellCol = snowShellCol.add(vec3(0.56, 0.70, 0.88).mul(shellRim.mul(0.22).mul(ctx.cloudGobo)));
   const shellRough = clamp((snowScan ? snowScan.roughness : float(0.58)).add(fineN.sub(0.5).mul(0.14)), 0.28, 0.86);
   const shellH = snowScan ? snowScan.height.mul(0.015).add(fineN.mul(0.002)) : fineN.mul(0.005);
 
@@ -1910,7 +1929,7 @@ export function createMingFortressCompoundMaterial(
     wNeedles.mul(0.70),
   );
   // Cool-calibrated snow-packed root collar matching shadowed courtyard snow beauty on WebGPU & WebGL2.
-  const matchedSnowRoot = ctx.groundIntrinsicAlbedo.mul(vec3(0.30, 0.35, 0.42));
+  const matchedSnowRoot = ctx.groundIntrinsicAlbedo.mul(vec3(0.38, 0.46, 0.60));
   col = mix(col, snowCol, snowMask);
   col = mix(col, matchedSnowRoot, pineRootBlend);
   rough = clamp(mix(mix(rough, float(0.62), snowMask.mul(0.82)), float(0.76), pineRootBlend), 0.14, 0.98);
@@ -1985,7 +2004,7 @@ export function createMingFortressCompoundMaterial(
   mat.emissiveNode = lanternEmit.add(emberEmit).add(latticeEmit).add(coupled.bounceIrradiance);
   mat.roughnessNode = varied.rough;
   mat.metalnessNode = metal;
-  mat.aoNode = effAo;
+  mat.aoNode = mix(effAo, float(0.88), pineRootBlend);
   mat.normalNode = finalNormalNode;
   mat.userData.albedoNode = coupled.pureAlbedo;
   mat.userData.roughnessNode = varied.rough;
