@@ -1,6 +1,6 @@
 # Gate 4 — Surface Craft, Heightfield SPOM, Vertical Slice & `Lens v5`
 
-> Active Quadrants: **Q1** (`VolumeNoiseLUT`, `surfaceNormals`, planned `parallaxRelief` contract) · **Q2** (Universal Surface 6-Layer Stack & Manifest Schemas) · **Q3** (`src/styles/` Ops & Lift-to-Function) · **Q4** (Design Tokens, Material Packs & Recipes)
+> Active Quadrants: **Q1** (`VolumeNoiseLUT`, `surfaceNormals`, `parallaxRelief` (`src/runtime/parallaxRelief.ts`)) · **Q2** (Universal Surface 6-Layer Stack & Manifest Schemas) · **Q3** (`src/styles/` Ops & Lift-to-Function) · **Q4** (Design Tokens, Material Packs & Recipes)
 > Return to master router: [`SKILL.md`](../SKILL.md)
 
 **Vertical Slice Rule**: Lock **one** near-field hero surface slice (e.g., primary masonry wall + snow transition + ground slab + trim) all the way through `Lens v5` and real-photo side-by-side critique **before** authoring materials for the rest of the scene.
@@ -24,7 +24,7 @@ Every R4–R7 surface recipe composes these 6 ordered physical layers cleanly:
 
 - **CC0 2K Scanned PBR (`>= 512 px/m`)**: Prefer real scanned CC0 albedo/normal/roughness/height maps at `>= 512 px/m` texel density for close-up photoreal stone, brick, timber, asphalt, and bark.
 - **Stochastic Anti-Tiling**: Break periodic texture repetition with per-cell/per-brick/per-plank random UV offset, rotation, or dual-grid histogram-preserving blending so large walls and floors never fail `MULTI_SCALE_DETAIL_SPECTRUM` periodic autocorrelation (`lags 12..48 px`).
-- **TSL Heightfield POM & Marched Grazing Self-Shadow**: For deep near-field masonry, cobblestone, roof tiles, and spalled relief, apply stepped parallax occlusion mapping with marched grazing self-shadowing (planned Q1 contract: `parallaxRelief`), keeping depth silhouettes and normal gradients physically consistent with `normalWrites === 1` and distance LOD fades (`lod(freq)`, `aaFactor(freq)`).
+- **TSL Heightfield POM & Marched Grazing Self-Shadow**: For deep near-field masonry, cobblestone, roof tiles, and spalled relief, apply stepped parallax occlusion mapping with marched grazing self-shadowing (`src/runtime/parallaxRelief.ts`: `parallaxRelief`), keeping depth silhouettes and normal gradients physically consistent with `normalWrites === 1` and distance LOD fades (`lod(freq)`, `aaFactor(freq)`).
 - **De-Lit Mesh Decals**: Ground cracks, soot stains, moss patches, chalk/paint markings, and puddle rims use real-photo **de-lit** (zero baked shadow/highlight) alpha decals seated cleanly over base geometry (`attachment: 'decal'`).
 
 ---

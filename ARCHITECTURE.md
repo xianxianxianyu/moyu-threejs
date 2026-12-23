@@ -15,7 +15,7 @@ Every module, shader, token, and scene file sits on two orthogonal axes — **Pu
 
 | | **Pure Function (`Fn`)** *(Stateless · Math-Sensitive · Perf/Craft-Locked)* | **Declarative Layer** *(Ordered Stacks · Weights · Aesthetic Intent)* |
 |---|---|---|
-| **Universal** *(Cross-Style Invariants)* | **Q1 · Universal Runtime (`src/runtime/`, 21 modules)**<br/>*Call via `@/runtime` — never rewrite inline*<br/>`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `BakedContactShadow`, `WinterAtmospherePool`, `FreeRoamController`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel`, `detMath` | **Q2 · Universal Stacks & Contracts**<br/>*Assemble & parameterize cleanly*<br/>**Surface 6-Layer Stack**: `Base → Macro → Seam → Weather → Wetness → SingleHeight` (`normalWrites === 1`)<br/>**Macro Light/Fog 4-Layer Stack**: `Cloud-Gobo 3:1 Value Grouping → 3m–12m Overhead Cavity Sky Occlusion → Height-Stratified Volumetric Mist → Aerial Perspective`<br/>`datum.json`, `roamContract.ts`, `src/materials/manifest.json`, `src/assets/manifest.json`, `src/assets/vehicles/manifest.json`, `src/assets/characters/contract/characterRig.ts`, `scripts/promote.ts`, `scripts/ingest-car-glb.mjs` |
+| **Universal** *(Cross-Style Invariants)* | **Q1 · Universal Runtime (`src/runtime/`, 23 modules)**<br/>*Call via `@/runtime` — never rewrite inline*<br/>`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `BakedContactShadow`, `WinterAtmospherePool`, `FreeRoamController`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel`, `detMath`, `cloudGoboLight`, `parallaxRelief` | **Q2 · Universal Stacks & Contracts**<br/>*Assemble & parameterize cleanly*<br/>**Surface 6-Layer Stack**: `Base → Macro → Seam → Weather → Wetness → SingleHeight` (`normalWrites === 1`)<br/>**Macro Light/Fog 4-Layer Stack**: `Cloud-Gobo 3:1 Value Grouping → 3m–12m Overhead Cavity Sky Occlusion → Height-Stratified Volumetric Mist → Aerial Perspective`<br/>`datum.json`, `roamContract.ts`, `src/materials/manifest.json`, `src/assets/manifest.json`, `src/assets/vehicles/manifest.json`, `src/assets/characters/contract/characterRig.ts`, `scripts/promote.ts`, `scripts/ingest-car-glb.mjs` |
 | **Style-Specific** *(Aesthetic Soul)* | **Q3 · Style Operators (`src/styles/`, 38 ops across 5 namespaces)**<br/>*Deep-craft once via Lift-to-Function, then 1-line reuse*<br/>`photoreal-ornate`, `photoreal-cinematic`, `anime-painterly`, `anime-ghibli`, `photoreal-gritty` | **Q4 · Style Profiles, Packs & Scenes**<br/>*Primary art-direction & iteration zone*<br/>`src/design-system/styles/`, `src/design-system/`, `src/materials/`, `src/assets/`, `src/scenes/` |
 
 ---
@@ -62,7 +62,7 @@ Full rule tables and schemas live in [`docs/STATIC-VERIFICATION.md`](docs/STATIC
 
 Code outside `eval/` flows strictly from `tools/` & `src/runtime/` → `src/styles/` & `src/materials/` & `src/assets/` → `src/scenes/` → `dist-showcase/` & `dist-site/`:
 
-### 3.1 Universal 60 FPS Runtime Core (`src/runtime/`, 21 modules)
+### 3.1 Universal 60 FPS Runtime Core (`src/runtime/`, 23 modules)
 
 Style-agnostic rendering, math, coupling, atmosphere, roam, and fixed-timestep simulation primitives imported from `@/runtime` (`src/runtime/index.ts`):
 
@@ -88,6 +88,8 @@ Style-agnostic rendering, math, coupling, atmosphere, roam, and fixed-timestep s
 | **`ArticulatedRigSolver`** | `src/runtime/ArticulatedRigSolver.ts` | Level 1 & Level 2 vehicle kinematics (wheel travel, Ackermann steering, damped panels, exploded view, airbrake). |
 | **`CharacterRigSolver`** | `src/runtime/CharacterRigSolver.ts` | Humanoid eye/head Look-At, blink, breathing, and spring-damper secondary wind chains. |
 | **`SimulationKernel`** + **`detMath`** | `src/runtime/SimulationKernel.ts`, `src/runtime/detMath.ts` | Deterministic fixed-timestep 4-Domain Tick DAG with α-interpolated snapshots and FNV-1a hashes. |
+| **`cloudGoboLight`** | `src/runtime/cloudGoboLight.ts` | Deterministic sun-projected world-space cloud-gobo `3:1` value grouping (`createCloudGoboUniforms`, `updateCloudGobo`, `sampleCloudGobo`). |
+| **`parallaxRelief`** | `src/runtime/parallaxRelief.ts` | Dual-backend TSL stepped Parallax Occlusion Mapping (POM) with marched grazing contact self-shadow (`parallaxRelief`), distance LOD fade, and cotangent/triplanar fallback. |
 
 ### 3.2 Style Operator Library (`src/styles/`, 38 ops across 5 namespaces)
 

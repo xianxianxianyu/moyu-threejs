@@ -1,6 +1,6 @@
 # Gate 2 — Neutral `#808080` Clay Lighting Hierarchy (Pre-Texture)
 
-> Active Quadrants: **Q1** (`PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `StaticShadowBaker`, `WinterAtmospherePool`, `WorldCouplingField` overhead occlusion) · **Q2** (Macro Light/Fog 4-Layer Stack) · **Q4** (Scene Lighting Rig)
+> Active Quadrants: **Q1** (`PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `StaticShadowBaker`, `WinterAtmospherePool`, `cloudGoboLight` (`src/runtime/cloudGoboLight.ts`), `WorldCouplingField` overhead occlusion) · **Q2** (Macro Light/Fog 4-Layer Stack) · **Q4** (Scene Lighting Rig)
 > Return to master router: [`SKILL.md`](../SKILL.md)
 
 Restore the discipline of validating **macro value hierarchy in pure neutral `#808080` matte clay (`roughness: 0.78, metalness: 0.0`) BEFORE authoring final surface textures**. Albedo, stickers, and bump maps routinely mask flat ambient light, missing shadow contrast, and glowing tunnel ceilings.
@@ -13,12 +13,12 @@ Layer macro lighting and atmosphere strictly from large-scale light grouping dow
 
 1. **Layer 1 — Cloud-Gobo `3:1` Value Grouping**:
    - Carve broad foreground shadow frames against a luminous hero focal spotlight (`~3:1` lit-to-shadow luminance grouping) rather than flooding the entire scene uniformly.
-   - Pair directional key sunlight with cool sky hemisphere fill (`HemisphereLight` + `PMREMGenerator` environment IBL). For sweeping outdoor vistas, attenuate key light across large world-space cloud silhouettes (planned Q1 contract: `cloudGoboLight`, shift-invariant and coupled live to sun direction).
+   - Pair directional key sunlight with cool sky hemisphere fill (`HemisphereLight` + `PMREMGenerator` environment IBL). For sweeping outdoor vistas, attenuate key light across large world-space cloud silhouettes (`src/runtime/cloudGoboLight.ts`: `createCloudGoboUniforms`, `updateCloudGobo`, `sampleCloudGobo` — shift-invariant and coupled live to sun direction).
 2. **Layer 2 — `3m–12m` Overhead Cavity & Under-Eave Sky Occlusion**:
    - Attenuate ambient sky/hemisphere illumination beneath archways, vaults, deep station canopies, gates, and overhanging eaves so downward-facing ceilings (`worldNormal.y <= -0.45`) never glow brighter than sun-facing exterior facades (`worldNormal.y >= -0.15`).
-   - Drive this physically through `WorldCouplingField` (`src/runtime/WorldCouplingField.ts`: `overheadDripAndCanopy` / `aoNode`) and world-space vertex occlusion (`src/runtime/autoContactOcclusion.ts`), **never** by painting black stripes into base albedo (`colorNode`).
+   - Drive this physically through `WorldCouplingField` (`src/runtime/WorldCouplingField.ts`: `overheadDripAndCanopy` / `sampleOverheadSkyOcclusion` / `aoNode`) and world-space vertex occlusion (`src/runtime/autoContactOcclusion.ts`), **never** by painting black stripes into base albedo (`colorNode`).
 3. **Layer 3 — Height-Stratified Volumetric Ground Mist**:
-   - Separate low basins, courtyards, streets, and flooded trenches from elevated structures using height-decaying mist and atmospheric particles (`src/runtime/WinterAtmospherePool.ts` or scene-level stratified fog) rather than flat screen-space whitening.
+   - Separate low basins, courtyards, streets, and flooded trenches from elevated structures using height-decaying mist and atmospheric particles (`src/runtime/WinterAtmospherePool.ts` or `src/runtime/CouplingPostStack.ts` `StratifiedMistConfig`) rather than flat screen-space whitening.
 4. **Layer 4 — Aerial Perspective**:
    - Compress luminance contrast and shift distant planes (`> 85 m`) gently toward atmospheric horizon scattering via `scene.fog` (`FogExp2`) and physical sky alignment so near/mid/far silhouettes read instantaneously in clay.
 
