@@ -1993,5 +1993,31 @@
       "integrationRound": "r7",
       "integrationEvidence": "src/scenes/018-koenji-golden-photoreal/datum.json"
     }
+  },
+  "yuhuang019/ming-snow-bastion-pbr": {
+    "type": "yuhuang-snow-bastion-7r",
+    "styleProfile": "photoreal-ornate",
+    "class": "dielectric",
+    "file": "src/styles/photoreal-ornate/ops/mingSnowBastionPbr.ts",
+    "q3Op": "mingSnowBastionPbr",
+    "base": {
+      "color": "#8e887e",
+      "roughness": [
+        0.24,
+        0.94
+      ],
+      "metalness": 0
+    },
+    "layers": [
+      "CC0 2K scanned PBR masonry/brick/timber/roof-tile/snow packs with stochastic anti-tiling and parallaxRelief SPOM",
+      "WorldCouplingField v2 Tri-Zone RVT weathering, snow-crust accumulation, and canopy sky-occlusion coupling",
+      "D65-calibrated Ming timber trimsheet, masonry trimsheet, A7CR decal atlas, cast-iron patina, and warm lantern emissives"
+    ],
+    "description": "1377 Ming Yuhuang Snow Bastion photoreal-ornate PBR material operator coupling CC0 scanned masonry, timber, glazed roof tiles, cast iron, and alpine snow.",
+    "lookdev": {
+      "status": "verified",
+      "integrationRound": "r7",
+      "integrationEvidence": "src/scenes/019-yuhuang-snow-bastion/datum.json"
+    }
   }
 }

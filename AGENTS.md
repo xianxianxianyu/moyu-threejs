@@ -26,9 +26,9 @@ Load **only** the single reference file matching your active gate:
 ## Codebase Ownership Summary
 
 - **Q1 Universal Runtime** (`src/runtime/`, 23 style-agnostic modules): `VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `BakedContactShadow`, `WinterAtmospherePool`, `FreeRoamController`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel`, `detMath`, `cloudGoboLight` (`src/runtime/cloudGoboLight.ts`), `parallaxRelief` (`src/runtime/parallaxRelief.ts`).
-- **Q2 Declarative Contracts & Gates**: Surface 6-Layer Stack, Macro Light/Fog 4-Layer Stack, `eval/static/`, `eval/lenses/`, `eval/dynamic/`, `scripts/verify-law.ts`, `scripts/verify-lens.ts`, `scripts/verify-asset-views.ts`, `scripts/verify-roam.ts`, `scripts/promote.ts`, `src/materials/manifest.json` (75 materials, 71 verified), `src/assets/manifest.json` (69 assets, 60 promoted), `src/assets/vehicles/manifest.json` (18 MIT vehicles across 6 families), `src/assets/characters/contract/characterRig.ts`.
+- **Q2 Declarative Contracts & Gates**: Surface 6-Layer Stack, Macro Light/Fog 4-Layer Stack, `eval/static/`, `eval/lenses/`, `eval/dynamic/`, `scripts/verify-law.ts`, `scripts/verify-lens.ts`, `scripts/verify-asset-views.ts`, `scripts/verify-roam.ts`, `scripts/promote.ts`, `src/materials/manifest.json` (76 materials, 72 verified), `src/assets/manifest.json` (69 assets, 69 promoted), `src/assets/vehicles/manifest.json` (18 MIT vehicles across 6 families), `src/assets/characters/contract/characterRig.ts`.
 - **Q3 Style Operators** (`src/styles/`, 38 shift-invariant ops across 5 namespaces): `photoreal-ornate`, `photoreal-cinematic`, `anime-painterly`, `anime-ghibli`, `photoreal-gritty`.
-- **Q4 Creative Zone & Ship**: `src/design-system/`, `src/scenes/`, `tools/`, `dist-showcase/` (10 standalone offline `file://` HTML bundles), `dist-site/horizon-fleet/`.
+- **Q4 Creative Zone & Ship**: `src/design-system/`, `src/scenes/`, `tools/`, `dist-showcase/` (11 standalone offline `file://` HTML bundles, incl. `dist-showcase/yuhuang-snow-bastion-7r.html`), `dist-site/horizon-fleet/`.
 
 ## Rule ↔ Structural Enforcer
 
@@ -62,8 +62,12 @@ npm run verify:static:self-test                          # Run both Law and Lens
 npm run verify:law:017 && npm run verify:lens:017        # Koenji Ruins Anime Law -> Lens v5 gate
 npm run verify:law:018 && npm run verify:lens:018        # Koenji Golden Photoreal Law -> Lens v5 gate
 npx tsx scripts/verify-lens.ts --scene 018-koenji-golden-photoreal --clay-hierarchy
+npm run verify:law:019 && npm run verify:roam:019        # Yuhuang Snow Bastion Law -> Roam gate
+npx tsx scripts/verify-lens.ts --scene 019-yuhuang-snow-bastion --lens photoreal --clay-hierarchy
+npm run verify:lens:019                                  # Yuhuang Snow Bastion Lens v5 gate
+npm run verify:showcase:019 -- --min-fps-retina 60       # Yuhuang Snow Bastion Retina 2x showcase gate
 npm run promote -- --check                               # Audit material/asset manifests, disk paths & cross-refs
 npm run verify:skills                                    # Validate ARCHITECTURE.md, skill, refs, lenses, ops & archives
-npm run build:showcases                                  # Build all 10 standalone offline HTML showcases
+npm run build:showcases                                  # Build all 11 standalone offline HTML showcases
 npm run verify:showcases                                 # Verify committed showcases over file:// on WebGPU & WebGL2
 ```

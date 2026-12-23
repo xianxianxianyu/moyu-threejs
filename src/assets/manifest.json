@@ -1811,7 +1811,7 @@
     }
   },
   "yuhuangBastion/mainPavilion": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -1826,7 +1826,7 @@
       15.78
     ],
     "triangleCount": 110052,
-    "sizeBytes": 6499272,
+    "sizeBytes": 6522216,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -1855,10 +1855,14 @@
       "snow_shell",
       "snow_icicle"
     ],
-    "description": "Two-tier Ming Yuhuang Pavilion main hall including 0.90m bluestone plinth, 1F perimeter veranda at local Y=0.90m, and 2F balcony at local Y=4.40m (W1-C)."
+    "description": "Two-tier Ming Yuhuang Pavilion main hall including 0.90m bluestone plinth, 1F perimeter veranda at local Y=0.90m, and 2F balcony at local Y=4.40m (W1-C).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/pavilions-audit.json"
+    }
   },
   "yuhuangBastion/bellDrumTower": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -1868,12 +1872,12 @@
     "scene": "019-yuhuang-snow-bastion",
     "license": "procedural-clean-room MIT",
     "realDims": [
-      7.309,
-      9.075,
+      7.311,
+      9.175,
       7.47
     ],
     "triangleCount": 40296,
-    "sizeBytes": 2550032,
+    "sizeBytes": 2548912,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -1911,10 +1915,14 @@
       "snow_shell",
       "snow_icicle"
     ],
-    "description": "Twin-socket Ming Bell & Drum Tower (3.82m pillar grid) instanced on East Bell and West Drum courtyard sockets (W1-C)."
+    "description": "Twin-socket Ming Bell & Drum Tower (3.82m pillar grid) instanced on East Bell and West Drum courtyard sockets (W1-C).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/pavilions-audit.json"
+    }
   },
   "yuhuangBastion/tianwangHall": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -1957,10 +1965,14 @@
       "snow_shell",
       "snow_icicle"
     ],
-    "description": "Southern approach Tianwang Hall with open pass-through central bay (X in [-1.8, 1.8], headroom >= 3.1m) (W1-C)."
+    "description": "Southern approach Tianwang Hall with open pass-through central bay (X in [-1.8, 1.8], headroom >= 3.1m) (W1-C).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/pavilions-audit.json"
+    }
   },
   "yuhuangBastion/sideHall": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2011,10 +2023,14 @@
       "snow_shell",
       "snow_icicle"
     ],
-    "description": "Lower courtyard flanking side hall instanced for East Botang and West Zhaitang (W1-C)."
+    "description": "Lower courtyard flanking side hall instanced for East Botang and West Zhaitang (W1-C).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/pavilions-audit.json"
+    }
   },
   "yuhuangBastion/hangingFlowerGate": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2064,10 +2080,14 @@
       "snow_shell",
       "snow_icicle"
     ],
-    "description": "Hanging-flower courtyard side gate with open doorway width >= 2.4m and headroom >= 2.85m (W1-C)."
+    "description": "Hanging-flower courtyard side gate with open doorway width >= 2.4m and headroom >= 2.85m (W1-C).",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/pavilions-audit.json"
+    }
   },
   "yuhuangBastion/citywallBay": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2086,7 +2106,7 @@
     "tilePitchM": 20,
     "seamGapMaxMm": 0,
     "triangleCount": 30836,
-    "sizeBytes": 2558188,
+    "sizeBytes": 2576652,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2103,10 +2123,14 @@
       "fortress_brick",
       "bluestone_slab"
     ],
-    "description": "20.000m X-tileable Ming North City Wall bay (0.0mm 3-bay seam gap) with battered North face, 9.0m walkable deck at local Y=+10.60m, 1.35m North 雉堞 battlements with loopholes & 吐水石嘴 rain spouts, 0.95m South inner parapet, buttress pilasters, and blind relieving arches."
+    "description": "20.000m X-tileable Ming North City Wall bay (0.0mm 3-bay seam gap) with battered North face, 9.0m walkable deck at local Y=+10.60m, 1.35m North 雉堞 battlements with loopholes & 吐水石嘴 rain spouts, 0.95m South inner parapet, buttress pilasters, and blind relieving arches.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/fortress-audit.json"
+    }
   },
   "yuhuangBastion/bastionStairGate": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2123,7 +2147,7 @@
     "stairRiseLocalY": 3.2,
     "stepCount": 18,
     "triangleCount": 41140,
-    "sizeBytes": 3353108,
+    "sizeBytes": 3367508,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2146,10 +2170,14 @@
       "bronze_patina",
       "lantern_paper"
     ],
-    "description": "Central bastion retaining wall climbing local Y=0.0->+3.20m (world +2.2->+5.4m) via 18 walkable beveled bluestone steps (rise=0.1778m, tread=0.360m, width=3.40m) with carved Ming 望柱+抱鼓石 balustrades and brick-vaulted 过山门 gatehouse topped by curved grey-tile 硬山 roof."
+    "description": "Central bastion retaining wall climbing local Y=0.0->+3.20m (world +2.2->+5.4m) via 18 walkable beveled bluestone steps (rise=0.1778m, tread=0.360m, width=3.40m) with carved Ming 望柱+抱鼓石 balustrades and brick-vaulted 过山门 gatehouse topped by curved grey-tile 硬山 roof.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/fortress-audit.json"
+    }
   },
   "yuhuangBastion/stoneMoatBridge": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2182,10 +2210,14 @@
       "bluestone_step",
       "fortress_brick"
     ],
-    "description": "Single-arch North frozen-moat bluestone bridge with 23 individually beveled radial voussoirs on both faces, stepped spandrel masonry, brick accents, cambered flagstone deck, and lotus/lion-head 望柱 balustrades."
+    "description": "Single-arch North frozen-moat bluestone bridge with 23 individually beveled radial voussoirs on both faces, stepped spandrel masonry, brick accents, cambered flagstone deck, and lotus/lion-head 望柱 balustrades.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/fortress-audit.json"
+    }
   },
   "yuhuangBastion/garrisonProps": {
-    "status": "candidate",
+    "status": "promoted",
     "version": "2.0.0",
     "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
@@ -2199,8 +2231,8 @@
       7.821,
       6.204
     ],
-    "triangleCount": 20976,
-    "sizeBytes": 1618936,
+    "triangleCount": 25916,
+    "sizeBytes": 1790176,
     "contactMode": "weathered-rest",
     "prefabs": [
       {
@@ -2249,6 +2281,10 @@
       "pine_bark",
       "pine_needles"
     ],
-    "description": "7 origin-centered reusable Ming frontier garrison props grounded at local minY=0.000m with full 360-degree and top detail parity."
+    "description": "7 origin-centered reusable Ming frontier garrison props grounded at local minY=0.000m with full 360-degree and top detail parity.",
+    "promotion": {
+      "round": "r7",
+      "evidence": "src/assets/environments/yuhuang-bastion/models/fortress-audit.json"
+    }
   }
 }

@@ -103,9 +103,9 @@ Style-agnostic rendering, math, coupling, atmosphere, roam, and fixed-timestep s
 
 ### 3.3 Catalogs, Tools & Standalone Deliverables
 
-- **Generators & CLIs**: `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`, `tools/blender-char-gen/prep_optics_bust.py`, `scripts/ingest-car-glb.mjs`, `scripts/fetch-refs.ts`, `scripts/promote.ts`.
-- **Manifests & Contracts**: `src/materials/manifest.json` (75 materials, 71 verified), `src/assets/manifest.json` (69 assets, 60 promoted), `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized vehicles), `src/assets/characters/contract/characterRig.ts`, `src/design-system/styles/`.
-- **Deliverables**: 10 standalone `file://` HTML showcases in `dist-showcase/` + lazy-loaded 18-car Horizon Festival Showroom in `dist-site/horizon-fleet/`.
+- **Generators & CLIs**: `tools/blender-car-gen/generate_supercar.py`, `tools/blender-car-gen/articulate_ferrari.py`, `tools/blender-char-gen/prep_optics_bust.py`, `tools/blender-yuhuang-gen/`, `scripts/ingest-car-glb.mjs`, `scripts/fetch-refs.ts`, `scripts/promote.ts`.
+- **Manifests & Contracts**: `src/materials/manifest.json` (76 materials, 72 verified), `src/assets/manifest.json` (69 assets, 69 promoted), `src/assets/vehicles/manifest.json` (6 families × 18 MIT normalized vehicles), `src/assets/characters/contract/characterRig.ts`, `src/design-system/styles/`.
+- **Deliverables**: 11 standalone `file://` HTML showcases in `dist-showcase/` (incl. `dist-showcase/yuhuang-snow-bastion-7r.html` for `019-yuhuang-snow-bastion`) + lazy-loaded 18-car Horizon Festival Showroom in `dist-site/horizon-fleet/`.
 
 ---
 
