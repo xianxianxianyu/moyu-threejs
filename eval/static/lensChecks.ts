@@ -3,6 +3,9 @@ import {
   type AttachmentKind,
   type ContactMode,
   type Fault,
+  type LensCavityOcclusionAudit,
+  type LensDepthBandStats,
+  type LensDepthPlaneAudit,
   type LensProfile,
   type OpticalClass,
   type Vec3Tuple,
@@ -775,3 +778,744 @@ export function evaluateBoundaryColorContinuity(params: {
 
   return { metricsByObjectId, faults };
 }
+
+function srgbLumaNormFromLinear(r: number, g: number, b: number): number {
+  const linToSrgb = (v: number): number => {
+    const c = Math.max(0, Math.min(1, v));
+    return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  };
+  return 0.2126 * linToSrgb(r) + 0.7152 * linToSrgb(g) + 0.0722 * linToSrgb(b);
+}
+
+/**
+ * `Lens v5` — `DEPTH_PLANE_VALUE_SEPARATION` (`Fault.owner: 'LIGHT'`):
+ * Partitions non-sky pixels (`objectId > 0`) by world camera distance into Near (`< nearMaxM`),
+ * Mid/Hero (`[nearMaxM, midMaxM]`), and Far (`> midMaxM`) bands. Active whenever `>= 2` bands
+ * each hold `>= minBandPixelShare` (default `4%`) of frame pixels. Asserts non-collapsed value or
+ * contrast hierarchy across active depth planes.
+ */
+export function evaluateDepthPlaneValueSeparation(params: {
+  readonly width: number;
+  readonly height: number;
+  readonly profile: LensProfile;
+  readonly idMap: Int32Array;
+  readonly depthMeters: Float32Array;
+  readonly beautySrgbLuma: Float32Array;
+}): { readonly audit: LensDepthPlaneAudit; readonly faults: readonly Fault[] } {
+  const cfg = params.profile.depthPlaneSeparation;
+  const { width, height, idMap, depthMeters, beautySrgbLuma } = params;
+  const totalPixels = width * height;
+  const bandCode = new Int8Array(totalPixels);
+  bandCode.fill(-1);
+
+  const buckets: number[][] = [[], [], []];
+  for (let p = 0; p < totalPixels; p++) {
+    if (idMap[p] <= 0) continue;
+    const d = depthMeters[p];
+    const b = d < cfg.nearMaxM ? 0 : d <= cfg.midMaxM ? 1 : 2;
+    bandCode[p] = b;
+    buckets[b].push(p);
+  }
+
+  const gradSums = [0, 0, 0];
+  const gradCnts = [0, 0, 0];
+  for (let y = 1; y < height - 1; y++) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x++) {
+      const p = row + x;
+      const b = bandCode[p];
+      if (b < 0) continue;
+      if (
+        bandCode[p - 1] !== b ||
+        bandCode[p + 1] !== b ||
+        bandCode[p - width] !== b ||
+        bandCode[p + width] !== b
+      ) {
+        continue;
+      }
+      const gx = beautySrgbLuma[p + 1] - beautySrgbLuma[p - 1];
+      const gy = beautySrgbLuma[p + width] - beautySrgbLuma[p - width];
+      gradSums[b] += 0.5 * Math.hypot(gx, gy);
+      gradCnts[b]++;
+    }
+  }
+
+  const names: readonly ['near', 'mid', 'far'] = ['near', 'mid', 'far'];
+  const bands: LensDepthBandStats[] = [];
+  for (let b = 0; b < 3; b++) {
+    const px = buckets[b];
+    const share = px.length / Math.max(1, totalPixels);
+    let medianLuma = 0;
+    let lumaIqr = 0;
+    if (px.length > 0) {
+      const step = Math.max(1, Math.floor(px.length / 8192));
+      const vals: number[] = [];
+      for (let i = 0; i < px.length; i += step) {
+        vals.push(beautySrgbLuma[px[i]]);
+      }
+      const sorted = Float64Array.from(vals).sort();
+      medianLuma = round3(quantile(sorted, 0.5));
+      lumaIqr = round3(quantile(sorted, 0.75) - quantile(sorted, 0.25));
+    }
+    bands.push({
+      band: names[b],
+      pixelCount: px.length,
+      screenSharePct: round3(share * 100),
+      medianLuma,
+      lumaIqr,
+      meanGrad: gradCnts[b] > 0 ? round3(gradSums[b] / gradCnts[b]) : 0,
+      active: share >= cfg.minBandPixelShare,
+    });
+  }
+
+  const activeBands = bands.filter((b) => b.active);
+  if (!cfg.enabled || activeBands.length < 2) {
+    return {
+      audit: {
+        activeBandCount: activeBands.length,
+        bands,
+        bandLumaSpread: 0,
+        contrastDecayRatio: 1,
+        evaluated: false,
+        pass: true,
+      },
+      faults: [],
+    };
+  }
+
+  let minMed = Infinity;
+  let maxMed = -Infinity;
+  for (const b of activeBands) {
+    if (b.medianLuma < minMed) minMed = b.medianLuma;
+    if (b.medianLuma > maxMed) maxMed = b.medianLuma;
+  }
+  const bandLumaSpread = round3(maxMed - minMed);
+
+  // Measure contrast separation (both IQR and mean gradient) between nearest and farthest active depth bands
+  const nearest = activeBands[0];
+  const farthest = activeBands[activeBands.length - 1];
+  const maxIqr = Math.max(nearest.lumaIqr, farthest.lumaIqr);
+  const minIqr = Math.min(nearest.lumaIqr, farthest.lumaIqr);
+  const iqrRatio =
+    maxIqr >= cfg.minReferenceContrast
+      ? maxIqr / Math.max(minIqr, 0.008)
+      : 1;
+  const maxGrad = Math.max(nearest.meanGrad, farthest.meanGrad);
+  const minGrad = Math.min(nearest.meanGrad, farthest.meanGrad);
+  const gradRatio =
+    maxGrad >= 0.006
+      ? maxGrad / Math.max(minGrad, 0.002)
+      : 1;
+  const contrastDecayRatio = round3(Math.max(iqrRatio, gradRatio));
+
+  const pass =
+    bandLumaSpread >= cfg.minBandLumaSpread ||
+    contrastDecayRatio >= cfg.minContrastDecay;
+
+  const faults: Fault[] = [];
+  if (!pass) {
+    const bandSummary = activeBands
+      .map((b) => `${b.band}(med=${b.medianLuma},iqr=${b.lumaIqr},${b.screenSharePct}%)`)
+      .join(', ');
+    faults.push({
+      stage: 'LENS',
+      rule: 'DEPTH_PLANE_VALUE_SEPARATION',
+      status: 'FAIL',
+      mesh: '<depth_planes>',
+      measured: {
+        bandLumaSpread,
+        contrastDecayRatio,
+        activeBandCount: activeBands.length,
+        nearMedianLuma: bands[0].medianLuma,
+        midMedianLuma: bands[1].medianLuma,
+        farMedianLuma: bands[2].medianLuma,
+      },
+      expectedBand: `bandLumaSpread >= ${cfg.minBandLumaSpread} OR contrastDecayRatio >= ${cfg.minContrastDecay}`,
+      physicalCause:
+        `Collapsed depth-plane value & contrast hierarchy across active bands [${bandSummary}] ` +
+        `(lumaSpread=${bandLumaSpread} < ${cfg.minBandLumaSpread} AND contrastDecay=${contrastDecayRatio} < ${cfg.minContrastDecay}); ` +
+        'add Cloud-Gobo foreground-shadow vs hero-spotlight grouping, height-stratified mist, and aerial perspective.',
+      owner: 'LIGHT',
+    });
+  }
+
+  return {
+    audit: {
+      activeBandCount: activeBands.length,
+      bands,
+      bandLumaSpread,
+      contrastDecayRatio,
+      evaluated: true,
+      pass,
+    },
+    faults,
+  };
+}
+
+/**
+ * `Lens v5` — `CAVITY_AND_UNDEREAVE_OCCLUSION` (`Fault.owner: 'LIGHT'`):
+ * Compares downward-facing ceiling/vault/under-eave pixels (`worldNormal.y <= ceilingNormalYMax`, `>= 0.3%` share)
+ * against exterior facade pixels (`worldNormal.y >= facadeNormalYMin`, `>= 1.0%` share) on solid non-emissive surfaces.
+ */
+export function evaluateCavityAndUndereaveOcclusion(params: {
+  readonly width: number;
+  readonly height: number;
+  readonly profile: LensProfile;
+  readonly regById: ReadonlyMap<number, BoundaryContinuityObjectInfo>;
+  readonly idMap: Int32Array;
+  readonly normY: Float32Array;
+  readonly beaLinMap: Float32Array;
+}): { readonly audit: LensCavityOcclusionAudit; readonly faults: readonly Fault[] } {
+  const cfg = params.profile.cavityOcclusion;
+  const { width, height, regById, idMap, normY, beaLinMap } = params;
+  const totalPixels = width * height;
+
+  const ceilVals: number[] = [];
+  const facadeVals: number[] = [];
+  const ceilCountById = new Map<number, number>();
+
+  for (let p = 0; p < totalPixels; p++) {
+    const id = idMap[p];
+    if (id <= 0) continue;
+    const reg = regById.get(id);
+    if (!reg || !reg.isSolid || reg.opticalClass === 'emissive' || reg.opticalClass === 'transmissive') {
+      continue;
+    }
+    const ny = normY[p];
+    if (ny <= cfg.ceilingNormalYMax) {
+      ceilVals.push(beaLinMap[p]);
+      ceilCountById.set(id, (ceilCountById.get(id) ?? 0) + 1);
+    } else if (ny >= cfg.facadeNormalYMin) {
+      facadeVals.push(beaLinMap[p]);
+    }
+  }
+
+  let dominantCeilingId = 0;
+  let dominantCeilingCount = 0;
+  for (const [id, cnt] of ceilCountById.entries()) {
+    if (cnt > dominantCeilingCount) {
+      dominantCeilingCount = cnt;
+      dominantCeilingId = id;
+    }
+  }
+  const dominantCeilingMesh = dominantCeilingId > 0 ? (regById.get(dominantCeilingId)?.mesh ?? null) : null;
+  const ceilingShare = ceilVals.length / Math.max(1, totalPixels);
+  const facadeShare = facadeVals.length / Math.max(1, totalPixels);
+
+  const sampleQuantileMed = (vals: readonly number[]): number => {
+    if (vals.length === 0) return 0;
+    const step = Math.max(1, Math.floor(vals.length / 8192));
+    const sub: number[] = [];
+    for (let i = 0; i < vals.length; i += step) sub.push(vals[i]);
+    return round3(quantile(Float64Array.from(sub).sort(), 0.5));
+  };
+
+  const ceilingMedianLuma = sampleQuantileMed(ceilVals);
+  const facadeMedianLuma = sampleQuantileMed(facadeVals);
+  const ceilingToFacadeRatio =
+    facadeMedianLuma > 1e-4 ? round3(ceilingMedianLuma / facadeMedianLuma) : 0;
+
+  const evaluated =
+    cfg.enabled &&
+    ceilingShare >= cfg.minCeilingPixelShare &&
+    facadeShare >= cfg.minFacadePixelShare &&
+    facadeMedianLuma > 1e-4;
+
+  const pass = !evaluated || ceilingMedianLuma <= cfg.maxCeilingToFacadeRatio * facadeMedianLuma;
+
+  const faults: Fault[] = [];
+  if (evaluated && !pass) {
+    const domReg = dominantCeilingId > 0 ? regById.get(dominantCeilingId) : undefined;
+    faults.push({
+      stage: 'LENS',
+      rule: 'CAVITY_AND_UNDEREAVE_OCCLUSION',
+      status: 'FAIL',
+      mesh: dominantCeilingMesh ?? '<cavity_undereave>',
+      material: domReg?.material,
+      worldPos: domReg?.worldPos,
+      screenSharePct: round3(ceilingShare * 100),
+      measured: {
+        ceilingMedianLuma,
+        facadeMedianLuma,
+        ceilingToFacadeRatio,
+        ceilingSharePct: round3(ceilingShare * 100),
+        facadeSharePct: round3(facadeShare * 100),
+      },
+      expectedBand: `ceilingMedianLuma <= ${cfg.maxCeilingToFacadeRatio} * facadeMedianLuma`,
+      physicalCause:
+        `Unoccluded downward-facing ceiling/vault/under-eave surface led by "${dominantCeilingMesh ?? '<cavity_undereave>'}" ` +
+        `glows at ${ceilingToFacadeRatio}x exterior facade luminance (${ceilingMedianLuma} vs ${facadeMedianLuma} > ${cfg.maxCeilingToFacadeRatio}x); ` +
+        'attenuate overhead sky/hemisphere ambient inside archways, canopies, and eaves via WorldCouplingField / aoNode.',
+      owner: 'LIGHT',
+    });
+  }
+
+  return {
+    audit: {
+      ceilingPixels: ceilVals.length,
+      ceilingSharePct: round3(ceilingShare * 100),
+      facadePixels: facadeVals.length,
+      facadeSharePct: round3(facadeShare * 100),
+      ceilingMedianLuma,
+      facadeMedianLuma,
+      ceilingToFacadeRatio,
+      dominantCeilingMesh,
+      evaluated,
+      pass,
+    },
+    faults,
+  };
+}
+
+export interface MultiScaleDetailObjectMetrics {
+  readonly medianDepthM: number;
+  readonly detailHfRms: number;
+  readonly detailHfRmsBeauty: number;
+  readonly detailHfRmsAlbedo: number;
+  readonly periodicAutocorrPeak: number;
+  readonly periodicAutocorrLagPx: number;
+}
+
+/**
+ * Compute normalized 1D detrended autocorrelation peak at lags `[lagMin, lagMax]` across
+ * contiguous horizontal or vertical runs extracted from an eroded `ObjectID` mask.
+ * Linearly detrends each run to prevent smooth weathering/lighting gradients from inflating peaks,
+ * and requires local peak prominence over `[3..L-2]` so monotonically decaying low-freq noise never triggers.
+ */
+function computePeriodicAutocorr1D(params: {
+  readonly field: Float32Array;
+  readonly mask: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly axis: 'row' | 'col';
+  readonly lagMin: number;
+  readonly lagMax: number;
+  readonly minSignalRms: number;
+  readonly minProminence: number;
+}): { readonly peak: number; readonly lagPx: number } {
+  const { field, mask, width, height, axis, lagMin, lagMax, minSignalRms, minProminence } = params;
+  const minRunLen = lagMax + 8;
+
+  const num = new Float64Array(lagMax + 1);
+  const den0 = new Float64Array(lagMax + 1);
+  const denL = new Float64Array(lagMax + 1);
+  const cnt = new Int32Array(lagMax + 1);
+  const runPeaks: number[] = [];
+  const runPeakLags: number[] = [];
+  const rRun = new Float64Array(lagMax + 1);
+  let totalSq = 0;
+  let totalSamples = 0;
+
+  const findBestProminentPeak = (
+    rArr: Float64Array,
+    checkCount: (lag: number) => boolean,
+  ): { peak: number; lagPx: number } => {
+    let bestPeak = 0;
+    let bestLag = 0;
+    const startL = Math.max(4, lagMin);
+    const endL = Math.min(lagMax - 1, lagMax);
+    for (let lag = startL; lag <= endL; lag++) {
+      if (!checkCount(lag)) continue;
+      const val = rArr[lag];
+      if (val <= 0 || val < rArr[lag - 1] || val < rArr[lag + 1]) continue;
+      let minValley = Infinity;
+      for (let k = 2; k <= lag - 2; k++) {
+        if (rArr[k] < minValley) minValley = rArr[k];
+      }
+      if (minValley === Infinity || val - minValley < minProminence) continue;
+      if (val > bestPeak) {
+        bestPeak = val;
+        bestLag = lag;
+      }
+    }
+    return { peak: bestPeak, lagPx: bestLag };
+  };
+
+  const processRun = (vals: Float64Array, len: number): void => {
+    if (len < minRunLen) return;
+    // Linear detrend: u[i] = vals[i] - (a + b * i)
+    let sumX = 0;
+    let sumY = 0;
+    for (let i = 0; i < len; i++) {
+      sumX += i;
+      sumY += vals[i];
+    }
+    const meanX = sumX / len;
+    const meanY = sumY / len;
+    let sXX = 0;
+    let sXY = 0;
+    for (let i = 0; i < len; i++) {
+      const dx = i - meanX;
+      sXX += dx * dx;
+      sXY += dx * (vals[i] - meanY);
+    }
+    const slope = sXX > 1e-6 ? sXY / sXX : 0;
+    const det = new Float64Array(len);
+    let runSq = 0;
+    for (let i = 0; i < len; i++) {
+      const u = vals[i] - (meanY + slope * (i - meanX));
+      det[i] = u;
+      runSq += u * u;
+      totalSq += u * u;
+      totalSamples++;
+    }
+
+    const runRms = Math.sqrt(runSq / len);
+    for (let lag = 1; lag <= lagMax; lag++) {
+      const end = len - lag;
+      let nSum = 0;
+      let d0 = 0;
+      let dL = 0;
+      for (let i = 0; i < end; i++) {
+        const a = det[i];
+        const b = det[i + lag];
+        nSum += a * b;
+        d0 += a * a;
+        dL += b * b;
+      }
+      num[lag] += nSum;
+      den0[lag] += d0;
+      denL[lag] += dL;
+      cnt[lag] += end;
+      const denom = Math.sqrt(d0 * dL);
+      rRun[lag] = denom > 1e-12 ? nSum / denom : 0;
+    }
+
+    // Per-run periodic peak resists perspective-foreshortening lag drift across oblique walls
+    if (runRms >= minSignalRms) {
+      const rp = findBestProminentPeak(rRun, (lag) => len - lag >= 8);
+      runPeaks.push(rp.peak);
+      if (rp.peak > 0) runPeakLags.push(rp.lagPx);
+    }
+  };
+
+  if (axis === 'row') {
+    const runBuf = new Float64Array(width);
+    for (let y = 0; y < height; y++) {
+      const row = y * width;
+      let len = 0;
+      for (let x = 0; x < width; x++) {
+        const p = row + x;
+        if (mask[p] === 1) {
+          runBuf[len++] = field[p];
+        } else {
+          if (len >= minRunLen) processRun(runBuf, len);
+          len = 0;
+        }
+      }
+      if (len >= minRunLen) processRun(runBuf, len);
+    }
+  } else {
+    const runBuf = new Float64Array(height);
+    for (let x = 0; x < width; x++) {
+      let len = 0;
+      for (let y = 0; y < height; y++) {
+        const p = y * width + x;
+        if (mask[p] === 1) {
+          runBuf[len++] = field[p];
+        } else {
+          if (len >= minRunLen) processRun(runBuf, len);
+          len = 0;
+        }
+      }
+      if (len >= minRunLen) processRun(runBuf, len);
+    }
+  }
+
+  if (totalSamples < 256 || Math.sqrt(totalSq / totalSamples) < minSignalRms) {
+    return { peak: 0, lagPx: 0 };
+  }
+
+  const r = new Float64Array(lagMax + 1);
+  for (let lag = 1; lag <= lagMax; lag++) {
+    const denom = Math.sqrt(den0[lag] * denL[lag]);
+    r[lag] = cnt[lag] >= 256 && denom > 1e-12 ? num[lag] / denom : 0;
+  }
+
+  const pooled = findBestProminentPeak(r, (lag) => cnt[lag] >= 256);
+  let medRunPeak = 0;
+  let medRunLag = 0;
+  if (runPeaks.length >= 8) {
+    medRunPeak = quantile(Float64Array.from(runPeaks).sort(), 0.5);
+    if (runPeakLags.length > 0) {
+      medRunLag = Math.round(quantile(Float64Array.from(runPeakLags).sort(), 0.5));
+    }
+  }
+
+  if (medRunPeak > pooled.peak) {
+    return { peak: round3(medRunPeak), lagPx: medRunLag };
+  }
+  return { peak: round3(pooled.peak), lagPx: pooled.lagPx };
+}
+
+/**
+ * `Lens v5` — `MULTI_SCALE_DETAIL_SPECTRUM` (`Fault.owner: 'MATERIAL'`):
+ * On near/mid-field rough dielectric `ObjectID`s (`screenShare >= 1.5%`, `roughnessMedian >= 0.48`,
+ * `medianDepthM <= 35m`), erodes the `ObjectID` mask inward by `erodePx` (3px) and checks:
+ * 1. **2-Scale Laplacian HF RMS (`1px` & `2px`)** (90%-trimmed RMS so geometric bevel edges cannot mask plastic).
+ * 2. **Normalized 1D row/col detrended periodic autocorrelation peak (`lags 12..48px`)** on linear albedo and roughness.
+ * Disabled when `profile.multiScaleDetailSpectrum === null` (e.g. `anime.json`).
+ */
+export function evaluateMultiScaleDetailSpectrum(params: {
+  readonly width: number;
+  readonly height: number;
+  readonly profile: LensProfile;
+  readonly idMap: Int32Array;
+  readonly depthMeters: Float32Array;
+  readonly albLinMap: Float32Array;
+  readonly beaLinMap: Float32Array;
+  readonly roughMap: Float32Array;
+  readonly candidates: ReadonlyArray<{
+    readonly info: BoundaryContinuityObjectInfo;
+    readonly screenSharePct: number;
+    readonly roughnessMedian: number;
+    readonly medianDepthM: number;
+    readonly bboxPx?: readonly [number, number, number, number];
+  }>;
+}): {
+  readonly metricsByObjectId: ReadonlyMap<number, MultiScaleDetailObjectMetrics>;
+  readonly faults: readonly Fault[];
+} {
+  const cfg = params.profile.multiScaleDetailSpectrum;
+  const metricsByObjectId = new Map<number, MultiScaleDetailObjectMetrics>();
+  const faults: Fault[] = [];
+  if (!cfg || !cfg.enabled) {
+    return { metricsByObjectId, faults };
+  }
+
+  const { width, height, idMap, depthMeters, albLinMap, beaLinMap, roughMap, candidates } = params;
+  const minSharePct = cfg.minScreenShare * 100;
+  const erodeR = Math.max(1, Math.round(cfg.erodePx));
+  const lagMin = Math.max(4, Math.round(cfg.periodicLagRangePx[0]));
+  const lagMax = Math.max(lagMin + 2, Math.round(cfg.periodicLagRangePx[1]));
+
+  const erodedMask = new Uint8Array(width * height);
+
+  for (const cand of candidates) {
+    const { info, screenSharePct, roughnessMedian, medianDepthM, bboxPx } = cand;
+    if (!info.isSolid || info.opticalClass !== 'dielectric') continue;
+    if (screenSharePct < minSharePct) continue;
+    if (roughnessMedian < cfg.minRoughnessMedian) continue;
+    if (medianDepthM > cfg.maxMedianDepthM) continue;
+    if (!bboxPx) continue;
+
+    const [bxMin, byMin, bxMax, byMax] = bboxPx;
+    const x0 = Math.max(erodeR, bxMin);
+    const y0 = Math.max(erodeR, byMin);
+    const x1 = Math.min(width - 1 - erodeR, bxMax);
+    const y1 = Math.min(height - 1 - erodeR, byMax);
+    if (x1 - x0 < 16 || y1 - y0 < 16) continue;
+
+    // Build exact inward-eroded ObjectID mask within bboxPx
+    const id = info.objectId;
+    const erodedCoords: number[] = [];
+    for (let y = y0; y <= y1; y++) {
+      const row = y * width;
+      for (let x = x0; x <= x1; x++) {
+        const p = row + x;
+        if (idMap[p] !== id) continue;
+        let inside = true;
+        for (let dy = -erodeR; dy <= erodeR && inside; dy++) {
+          const nRow = (y + dy) * width;
+          for (let dx = -erodeR; dx <= erodeR; dx++) {
+            if (idMap[nRow + x + dx] !== id) {
+              inside = false;
+              break;
+            }
+          }
+        }
+        if (inside) {
+          erodedMask[p] = 1;
+          erodedCoords.push(p);
+        }
+      }
+    }
+
+    if (erodedCoords.length < 256) {
+      for (const p of erodedCoords) erodedMask[p] = 0;
+      continue;
+    }
+
+    // 1. 2-Scale Laplacian HF RMS (`1px` & `2px`) on eroded interior depth-continuous pixels
+    const e2Bea: number[] = [];
+    const e2Alb: number[] = [];
+    for (const p of erodedCoords) {
+      const x = p % width;
+      const y = (p - x) / width;
+      if (x < 2 || x >= width - 2 || y < 2 || y >= height - 2) continue;
+      if (
+        erodedMask[p - 1] !== 1 ||
+        erodedMask[p + 1] !== 1 ||
+        erodedMask[p - width] !== 1 ||
+        erodedMask[p + width] !== 1 ||
+        erodedMask[p - 2] !== 1 ||
+        erodedMask[p + 2] !== 1 ||
+        erodedMask[p - 2 * width] !== 1 ||
+        erodedMask[p + 2 * width] !== 1
+      ) {
+        continue;
+      }
+      const dAvg1 = 0.25 * (depthMeters[p - 1] + depthMeters[p + 1] + depthMeters[p - width] + depthMeters[p + width]);
+      if (Math.abs(depthMeters[p] - dAvg1) > 0.12) continue;
+
+      const bL1 = beaLinMap[p] - 0.25 * (beaLinMap[p - 1] + beaLinMap[p + 1] + beaLinMap[p - width] + beaLinMap[p + width]);
+      const bL2 = beaLinMap[p] - 0.25 * (beaLinMap[p - 2] + beaLinMap[p + 2] + beaLinMap[p - 2 * width] + beaLinMap[p + 2 * width]);
+      e2Bea.push(0.5 * (bL1 * bL1 + bL2 * bL2));
+
+      const aL1 = albLinMap[p] - 0.25 * (albLinMap[p - 1] + albLinMap[p + 1] + albLinMap[p - width] + albLinMap[p + width]);
+      const aL2 = albLinMap[p] - 0.25 * (albLinMap[p - 2] + albLinMap[p + 2] + albLinMap[p - 2 * width] + albLinMap[p + 2 * width]);
+      e2Alb.push(0.5 * (aL1 * aL1 + aL2 * aL2));
+    }
+
+    const trimmedRms = (sqArr: number[]): number => {
+      if (sqArr.length < 64) return 0;
+      const sorted = Float64Array.from(sqArr).sort();
+      const keep = Math.max(1, Math.floor(sorted.length * 0.9));
+      let sum = 0;
+      for (let i = 0; i < keep; i++) sum += sorted[i];
+      return Math.sqrt(sum / keep);
+    };
+
+    const detailHfRmsBeauty = round3(trimmedRms(e2Bea));
+    const detailHfRmsAlbedo = round3(trimmedRms(e2Alb));
+    const detailHfRms = Math.max(detailHfRmsBeauty, detailHfRmsAlbedo);
+
+    // 2. Normalized 1D row/col detrended periodic autocorrelation peak at lags [12..48]px
+    const subX0 = x0;
+    const subY0 = y0;
+    const subW = x1 - x0 + 1;
+    const subH = y1 - y0 + 1;
+    const subAlb = new Float32Array(subW * subH);
+    const subRough = new Float32Array(subW * subH);
+    const subMask = new Uint8Array(subW * subH);
+    for (let sy = 0; sy < subH; sy++) {
+      const gRow = (subY0 + sy) * width + subX0;
+      const sRow = sy * subW;
+      for (let sx = 0; sx < subW; sx++) {
+        const gp = gRow + sx;
+        const sp = sRow + sx;
+        if (erodedMask[gp] === 1) {
+          subMask[sp] = 1;
+          subAlb[sp] = albLinMap[gp];
+          subRough[sp] = roughMap[gp];
+        }
+      }
+    }
+
+    const albRow = computePeriodicAutocorr1D({
+      field: subAlb,
+      mask: subMask,
+      width: subW,
+      height: subH,
+      axis: 'row',
+      lagMin,
+      lagMax,
+      minSignalRms: cfg.minAutocorrSignalRms,
+      minProminence: cfg.minAutocorrProminence,
+    });
+    const albCol = computePeriodicAutocorr1D({
+      field: subAlb,
+      mask: subMask,
+      width: subW,
+      height: subH,
+      axis: 'col',
+      lagMin,
+      lagMax,
+      minSignalRms: cfg.minAutocorrSignalRms,
+      minProminence: cfg.minAutocorrProminence,
+    });
+    const rghRow = computePeriodicAutocorr1D({
+      field: subRough,
+      mask: subMask,
+      width: subW,
+      height: subH,
+      axis: 'row',
+      lagMin,
+      lagMax,
+      minSignalRms: cfg.minAutocorrSignalRms * 2,
+      minProminence: cfg.minAutocorrProminence,
+    });
+    const rghCol = computePeriodicAutocorr1D({
+      field: subRough,
+      mask: subMask,
+      width: subW,
+      height: subH,
+      axis: 'col',
+      lagMin,
+      lagMax,
+      minSignalRms: cfg.minAutocorrSignalRms * 2,
+      minProminence: cfg.minAutocorrProminence,
+    });
+
+    const acCandidates = [albRow, albCol, rghRow, rghCol];
+    let bestAc = acCandidates[0];
+    for (let i = 1; i < acCandidates.length; i++) {
+      if (acCandidates[i].peak > bestAc.peak) bestAc = acCandidates[i];
+    }
+
+    // Clear erodedMask for reuse
+    for (const p of erodedCoords) erodedMask[p] = 0;
+
+    metricsByObjectId.set(id, {
+      medianDepthM: round3(medianDepthM),
+      detailHfRms: round3(detailHfRms),
+      detailHfRmsBeauty,
+      detailHfRmsAlbedo,
+      periodicAutocorrPeak: bestAc.peak,
+      periodicAutocorrLagPx: bestAc.lagPx,
+    });
+
+    if (e2Bea.length >= 64 && detailHfRms < cfg.minHfRms) {
+      faults.push({
+        stage: 'LENS',
+        rule: 'MULTI_SCALE_DETAIL_SPECTRUM',
+        status: 'FAIL',
+        mesh: info.mesh,
+        material: info.material,
+        worldPos: info.worldPos,
+        screenSharePct,
+        measured: {
+          detailHfRms,
+          detailHfRmsBeauty,
+          detailHfRmsAlbedo,
+          medianDepthM: round3(medianDepthM),
+          roughnessMedian,
+        },
+        expectedBand: `detailHfRms >= ${cfg.minHfRms}`,
+        bboxPx,
+        physicalCause:
+          `Near/mid rough dielectric "${info.mesh}" (${screenSharePct}% screen, depth=${round3(medianDepthM)}m, rough=${roughnessMedian}) ` +
+          `reads as dead-smooth Gaussian plastic (2-scale Laplacian HF RMS=${detailHfRms} < ${cfg.minHfRms}); ` +
+          'supply high-frequency scanned PBR grain (>= 512 px/m) and heightfield micro-relief.',
+        owner: 'MATERIAL',
+      });
+    } else if (bestAc.peak > cfg.maxPeriodicPeak) {
+      faults.push({
+        stage: 'LENS',
+        rule: 'MULTI_SCALE_DETAIL_SPECTRUM',
+        status: 'FAIL',
+        mesh: info.mesh,
+        material: info.material,
+        worldPos: info.worldPos,
+        screenSharePct,
+        measured: {
+          periodicAutocorrPeak: bestAc.peak,
+          periodicAutocorrLagPx: bestAc.lagPx,
+          detailHfRms,
+          medianDepthM: round3(medianDepthM),
+        },
+        expectedBand: `periodicAutocorrPeak <= ${cfg.maxPeriodicPeak} (lags ${lagMin}..${lagMax}px)`,
+        bboxPx,
+        physicalCause:
+          `Near/mid rough dielectric "${info.mesh}" (${screenSharePct}% screen, depth=${round3(medianDepthM)}m) ` +
+          `exhibits unvaried repeating periodic grid wallpaper (autocorrelation peak=${bestAc.peak} at lag=${bestAc.lagPx}px > ${cfg.maxPeriodicPeak}); ` +
+          'add stochastic per-cell/per-brick anti-tiling offset, hue/roughness jitter, and world-space weathering.',
+        owner: 'MATERIAL',
+      });
+    }
+  }
+
+  return { metricsByObjectId, faults };
+}
+
+export { srgbLumaNormFromLinear };

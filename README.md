@@ -1,10 +1,10 @@
-# `moyu-threejs` — Procedural 3D Scene Library, 60 FPS WebGPU/WebGL2 Runtime & `Datum · Law · Lens` Verification
+# `moyu-threejs` — Procedural 3D Scene Library, 60 FPS WebGPU/WebGL2 Runtime & `Datum · Law · Lens v5` Verification
 
-A Three.js (`three/webgpu` + TSL) 3D environment, automotive, and character library built on **Architecture v4.0** ([`ARCHITECTURE.md`](ARCHITECTURE.md)):
+A Three.js (`three/webgpu` + TSL) 3D environment, automotive, and character library built on **Architecture v5.0** ([`ARCHITECTURE.md`](ARCHITECTURE.md)) and the unified progressive-disclosure skill [`.agents/skills/moyu-scene-studio/SKILL.md`](.agents/skills/moyu-scene-studio/SKILL.md):
 
-- **`Datum · Law · Lens` + `6+2` Asset LookDev Verification** ([`docs/STATIC-VERIFICATION.md`](docs/STATIC-VERIFICATION.md)): pure-Node `< 1s` geometric/structural `Law` verification (`scripts/verify-law.ts`, incl. `360°` horizon closure & camera-invariant baking AST), isolated neutral CIE D65 `6+2` & `3-Bay` asset verification (`scripts/verify-asset-views.ts`), and headless GPU per-`ObjectID` AOV + OKLab boundary-continuity + `+90°` relight `Lens` verification (`scripts/verify-lens.ts`) against `eval/lenses/photoreal.json` and `eval/lenses/anime.json` with 3 full-resolution strips (`strip-clay.png`, `strip-beauty.png`, `strip-honesty.png`) — zero `c = a + b` composite scores.
-- **60 FPS Universal Runtime Core** (`src/runtime/`): 19 style-agnostic WebGPU/WebGL2 acceleration, world coupling & simulation modules (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `AutomotiveStudioIBL`, `BakedContactShadow`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel`, `detMath`).
-- **Reusable Craft & Asset Catalogs**: **37 style operators** (`src/styles/`), **75 procedural materials** (71 LookDev-verified in `src/materials/manifest.json`), **60 promoted modular 3D assets** (`src/assets/manifest.json`), **6 families × 18 MIT normalized `StandardCarRig` vehicles** (`src/assets/vehicles/manifest.json`), and **Character Optics & Rig contracts** (`src/assets/characters/contract/characterRig.ts`).
+- **6-Gate `Datum · Law · Lens v5` + `6+2` Asset Verification** ([`docs/STATIC-VERIFICATION.md`](docs/STATIC-VERIFICATION.md)): pure-Node `< 1s` `Law` verification (`scripts/verify-law.ts`, incl. `360°` horizon closure & camera-invariant baking AST), Gate 2 `#808080` clay lighting hierarchy (`--clay-hierarchy`: `DEPTH_PLANE_VALUE_SEPARATION`, `CAVITY_AND_UNDEREAVE_OCCLUSION`), isolated neutral CIE D65 `6+2` & `3-Bay` asset verification (`scripts/verify-asset-views.ts`), and headless GPU per-`ObjectID` AOV + `MULTI_SCALE_DETAIL_SPECTRUM` (Laplacian detail RMS & `12..48 px` autocorrelation anti-tiling) + OKLab boundary continuity + `+90°` relight verification (`scripts/verify-lens.ts`) against `eval/lenses/photoreal.json` and `eval/lenses/anime.json` — zero `c = a + b` composite scores.
+- **60 FPS Universal Runtime Core** (`src/runtime/`): 21 style-agnostic WebGPU/WebGL2 acceleration, world coupling, sky/atmosphere, roam & simulation modules (`VolumeNoiseLUT`, `StaticShadowBaker`, `StaticMergeProxy`, `AdaptivePostStack`, `DirtyPlanarReflector`, `surfaceNormals`, `contactOcclusion`, `autoContactOcclusion`, `WorldCouplingField`, `CouplingPostStack`, `PhysicalSkyPMREM`, `WinterAtmospherePool`, `FreeRoamController`, `AutomotiveStudioIBL`, `BakedContactShadow`, `VehiclePhysics6DOF`, `VehicleTelemetry`, `ArticulatedRigSolver`, `CharacterRigSolver`, `SimulationKernel`, `detMath`).
+- **Reusable Craft & Asset Catalogs**: **38 style operators** across 5 namespaces (`src/styles/`), **75 procedural materials** (71 LookDev-verified in `src/materials/manifest.json`), **69 modular 3D assets** (60 promoted in `src/assets/manifest.json`), **6 families × 18 MIT normalized `StandardCarRig` vehicles** (`src/assets/vehicles/manifest.json`), and **Character Optics & Rig contracts** (`src/assets/characters/contract/characterRig.ts`).
 - **Standalone Showcases & Koenji Station Twin Tracks**: 10 zero-network `file://` HTML showcases (`dist-showcase/`), an interactive **18-Car Horizon Festival Showroom** (`dist-site/horizon-fleet/`), and shipped JR Chuo Line Koenji Station showcases + `Datum` blueprints for both Anime Ruins (`src/scenes/017-koenji-ruins-anime/`) and Photoreal Golden Hour (`src/scenes/018-koenji-golden-photoreal/`).
 
 Historical v1 documentation is archived byte-exact at [`docs/archive/v1-static-2x2/`](docs/archive/v1-static-2x2/ARCHIVE-NOTE.md).
@@ -15,46 +15,48 @@ Historical v1 documentation is archived byte-exact at [`docs/archive/v1-static-2
 
 ```bash
 npm ci
-npm run typecheck                  # Strict TypeScript check (0 errors)
-npm run verify:law -- --self-test  # Pure-Node Law self-tests (15 fixtures: solids, attachments, 360° closure, camera-invariant AST)
-npm run verify:assets -- --self-test # Headless GPU isolated 6+2 & 3-Bay neutral D65 asset self-tests
-npm run verify:coupling            # Dual-backend WorldCouplingField v2 + CouplingPostStack + Tri-Zone RVT verification
-npm run verify:lens -- --self-test # Headless GPU Lens self-tests (per-ObjectID Photoreal & Anime AOVs + OKLab continuity + Relight +90°)
-npm run verify:static:self-test    # Run full Law + Lens calibration self-test gate
-npm run promote -- --check         # Audit material/asset manifests, files on disk & cross-refs
-npm run verify:skills              # Validate docs, skills, lenses, style ops, Koenji datums & manifests
+npm run typecheck                                        # Strict TypeScript check (0 errors)
+npm run verify:law -- --self-test                        # Pure-Node Law self-tests (<1s)
+npm run verify:assets -- --self-test                     # Isolated 6+2 & 3-Bay neutral D65 asset self-tests
+npm run verify:coupling                                  # Dual-backend WorldCouplingField v2 + CouplingPostStack
+npm run verify:lens -- --self-test                       # Headless GPU Lens v5 self-tests (incl. --clay-hierarchy)
+npm run verify:static:self-test                          # Run full Law + Lens v5 calibration self-test gate
+npm run promote -- --check                               # Audit material/asset manifests, files on disk & cross-refs
+npm run verify:skills                                    # Validate Architecture v5.0 docs, skill, lenses, ops & archives
 
-# Koenji Station Twin Scenes (Law · Lens · 60 FPS Retina Showcase)
+# Koenji Station Twin Scenes (Law · Clay Hierarchy · Lens v5 · 60 FPS Retina Showcase)
 npm run verify:law:017 && npm run verify:lens:017
 npm run verify:law:018 && npm run verify:lens:018
+npx tsx scripts/verify-lens.ts --scene 018-koenji-golden-photoreal --clay-hierarchy
 npm run verify:showcase:017 -- --min-fps-retina 60
 npm run verify:showcase:018 -- --min-fps-retina 60
 
 # Standalone Showcases & 18-Car Fleet Site
-npm run build:showcases            # Build all 10 standalone offline HTML showcases into dist-showcase/
-npm run verify:showcases           # Verify committed R7 showcases over file:// on WebGPU & WebGL2 (720p + Retina 2x)
-npm run build:site:horizon-fleet   # Build 18-car Horizon Festival Showroom into dist-site/horizon-fleet/
-npm run preview:horizon-fleet      # Serve dist-site/horizon-fleet/ locally over HTTP
-npm run verify:horizon-fleet       # Verify 18-car Horizon Fleet Showroom on WebGPU & WebGL2
+npm run build:showcases                                  # Build all 10 standalone offline HTML showcases
+npm run verify:showcases                                 # Verify committed showcases over file:// (WebGPU & WebGL2)
+npm run build:site:horizon-fleet                         # Build 18-car Horizon Festival Showroom
+npm run preview:horizon-fleet                            # Serve dist-site/horizon-fleet/ locally
+npm run verify:horizon-fleet                             # Verify 18-car Horizon Fleet Showroom
 
 # Asset & Reference Utilities
-npm run fetch:refs -- --help       # Reference pack downloader & image header resolution verifier
-npm run gen:car:gt01               # Generate & normalize Blender 5.3 SubD Moyu GT-01 Apex GLB
-npm run gen:car:ferrari-articulated # Generate Level 2 articulated Ferrari 458 Spider GLB + joints.json
-npm run ingest:car -- --help       # Clean-room Car GLB normalizer & StandardCarRig validator
-npm run dev                        # Interactive Vite dev server
+npm run fetch:refs -- --help                             # Reference pack downloader & resolution verifier
+npm run gen:car:gt01                                     # Generate & normalize Blender 5.3 SubD Moyu GT-01 Apex GLB
+npm run gen:car:ferrari-articulated                      # Generate Level 2 articulated Ferrari 458 Spider GLB
+npm run ingest:car -- --help                             # Clean-room Car GLB normalizer & StandardCarRig validator
+npm run dev                                              # Interactive Vite dev server
 ```
 
 ---
 
-## Static Verification (`Datum · Law · Lens` + `6+2` Asset LookDev)
+## Static Verification (`Datum · Law · Lens v5` + `6+2` Asset LookDev)
 
 | Stage | Command | What It Verifies |
 |---|---|---|
-| **`Datum`** | `src/scenes/<id>/datum.json` | Metric gauges (`rail_gauge`, `platform_height`, `safety_rail_height`, `tactile_tile_width`, `canopy_clearance`, `column_bay_spacing`), screened `refs/*.png`, sun angles, calibrated `hero` / `oblique_45` / `ortho_top` cameras. |
-| **`6+2` Assets** | `npm run verify:assets -- --asset <path>` | Isolated neutral CIE D65 8-View (`6+2`) & Tier-2 `3-Bay` tiling gate (`eval/static/assetRig.ts`): `BACK_AND_TOP_DETAIL_PARITY`, `INTRINSIC_D65_ALBEDO_CALIBRATION`, and `MODULAR_3BAY_SEAM_CONTINUITY` (`<= 2 mm`). |
-| **`Law`** | `npm run verify:law -- --scene <id>` | `< 1s` pure Node across 100% of meshes (`checkedMeshes === totalMeshes`): finite topology, `>= 8 mm` closed solid thickness, outward winding, `"ground" \| "rest" \| "anchor"` attachment graph, gauges, Macro/Meso/Micro creases, `OMNIDIRECTIONAL_HORIZON_CLOSURE`, and `NO_CAMERA_DEPENDENT_SCENE_BAKING`. |
-| **`Lens`** | `npm run verify:lens -- --scene <id> --lens <photoreal\|anime>` | Runs `Law` first (lexicographical short-circuit on failure), captures un-aliased 24-bit `ObjectID` (`0` bleed pixels), `Albedo`, `Roughness/Metalness`, `WorldNormal`, `LinearDepth`, `Clay`, `Beauty`, and `Relight (+90°)`, enforces per-`ObjectID` bounds + OKLab `BOUNDARY_COLOR_CONTINUITY` against `eval/lenses/photoreal.json` or `eval/lenses/anime.json`, and writes `strip-clay.png`, `strip-beauty.png`, `strip-honesty.png`. |
+| **`Datum`** | `src/scenes/<id>/datum.json` | Metric gauges, screened `refs/*.png`, sun angles, calibrated `hero` / `oblique_45` / `ortho_top` cameras. |
+| **`Law`** | `npm run verify:law -- --scene <id>` | `< 1s` pure Node across 100% of meshes: finite topology, `>= 8 mm` closed solids, outward winding, `"ground" \| "rest" \| "anchor"` attachments, gauges, 3-scale creases, `OMNIDIRECTIONAL_HORIZON_CLOSURE`, and `NO_CAMERA_DEPENDENT_SCENE_BAKING`. |
+| **`Clay Hierarchy`** | `npx tsx scripts/verify-lens.ts --scene <id> --clay-hierarchy` | Pre-texture `#808080` dielectric clay mode preserving live lights, shadows, `aoNode`, fog, and post: `DEPTH_PLANE_VALUE_SEPARATION`, `CAVITY_AND_UNDEREAVE_OCCLUSION`, and `strip-clay-hierarchy.png`. |
+| **`6+2` Assets** | `npm run verify:assets -- --asset <path>` | Isolated neutral CIE D65 8-View (`6+2`) & Tier-2 `3-Bay` tiling gate (`eval/static/assetRig.ts`): `BACK_AND_TOP_DETAIL_PARITY`, `INTRINSIC_D65_ALBEDO_CALIBRATION`, `MODULAR_3BAY_SEAM_CONTINUITY <= 2 mm`. |
+| **`Lens v5`** | `npm run verify:lens -- --scene <id> --lens <photoreal\|anime>` | Runs `Law` first (short-circuits on failure), enforces per-`ObjectID` optical bounds, `DEPTH_PLANE_VALUE_SEPARATION`, `CAVITY_AND_UNDEREAVE_OCCLUSION`, `MULTI_SCALE_DETAIL_SPECTRUM` (`photoreal`), OKLab `BOUNDARY_COLOR_CONTINUITY`, and `+90°` relight; writes `strip-clay.png`, `strip-beauty.png`, `strip-honesty.png`. |
 
 See [`docs/STATIC-VERIFICATION.md`](docs/STATIC-VERIFICATION.md) for the complete rule catalog and `Fault` JSON schema.
 
@@ -78,7 +80,7 @@ Open any built showcase directly via `file://` (WebGPU by default; append `?back
 
 ---
 
-## Koenji Station Twin Scenes (`2.mp4` Omnidirectional & RVT Coupling)
+## Koenji Station Twin Scenes
 
 | Scene ID | Lens | Blueprint, Showcase & Vetted 1080p Keyframes |
 |---|---|---|
@@ -87,14 +89,14 @@ Open any built showcase directly via `file://` (WebGPU by default; append `?back
 
 ---
 
-## Repository Structure & Skills
+## Repository Structure & Unified Skill
 
-- `ARCHITECTURE.md` — Core Architecture v4.0 (`Datum · Law · Lens`, `6+2` LookDev, runtime, style operators, fault routing, dynamic Tick DAG)
-- `docs/STATIC-VERIFICATION.md` — Static formal verification specification (`Datum`, `Law`, `Lens`, `6+2` Asset Rig)
+- `ARCHITECTURE.md` — Core Architecture v5.0 (`2×2` Matrix, `6-Gate Pipeline`, `Datum · Law · Lens v5`, `6+2` LookDev, fault routing, dynamic Tick DAG)
+- `docs/STATIC-VERIFICATION.md` — Static formal verification specification (`Datum`, `Law`, `Lens v5`, `--clay-hierarchy`, `6+2` Asset Rig)
 - `docs/RESEARCH-LIBRECORSA-PIPELINE.md` — Clean-room MIT automotive physics & Blender SubD pipeline reference
 - `eval/static/` & `eval/lenses/` — Shared static verification types, geometry/AOV/asset-view engines, calibration fixtures, and `photoreal.json` / `anime.json` lens profiles
 - `eval/dynamic/` — Dynamic 4-Domain FSM model checker, STL robustness monitor, and trace signal derivation
-- `src/runtime/` — 19 universal 60 FPS WebGPU/WebGL2 runtime, world coupling & simulation modules
-- `src/styles/` — 37 style-specific TSL & geometry craft operators across 5 style namespaces
-- `src/materials/` & `src/assets/` — 75 materials, 60 promoted modular assets (incl. 7 `jrStation` GLB kits), 18 vehicles, character optics bust, CC0 HDRIs
-- `.agents/skills/` — 5 validated agent skills (`scene-evolution-7r`, `moyu-runtime-perf`, `moyu-library-curator`, `moyu-scene-director`, `moyu-showcase-ship`)
+- `src/runtime/` — 21 universal 60 FPS WebGPU/WebGL2 runtime, coupling, atmosphere, roam & simulation modules
+- `src/styles/` — 38 style-specific TSL & geometry craft operators across 5 namespaces
+- `src/materials/` & `src/assets/` — 75 materials (71 verified), 69 modular assets (60 promoted), 18 vehicles, character optics bust, CC0 HDRIs
+- `.agents/skills/moyu-scene-studio/` — Unified progressive-disclosure skill (`SKILL.md` + 6 gate references `01-datum-greybox.md` .. `06-perf-html-ship.md`)

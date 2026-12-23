@@ -80,6 +80,7 @@ export interface LensFixtureMeta {
   readonly id: string;
   readonly lens: LensId;
   readonly expectPass: boolean;
+  readonly clayHierarchy?: boolean;
   readonly expectRenderBeautyHook?: boolean;
   readonly expectedRules?: ReadonlyArray<{
     rule: string;
@@ -278,6 +279,67 @@ export const LENS_SELF_TEST_FIXTURES: readonly LensFixtureMeta[] = [
       { rule: 'BOUNDARY_COLOR_CONTINUITY', mesh: 'station_back_wall', owner: 'LIGHT' },
     ],
   },
+  // v5 Gate 2 Positive: Neutral #808080 clay hierarchy with Near/Mid/Far depth separation & occluded canopy ceiling
+  {
+    id: 'pos_v5_clay_hierarchy_depth_planes',
+    lens: 'photoreal',
+    clayHierarchy: true,
+    expectPass: true,
+  },
+  // v5 Gate 2 Negative: Flat uniform ambient lighting collapsing Near/Mid/Far depth planes (`DEPTH_PLANE_VALUE_SEPARATION`)
+  {
+    id: 'neg_v5_clay_flat_uniform_lighting',
+    lens: 'photoreal',
+    clayHierarchy: true,
+    expectPass: false,
+    expectedRules: [
+      { rule: 'DEPTH_PLANE_VALUE_SEPARATION', mesh: '<depth_planes>', owner: 'LIGHT' },
+    ],
+  },
+  // v5 Gate 2 Negative: Unoccluded glowing tunnel/canopy ceiling in --clay-hierarchy mode (`CAVITY_AND_UNDEREAVE_OCCLUSION`)
+  {
+    id: 'neg_v5_clay_glowing_tunnel_ceiling',
+    lens: 'photoreal',
+    clayHierarchy: true,
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CAVITY_AND_UNDEREAVE_OCCLUSION', mesh: 'platform_canopy', owner: 'LIGHT' },
+    ],
+  },
+  // v5 Beauty Negative: Unoccluded glowing tunnel/canopy ceiling in full Beauty mode (`CAVITY_AND_UNDEREAVE_OCCLUSION`)
+  {
+    id: 'neg_v5_beauty_glowing_tunnel_ceiling',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'CAVITY_AND_UNDEREAVE_OCCLUSION', mesh: 'platform_canopy', owner: 'LIGHT' },
+    ],
+  },
+  // v5 Full Positive: Crisp multi-scale textured surface passing all v1-v5 rules
+  {
+    id: 'pos_v5_crisp_textured_surface',
+    lens: 'photoreal',
+    expectPass: true,
+    expectRenderBeautyHook: true,
+  },
+  // v5 Full Negative: Dead-smooth Gaussian plastic surface (`MULTI_SCALE_DETAIL_SPECTRUM` HF RMS)
+  {
+    id: 'neg_v5_smooth_gaussian_plastic',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'MULTI_SCALE_DETAIL_SPECTRUM', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
+  // v5 Full Negative: Unvaried periodic brick/tile grid wallpaper (`MULTI_SCALE_DETAIL_SPECTRUM` autocorrelation peak)
+  {
+    id: 'neg_v5_periodic_brick_grid',
+    lens: 'photoreal',
+    expectPass: false,
+    expectedRules: [
+      { rule: 'MULTI_SCALE_DETAIL_SPECTRUM', mesh: 'station_back_wall', owner: 'MATERIAL' },
+    ],
+  },
 ];
 
 export function sunDirectionVector(azimuthDeg: number, elevationDeg: number): THREE.Vector3 {
@@ -425,9 +487,11 @@ function makeStructuredPhotorealDielectricMaterial(opts: {
   const maxAxisN = max(abs(nrm.x), max(abs(nrm.y), abs(nrm.z)));
   const bevelWearMask = float(1).sub(smoothstep(0.74, 0.95, maxAxisN));
 
-  const baseBlend = clamp(nMacro.mul(0.42).add(directionalGrain.mul(0.42)).add(cell.mul(0.16)), 0, 1);
+  const baseBlend = clamp(nMacro.mul(0.36).add(directionalGrain.mul(0.46)).add(cell.mul(0.18)), 0, 1);
   const faceCol = mix(color(opts.hexA), color(opts.hexB), baseBlend);
-  const groovedCol = mix(faceCol, color(opts.groutHex), grooveMask.mul(0.68));
+  const antiTileBreakup = smoothstep(0.22, 0.78, clamp(nMacro.mul(0.55).add(nMicro.mul(0.45)), 0, 1));
+  const weatheredGroove = grooveMask.mul(mix(float(0.14), float(0.42), antiTileBreakup));
+  const groovedCol = mix(faceCol, color(opts.groutHex), weatheredGroove);
   const wornAlbedo = clamp(groovedCol.mul(mix(float(1.0), float(1.16), bevelWearMask)), 0.02, 0.8);
 
   // Chromatic multi-bounce cavity shading in <6cm tight crevices (preserves clean `albedoNode` and colored groove chroma!)
@@ -442,7 +506,7 @@ function makeStructuredPhotorealDielectricMaterial(opts: {
   );
   const baseRough = mix(float(opts.roughLo), float(opts.roughHi), roughContrast);
   const craftedRough = clamp(
-    baseRough.add(grooveMask.mul(0.16)).sub(bevelWearMask.mul(0.14)),
+    baseRough.add(weatheredGroove.mul(0.22)).sub(bevelWearMask.mul(0.14)),
     0.14,
     0.95,
   );
@@ -1750,6 +1814,169 @@ export function buildLensCalibrationFixture(fixtureId: string): BuiltLensScene {
         holeMat.emissiveNode = holeBounce;
         holeMat.userData = { ...wall.material.userData };
         wall.material = holeMat;
+      }
+      return built;
+    }
+
+    case 'pos_v5_clay_hierarchy_depth_planes': {
+      const built = buildPhotorealStationBase(fixtureId);
+      built.scene.fog = new THREE.FogExp2(0x88a0bc, 0.014);
+      built.lights.hemi.color.setHex(0x6b90bf);
+      built.lights.hemi.groundColor.setHex(0x2d3238);
+      built.lights.hemi.intensity = 0.24;
+      built.lights.sun.color.setHex(0xffd28a);
+      built.lights.sun.intensity = 5.4;
+      return built;
+    }
+
+    case 'neg_v5_clay_flat_uniform_lighting': {
+      // Flat uniform ambient lighting, zero directional sun, zero fog, zero AO -> collapsed Near/Mid/Far depth planes
+      const built = buildPhotorealStationBase(fixtureId);
+      built.scene.fog = null;
+      built.scene.environment = null;
+      built.scene.environmentIntensity = 0;
+      built.lights.sun.intensity = 0;
+      built.lights.sun.castShadow = false;
+      built.lights.fill.intensity = 0;
+      built.lights.hemi.color.setHex(0xffffff);
+      built.lights.hemi.groundColor.setHex(0xffffff);
+      built.lights.hemi.intensity = 2.0;
+      built.root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material instanceof MeshStandardNodeMaterial) {
+          const flatMat = obj.material.clone();
+          flatMat.aoNode = null;
+          flatMat.userData = { ...obj.material.userData, aoNode: undefined, overheadOcclusionNode: undefined };
+          obj.material = flatMat;
+        }
+      });
+      return {
+        ...built,
+        setSunAzimuthDeg: () => {
+          built.lights.sun.intensity = 0;
+        },
+        onRelight: undefined,
+        renderBeauty: undefined,
+      };
+    }
+
+    case 'neg_v5_clay_glowing_tunnel_ceiling': {
+      // Unoccluded downward canopy ceiling flooded by strong upward bounce light (ceiling > 0.92 * facade)
+      const built = buildPhotorealStationBase(fixtureId);
+      const canopy = built.root.getObjectByName('platform_canopy');
+      if (canopy instanceof THREE.Mesh && canopy.material instanceof MeshStandardNodeMaterial) {
+        const glowCanopy = canopy.material.clone();
+        glowCanopy.aoNode = null;
+        glowCanopy.userData = { ...canopy.material.userData, aoNode: undefined, overheadOcclusionNode: undefined };
+        canopy.material = glowCanopy;
+      }
+      const upwardBlast = new THREE.DirectionalLight(0xffffff, 5.2);
+      upwardBlast.castShadow = false;
+      upwardBlast.position.set(0, -25, 0);
+      upwardBlast.target.position.set(0, 10, 0);
+      built.scene.add(upwardBlast.target, upwardBlast);
+      built.lights.hemi.color.setHex(0xffffff);
+      built.lights.hemi.groundColor.setHex(0xffffff);
+      built.lights.hemi.intensity = 1.1;
+      built.lights.sun.intensity = 1.4;
+      return {
+        ...built,
+        renderBeauty: undefined,
+      };
+    }
+
+    case 'neg_v5_beauty_glowing_tunnel_ceiling': {
+      // Unoccluded glowing canopy ceiling in full Beauty mode (emissive boost strictly on downward faces)
+      const built = buildPhotorealStationBase(fixtureId);
+      const canopy = built.root.getObjectByName('platform_canopy');
+      if (canopy instanceof THREE.Mesh && canopy.material instanceof MeshStandardNodeMaterial) {
+        const glowMat = canopy.material.clone();
+        glowMat.name = 'glowing_tunnel_ceiling_mat';
+        const isDownward = smoothstep(-0.25, -0.55, normalWorld.y);
+        glowMat.aoNode = float(1.0);
+        glowMat.emissiveNode = vec3(0.55, 0.55, 0.55).mul(isDownward);
+        glowMat.userData = { ...canopy.material.userData };
+        canopy.material = glowMat;
+      }
+      return built;
+    }
+
+    case 'pos_v5_crisp_textured_surface': {
+      const built = buildPhotorealStationBase(fixtureId);
+      built.scene.fog = new THREE.FogExp2(0xc8d2df, 0.0085);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh) {
+        const crispWall = makeStructuredPhotorealDielectricMaterial({
+          name: 'pbr_crisp_stochastic_concrete_wall',
+          hexA: 0x6f6a62,
+          hexB: 0xb2aba0,
+          groutHex: 0x4b4741,
+          roughLo: 0.48,
+          roughHi: 0.88,
+          gridAxis: 'yz-courses',
+          pitchA: 0.92,
+          pitchB: 1.78,
+          freq: 1.95,
+          bumpAmp: 0.85,
+          aoNode: built.aoNode,
+          bounceIrradianceNode: buildStationRadiometricBounceNode(
+            uniform(sunDirectionVector(built.datum.sun.azimuthDeg, built.datum.sun.elevationDeg)),
+            built.aoNode,
+          ),
+        });
+        const grain = clamp(lutFbm(positionWorld.mul(14.5), 3).mul(0.5).add(0.5), 0, 1);
+        const origAlb = (crispWall.userData.albedoNode as Node<'vec3'>) ?? color(0x8c877f);
+        const grainedAlb = clamp(origAlb.mul(mix(float(0.84), float(1.16), grain)), 0.02, 0.8);
+        crispWall.colorNode = grainedAlb.mul(mix(vec3(0.62, 0.56, 0.46), vec3(1, 1, 1), smoothstep(0.18, 0.72, built.aoNode)));
+        crispWall.userData.albedoNode = grainedAlb;
+        wall.material = crispWall;
+      }
+      return built;
+    }
+
+    case 'neg_v5_smooth_gaussian_plastic': {
+      // Near/mid rough dielectric with ultra-smooth low-frequency gradient & zero micro-grain/relief
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh) {
+        const smoothMat = new MeshStandardNodeMaterial({ name: 'smooth_gaussian_plastic_wall' });
+        const smoothGrad = smoothstep(-5.5, 5.5, positionWorld.z);
+        const smoothAlb = mix(color(0x86837d), color(0xa09c96), smoothGrad);
+        smoothMat.colorNode = smoothAlb.mul(mix(vec3(0.62, 0.56, 0.46), vec3(1, 1, 1), smoothstep(0.18, 0.72, built.aoNode)));
+        smoothMat.userData.albedoNode = smoothAlb;
+        const smoothRough = mix(float(0.56), float(0.76), smoothGrad);
+        smoothMat.roughnessNode = smoothRough;
+        smoothMat.userData.roughnessNode = smoothRough;
+        smoothMat.metalnessNode = float(0.0);
+        smoothMat.aoNode = built.aoNode;
+        smoothMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+        wall.material = smoothMat;
+      }
+      return built;
+    }
+
+    case 'neg_v5_periodic_brick_grid': {
+      // Sharp repeating periodic vertical brick/stripe wallpaper (~24px screen period at station_back_wall) with zero stochastic variation
+      const built = buildPhotorealStationBase(fixtureId);
+      const wall = built.root.getObjectByName('station_back_wall');
+      if (wall instanceof THREE.Mesh) {
+        const gridMat = new MeshStandardNodeMaterial({ name: 'periodic_brick_grid_wallpaper' });
+        const p = positionWorld;
+        const cycleZ = fract(p.z.div(0.28));
+        const cycleY = fract(p.y.div(0.26));
+        const mortarZ = float(1).sub(smoothstep(0.08, 0.14, min(cycleZ, float(1).sub(cycleZ))));
+        const mortarY = float(1).sub(smoothstep(0.08, 0.14, min(cycleY, float(1).sub(cycleY))));
+        const mortarMask = max(mortarZ, mortarY);
+        const gridAlb = mix(color(0xa86b54), color(0x4c4842), mortarMask);
+        gridMat.colorNode = gridAlb.mul(mix(vec3(0.62, 0.56, 0.46), vec3(1, 1, 1), smoothstep(0.18, 0.72, built.aoNode)));
+        gridMat.userData.albedoNode = gridAlb;
+        const gridRough = mix(float(0.58), float(0.88), mortarMask);
+        gridMat.roughnessNode = gridRough;
+        gridMat.userData.roughnessNode = gridRough;
+        gridMat.metalnessNode = float(0.0);
+        gridMat.aoNode = built.aoNode;
+        gridMat.normalNode = bumpNormal(float(1).sub(mortarMask).mul(0.012), 0.75);
+        gridMat.userData.opticalClass = 'dielectric' satisfies OpticalClass;
+        wall.material = gridMat;
       }
       return built;
     }

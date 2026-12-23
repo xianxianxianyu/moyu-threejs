@@ -82,6 +82,35 @@
     "minNearOverMidBounceRatio": 0.8,
     "minBounceDeficit": 0.004
   },
+  "depthPlaneSeparation": {
+    "enabled": true,
+    "nearMaxM": 22,
+    "midMaxM": 85,
+    "minBandPixelShare": 0.04,
+    "minBandLumaSpread": 0.032,
+    "minContrastDecay": 1.3,
+    "minReferenceContrast": 0.035
+  },
+  "cavityOcclusion": {
+    "enabled": true,
+    "ceilingNormalYMax": -0.45,
+    "facadeNormalYMin": -0.15,
+    "minCeilingPixelShare": 0.003,
+    "minFacadePixelShare": 0.01,
+    "maxCeilingToFacadeRatio": 0.92
+  },
+  "multiScaleDetailSpectrum": {
+    "enabled": true,
+    "minScreenShare": 0.015,
+    "minRoughnessMedian": 0.48,
+    "maxMedianDepthM": 35,
+    "erodePx": 3,
+    "minHfRms": 0.004,
+    "periodicLagRangePx": [12, 48],
+    "maxPeriodicPeak": 0.58,
+    "minAutocorrSignalRms": 0.004,
+    "minAutocorrProminence": 0.08
+  },
   "relight": {
     "azimuthDeltaDeg": 90,
     "maxBlackCrushShare": 0.02,
