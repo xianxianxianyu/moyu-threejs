@@ -187,6 +187,7 @@ export {
 export {
   buildWorldCouplingField,
   sampleWorldCouplingField,
+  sampleOverheadSkyOcclusion,
   applyPhotorealMatterCoupling,
   applyAnimeWatercolorCoupling,
   wireMaterialToWorldCouplingField,
@@ -195,6 +196,7 @@ export {
   computeTwoBodyColoredContactAO,
   type ContactCouplingMode,
   type WorldCouplingFieldOptions,
+  type OverheadSkyOcclusionOptions,
   type WorldCouplingFieldBounds,
   type WorldCouplingFieldStats,
   type WorldCouplingFieldUniforms,
@@ -208,6 +210,21 @@ export {
 } from './WorldCouplingField';
 
 export {
+  createCloudGoboUniforms,
+  updateCloudGobo,
+  sampleCloudGobo,
+  type CloudGoboConfig,
+  type CloudGoboUniforms,
+} from './cloudGoboLight';
+
+export {
+  parallaxRelief,
+  type ParallaxHeightChannel,
+  type ParallaxReliefOptions,
+  type ParallaxReliefResult,
+} from './parallaxRelief';
+
+export {
   CouplingPostStack,
   createCouplingPostStack,
   createCouplingRenderBeauty,
@@ -219,7 +236,10 @@ export {
   type AnimeKuwaharaConfig,
   type AnimeWatercolorEdgeConfig,
   type AnimeLightWrapConfig,
+  type StratifiedMistBandConfig,
+  type StratifiedMistConfig,
   type CouplingPostStackOptions,
+  type CouplingPostConfig,
 } from './CouplingPostStack';
 
 export {

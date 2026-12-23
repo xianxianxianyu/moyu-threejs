@@ -12,6 +12,7 @@ import {
   type NodeFrame,
   type PassNode,
   type TextureNode,
+  type UniformNode,
   type WebGPURenderer,
 } from 'three/webgpu';
 import {
@@ -191,6 +192,46 @@ export interface AnimeLightWrapConfig {
   readonly tint?: string;
 }
 
+/** Single elevation slab contributing to {@link StratifiedMistConfig}. */
+export interface StratifiedMistBandConfig {
+  /** World-space bottom elevation of the mist slab in meters. */
+  readonly baseY: number;
+  /** World-space top elevation of the mist slab in meters. */
+  readonly topY: number;
+  /** Optical extinction density coefficient (1/m). */
+  readonly density: number;
+  /** Linear/sRGB tint color (`THREE.ColorRepresentation`). */
+  readonly color: string | number;
+}
+
+/**
+ * Height-stratified volumetric ground mist, Henyey-Greenstein forward Mie sun scatter,
+ * and distant aerial perspective haze evaluated inline at full resolution (zero extra RT).
+ */
+export interface StratifiedMistConfig {
+  readonly enabled?: boolean;
+  /** Up to 3 world-space elevation mist bands (moat mist, courtyard veil, upper spindrift). */
+  readonly bands?: ReadonlyArray<StratifiedMistBandConfig>;
+  /** World-space unit direction pointing toward the sun (auto-detected from scene DirectionalLight when omitted). */
+  readonly sunDir?: readonly [number, number, number];
+  /** Henyey-Greenstein scattering anisotropy `g` (`[0, 0.92]`, default `0.62`). */
+  readonly mieG?: number;
+  /** Forward Mie solar scatter intensity (default `0.28`). */
+  readonly mieStrength?: number;
+  /** Distance (meters) where distant aerial perspective haze begins (default `38`). */
+  readonly aerialStartM?: number;
+  /** Maximum opacity reached by distant aerial perspective haze (`[0, 1]`, default `0.52`). */
+  readonly aerialMaxOpacity?: number;
+  /** Optional override for forward Mie solar tint (auto-detected from scene DirectionalLight when omitted). */
+  readonly sunColor?: string | number;
+  /** Optional tint for distant aerial perspective haze (default `'#b9c7dc'`). */
+  readonly aerialColor?: string | number;
+  /** Effective integration distance (meters) used for cleared sky pixels (default `140`). */
+  readonly skyDistanceM?: number;
+  /** Near-camera soft ramp (meters) preventing fog pop on close foreground props (default `1.2`). */
+  readonly nearFadeStartM?: number;
+}
+
 export interface CouplingPostStackOptions {
   readonly mode: CouplingPostMode;
   readonly enabled?: boolean;
@@ -209,7 +250,12 @@ export interface CouplingPostStackOptions {
   readonly kuwahara?: AnimeKuwaharaConfig;
   readonly watercolorEdge?: AnimeWatercolorEdgeConfig;
   readonly lightWrap?: AnimeLightWrapConfig;
+  // Shared optional atmosphere
+  readonly stratifiedMist?: StratifiedMistConfig;
 }
+
+/** Alias of {@link CouplingPostStackOptions}. */
+export type CouplingPostConfig = CouplingPostStackOptions;
 
 const _quadMesh = new QuadMesh(new NodeMaterial());
 const _drawSize = new THREE.Vector2();
@@ -1887,6 +1933,174 @@ class AnimeKomorebiLightWrapNode extends Node {
   }
 }
 
+interface StratifiedMistRig {
+  readonly nearU: UniformNode<'float', number>;
+  readonly farU: UniformNode<'float', number>;
+  readonly projInvU: UniformNode<'mat4', THREE.Matrix4>;
+  readonly camWorldU: UniformNode<'mat4', THREE.Matrix4>;
+  readonly invViewProjU: UniformNode<'mat4', THREE.Matrix4>;
+  readonly camPosU: UniformNode<'vec3', THREE.Vector3>;
+  readonly sunDirU: UniformNode<'vec3', THREE.Vector3>;
+  readonly sunColorU: UniformNode<'vec3', THREE.Vector3>;
+  readonly mieGU: UniformNode<'float', number>;
+  readonly mieStrengthU: UniformNode<'float', number>;
+  readonly aerialStartU: UniformNode<'float', number>;
+  readonly aerialMaxOpacityU: UniformNode<'float', number>;
+  readonly aerialColorU: UniformNode<'vec3', THREE.Vector3>;
+  readonly skyDistU: UniformNode<'float', number>;
+  readonly nearFadeStartU: UniformNode<'float', number>;
+  readonly bandParams: ReadonlyArray<UniformNode<'vec4', THREE.Vector4>>;
+  readonly bandColors: ReadonlyArray<UniformNode<'vec3', THREE.Vector3>>;
+  readonly hasExplicitSunDir: boolean;
+  readonly hasExplicitSunColor: boolean;
+}
+
+const DEFAULT_MIST_BANDS: ReadonlyArray<StratifiedMistBandConfig> = [
+  { baseY: -1.5, topY: 2.5, density: 0.045, color: '#8ca9c4' },
+  { baseY: 2.5, topY: 8.5, density: 0.012, color: '#c9c0b0' },
+  { baseY: 8.5, topY: 18.0, density: 0.005, color: '#dce0e6' },
+];
+
+function createStratifiedMistRig(cfg: StratifiedMistConfig): StratifiedMistRig {
+  const inputBands = cfg.bands && cfg.bands.length > 0 ? cfg.bands : DEFAULT_MIST_BANDS;
+  const bandParams: Array<UniformNode<'vec4', THREE.Vector4>> = [];
+  const bandColors: Array<UniformNode<'vec3', THREE.Vector3>> = [];
+
+  for (let i = 0; i < 3; i++) {
+    const b = inputBands[i];
+    if (b) {
+      const baseY = b.baseY;
+      const topY = Math.max(baseY + 0.1, b.topY);
+      const span = topY - baseY;
+      const density = Math.max(0, b.density);
+      bandParams.push(uniform(new THREE.Vector4(baseY, topY, density, 1 / span)));
+      bandColors.push(uniform(colorToVec3(b.color)));
+    } else {
+      bandParams.push(uniform(new THREE.Vector4(0, 1, 0, 1)));
+      bandColors.push(uniform(new THREE.Vector3(0, 0, 0)));
+    }
+  }
+
+  const sunVec = new THREE.Vector3(0.45, 0.36, 0.82).normalize();
+  const hasExplicitSunDir = cfg.sunDir !== undefined;
+  if (cfg.sunDir) {
+    sunVec.set(cfg.sunDir[0], cfg.sunDir[1], cfg.sunDir[2]);
+    if (sunVec.lengthSq() > 1e-8) sunVec.normalize();
+    else sunVec.set(0.45, 0.36, 0.82).normalize();
+  }
+
+  const hasExplicitSunColor = cfg.sunColor !== undefined;
+  const sunCol = hasExplicitSunColor ? colorToVec3(cfg.sunColor!) : colorToVec3('#ffd6a2');
+
+  return {
+    nearU: uniform(0.1),
+    farU: uniform(500),
+    projInvU: uniform(new THREE.Matrix4()),
+    camWorldU: uniform(new THREE.Matrix4()),
+    invViewProjU: uniform(new THREE.Matrix4()),
+    camPosU: uniform(new THREE.Vector3()),
+    sunDirU: uniform(sunVec),
+    sunColorU: uniform(sunCol),
+    mieGU: uniform(THREE.MathUtils.clamp(cfg.mieG ?? 0.62, 0.0, 0.92)),
+    mieStrengthU: uniform(Math.max(0, cfg.mieStrength ?? 0.28)),
+    aerialStartU: uniform(Math.max(0, cfg.aerialStartM ?? 38)),
+    aerialMaxOpacityU: uniform(THREE.MathUtils.clamp(cfg.aerialMaxOpacity ?? 0.52, 0.0, 0.95)),
+    aerialColorU: uniform(colorToVec3(cfg.aerialColor ?? '#b9c7dc')),
+    skyDistU: uniform(Math.max(10, cfg.skyDistanceM ?? 140)),
+    nearFadeStartU: uniform(Math.max(0.05, cfg.nearFadeStartM ?? 1.2)),
+    bandParams,
+    bandColors,
+    hasExplicitSunDir,
+    hasExplicitSunColor,
+  };
+}
+
+function applyStratifiedMist(c: V3, depthNode: TextureNode, rig: StratifiedMistRig): V3 {
+  const mistFn = Fn(([colIn]: [V3]) => {
+    const dRaw = depthNode.sample(screenUV).r;
+    const dCenter = projectionDepth(dRaw, rig.nearU, rig.farU);
+    const isSky = isBackgroundDepth(dCenter);
+
+    const rayView = getViewPosition(screenUV, float(0.5), rig.projInvU);
+    const rayWorldPt = rig.camWorldU.mul(vec4(rayView, 1.0)).xyz;
+    const rayDir = safeNormalize3(rayWorldPt.sub(rig.camPosU));
+
+    const viewPos = getViewPosition(screenUV, dCenter, rig.projInvU);
+    const geomDist = clamp(length(viewPos), float(0.0), rig.farU);
+    const linearDist = isSky.select(min(rig.skyDistU, rig.farU), geomDist);
+
+    const safeDirY = abs(rayDir.y).greaterThan(1e-4).select(rayDir.y, float(1e-4));
+
+    const integrateBand = (params: UniformNode<'vec4', THREE.Vector4>): F => {
+      const baseY = params.x;
+      const topY = params.y;
+      const density = params.z;
+      const span = max(topY.sub(baseY), float(0.1));
+      const yLo = baseY.sub(span.mul(0.08));
+      const yHi = topY;
+
+      const tA = yLo.sub(rig.camPosU.y).div(safeDirY);
+      const tB = yHi.sub(rig.camPosU.y).div(safeDirY);
+      const tLo = clamp(min(tA, tB), float(0.0), linearDist);
+      const tHi = clamp(max(tA, tB), float(0.0), linearDist);
+      const segLen = max(float(0.0), tHi.sub(tLo));
+
+      const midpoints = [0.125, 0.375, 0.625, 0.875];
+      let tauSum: F = float(0.0);
+      for (let m = 0; m < midpoints.length; m++) {
+        const ti = mix(tLo, tHi, float(midpoints[m]));
+        const yi = rig.camPosU.y.add(rayDir.y.mul(ti));
+        const wi = smoothstep(yLo, baseY.add(span.mul(0.14)), yi).mul(
+          float(1.0).sub(smoothstep(baseY.add(span.mul(0.32)), yHi, yi)),
+        );
+        const nearFade = smoothstep(float(0.0), rig.nearFadeStartU, ti);
+        tauSum = tauSum.add(wi.mul(nearFade));
+      }
+      return tauSum.mul(segLen.mul(0.25)).mul(density);
+    };
+
+    const tau0 = integrateBand(rig.bandParams[0]);
+    const tau1 = integrateBand(rig.bandParams[1]);
+    const tau2 = integrateBand(rig.bandParams[2]);
+
+    const tauMist = tau0.add(tau1).add(tau2);
+    const bandColAcc = rig.bandColors[0]
+      .mul(tau0)
+      .add(rig.bandColors[1].mul(tau1))
+      .add(rig.bandColors[2].mul(tau2));
+    const mistBaseCol = bandColAcc.div(max(tauMist, float(1e-4)));
+    const tMist = exp(tauMist.negate());
+    const mistOpacity = clamp(float(1.0).sub(tMist), 0.0, 0.96);
+
+    const aerialDist = max(float(0.0), linearDist.sub(rig.aerialStartU));
+    const skyHorizonMask = exp(max(float(0.0), rayDir.y).mul(-5.5));
+    const aerialScale = isSky.select(skyHorizonMask, float(1.0));
+    const aerialOpacity = float(1.0)
+      .sub(exp(aerialDist.negate().mul(0.014)))
+      .mul(rig.aerialMaxOpacityU)
+      .mul(aerialScale);
+
+    const cosTheta = clamp(dot(rayDir, rig.sunDirU), -1.0, 1.0);
+    const g = clamp(rig.mieGU, 0.0, 0.92);
+    const g2 = g.mul(g);
+    const denom = max(float(0.08), float(1.0).add(g2).sub(g.mul(2.0).mul(cosTheta)));
+    const hgNorm = float(1.0).sub(g2).div(denom.mul(sqrt(denom)).mul(4.0 * Math.PI));
+    const mieGlow = rig.sunColorU.mul(hgNorm.mul(2.5).mul(rig.mieStrengthU));
+
+    const transmittance = tMist.mul(float(1.0).sub(aerialOpacity));
+    const totalOpacity = clamp(float(1.0).sub(transmittance), 0.0, 0.97);
+    const rawInScatter = mistBaseCol
+      .mul(mistOpacity)
+      .add(rig.aerialColorU.mul(tMist.mul(aerialOpacity)))
+      .add(mieGlow.mul(totalOpacity));
+    const inScatter = softKneeHdr(rawInScatter, 1.5, 3.2);
+
+    return colIn.mul(transmittance).add(inScatter);
+  });
+
+  return mistFn(c);
+}
+
 /**
  * Dual-Backend Cross-Boundary Coupling Post-Processing Stack (`>= 60 FPS` Native Retina `2880x1800` on WebGPU & WebGL2).
  *
@@ -1906,6 +2120,7 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
   private readonly toggleMode: 'bypass' | 'blend';
   private readonly enabledUniform = uniform(1);
   private readonly disposableNodes: Array<{ dispose(): void }> = [];
+  private readonly mistRig: StratifiedMistRig | null;
   private _enabled: boolean;
 
   constructor(
@@ -1926,6 +2141,10 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
     const bloomCfg = opts.bloom ?? {};
     const aaMode = opts.aa ?? 'smaa';
     const stages: string[] = ['mrt(output,normal+rough,emissive+metal)'];
+    this.mistRig =
+      opts.stratifiedMist !== undefined && opts.stratifiedMist.enabled !== false
+        ? createStratifiedMistRig(opts.stratifiedMist)
+        : null;
 
     const scenePass = pass(scene, camera);
     scenePass.setMRT(
@@ -1995,6 +2214,11 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
         stages.push('godrays');
       }
 
+      if (this.mistRig) {
+        c = applyStratifiedMist(c, depth, this.mistRig);
+        stages.push('stratified-mist');
+      }
+
       if (bloomCfg.enabled !== false) {
         // Read MRT glow + raw MRT beauty highlights directly so BloomNode's 0.35x pass never re-evaluates upstream composite nodes
         const hiSpec = max(vec3(0, 0, 0), color.rgb.sub(vec3(1.35, 1.35, 1.35))).mul(0.35);
@@ -2061,6 +2285,11 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
         c = c.add(wrapPass.getTextureNode().rgb);
         this.disposableNodes.push(wrapPass);
         stages.push('light-wrap(komorebi)');
+      }
+
+      if (this.mistRig) {
+        c = applyStratifiedMist(c, depth, this.mistRig);
+        stages.push('stratified-mist');
       }
 
       if (bloomCfg.enabled !== false) {
@@ -2161,6 +2390,51 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
 
     this.pipeline = pipeline;
     this.stages = stages;
+    this.updateCamera(camera);
+  }
+
+  /**
+   * Synchronize camera-dependent post uniforms (such as `stratifiedMist` inverse view-projection
+   * reconstruction matrices and directional light sun vector). Called automatically inside `render()`.
+   */
+  updateCamera(camera?: THREE.Camera): void {
+    const rig = this.mistRig;
+    if (!rig) return;
+
+    const cam = camera ?? this.camera;
+    cam.updateMatrixWorld();
+    const pCam = cam as THREE.PerspectiveCamera;
+    rig.nearU.value = typeof pCam.near === 'number' ? pCam.near : 0.1;
+    rig.farU.value = typeof pCam.far === 'number' ? pCam.far : 500;
+
+    const pInv = cam.projectionMatrixInverse;
+    if (Math.abs(pInv.determinant()) > 1e-12) {
+      rig.projInvU.value.copy(pInv);
+    } else {
+      rig.projInvU.value.copy(cam.projectionMatrix).invert();
+    }
+    rig.camWorldU.value.copy(cam.matrixWorld);
+    rig.invViewProjU.value.multiplyMatrices(cam.matrixWorld, rig.projInvU.value);
+    rig.camPosU.value.setFromMatrixPosition(cam.matrixWorld);
+
+    if (!rig.hasExplicitSunDir || !rig.hasExplicitSunColor) {
+      let bestIntensity = -1;
+      this.scene.traverse((obj) => {
+        if (obj instanceof THREE.DirectionalLight && obj.visible && obj.intensity > bestIntensity) {
+          bestIntensity = obj.intensity;
+          if (!rig.hasExplicitSunDir) {
+            _sunScratchTarget.setFromMatrixPosition(obj.target.matrixWorld);
+            _sunScratchDir.setFromMatrixPosition(obj.matrixWorld).sub(_sunScratchTarget);
+            if (_sunScratchDir.lengthSq() > 1e-8) {
+              rig.sunDirU.value.copy(_sunScratchDir.normalize());
+            }
+          }
+          if (!rig.hasExplicitSunColor) {
+            rig.sunColorU.value.set(obj.color.r, obj.color.g, obj.color.b);
+          }
+        }
+      });
+    }
   }
 
   get enabled(): boolean {
@@ -2173,6 +2447,7 @@ export class CouplingPostStack implements AdaptivePostStackHandle {
   }
 
   render(): void {
+    this.updateCamera(this.camera);
     if (this.toggleMode === 'bypass' && !this._enabled) {
       this.renderer.render(this.scene, this.camera);
     } else {
