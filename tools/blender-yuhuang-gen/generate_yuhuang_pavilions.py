@@ -329,10 +329,19 @@ def generate_yuhuang_trimsheet(out_dir: str) -> dict[str, object]:
         "normal": os.path.join(out_dir, "yh-timber-trim-normal.png"),
         "orm": os.path.join(out_dir, "yh-timber-trim-orm.png"),
     }
+    Image.fromarray(albedo_u8, mode="RGB").quantize(
+        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+    ).save(paths["albedo"], format="PNG", optimize=True, compress_level=9)
+    Image.fromarray((normal_u8 & 0xFC), mode="RGB").save(
+        paths["normal"], format="PNG", optimize=True, compress_level=9
+    )
+    Image.fromarray(orm_u8, mode="RGB").quantize(
+        colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+    ).save(paths["orm"], format="PNG", optimize=True, compress_level=9)
     sizes = {
-        "yh-timber-trim-albedo.png": _encode_png_rgb8(albedo_u8, paths["albedo"]),
-        "yh-timber-trim-normal.png": _encode_png_rgb8(normal_u8, paths["normal"]),
-        "yh-timber-trim-orm.png": _encode_png_rgb8(orm_u8, paths["orm"]),
+        "yh-timber-trim-albedo.png": os.path.getsize(paths["albedo"]),
+        "yh-timber-trim-normal.png": os.path.getsize(paths["normal"]),
+        "yh-timber-trim-orm.png": os.path.getsize(paths["orm"]),
     }
 
     total_mb = sum(sizes.values()) / (1024.0 * 1024.0)

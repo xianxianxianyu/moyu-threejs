@@ -2,11 +2,11 @@
   "blenderVersion": "5.3.1",
   "trimsheet": {
     "sizesBytes": {
-      "yh-timber-trim-albedo.png": 221293,
-      "yh-timber-trim-normal.png": 115462,
-      "yh-timber-trim-orm.png": 171079
+      "yh-timber-trim-albedo.png": 181357,
+      "yh-timber-trim-normal.png": 58818,
+      "yh-timber-trim-orm.png": 150385
     },
-    "totalMB": 0.484,
+    "totalMB": 0.372,
     "minChannelSRGB": 63,
     "bands": {
       "roof_grey_tile": {
@@ -41,16 +41,16 @@
       }
     }
   },
-  "totalTriangles": 164932,
-  "totalVertices": 89596,
+  "totalTriangles": 202304,
+  "totalVertices": 109731,
   "totalOpenEdges": 0,
-  "totalSizeBytes": 12408608,
+  "totalSizeBytes": 13438396,
   "modules": [
     {
       "module": "yh-main-pavilion.glb",
-      "meshCount": 12,
-      "vertices": 49808,
-      "triangles": 91464,
+      "meshCount": 14,
+      "vertices": 59932,
+      "triangles": 110052,
       "realDimsGltf": [
         21.559,
         17.941,
@@ -62,11 +62,11 @@
       "meshes": [
         {
           "mesh": "main_pavilion_bluestone_plinth",
-          "tris": 3716,
-          "areaM2": 2691.54,
+          "tris": 4388,
+          "areaM2": 2696.739,
           "minDimMm": 10637.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 0.773
+          "bevelCreaseMPerM2": 0.803
         },
         {
           "mesh": "main_pavilion_iron_bell",
@@ -133,12 +133,28 @@
           "bevelCreaseMPerM2": 2.131
         },
         {
-          "mesh": "main_pavilion_timber_crimson",
-          "tris": 25604,
-          "areaM2": 988.601,
-          "minDimMm": 11350.3,
+          "mesh": "main_pavilion_snow_icicle",
+          "tris": 4672,
+          "areaM2": 2.206,
+          "minDimMm": 11016.3,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 9.756
+          "bevelCreaseMPerM2": 102.775
+        },
+        {
+          "mesh": "main_pavilion_snow_shell",
+          "tris": 7924,
+          "areaM2": 1253.665,
+          "minDimMm": 13402.4,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.053
+        },
+        {
+          "mesh": "main_pavilion_timber_crimson",
+          "tris": 30924,
+          "areaM2": 1048.801,
+          "minDimMm": 13795.8,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 10.839
         },
         {
           "mesh": "main_pavilion_timber_plank",
@@ -158,8 +174,8 @@
         }
       ],
       "file": "yh-main-pavilion.glb",
-      "sizeBytes": 5820980,
-      "sizeKB": 5684.6,
+      "sizeBytes": 6499272,
+      "sizeKB": 6346.9,
       "clearanceChecks": {
         "ground_south_veranda": {
           "boxMin": [
@@ -277,9 +293,9 @@
     },
     {
       "module": "yh-bell-drum-tower.glb",
-      "meshCount": 12,
-      "vertices": 16710,
-      "triangles": 30892,
+      "meshCount": 14,
+      "vertices": 21756,
+      "triangles": 40296,
       "realDimsGltf": [
         7.309,
         9.075,
@@ -291,11 +307,11 @@
       "meshes": [
         {
           "mesh": "bell_drum_bluestone_plinth",
-          "tris": 2608,
-          "areaM2": 378.026,
+          "tris": 3280,
+          "areaM2": 382.262,
           "minDimMm": 1412.5,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.072
+          "bevelCreaseMPerM2": 2.257
         },
         {
           "mesh": "bell_drum_bronze_bell",
@@ -362,12 +378,28 @@
           "bevelCreaseMPerM2": 2.706
         },
         {
-          "mesh": "bell_drum_timber_crimson",
-          "tris": 6124,
-          "areaM2": 113.296,
-          "minDimMm": 4110.0,
+          "mesh": "bell_drum_snow_icicle",
+          "tris": 3136,
+          "areaM2": 1.49,
+          "minDimMm": 3814.6,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 15.684
+          "bevelCreaseMPerM2": 103.013
+        },
+        {
+          "mesh": "bell_drum_snow_shell",
+          "tris": 4156,
+          "areaM2": 190.98,
+          "minDimMm": 5154.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.327
+        },
+        {
+          "mesh": "bell_drum_timber_crimson",
+          "tris": 7564,
+          "areaM2": 120.607,
+          "minDimMm": 6217.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 16.411
         },
         {
           "mesh": "bell_drum_timber_plank",
@@ -387,15 +419,15 @@
         }
       ],
       "file": "yh-bell-drum-tower.glb",
-      "sizeBytes": 2266484,
-      "sizeKB": 2213.4,
+      "sizeBytes": 2550032,
+      "sizeKB": 2490.3,
       "clearanceChecks": {}
     },
     {
       "module": "yh-tianwang-hall.glb",
-      "meshCount": 11,
-      "vertices": 9638,
-      "triangles": 17776,
+      "meshCount": 13,
+      "vertices": 11780,
+      "triangles": 21820,
       "realDimsGltf": [
         13.4,
         7.66,
@@ -403,15 +435,15 @@
       ],
       "minYGltf": 0.0,
       "totalOpenEdges": 0,
-      "minBevelCreaseMPerM2": 0.962,
+      "minBevelCreaseMPerM2": 0.899,
       "meshes": [
         {
           "mesh": "tianwang_hall_bluestone_plinth",
-          "tris": 3564,
-          "areaM2": 993.818,
+          "tris": 4236,
+          "areaM2": 997.731,
           "minDimMm": 1985.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.411
+          "bevelCreaseMPerM2": 1.482
         },
         {
           "mesh": "tianwang_hall_iron_bell",
@@ -470,12 +502,28 @@
           "bevelCreaseMPerM2": 1.753
         },
         {
-          "mesh": "tianwang_hall_timber_crimson",
-          "tris": 3640,
-          "areaM2": 98.25,
-          "minDimMm": 3520.0,
+          "mesh": "tianwang_hall_snow_icicle",
+          "tris": 960,
+          "areaM2": 0.456,
+          "minDimMm": 395.1,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 13.891
+          "bevelCreaseMPerM2": 107.301
+        },
+        {
+          "mesh": "tianwang_hall_snow_shell",
+          "tris": 1692,
+          "areaM2": 271.27,
+          "minDimMm": 2871.5,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 0.899
+        },
+        {
+          "mesh": "tianwang_hall_timber_crimson",
+          "tris": 4360,
+          "areaM2": 106.563,
+          "minDimMm": 3869.6,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.042
         },
         {
           "mesh": "tianwang_hall_timber_plank",
@@ -495,8 +543,8 @@
         }
       ],
       "file": "yh-tianwang-hall.glb",
-      "sizeBytes": 1650984,
-      "sizeKB": 1612.3,
+      "sizeBytes": 1717616,
+      "sizeKB": 1677.4,
       "clearanceChecks": {
         "central_pass_through_bay": {
           "boxMin": [
@@ -516,25 +564,25 @@
     },
     {
       "module": "yh-side-hall.glb",
-      "meshCount": 10,
-      "vertices": 8262,
-      "triangles": 15228,
+      "meshCount": 12,
+      "vertices": 10198,
+      "triangles": 18888,
       "realDimsGltf": [
         11.8,
         6.385,
-        7.18
+        7.196
       ],
       "minYGltf": 0.0,
       "totalOpenEdges": 0,
-      "minBevelCreaseMPerM2": 1.096,
+      "minBevelCreaseMPerM2": 1.053,
       "meshes": [
         {
           "mesh": "side_hall_bluestone_plinth",
-          "tris": 2432,
-          "areaM2": 730.657,
+          "tris": 3104,
+          "areaM2": 734.247,
           "minDimMm": 3200.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.595
+          "bevelCreaseMPerM2": 1.688
         },
         {
           "mesh": "side_hall_iron_bell",
@@ -593,12 +641,28 @@
           "bevelCreaseMPerM2": 1.843
         },
         {
-          "mesh": "side_hall_timber_crimson",
-          "tris": 2768,
-          "areaM2": 119.887,
-          "minDimMm": 2840.8,
+          "mesh": "side_hall_snow_icicle",
+          "tris": 832,
+          "areaM2": 0.412,
+          "minDimMm": 382.2,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 8.132
+          "bevelCreaseMPerM2": 103.824
+        },
+        {
+          "mesh": "side_hall_snow_shell",
+          "tris": 1516,
+          "areaM2": 204.481,
+          "minDimMm": 2517.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 1.053
+        },
+        {
+          "mesh": "side_hall_timber_crimson",
+          "tris": 3408,
+          "areaM2": 126.158,
+          "minDimMm": 3085.9,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 9.145
         },
         {
           "mesh": "side_hall_timber_xuanzi",
@@ -610,8 +674,8 @@
         }
       ],
       "file": "yh-side-hall.glb",
-      "sizeBytes": 1507500,
-      "sizeKB": 1472.2,
+      "sizeBytes": 1558912,
+      "sizeKB": 1522.4,
       "clearanceChecks": {
         "front_veranda_walkway": {
           "boxMin": [
@@ -631,17 +695,17 @@
     },
     {
       "module": "yh-hanging-flower-gate.glb",
-      "meshCount": 9,
-      "vertices": 5178,
-      "triangles": 9572,
+      "meshCount": 11,
+      "vertices": 6065,
+      "triangles": 11248,
       "realDimsGltf": [
         4.8,
         5.613,
-        3.35
+        3.386
       ],
       "minYGltf": 0.0,
       "totalOpenEdges": 0,
-      "minBevelCreaseMPerM2": 2.462,
+      "minBevelCreaseMPerM2": 2.214,
       "meshes": [
         {
           "mesh": "hanging_gate_bluestone_plinth",
@@ -700,12 +764,28 @@
           "bevelCreaseMPerM2": 2.462
         },
         {
-          "mesh": "hanging_gate_timber_crimson",
-          "tris": 992,
-          "areaM2": 26.431,
-          "minDimMm": 2660.0,
+          "mesh": "hanging_gate_snow_icicle",
+          "tris": 448,
+          "areaM2": 0.224,
+          "minDimMm": 432.8,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 15.304
+          "bevelCreaseMPerM2": 100.807
+        },
+        {
+          "mesh": "hanging_gate_snow_shell",
+          "tris": 988,
+          "areaM2": 43.765,
+          "minDimMm": 1660.2,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 2.214
+        },
+        {
+          "mesh": "hanging_gate_timber_crimson",
+          "tris": 1232,
+          "areaM2": 27.616,
+          "minDimMm": 3161.3,
+          "openEdges": 0,
+          "bevelCreaseMPerM2": 15.833
         },
         {
           "mesh": "hanging_gate_timber_xuanzi",
@@ -717,8 +797,8 @@
         }
       ],
       "file": "yh-hanging-flower-gate.glb",
-      "sizeBytes": 1162660,
-      "sizeKB": 1135.4,
+      "sizeBytes": 1112564,
+      "sizeKB": 1086.5,
       "clearanceChecks": {
         "central_open_doorway": {
           "boxMin": [
