@@ -14,6 +14,7 @@ export interface YuhuangPostOptions {
   readonly ssrScale?: number;
   readonly godraysScale?: number;
   readonly bloomScale?: number;
+  readonly lensScale?: number;
   readonly aa?: 'smaa' | 'fxaa' | 'none';
 }
 
@@ -75,15 +76,16 @@ export function createYuhuangPost(
       threshold: 2.4,
     },
     lens: {
+      resolutionScale: opts.lensScale,
       dofEnabled: true,
-      focusDistance: 18.0,
-      focalRange: 75.0,
-      bokehRadiusPx: 0.72,
+      focusDistance: 16.5,
+      focalRange: 85.0,
+      bokehRadiusPx: 0.38,
       halationEnabled: true,
-      halationStrength: 0.30,
-      halationThreshold: 0.82,
+      halationStrength: 0.18,
+      halationThreshold: 0.88,
       halationColor: '#ff9c54',
-      halationSpreadPx: 1.95,
+      halationSpreadPx: 1.25,
       grainStrength: 0.008,
     },
     grade: {
@@ -100,6 +102,25 @@ export function createYuhuangPost(
       outer: 1.30,
       scale: 1.24,
       strength: 0.055,
+    },
+    stratifiedMist: {
+      enabled: true,
+      bands: [
+        // Frozen moat valley mist
+        { baseY: -6.2, topY: 1.2, density: 0.0155, color: '#c5d6e6' },
+        // Lower courtyard separation veil kept thin & above the 2.2m wall-to-snow contact seam
+        { baseY: 2.45, topY: 3.75, density: 0.0014, color: '#cddbea' },
+        // Upper bastion spindrift
+        { baseY: 5.2, topY: 11.5, density: 0.0018, color: '#d8e3f0' },
+      ],
+      mieG: 0.62,
+      mieStrength: 0.30,
+      aerialStartM: 85.0,
+      aerialMaxOpacity: 0.46,
+      sunColor: '#ffe0b0',
+      aerialColor: '#b9cce0',
+      skyDistanceM: 180.0,
+      nearFadeStartM: 3.5,
     },
     aa: opts.aa ?? 'smaa',
   });

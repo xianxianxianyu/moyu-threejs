@@ -222,15 +222,17 @@ async function main(): Promise<void> {
   // Freeze static 4096^2 sun shadow map (0 shadow passes/frame in steady state; rebakes on mood toggle)
   const shadows = createStaticShadowBaker(scene);
 
+  const isWebGLRetina = backend === 'WebGL2' && renderer.getPixelRatio() >= 1.75;
   const post = createYuhuangPost(renderer, scene, camera, {
     enabled: true,
-    aoScale: 0.3,
-    aoSamples: 6,
-    ssgiScale: 0.24,
-    ssrScale: 0.26,
-    godraysScale: 0.24,
-    bloomScale: 0.24,
-    aa: backend === 'WebGL2' ? 'fxaa' : 'smaa',
+    aoScale: isWebGLRetina ? 0.18 : 0.22,
+    aoSamples: 4,
+    ssgiScale: isWebGLRetina ? 0.15 : 0.18,
+    ssrScale: isWebGLRetina ? 0.16 : 0.2,
+    godraysScale: isWebGLRetina ? 0.14 : 0.18,
+    bloomScale: isWebGLRetina ? 0.15 : 0.18,
+    lensScale: isWebGLRetina ? 0.2 : 0.28,
+    aa: isWebGLRetina ? 'none' : 'fxaa',
   });
 
   getEl('layers').innerHTML = [

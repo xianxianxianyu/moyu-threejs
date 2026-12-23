@@ -1,8 +1,12 @@
 import * as THREE from 'three';
-import type { WebGPURenderer } from 'three/webgpu';
+import { uniform } from 'three/tsl';
+import type { UniformNode, WebGPURenderer } from 'three/webgpu';
 import {
+  createCloudGoboUniforms,
   createPhysicalSkyPMREM,
   physicalSkySunDirection,
+  updateCloudGobo,
+  type CloudGoboUniforms,
   type PhysicalSkyPMREMHandle,
 } from '@/runtime';
 import type { DatumSpec } from '../../../eval/static/types';
@@ -11,10 +15,13 @@ export type YuhuangLightingMood = 'winterDusk' | 'relightAudit90';
 
 export interface YuhuangLightingRig {
   readonly sunLight: THREE.DirectionalLight;
+  readonly heroSunBreakSpot: THREE.SpotLight;
   readonly skyFillLight: THREE.DirectionalLight;
   readonly hemiLight: THREE.HemisphereLight;
   readonly localWarmLights: readonly THREE.PointLight[];
   readonly physicalSky: PhysicalSkyPMREMHandle | null;
+  readonly cloudGoboUniforms: CloudGoboUniforms;
+  readonly sunDirUniform: UniformNode<'vec3', THREE.Vector3>;
   setSunAzimuthDeg: (azimuthDeg: number, elevationDeg?: number) => void;
   setMood: (mood: YuhuangLightingMood) => void;
   dispose: () => void;
@@ -44,7 +51,7 @@ export function attachYuhuangLighting(
         sunAzimuthDeg: currentAzimuthDeg,
         sunElevationDeg: currentElevationDeg,
         width: 1024,
-        environmentIntensity: 0.38,
+        environmentIntensity: 0.28,
         backgroundIntensity: 0.92,
       })
     : null;
@@ -53,16 +60,16 @@ export function attachYuhuangLighting(
     scene.background = new THREE.Color(0x6e88a8);
   }
 
-  // Crisp Northern Hebei winter mountain slate-cyan mist blending distant Yanshan ridges
-  scene.fog = new THREE.FogExp2(0x9cb6d4, 0.00118);
+  // Subtle far aerial fog complementing height-stratified volumetric ground mist
+  scene.fog = new THREE.FogExp2(0xa8bdd4, 0.00048);
 
-  // Crisp freezing winter cobalt sky fill + icy snow-sky bounce
-  const hemiLight = new THREE.HemisphereLight(0x3a6fd0, 0x9ec4f2, 0.78);
+  // Crisp freezing winter cobalt sky fill + muted snow-sky ground bounce for crisp 3:1 grouping
+  const hemiLight = new THREE.HemisphereLight(0x366ad0, 0x6b8eb8, 0.46);
   hemiLight.name = 'yuhuang_winter_hemi_fill';
   scene.add(hemiLight);
 
   // Warm pale 4000K winter dusk sun key — added FIRST so WorldCouplingField reads the primary sun!
-  const sunLight = new THREE.DirectionalLight(0xffdfb8, 12.8);
+  const sunLight = new THREE.DirectionalLight(0xffdfb8, 12.6);
   sunLight.name = 'yuhuang_winter_sun';
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(4096, 4096);
@@ -77,15 +84,35 @@ export function attachYuhuangLighting(
   sunLight.target.position.set(0.0, 5.0, -4.0);
   scene.add(sunLight.target, sunLight);
 
+  // Synchronized golden sun-break spotlight focused on Upper Bastion hero axis (18-step gate -> Bell/Drum -> Jingbianlou)
+  const heroSunBreakSpot = new THREE.SpotLight(0xffd28e, 4.8, 220.0, 0.30, 0.80, 0.0);
+  heroSunBreakSpot.name = 'yuhuang_cloud_break_spotlight';
+  heroSunBreakSpot.castShadow = false;
+  heroSunBreakSpot.target.position.set(0.0, 9.0, -10.5);
+  scene.add(heroSunBreakSpot.target, heroSunBreakSpot);
+
+  // Cloud-gobo value-grouping uniforms & live sun direction uniform (updated on relight!)
+  const initSunDir = physicalSkySunDirection(currentAzimuthDeg, currentElevationDeg);
+  const sunDirUniform = uniform(initSunDir.clone());
+  const cloudGoboUniforms = createCloudGoboUniforms({
+    focusCenterXZ: [0.0, -9.5],
+    focusInnerRadiusM: 20.0,
+    focusOuterRadiusM: 44.0,
+    shadowFloor: 0.36,
+    cloudScaleM: 48.0,
+    noiseBreakup: 0.28,
+    sunDir: [initSunDir.x, initSunDir.y, initSunDir.z],
+  });
+
   // Subtle anti-solar slate-blue fill preventing dead black shadows under +90deg relight
-  const skyFillLight = new THREE.DirectionalLight(0x528be8, 0.22);
+  const skyFillLight = new THREE.DirectionalLight(0x528be8, 0.32);
   skyFillLight.name = 'yuhuang_cool_sky_fill';
   skyFillLight.castShadow = false;
   skyFillLight.target.position.set(0.0, 4.5, -4.0);
   scene.add(skyFillLight.target, skyFillLight);
 
-  // Dynamic first-bounce cool winter snow upward fill (upBounceDir.y < 0 -> 0 contribution on upward snow decks)
-  const snowUpBounceLight = new THREE.DirectionalLight(0x9ec8ff, 0.65);
+  // Restrained snow upward bounce keeping archway vaults & under-eaves dark (70-85% cavity occlusion)
+  const snowUpBounceLight = new THREE.DirectionalLight(0x9ec8ff, 0.16);
   snowUpBounceLight.name = 'yuhuang_snow_upward_bounce';
   snowUpBounceLight.castShadow = false;
   snowUpBounceLight.target.position.set(0.0, 5.0, -4.0);
@@ -117,15 +144,16 @@ export function attachYuhuangLighting(
     localWarmLights.push(pt);
   };
 
-  // Architectural doorway, tunnel & eave lantern warm pools
-  addWarmLight('warm_tianwang_door', 0.0, 5.0, 33.0, 14.0, 16.0);
-  addWarmLight('warm_gate_tunnel', 0.0, 7.6, 2.3, 18.0, 16.0);
-  addWarmLight('warm_pavilion_1f_s', 0.0, 8.6, -10.4, 18.0, 18.0);
-  addWarmLight('warm_pavilion_1f_w', -6.8, 8.6, -15.5, 11.0, 15.0);
-  addWarmLight('warm_pavilion_1f_e', 6.8, 8.6, -15.5, 11.0, 15.0);
-  addWarmLight('warm_pavilion_2f_s', 0.0, 12.1, -11.4, 12.0, 15.0);
-  addWarmLight('warm_bell_tower', 11.5, 8.2, -3.5, 14.0, 14.0);
-  addWarmLight('warm_drum_tower', -11.5, 8.2, -3.5, 14.0, 14.0);
+  // Architectural doorway, tunnel & eave lantern warm pools (kept restrained so vaults/eaves stay darker than facades!)
+  addWarmLight('warm_tianwang_door', 0.0, 4.8, 33.0, 10.0, 14.0);
+  addWarmLight('warm_gate_tunnel', 0.0, 6.1, 1.9, 6.0, 9.5);
+  addWarmLight('warm_pavilion_1f_s', 0.0, 8.2, -10.4, 10.0, 14.0);
+  addWarmLight('warm_pavilion_1f_w', -6.8, 8.2, -15.5, 8.0, 12.0);
+  addWarmLight('warm_pavilion_1f_e', 6.8, 8.2, -15.5, 8.0, 12.0);
+  addWarmLight('warm_pavilion_2f_s', 0.0, 11.9, -11.4, 14.0, 14.0);
+  addWarmLight('warm_pavilion_3f_eave', 0.0, 15.2, -10.8, 20.0, 18.0);
+  addWarmLight('warm_bell_tower', 11.5, 8.0, -3.5, 10.0, 12.0);
+  addWarmLight('warm_drum_tower', -11.5, 8.0, -3.5, 10.0, 12.0);
   addWarmLight('warm_lower_censer_ember', 0.0, 3.38, 21.5, 1.8, 2.6);
 
   // Brazier fire baskets (use first 10 key braziers for crisp warm snow-pools at low GPU cost)
@@ -143,6 +171,15 @@ export function attachYuhuangLighting(
     sunLight.updateMatrixWorld(true);
     sunLight.target.updateMatrixWorld(true);
     sunLight.shadow.needsUpdate = true;
+
+    heroSunBreakSpot.position.copy(heroSunBreakSpot.target.position).addScaledVector(sunDir, 130.0);
+    heroSunBreakSpot.updateMatrixWorld(true);
+    heroSunBreakSpot.target.updateMatrixWorld(true);
+
+    sunDirUniform.value.copy(sunDir);
+    updateCloudGobo(cloudGoboUniforms, {
+      sunDir: [sunDir.x, sunDir.y, sunDir.z],
+    });
 
     const fillDir = physicalSkySunDirection(azDeg + 170.0, 22.0);
     skyFillLight.position.copy(skyFillLight.target.position).addScaledVector(fillDir, 90.0);
@@ -183,10 +220,13 @@ export function attachYuhuangLighting(
 
   return {
     sunLight,
+    heroSunBreakSpot,
     skyFillLight,
     hemiLight,
     localWarmLights,
     physicalSky,
+    cloudGoboUniforms,
+    sunDirUniform,
     setSunAzimuthDeg,
     setMood,
     dispose(): void {

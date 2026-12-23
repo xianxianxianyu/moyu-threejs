@@ -1,9 +1,16 @@
-import { evaluateBoundaryColorContinuity } from './lensChecks';
+import {
+  evaluateBoundaryColorContinuity,
+  evaluateCavityAndUndereaveOcclusion,
+  evaluateDepthPlaneValueSeparation,
+  evaluateMultiScaleDetailSpectrum,
+} from './lensChecks';
 import type {
   AttachmentKind,
   BBoxPx,
   ContactMode,
   Fault,
+  LensCavityOcclusionAudit,
+  LensDepthPlaneAudit,
   LensInstanceFamilyAudit,
   LensObjectAudit,
   LensProfile,
@@ -320,6 +327,8 @@ export function evaluateLensBuffers(params: {
   profile: LensProfile;
 }): {
   unknownObjectIdPixels: number;
+  depthPlaneHierarchy: LensDepthPlaneAudit;
+  cavityOcclusion: LensCavityOcclusionAudit;
   instanceFamilies: readonly LensInstanceFamilyAudit[];
   objects: readonly LensObjectAudit[];
   faults: readonly Fault[];
@@ -340,6 +349,7 @@ export function evaluateLensBuffers(params: {
   // Decode 24-bit integer ObjectID map, 16-bit depth meters map, world normals, world positions & beauty luma once
   const idMap = new Int32Array(totalPixels);
   const depthM = new Float32Array(totalPixels);
+  const depthMeters = new Float32Array(totalPixels);
   const normX = new Float32Array(totalPixels);
   const normY = new Float32Array(totalPixels);
   const normZ = new Float32Array(totalPixels);
@@ -349,6 +359,7 @@ export function evaluateLensBuffers(params: {
   const roughMap = new Float32Array(totalPixels);
   const albLinMap = new Float32Array(totalPixels);
   const beaLinMap = new Float32Array(totalPixels);
+  const beaSrgbLuma = new Float32Array(totalPixels);
   const beaRLinMap = new Float32Array(totalPixels);
   const beaGLinMap = new Float32Array(totalPixels);
   const beaBLinMap = new Float32Array(totalPixels);
@@ -394,6 +405,12 @@ export function evaluateLensBuffers(params: {
     beaGLinMap[p] = bGLin;
     beaBLinMap[p] = bBLin;
     beaLinMap[p] = 0.2126 * bRLin + 0.7152 * bGLin + 0.0722 * bBLin;
+    beaSrgbLuma[p] =
+      srgbLumaByte(
+        buffers.beautyRgba[o],
+        buffers.beautyRgba[o + 1],
+        buffers.beautyRgba[o + 2],
+      ) / 255;
 
     const x = p % width;
     const y = Math.floor(p / width);
@@ -401,9 +418,13 @@ export function evaluateLensBuffers(params: {
     const ndcY = 1 - ((y + 0.5) / height) * 2;
     const xView = ndcX * heroCamera.tanHalfFovX * zView;
     const yView = ndcY * heroCamera.tanHalfFovY * zView;
-    worldX[p] = cpx + xView * rx + yView * ux + zView * fx;
-    worldY[p] = cpy + xView * ry + yView * uy + zView * fy;
-    worldZ[p] = cpz + xView * rz + yView * uz + zView * fz;
+    const wx = cpx + xView * rx + yView * ux + zView * fx;
+    const wy = cpy + xView * ry + yView * uy + zView * fy;
+    const wz = cpz + xView * rz + yView * uz + zView * fz;
+    worldX[p] = wx;
+    worldY[p] = wy;
+    worldZ[p] = wz;
+    depthMeters[p] = Math.hypot(wx - cpx, wy - cpy, wz - cpz);
 
     if (id === 0) continue; // Sky / background clear color
     const bucket = pixelsByObj.get(id);
@@ -884,6 +905,13 @@ export function evaluateLensBuffers(params: {
   });
 
   const audits: LensObjectAudit[] = [];
+  const detailCandidates: Array<{
+    readonly info: RegisteredLensObject;
+    readonly screenSharePct: number;
+    readonly roughnessMedian: number;
+    readonly medianDepthM: number;
+    readonly bboxPx?: BBoxPx;
+  }> = [];
   let objectsWithCheckedSilhouette = 0;
 
   for (const reg of registered) {
@@ -2231,6 +2259,21 @@ export function evaluateLensBuffers(params: {
     }
 
     const bMetrics = boundaryEval.metricsByObjectId.get(reg.objectId);
+    const depthVals: number[] = [];
+    const dStep = Math.max(1, Math.floor(nAct / 1024));
+    for (let i = 0; i < nAct; i += dStep) {
+      depthVals.push(depthMeters[activePx[i]]);
+    }
+    const objMedianDepthM =
+      depthVals.length > 0 ? round3(quantile(Float64Array.from(depthVals).sort(), 0.5)) : 0;
+    detailCandidates.push({
+      info: { ...reg, opticalClass: effectiveClass },
+      screenSharePct,
+      roughnessMedian,
+      medianDepthM: objMedianDepthM,
+      bboxPx,
+    });
+
     audits.push({
       objectId: reg.objectId,
       mesh: reg.mesh,
@@ -2432,10 +2475,224 @@ export function evaluateLensBuffers(params: {
     }
   }
 
+  const depthPlaneRes = evaluateDepthPlaneValueSeparation({
+    width,
+    height,
+    profile,
+    idMap,
+    depthMeters,
+    beautySrgbLuma: beaSrgbLuma,
+  });
+  const cavityRes = evaluateCavityAndUndereaveOcclusion({
+    width,
+    height,
+    profile,
+    regById,
+    idMap,
+    normY,
+    beaLinMap,
+  });
+  const detailRes = evaluateMultiScaleDetailSpectrum({
+    width,
+    height,
+    profile,
+    idMap,
+    depthMeters,
+    albLinMap,
+    beaLinMap,
+    roughMap,
+    candidates: detailCandidates,
+  });
+
+  // Merge Lens v5 per-object metrics into existing audit records
+  const mergedAudits: LensObjectAudit[] = audits.map((aud) => {
+    const dm = detailRes.metricsByObjectId.get(aud.objectId);
+    if (!dm || !aud.metrics) return aud;
+    return {
+      ...aud,
+      metrics: {
+        ...aud.metrics,
+        ...dm,
+      },
+    };
+  });
+
+  faults.push(...depthPlaneRes.faults, ...cavityRes.faults, ...detailRes.faults);
+
   return {
     unknownObjectIdPixels,
+    depthPlaneHierarchy: depthPlaneRes.audit,
+    cavityOcclusion: cavityRes.audit,
     instanceFamilies,
-    objects: audits,
+    objects: mergedAudits,
+    faults,
+  };
+}
+
+/**
+ * Gate 2 `--clay-hierarchy` evaluator: audits `OBJECT_ID_BLEED`, `DEPTH_PLANE_VALUE_SEPARATION`,
+ * and `CAVITY_AND_UNDEREAVE_OCCLUSION` on a neutral `#808080` dielectric clay render with live
+ * lights, shadows, `aoNode`, fog/mist, and post stack.
+ */
+export function evaluateClayHierarchyBuffers(params: {
+  registered: readonly RegisteredLensObject[];
+  width: number;
+  height: number;
+  near: number;
+  far: number;
+  heroCamera: HeroCameraBasis;
+  objectIdRgba: Uint8Array;
+  worldNormalRgba: Uint8Array;
+  linearDepthRgba: Uint8Array;
+  clayHierarchyRgba: Uint8Array;
+  profile: LensProfile;
+}): {
+  unknownObjectIdPixels: number;
+  depthPlaneHierarchy: LensDepthPlaneAudit;
+  cavityOcclusion: LensCavityOcclusionAudit;
+  objects: readonly LensObjectAudit[];
+  faults: readonly Fault[];
+} {
+  const {
+    registered,
+    width,
+    height,
+    near,
+    far,
+    heroCamera,
+    objectIdRgba,
+    worldNormalRgba,
+    linearDepthRgba,
+    clayHierarchyRgba,
+    profile,
+  } = params;
+  const totalPixels = width * height;
+  const maxId = registered.reduce((acc, r) => Math.max(acc, r.objectId), 0);
+  const regById = new Map<number, RegisteredLensObject>();
+  for (const r of registered) regById.set(r.objectId, r);
+
+  const [cpx, cpy, cpz] = heroCamera.pos;
+  const [rx, ry, rz] = heroCamera.right;
+  const [ux, uy, uz] = heroCamera.up;
+  const [fx, fy, fz] = heroCamera.forward;
+
+  const idMap = new Int32Array(totalPixels);
+  const depthMeters = new Float32Array(totalPixels);
+  const normY = new Float32Array(totalPixels);
+  const beaLinMap = new Float32Array(totalPixels);
+  const beaSrgbLuma = new Float32Array(totalPixels);
+  const countByObj = new Map<number, number>();
+  const bboxByObj = new Map<number, [number, number, number, number]>();
+  for (const r of registered) {
+    countByObj.set(r.objectId, 0);
+    bboxByObj.set(r.objectId, [width, height, -1, -1]);
+  }
+
+  let unknownObjectIdPixels = 0;
+  for (let p = 0; p < totalPixels; p++) {
+    const o = p * 4;
+    const id = (objectIdRgba[o] << 16) | (objectIdRgba[o + 1] << 8) | objectIdRgba[o + 2];
+    idMap[p] = id;
+
+    const d16 = (linearDepthRgba[o] << 8) | linearDepthRgba[o + 1];
+    const zView = near + (d16 / 65535) * (far - near);
+    const x = p % width;
+    const y = Math.floor(p / width);
+    const ndcX = ((x + 0.5) / width) * 2 - 1;
+    const ndcY = 1 - ((y + 0.5) / height) * 2;
+    const xView = ndcX * heroCamera.tanHalfFovX * zView;
+    const yView = ndcY * heroCamera.tanHalfFovY * zView;
+    const wx = cpx + xView * rx + yView * ux + zView * fx;
+    const wy = cpy + xView * ry + yView * uy + zView * fy;
+    const wz = cpz + xView * rz + yView * uz + zView * fz;
+    depthMeters[p] = Math.hypot(wx - cpx, wy - cpy, wz - cpz);
+
+    const nx = (worldNormalRgba[o] / 255) * 2 - 1;
+    const ny = (worldNormalRgba[o + 1] / 255) * 2 - 1;
+    const nz = (worldNormalRgba[o + 2] / 255) * 2 - 1;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    normY[p] = ny / nLen;
+
+    beaLinMap[p] = linearLumaFromSrgbBytes(
+      clayHierarchyRgba[o],
+      clayHierarchyRgba[o + 1],
+      clayHierarchyRgba[o + 2],
+    );
+    beaSrgbLuma[p] =
+      srgbLumaByte(
+        clayHierarchyRgba[o],
+        clayHierarchyRgba[o + 1],
+        clayHierarchyRgba[o + 2],
+      ) / 255;
+
+    if (id === 0) continue;
+    if (!regById.has(id) || id > maxId) {
+      unknownObjectIdPixels++;
+      continue;
+    }
+    countByObj.set(id, (countByObj.get(id) ?? 0) + 1);
+    const bb = bboxByObj.get(id)!;
+    if (x < bb[0]) bb[0] = x;
+    if (y < bb[1]) bb[1] = y;
+    if (x > bb[2]) bb[2] = x;
+    if (y > bb[3]) bb[3] = y;
+  }
+
+  const faults: Fault[] = [];
+  if (unknownObjectIdPixels > 0) {
+    faults.push({
+      stage: 'LENS',
+      rule: 'OBJECT_ID_BLEED',
+      status: 'FAIL',
+      mesh: '<aov_object_id>',
+      measured: unknownObjectIdPixels,
+      expectedBand: [0, 0],
+      physicalCause: `ObjectID AOV contains ${unknownObjectIdPixels} corrupted/anti-aliased pixels not mapping to any registered mesh ID.`,
+      owner: 'LIGHT',
+    });
+  }
+
+  const depthPlaneRes = evaluateDepthPlaneValueSeparation({
+    width,
+    height,
+    profile,
+    idMap,
+    depthMeters,
+    beautySrgbLuma: beaSrgbLuma,
+  });
+  const cavityRes = evaluateCavityAndUndereaveOcclusion({
+    width,
+    height,
+    profile,
+    regById,
+    idMap,
+    normY,
+    beaLinMap,
+  });
+  faults.push(...depthPlaneRes.faults, ...cavityRes.faults);
+
+  const objects: LensObjectAudit[] = registered.map((reg) => {
+    const pixelCount = countByObj.get(reg.objectId) ?? 0;
+    const screenSharePct = round3((pixelCount / totalPixels) * 100);
+    const rawBb = bboxByObj.get(reg.objectId)!;
+    return {
+      objectId: reg.objectId,
+      mesh: reg.mesh,
+      material: reg.material,
+      opticalClass: reg.opticalClass,
+      pixelCount,
+      screenSharePct,
+      evaluatedOptics: false,
+      bboxPx: pixelCount > 0 ? [rawBb[0], rawBb[1], rawBb[2], rawBb[3]] : undefined,
+      worldPos: reg.worldPos,
+    };
+  });
+
+  return {
+    unknownObjectIdPixels,
+    depthPlaneHierarchy: depthPlaneRes.audit,
+    cavityOcclusion: cavityRes.audit,
+    objects,
     faults,
   };
 }

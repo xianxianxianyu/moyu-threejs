@@ -4,7 +4,6 @@ import {
   type YuhuangPropId,
 } from '@/assets/environments/yuhuang-bastion/loadYuhuangKit';
 import { bakeAutoContactOcclusion } from '@/runtime/autoContactOcclusion';
-import { createJaggedPineBoughClusterGeometry } from './geometry';
 
 /**
  * Compound Solid GLB Adapter for `019-yuhuang-snow-bastion`:
@@ -32,12 +31,14 @@ export const YH_PART_ID = {
   pineNeedles: 13,
   bannerCloth: 14,
   plaqueTablet: 15,
+  snowShell: 16,
 } as const;
 
 export type YhPartId = (typeof YH_PART_ID)[keyof typeof YH_PART_ID];
 
 function classifyPartId(meshName: string, matName: string): YhPartId {
   const s = `${meshName} ${matName}`.toLowerCase();
+  if (/snow_shell|snow_drift|snow_cushion|snow_cap|snow_icicle|icicle/.test(s)) return YH_PART_ID.snowShell;
   if (/plaque_tablet/.test(s)) return YH_PART_ID.plaqueTablet;
   if (/brazier_embers/.test(s)) return YH_PART_ID.brazierEmbers;
   if (/lantern_paper/.test(s)) return YH_PART_ID.lanternPaper;
@@ -50,7 +51,7 @@ function classifyPartId(meshName: string, matName: string): YhPartId {
   if (/roof_grey_tile/.test(s)) return YH_PART_ID.roofGreyTile;
   if (/timber_xuanzi/.test(s)) return YH_PART_ID.timberXuanzi;
   if (/timber_crimson/.test(s)) return YH_PART_ID.timberCrimson;
-  if (/timber_plank/.test(s)) return YH_PART_ID.timberPlank;
+  if (/timber_plank|timber_weathered/.test(s)) return YH_PART_ID.timberPlank;
   if (/lattice_door/.test(s)) return YH_PART_ID.latticeDoor;
   if (/bluestone_slab|bluestone_step|bluestone_plinth/.test(s)) return YH_PART_ID.bluestone;
   return YH_PART_ID.fortressBrick;
@@ -276,6 +277,8 @@ export interface PreparedYuhuangKit {
     readonly citywallWalkwayRibs: THREE.BufferGeometry;
     readonly bastionStairGate: THREE.BufferGeometry;
     readonly stoneMoatBridge: THREE.BufferGeometry;
+    readonly gnarledSnowPineSprigs: THREE.BufferGeometry;
+    readonly frostLocustShrub: THREE.BufferGeometry;
     readonly props: Readonly<Record<YuhuangPropId, THREE.BufferGeometry>>;
   };
   dispose(): void;
@@ -390,19 +393,27 @@ export function prepareYuhuangKit(kit: YuhuangKitBundle): PreparedYuhuangKit {
   const sideHall = mergeGroupToCompoundGeometry(sideClone, { enableBellSway: true });
   const hangingFlowerGate = mergeGroupToCompoundGeometry(flowerClone, { enableBellSway: true });
 
-  // Split Citywall Bay into base wall (`<= 10.625m`), North battlements, South parapet, and walkway ribs
+  // Split Citywall Bay into base wall (`<= 10.600m`), North battlements, South parapet, and walkway ribs
   // so braziers, banners & `yh_west_rampart_deck` rest on `Y = 5.40m` with 0mm OBB collision!
+  const isParapetComp = (_m: THREE.Mesh, _p: YhPartId, box: THREE.Box3): boolean =>
+    box.min.y >= 10.54 && box.max.y > 10.65;
   const citywallBayBase = mergeGroupToCompoundGeometry(wallClone, {
     keepMesh: (m) => m.name !== 'bluestone_slab_walkway_ribs',
-    keepComponent: (_m, _p, box) => !(box.min.y >= 10.585 && box.max.y > 10.65),
+    keepComponent: (m, p, box) => !isParapetComp(m, p, box),
   });
   const citywallBayNorthParapet = mergeGroupToCompoundGeometry(wallClone, {
     keepMesh: (m) => m.name !== 'bluestone_slab_walkway_ribs',
-    keepComponent: (_m, _p, box) => box.min.y >= 10.585 && box.max.y > 10.65 && box.min.z < 0,
+    keepComponent: (m, p, box) => isParapetComp(m, p, box) && 0.5 * (box.min.z + box.max.z) < 0,
+    clampVertex: (v) => {
+      if (v.y < 10.592) v.y = 10.592;
+    },
   });
   const citywallBaySouthParapet = mergeGroupToCompoundGeometry(wallClone, {
     keepMesh: (m) => m.name !== 'bluestone_slab_walkway_ribs',
-    keepComponent: (_m, _p, box) => box.min.y >= 10.585 && box.max.y > 10.65 && box.min.z >= 0,
+    keepComponent: (m, p, box) => isParapetComp(m, p, box) && 0.5 * (box.min.z + box.max.z) >= 0,
+    clampVertex: (v) => {
+      if (v.y < 10.592) v.y = 10.592;
+    },
   });
   const citywallWalkwayRibs = mergeGroupToCompoundGeometry(wallClone, {
     keepMesh: (m) => m.name === 'bluestone_slab_walkway_ribs',
@@ -453,62 +464,25 @@ export function prepareYuhuangKit(kit: YuhuangKitBundle): PreparedYuhuangKit {
   const stoneMoatBridge = mergeGroupToCompoundGeometry(bridgeClone);
 
   const props = {} as Record<YuhuangPropId, THREE.BufferGeometry>;
+  let gnarledSnowPineSprigs = new THREE.BufferGeometry();
+  let frostLocustShrub = new THREE.BufferGeometry();
   for (const pid of propIds) {
     if (pid === 'gnarledSnowPine') {
-      // Keep rugged gnarled pine trunk intact from GLB, replace puffy rounded cushion pads
-      // with sharp radiating jagged dark-evergreen pine-needle bough sprays!
+      // Keep Wave 5A v2 gnarled pine trunk + 3D snow_shell_pine_boughs solid compound,
+      // and extract ~140 alpha-cutout `pine_needles_foliage_card_sprigs` into a dedicated foliage-card geometry!
       const pineClone = propClones[pid];
-      const trunkGeo = mergeGroupToCompoundGeometry(pineClone, {
+      props[pid] = mergeGroupToCompoundGeometry(pineClone, {
         keepMesh: (m) => !/pine_needles/i.test(m.name),
       });
-      const positions: number[] = Array.from((trunkGeo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array);
-      const normals: number[] = Array.from((trunkGeo.getAttribute('normal') as THREE.BufferAttribute).array as Float32Array);
-      const uvs: number[] = Array.from((trunkGeo.getAttribute('uv') as THREE.BufferAttribute).array as Float32Array);
-      const metas: number[] = Array.from((trunkGeo.getAttribute('aPartMeta') as THREE.BufferAttribute).array as Float32Array);
-      trunkGeo.dispose();
-
-      pineClone.updateMatrixWorld(true);
-      const rootInv = new THREE.Matrix4().copy(pineClone.matrixWorld).invert();
-      const relMat = new THREE.Matrix4();
-      const cVec = new THREE.Vector3();
-      const sVec = new THREE.Vector3();
-      let padSeed = 1;
-      pineClone.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh) || !/pine_needles/i.test(obj.name)) return;
-        relMat.multiplyMatrices(rootInv, obj.matrixWorld);
-        const comps = extractConnectedComponents(obj.geometry);
-        for (const comp of comps) {
-          const wBox = comp.box.clone().applyMatrix4(relMat);
-          wBox.getCenter(cVec);
-          wBox.getSize(sVec);
-          const spray = createJaggedPineBoughClusterGeometry(
-            [cVec.x, cVec.y, cVec.z],
-            [sVec.x, sVec.y, sVec.z],
-            padSeed++ * 3.7,
-            0.84,
-          );
-          const sp = spray.getAttribute('position') as THREE.BufferAttribute;
-          const sn = spray.getAttribute('normal') as THREE.BufferAttribute;
-          const su = spray.getAttribute('uv') as THREE.BufferAttribute;
-          const sm = spray.getAttribute('aPartMeta') as THREE.BufferAttribute;
-          for (let i = 0; i < sp.count; i++) {
-            positions.push(sp.getX(i), sp.getY(i), sp.getZ(i));
-            normals.push(sn.getX(i), sn.getY(i), sn.getZ(i));
-            uvs.push(su.getX(i), su.getY(i));
-            metas.push(sm.getX(i), sm.getY(i), sm.getZ(i), sm.getW(i));
-          }
-          spray.dispose();
-        }
+      gnarledSnowPineSprigs = mergeGroupToCompoundGeometry(pineClone, {
+        keepMesh: (m) => /pine_needles/i.test(m.name),
       });
-
-      const outPine = new THREE.BufferGeometry();
-      outPine.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      outPine.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-      outPine.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      outPine.setAttribute('aPartMeta', new THREE.Float32BufferAttribute(metas, 4));
-      outPine.computeBoundingBox();
-      outPine.computeBoundingSphere();
-      props[pid] = outPine;
+    } else if (pid === 'frostLocustTree') {
+      props[pid] = mergeGroupToCompoundGeometry(propClones[pid]);
+      // Scaled shoreline moat shrubs exclude thin `snow_shell_locust_forks` so solid thickness stays >= 8mm.
+      frostLocustShrub = mergeGroupToCompoundGeometry(propClones[pid], {
+        keepMesh: (m) => !/snow_shell/i.test(m.name),
+      });
     } else {
       props[pid] = mergeGroupToCompoundGeometry(propClones[pid], {
         enableBannerWind: pid === 'mingWarBanner',
@@ -532,6 +506,8 @@ export function prepareYuhuangKit(kit: YuhuangKitBundle): PreparedYuhuangKit {
       citywallWalkwayRibs,
       bastionStairGate,
       stoneMoatBridge,
+      gnarledSnowPineSprigs,
+      frostLocustShrub,
       props,
     },
     dispose(): void {
@@ -548,6 +524,8 @@ export function prepareYuhuangKit(kit: YuhuangKitBundle): PreparedYuhuangKit {
       citywallWalkwayRibs.dispose();
       bastionStairGate.dispose();
       stoneMoatBridge.dispose();
+      gnarledSnowPineSprigs.dispose();
+      frostLocustShrub.dispose();
       for (const g of Object.values(props)) g.dispose();
     },
   };

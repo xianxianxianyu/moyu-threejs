@@ -1,6 +1,6 @@
 # `moyu-threejs` — Static Environment Formal Verification (`Datum · Law · Lens`)
 
-> **Version**: `4.0 (Ratchet v4 — Omnidirectional Closure, World-Space Invariance & OKLab Boundary Continuity)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
+> **Version**: `5.0 (Lens v5 — Depth-Plane Value Separation, Cavity/Under-Eave Occlusion, Multi-Scale Detail Spectrum & --clay-hierarchy)` · **Parent spec**: [`ARCHITECTURE.md`](../ARCHITECTURE.md)
 > **Archive**: [`docs/archive/v1-static-2x2/`](archive/v1-static-2x2/ARCHIVE-NOTE.md)
 
 Static 3D environment verification in `moyu-threejs` uses **three orthogonal physical concepts** — **`Datum`**, **`Law`**, and **`Lens`** — paired with an isolated **`6+2` Omnidirectional Asset & 3-Bay Tiling Verifier** (`scripts/verify-asset-views.ts`), with zero composite `c = a + b` scalar scores, zero arbitrary weights, and 100% mesh/ObjectID/file root-cause traceability.
@@ -13,7 +13,7 @@ Static 3D environment verification in `moyu-threejs` uses **three orthogonal phy
 |---|---|---|---|
 | **`Datum`** | Real-world metric scale gauges (`1 unit = 1 m`), vetted reference keyframes, sun azimuth/elevation, horizon closure contract, and calibrated cameras (`hero`, `oblique_45`, `ortho_top`) | `src/scenes/<id>/datum.json` + `src/scenes/<id>/refs/*.png` | Read by both `verify-law.ts` and `verify-lens.ts` |
 | **`Law`** | Pure Node (`< 1s`, zero browser) geometric, per-mesh bevel/box, `hero` + omnidirectional `oblique_45`/360° horizon closure, structural attachment, shift-invariant `src/styles/` AST, and world-space camera-invariant `src/scenes/` baking invariants across 100% of scene meshes and sources | `eval/static/types.ts`, `eval/static/geometryMath.ts`, `eval/static/lawChecks.ts`, `eval/static/styleSourceAudit.ts` | `scripts/verify-law.ts` (`npm run verify:law`) |
-| **`Lens`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` & 2-body OKLab `[-12px, +12px]` boundary continuity bounds (`contactMode`), modular instance anti-clone spread, inter-object radiometric bounce & silhouette integration, `背景美術` painterly Kuwahara stroke coherence, `+90°` sun azimuth relight honesty, and 3 full-resolution comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensChecks.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`) |
+| **`Lens v5`** | Headless GPU (`WebGPU` / `WebGL2`) per-`ObjectID` & 2-body OKLab `[-12px, +16px]` boundary continuity bounds (`contactMode`), `--clay-hierarchy` Gate 2 value/cavity checks (`DEPTH_PLANE_VALUE_SEPARATION`, `CAVITY_AND_UNDEREAVE_OCCLUSION`), `MULTI_SCALE_DETAIL_SPECTRUM` (3px-eroded Laplacian HF RMS & `12..48 px` periodic autocorrelation anti-tiling), modular instance variation, radiometric bounce & silhouette integration, `背景美術` Kuwahara coherence, `+90°` relight honesty, and comparison strips | `eval/lenses/photoreal.json`, `eval/lenses/anime.json`, `eval/static/lensMetrics.ts`, `eval/static/lensChecks.ts`, `eval/static/lensBrowserHarness.ts` | `scripts/verify-lens.ts` (`npm run verify:lens`, `--clay-hierarchy`) |
 | **`6+2` Asset Rig** | Isolated Neutral CIE D65 PhysicalSkyPMREM + Key/Fill LookDev rig (Clay+Crease & D65 Material modes), rendering Tier-1 `6+2` (`4×2`) contact sheets and Tier-2 `4-View + 3-Bay Tiling Seam (-pitch, 0, +pitch)` (`2×2` + `1.000 mm/px` seam continuity pass) | `eval/static/assetRig.ts`, `eval/static/assetBrowserHarness.ts`, `eval/static/asset-harness.html` | `scripts/verify-asset-views.ts` (`npx tsx scripts/verify-asset-views.ts`) |
 
 ### Lexicographical Short-Circuit & 100% Coverage Ledger
@@ -92,16 +92,20 @@ Runs in pure Node in `< 1s` on exported `.glb` assets or Three.js scene modules:
 | `INSTANCE_VARIATION` | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share after stripping trailing numeric/bay indices): unweighted $L_\infty$ `crossInstanceSpread >= 0.058` across median `albedoLin`, ambient `beautyLin/albedoLin`, `roughness`, warm-cool tint & chroma | Modular solid non-emissive families (`>= 3` visible instances at `>= 0.25%` screen share): unweighted $L_\infty$ `crossInstanceSpread >= 0.045` | `MATERIAL` |
 | `CROSS_BOUNDARY_COUPLING` | ① **2-Body Radiometric Bounce / Color Bleed** (`owner: LIGHT`): across 3D concave solid junctions (`\|Δdepth\| <= 0.15 m`, interior `n_A · n_B < 0.80`) with warm sunlit donor `A`, receiver `B`'s `4–18px` lower bounce zone requires `bounceIrradianceLift >= 0.035` & `bounceWarmBleed >= 0.022` over its `22–34px` shadow zone (preserving `1–3px` contact AO). ② **Optical Silhouette Integration** (`owner: LIGHT`): high-contrast depth edges (`ΔbeautyLin >= 0.45`, `\|Δdepth\| >= 1.5 m`) require `silhouetteSpreadPx` in `[1.25, 4.5] px`. | ① **Painterly Brushstroke Patch Coherence** (`owner: MATERIAL`): large solids (`>= 2.0%` screen) require `4px`-block gouache stroke variation in `[0.0045, 0.12]` AND `strokeCoherenceRatio >= 1.35` over `1px` Laplacian noise (rejecting both dead-flat vector plastic and raw `1px` static). ② **Painterly Silhouette Dissolution & Sunlit Light-Wrap** (`owner: LIGHT`): high-contrast silhouettes (`ΔbeautyLin >= 0.35`, `\|Δdepth\| >= 0.5 m`) require `silhouetteSpreadPx` in `[1.5, 7.5] px` & `sunlitDarkSideWrap >= 0.035`. | `LIGHT` / `MATERIAL` |
 | `BOUNDARY_COLOR_CONTINUITY` | Perceptual OKLab `[-12px, +16px]` cross-boundary profiles (`eval/static/lensChecks.ts`) respecting `mesh.userData.contactMode` (`'organic-grow' \| 'weathered-rest' \| 'clean-gasket'`): ① **No Achromatic Black Moat**: reject `[-3px, +3px]` unlit albedo crush `< 0.35×` (`MATERIAL`) OR beauty chroma/shading crush (`C_groove/max(C_shoulder, 0.018) < 0.40` or `grooveShadingRatio < 0.24 & grooveS < 0.10`, `LIGHT`). ② **Organic Root Continuity (`organic-grow`)**: `P75(ΔE_oklab_2px) <= 0.14` (`MATERIAL`). ③ **Monotonic `0cm`-Start Ground Bounce**: `[2..6px]` bounce pull `>= 0.80 × [8..16px]` pull (`LIGHT`, catching `seamClear` `0–11cm` gaps). | Same black-moat (`0.35×` albedo / `0.40` chroma / `0.24` shading ratio) & monotonic `0cm` bounce checks, with `organic-grow` threshold `P75(ΔE_oklab_2px) <= 0.16`. | `MATERIAL` / `LIGHT` |
+| `DEPTH_PLANE_VALUE_SEPARATION` *(v5)* | Non-sky pixels (`objectId > 0`) partitioned by camera distance into Near (`< 22 m`), Mid (`22–85 m`), and Far (`> 85 m`) bands (active when `>= 2` bands hold `>= 4%` pixels each). Asserts `bandLumaSpread >= minBandLumaSpread` OR `contrastDecayRatio >= minContrastDecay` (also enforced in `--clay-hierarchy` Gate 2). | Same band partition with `anime.json` thresholds (also enforced in `--clay-hierarchy` Gate 2). | `LIGHT` |
+| `CAVITY_AND_UNDEREAVE_OCCLUSION` *(v5)* | Downward ceiling/vault/under-eave pixels (`worldNormal.y <= -0.45`, `>= 0.3%` share) vs exterior facade pixels (`worldNormal.y >= -0.15`, `>= 1.0%` share): `ceilingMedianLuma <= 0.92 * facadeMedianLuma`. | `ceilingMedianLuma <= 0.95 * facadeMedianLuma`. | `LIGHT` |
+| `MULTI_SCALE_DETAIL_SPECTRUM` *(v5)* | Rough dielectrics (`>= 1.5%` screen share, `roughnessMedian >= 0.48`, `medianDepthM <= 35 m`) with **3px inward eroded `ObjectID` mask**: 2-scale `1–2 px` trimmed Laplacian HF RMS `>= minHfRms` (fails dead-smooth Gaussian plastic) AND detrended 1D row/col periodic autocorrelation peak at lags `12..48 px` `<= maxPeriodicPeak` (fails unvaried periodic brick/tile grids). | `null` (disabled) | `MATERIAL` |
 | `RELIGHT_BLACK_CRUSH` | `< 2%` crushed black pixels under `+90°` sun azimuth | `< 2%` crushed black pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_WHITE_CLIP` | `< 3%` clipped white pixels under `+90°` sun azimuth | `< 4%` clipped white pixels under `+90°` sun azimuth | `LIGHT` |
 | `RELIGHT_BAKED_SHADOW_FREEZE` | `<= 5%` frozen dark shadow patch on `+90°` sunlit faces & live diffuse response | `<= 5%` frozen dark shadow patch & live cel band rotation | `LIGHT` |
 
 ### 3 Mandatory Full-Resolution Comparison Strips
 
-Every `verify-lens.ts` run writes 1:1 native-resolution side-by-side PNG strips:
+Every full `verify-lens.ts` run writes 1:1 native-resolution side-by-side PNG strips (and `--clay-hierarchy` writes `strip-clay-hierarchy.png`):
 1. `strip-clay.png` — `[Reference Frame]` vs `[Same-Camera Clay + Structural Crease Edges]`
 2. `strip-beauty.png` — `[Reference Frame]` vs `[Same-Camera Beauty (AdaptivePostStack)]`
 3. `strip-honesty.png` — `[Hero Relight (+90° Sun Azimuth)]` vs `[oblique_45 Full Overview]`
+4. `strip-clay-hierarchy.png` *(Gate 2 `--clay-hierarchy`)* — `[Reference Frame / Clay + Crease]` vs `[Neutral #808080 Clay Hierarchy (Live Lights/Shadows/AO/Fog)]`
 
 ---
 
@@ -127,8 +131,9 @@ Independent of scene context (`eval/static/assetRig.ts`), standalone and modular
 npm run verify:law -- --scene 017-koenji-ruins-anime --out renders/law-017.json
 npm run verify:law -- --self-test
 
-# Headless GPU Lens verification (runs Law first by default and short-circuits on Law FAIL; 23 self-test checks)
+# Headless GPU Lens v5 verification (runs Law first; includes Depth-Plane, Cavity, Multi-Scale Detail Spectrum)
 npm run verify:lens -- --scene 018-koenji-golden-photoreal --lens photoreal
+npx tsx scripts/verify-lens.ts --scene 018-koenji-golden-photoreal --clay-hierarchy
 npm run verify:lens -- --self-test
 
 # Isolated 6+2 Omnidirectional Asset & 3-Bay Tiling verification (6 self-test checks)

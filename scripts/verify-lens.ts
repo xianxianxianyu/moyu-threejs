@@ -5,7 +5,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
 import type { BrowserCapturePayload, CaptureRequest } from '../eval/static/lensBrowserHarness';
 import { LENS_SELF_TEST_FIXTURES } from '../eval/static/lensFixtures';
-import { evaluateLensBuffers } from '../eval/static/lensMetrics';
+import { evaluateClayHierarchyBuffers, evaluateLensBuffers } from '../eval/static/lensMetrics';
 import {
   composeSideBySideStrip,
   decodePngRgba,
@@ -250,11 +250,108 @@ function finalizePayload(params: {
   const { width, height } = payload;
 
   const objectIdRgba = base64ToUint8(payload.objectIdB64);
-  const albedoRgba = base64ToUint8(payload.albedoB64);
-  const roughMetalRgba = base64ToUint8(payload.roughMetalB64);
   const worldNormalRgba = base64ToUint8(payload.worldNormalB64);
   const linearDepthRgba = base64ToUint8(payload.linearDepthB64);
   const clayRgba = base64ToUint8(payload.clayB64);
+  const clayImg: RgbaImage = { width, height, rgba: clayRgba };
+
+  if (payload.clayHierarchyB64) {
+    const clayHierRgba = base64ToUint8(payload.clayHierarchyB64);
+    const clayHierImg: RgbaImage = { width, height, rgba: clayHierRgba };
+    const evalRes = evaluateClayHierarchyBuffers({
+      registered: payload.registered,
+      width,
+      height,
+      near: payload.near,
+      far: payload.far,
+      heroCamera: payload.heroCamera,
+      objectIdRgba,
+      worldNormalRgba,
+      linearDepthRgba,
+      clayHierarchyRgba: clayHierRgba,
+      profile,
+    });
+
+    const faults = [...evalRes.faults];
+    if (session.externalRequests.length > 0) {
+      faults.push({
+        stage: 'LENS',
+        rule: 'EXTERNAL_NETWORK_REQUEST',
+        status: 'FAIL',
+        mesh: '<runtime>',
+        measured: session.externalRequests.length,
+        expectedBand: [0, 0],
+        physicalCause: `Scene triggered ${session.externalRequests.length} external network request(s): ${session.externalRequests[0]}`,
+        owner: 'LIGHT',
+      });
+    }
+    if (session.consoleErrors.length > 0 || session.pageErrors.length > 0) {
+      faults.push({
+        stage: 'LENS',
+        rule: 'RUNTIME_CONSOLE_ERROR',
+        status: 'FAIL',
+        mesh: '<runtime>',
+        measured: session.consoleErrors.length + session.pageErrors.length,
+        expectedBand: [0, 0],
+        physicalCause: `Runtime console/page error: ${session.consoleErrors[0] ?? session.pageErrors[0]}`,
+        owner: 'MATERIAL',
+      });
+    }
+
+    const status: 'PASS' | 'FAIL' = faults.length === 0 ? 'PASS' : 'FAIL';
+    let strips: LensReport['strips'];
+    let aovs: LensReport['aovs'];
+    if (outDir) {
+      fs.mkdirSync(outDir, { recursive: true });
+      const aovDir = path.join(outDir, 'aovs');
+      fs.mkdirSync(aovDir, { recursive: true });
+      const clayHierAov = path.join(aovDir, 'clay-hierarchy.png');
+      fs.writeFileSync(clayHierAov, encodePngRgba(clayHierImg));
+      const stripHierPath = path.join(outDir, 'strip-clay-hierarchy.png');
+      fs.writeFileSync(
+        stripHierPath,
+        composeSideBySideStrip({
+          left: refImageOverride ?? clayImg,
+          right: clayHierImg,
+          leftTitle: refImageOverride
+            ? `REFERENCE FRAME (${sceneId})`
+            : `HERO CLAY + CREASE EDGES (${width}X${height})`,
+          rightTitle: `CLAY HIERARCHY #808080 (${profile.lensId.toUpperCase()} / ${payload.backend})`,
+          statusBadge: status,
+        }),
+      );
+      strips = { clayHierarchy: path.relative(CWD_ROOT, stripHierPath) };
+      aovs = { clayHierarchy: path.relative(CWD_ROOT, clayHierAov) };
+    }
+
+    const report: LensReport = {
+      sceneId,
+      lens: profile.lensId,
+      backend: payload.backend,
+      stage: 'LENS',
+      mode: 'clay-hierarchy',
+      status,
+      durationMs: Math.round((performance.now() - t0) * 10) / 10,
+      coverage: {
+        totalMeshes: payload.registered.length,
+        checkedMeshes: evalRes.objects.length,
+      },
+      unknownObjectIdPixels: evalRes.unknownObjectIdPixels,
+      strips,
+      aovs,
+      depthPlaneHierarchy: evalRes.depthPlaneHierarchy,
+      cavityOcclusion: evalRes.cavityOcclusion,
+      objects: evalRes.objects,
+      faults,
+    };
+    if (outDir) {
+      fs.writeFileSync(path.join(outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    }
+    return { report, beautyImg: clayHierImg };
+  }
+
+  const albedoRgba = base64ToUint8(payload.albedoB64);
+  const roughMetalRgba = base64ToUint8(payload.roughMetalB64);
   const beautyRgba = base64ToUint8(payload.beautyB64);
   const relight90Rgba = base64ToUint8(payload.relight90B64);
   const oblique45Rgba = base64ToUint8(payload.oblique45B64);
@@ -309,7 +406,6 @@ function finalizePayload(params: {
 
   const status: 'PASS' | 'FAIL' = faults.length === 0 ? 'PASS' : 'FAIL';
   const beautyImg: RgbaImage = { width, height, rgba: beautyRgba };
-  const clayImg: RgbaImage = { width, height, rgba: clayRgba };
   const relightImg: RgbaImage = { width, height, rgba: relight90Rgba };
   const obliqueImg: RgbaImage = { width, height, rgba: oblique45Rgba };
   const orthoImg: RgbaImage = { width, height, rgba: orthoTopRgba };
@@ -402,6 +498,7 @@ function finalizePayload(params: {
     lens: profile.lensId,
     backend: payload.backend,
     stage: 'LENS',
+    mode: 'full',
     status,
     durationMs,
     coverage: {
@@ -411,6 +508,8 @@ function finalizePayload(params: {
     unknownObjectIdPixels: evalRes.unknownObjectIdPixels,
     strips,
     aovs,
+    depthPlaneHierarchy: evalRes.depthPlaneHierarchy,
+    cavityOcclusion: evalRes.cavityOcclusion,
     instanceFamilies: evalRes.instanceFamilies,
     objects: evalRes.objects,
     faults,
@@ -454,7 +553,8 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
       const shouldWriteOut =
         fx.id === 'pos_photoreal_station' ||
         fx.id === 'pos_anime_station' ||
-        fx.id === 'neg_anti_cab_plastic_floor';
+        fx.id === 'neg_anti_cab_plastic_floor' ||
+        fx.id === 'pos_v5_clay_hierarchy_depth_planes';
       const fxOutDir = shouldWriteOut ? path.join(outBaseDir, fx.id) : null;
 
       const { report, beautyImg, usedRenderBeautyHook } = await runCaptureAndEvaluate({
@@ -464,14 +564,15 @@ async function runLensSelfTest(backend: 'webgpu' | 'webgl', outBaseDir: string):
           fixtureId: fx.id,
           width: 1280,
           height: 720,
+          clayHierarchy: fx.clayHierarchy,
         },
         sceneId: fx.id,
         profile,
         outDir: fxOutDir,
-        refImageOverride: baselineRefByLens.get(fx.lens) ?? null,
+        refImageOverride: fx.clayHierarchy ? null : (baselineRefByLens.get(fx.lens) ?? null),
       });
 
-      if (fx.expectPass && !baselineRefByLens.has(fx.lens)) {
+      if (fx.expectPass && !fx.clayHierarchy && !baselineRefByLens.has(fx.lens)) {
         baselineRefByLens.set(fx.lens, beautyImg);
       }
 
@@ -570,7 +671,7 @@ function resolveSceneBrowserSource(sceneDir: string, datum: DatumSpec): {
 
 function printHelp(): void {
   console.log(`Usage:
-  npx tsx scripts/verify-lens.ts --scene <scene-id-or-dir> [--lens <photoreal|anime>] [--out-dir <dir>] [--backend <webgpu|webgl>] [--skip-law]
+  npx tsx scripts/verify-lens.ts --scene <scene-id-or-dir> [--lens <photoreal|anime>] [--clay-hierarchy] [--out-dir <dir>] [--backend <webgpu|webgl>] [--skip-law]
   npx tsx scripts/verify-lens.ts --self-test [--backend <webgpu|webgl>] [--out-dir <dir>]
 `);
 }
@@ -612,6 +713,7 @@ async function main(): Promise<void> {
     throw new Error(`Invalid --lens "${String(lensRaw)}". Expected "photoreal" or "anime".`);
   }
   const profile = loadLensProfile(lensRaw);
+  const clayHierarchy = argv.includes('--clay-hierarchy');
   const outDir = outDirArg ?? path.join(EVAL_ROOT, 'renders', 'static-eval', datum.sceneId);
 
   // Lexicographical Short-Circuit: Run Law first unless --skip-law is explicitly set!
@@ -663,6 +765,7 @@ async function main(): Promise<void> {
         datum,
         width: 1280,
         height: 720,
+        clayHierarchy,
       },
       sceneId: datum.sceneId,
       profile,
@@ -670,13 +773,42 @@ async function main(): Promise<void> {
       refImageOverride: refImage,
     });
 
+    const modeTag = report.mode === 'clay-hierarchy' ? ' / clay-hierarchy' : '';
     console.log(
-      `[LENS] ${report.sceneId} (${report.lens} / ${report.backend}): ${report.status} | ` +
+      `[LENS] ${report.sceneId} (${report.lens} / ${report.backend}${modeTag}): ${report.status} | ` +
         `coverage=${report.coverage.checkedMeshes}/${report.coverage.totalMeshes} | ` +
         `postHook=${usedRenderBeautyHook} | bleedPx=${report.unknownObjectIdPixels} | ${report.durationMs}ms`,
     );
+    if (report.depthPlaneHierarchy) {
+      const dp = report.depthPlaneHierarchy;
+      console.log(
+        `  depthPlane: evaluated=${dp.evaluated} bands=${dp.activeBandCount} spread=${dp.bandLumaSpread} contrastDecay=${dp.contrastDecayRatio} pass=${dp.pass}`,
+      );
+    }
+    if (report.cavityOcclusion) {
+      const cav = report.cavityOcclusion;
+      console.log(
+        `  cavity: evaluated=${cav.evaluated} ratio=${cav.ceilingToFacadeRatio} (ceil=${cav.ceilingMedianLuma}@${cav.ceilingSharePct}%, fac=${cav.facadeMedianLuma}@${cav.facadeSharePct}%, dom=${cav.dominantCeilingMesh ?? 'none'}) pass=${cav.pass}`,
+      );
+    }
+    if (report.mode !== 'clay-hierarchy') {
+      const detailObjs = report.objects.filter((o) => o.metrics?.detailHfRms !== undefined);
+      if (detailObjs.length > 0) {
+        const minHf = Math.min(...detailObjs.map((o) => o.metrics!.detailHfRms!));
+        const maxAc = Math.max(...detailObjs.map((o) => o.metrics!.periodicAutocorrPeak!));
+        console.log(
+          `  detailSpectrum: checked=${detailObjs.length} minHfRms=${minHf} maxPeriodicPeak=${maxAc}`,
+        );
+      }
+    }
     if (report.strips) {
-      console.log(`  strips: ${report.strips.clay}, ${report.strips.beauty}, ${report.strips.honesty}`);
+      const list = [
+        report.strips.clay,
+        report.strips.beauty,
+        report.strips.honesty,
+        report.strips.clayHierarchy,
+      ].filter(Boolean);
+      console.log(`  strips: ${list.join(', ')}`);
     }
     for (const f of report.faults) {
       console.error(`  - [${f.rule}] mesh="${f.mesh}" (${f.screenSharePct ?? 0}%) owner=${f.owner}: ${f.physicalCause}`);

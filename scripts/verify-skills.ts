@@ -5,7 +5,18 @@ import { parseDatumSpec, parseLensProfile } from '../eval/static/types';
 
 const ROOT = process.cwd();
 const SKILLS_DIR = path.join(ROOT, '.agents', 'skills');
-const REQUIRED_SKILLS = [
+const REQUIRED_SKILLS = ['moyu-scene-studio'] as const;
+
+const REQUIRED_SKILL_REFERENCES = [
+  '01-datum-greybox.md',
+  '02-clay-hierarchy.md',
+  '03-8view-assets.md',
+  '04-surface-spom.md',
+  '05-coupling-dynamics.md',
+  '06-perf-html-ship.md',
+] as const;
+
+const REMOVED_LEGACY_SKILLS = [
   'scene-evolution-7r',
   'moyu-runtime-perf',
   'moyu-library-curator',
@@ -314,14 +325,71 @@ function validateManifests(): { materials: number; verified: number; assets: num
   };
 }
 
+function walkFilesRecursive(dir: string): string[] {
+  const out: string[] = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFilesRecursive(abs));
+    } else if (entry.isFile()) {
+      out.push(abs);
+    }
+  }
+  return out;
+}
+
+function checkNoLegacySkillReferences(): void {
+  const selfPath = path.resolve(ROOT, 'scripts', 'verify-skills.ts');
+  const archivePrefix = path.resolve(ROOT, 'docs', 'archive') + path.sep;
+  const targets = [
+    path.join(ROOT, 'AGENTS.md'),
+    path.join(ROOT, 'ARCHITECTURE.md'),
+    path.join(ROOT, 'README.md'),
+    path.join(ROOT, 'docs', 'STATIC-VERIFICATION.md'),
+    ...walkFilesRecursive(SKILLS_DIR),
+    ...walkFilesRecursive(path.join(ROOT, 'eval')),
+    ...walkFilesRecursive(path.join(ROOT, 'scripts')),
+  ];
+
+  const scannedExtensions = new Set(['.md', '.ts', '.tsx', '.js', '.mjs', '.json', '.html']);
+  for (const abs of targets) {
+    if (path.resolve(abs) === selfPath) continue;
+    if (path.resolve(abs).startsWith(archivePrefix)) continue;
+    if (!fs.existsSync(abs)) continue;
+    if (!scannedExtensions.has(path.extname(abs).toLowerCase())) continue;
+    const text = fs.readFileSync(abs, 'utf8');
+    const rel = path.relative(ROOT, abs);
+    for (const legacy of REMOVED_LEGACY_SKILLS) {
+      if (text.includes(legacy)) {
+        fail(`${rel}: stale reference to removed legacy skill "${legacy}" (use .agents/skills/moyu-scene-studio/)`);
+      }
+    }
+  }
+}
+
 function main(): void {
   if (!fs.existsSync(SKILLS_DIR)) {
     fail('Missing .agents/skills/ directory');
   } else {
+    for (const legacy of REMOVED_LEGACY_SKILLS) {
+      const legacyDir = path.join(SKILLS_DIR, legacy);
+      if (fs.existsSync(legacyDir)) {
+        fail(`Removed legacy skill directory still exists: .agents/skills/${legacy}`);
+      }
+    }
+
     for (const skill of REQUIRED_SKILLS) {
       const skillFile = path.join(SKILLS_DIR, skill, 'SKILL.md');
       if (!fs.existsSync(skillFile)) {
         fail(`Missing required skill file: .agents/skills/${skill}/SKILL.md`);
+      }
+    }
+
+    for (const refFile of REQUIRED_SKILL_REFERENCES) {
+      const refAbs = path.join(SKILLS_DIR, 'moyu-scene-studio', 'references', refFile);
+      if (!fs.existsSync(refAbs)) {
+        fail(`Missing required skill reference doc: .agents/skills/moyu-scene-studio/references/${refFile}`);
       }
     }
 
@@ -345,8 +413,17 @@ function main(): void {
         }
       }
       validateMarkdownDoc(skillFile);
+
+      const refsDir = path.join(SKILLS_DIR, dir.name, 'references');
+      if (fs.existsSync(refsDir)) {
+        for (const absRef of walkFilesRecursive(refsDir)) {
+          if (absRef.endsWith('.md')) validateMarkdownDoc(absRef);
+        }
+      }
     }
   }
+
+  checkNoLegacySkillReferences();
 
   const agentsMd = path.join(ROOT, 'AGENTS.md');
   if (!fs.existsSync(agentsMd)) {
@@ -675,7 +752,7 @@ function main(): void {
   }
 
   console.log(
-    `PASS: ${REQUIRED_SKILLS.length} skills + AGENTS.md + ARCHITECTURE.md + ${V3_VALIDATED_DOCS.length} v3 docs + ` +
+    `PASS: ${REQUIRED_SKILLS.length} unified skill (+${REQUIRED_SKILL_REFERENCES.length} references) + AGENTS.md + ARCHITECTURE.md + ${V3_VALIDATED_DOCS.length} v3 docs + ` +
       `2 Lens profiles + 2 Koenji Datum blueprints + ` +
       `${Object.keys(V1_ARCHIVE_SHA256).length} byte-exact v1 archive files + ${validatedStyleOps} style op barrels ` +
       `(${REQUIRED_PHOTOREAL_ORNATE_OPS.length} photoreal-ornate ops, ${REQUIRED_PHOTOREAL_CINEMATIC_OPS.length} photoreal-cinematic ops, ${REQUIRED_PHOTOREAL_GRITTY_OPS.length} photoreal-gritty ops) + scripts/fetch-refs.ts validated ` +

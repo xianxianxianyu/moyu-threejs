@@ -168,6 +168,38 @@ export interface LensBoundaryColorContinuityProfile {
   readonly minBounceDeficit: number;
 }
 
+export interface LensDepthPlaneSeparationProfile {
+  readonly enabled: boolean;
+  readonly nearMaxM: number;
+  readonly midMaxM: number;
+  readonly minBandPixelShare: number;
+  readonly minBandLumaSpread: number;
+  readonly minContrastDecay: number;
+  readonly minReferenceContrast: number;
+}
+
+export interface LensCavityOcclusionProfile {
+  readonly enabled: boolean;
+  readonly ceilingNormalYMax: number;
+  readonly facadeNormalYMin: number;
+  readonly minCeilingPixelShare: number;
+  readonly minFacadePixelShare: number;
+  readonly maxCeilingToFacadeRatio: number;
+}
+
+export interface LensMultiScaleDetailSpectrumProfile {
+  readonly enabled: boolean;
+  readonly minScreenShare: number;
+  readonly minRoughnessMedian: number;
+  readonly maxMedianDepthM: number;
+  readonly erodePx: number;
+  readonly minHfRms: number;
+  readonly periodicLagRangePx: Band2;
+  readonly maxPeriodicPeak: number;
+  readonly minAutocorrSignalRms: number;
+  readonly minAutocorrProminence: number;
+}
+
 export interface LensProfile {
   readonly lensId: LensId;
   readonly description: string;
@@ -199,6 +231,9 @@ export interface LensProfile {
   readonly instanceVariation: LensInstanceVariationProfile;
   readonly crossBoundaryCoupling: LensCrossBoundaryCouplingProfile;
   readonly boundaryColorContinuity: LensBoundaryColorContinuityProfile;
+  readonly depthPlaneSeparation: LensDepthPlaneSeparationProfile;
+  readonly cavityOcclusion: LensCavityOcclusionProfile;
+  readonly multiScaleDetailSpectrum: LensMultiScaleDetailSpectrumProfile | null;
   readonly relight: {
     readonly azimuthDeltaDeg: 90;
     readonly maxBlackCrushShare: number;
@@ -295,6 +330,38 @@ export interface LensInstanceFamilyAudit {
   readonly pass: boolean;
 }
 
+export interface LensDepthBandStats {
+  readonly band: 'near' | 'mid' | 'far';
+  readonly pixelCount: number;
+  readonly screenSharePct: number;
+  readonly medianLuma: number;
+  readonly lumaIqr: number;
+  readonly meanGrad: number;
+  readonly active: boolean;
+}
+
+export interface LensDepthPlaneAudit {
+  readonly activeBandCount: number;
+  readonly bands: readonly LensDepthBandStats[];
+  readonly bandLumaSpread: number;
+  readonly contrastDecayRatio: number;
+  readonly evaluated: boolean;
+  readonly pass: boolean;
+}
+
+export interface LensCavityOcclusionAudit {
+  readonly ceilingPixels: number;
+  readonly ceilingSharePct: number;
+  readonly facadePixels: number;
+  readonly facadeSharePct: number;
+  readonly ceilingMedianLuma: number;
+  readonly facadeMedianLuma: number;
+  readonly ceilingToFacadeRatio: number;
+  readonly dominantCeilingMesh: string | null;
+  readonly evaluated: boolean;
+  readonly pass: boolean;
+}
+
 export interface LensObjectAudit {
   readonly objectId: number;
   readonly mesh: string;
@@ -340,6 +407,12 @@ export interface LensObjectAudit {
     readonly boundaryOrganicDeltaEOklabP75?: number;
     readonly boundaryNearBouncePull?: number;
     readonly boundaryMidBouncePull?: number;
+    readonly medianDepthM?: number;
+    readonly detailHfRms?: number;
+    readonly detailHfRmsBeauty?: number;
+    readonly detailHfRmsAlbedo?: number;
+    readonly periodicAutocorrPeak?: number;
+    readonly periodicAutocorrLagPx?: number;
     readonly relightBlackCrushShare: number;
     readonly relightWhiteClipShare: number;
     readonly relightMeanDelta: number;
@@ -352,16 +425,20 @@ export interface LensReport {
   readonly lens: LensId;
   readonly backend: 'WebGPU' | 'WebGL2';
   readonly stage: 'LENS';
+  readonly mode?: 'full' | 'clay-hierarchy';
   readonly status: 'PASS' | 'FAIL' | 'BLOCKED_BY_LAW';
   readonly durationMs: number;
   readonly coverage: CoverageLedger;
   readonly unknownObjectIdPixels: number;
   readonly strips?: {
-    readonly clay: string;
-    readonly beauty: string;
-    readonly honesty: string;
+    readonly clay?: string;
+    readonly beauty?: string;
+    readonly honesty?: string;
+    readonly clayHierarchy?: string;
   };
   readonly aovs?: Readonly<Record<string, string>>;
+  readonly depthPlaneHierarchy?: LensDepthPlaneAudit;
+  readonly cavityOcclusion?: LensCavityOcclusionAudit;
   readonly instanceFamilies?: readonly LensInstanceFamilyAudit[];
   readonly objects: readonly LensObjectAudit[];
   readonly faults: readonly Fault[];
@@ -589,6 +666,21 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
   if (!isRecord(bcc)) {
     throw new Error(`${bccCtx}: expected object`);
   }
+  const dps = raw.depthPlaneSeparation;
+  const dpsCtx = `${ctx}.depthPlaneSeparation`;
+  if (!isRecord(dps)) {
+    throw new Error(`${dpsCtx}: expected object`);
+  }
+  const cav = raw.cavityOcclusion;
+  const cavCtx = `${ctx}.cavityOcclusion`;
+  if (!isRecord(cav)) {
+    throw new Error(`${cavCtx}: expected object`);
+  }
+  const msdRaw = raw.multiScaleDetailSpectrum;
+  const msdCtx = `${ctx}.multiScaleDetailSpectrum`;
+  if (msdRaw !== null && !isRecord(msdRaw)) {
+    throw new Error(`${msdCtx}: expected object or null`);
+  }
   if (!isRecord(raw.relight)) throw new Error(`${ctx}.relight: expected object`);
   if (raw.relight.azimuthDeltaDeg !== 90) {
     throw new Error(`${ctx}.relight.azimuthDeltaDeg: expected 90`);
@@ -698,6 +790,37 @@ export function parseLensProfile(raw: unknown, ctx = 'lens.json'): LensProfile {
       minNearOverMidBounceRatio: readNumber(bcc, 'minNearOverMidBounceRatio', bccCtx),
       minBounceDeficit: readNumber(bcc, 'minBounceDeficit', bccCtx),
     },
+    depthPlaneSeparation: {
+      enabled: readBoolean(dps, 'enabled', dpsCtx),
+      nearMaxM: readNumber(dps, 'nearMaxM', dpsCtx),
+      midMaxM: readNumber(dps, 'midMaxM', dpsCtx),
+      minBandPixelShare: readNumber(dps, 'minBandPixelShare', dpsCtx),
+      minBandLumaSpread: readNumber(dps, 'minBandLumaSpread', dpsCtx),
+      minContrastDecay: readNumber(dps, 'minContrastDecay', dpsCtx),
+      minReferenceContrast: readNumber(dps, 'minReferenceContrast', dpsCtx),
+    },
+    cavityOcclusion: {
+      enabled: readBoolean(cav, 'enabled', cavCtx),
+      ceilingNormalYMax: readNumber(cav, 'ceilingNormalYMax', cavCtx),
+      facadeNormalYMin: readNumber(cav, 'facadeNormalYMin', cavCtx),
+      minCeilingPixelShare: readNumber(cav, 'minCeilingPixelShare', cavCtx),
+      minFacadePixelShare: readNumber(cav, 'minFacadePixelShare', cavCtx),
+      maxCeilingToFacadeRatio: readNumber(cav, 'maxCeilingToFacadeRatio', cavCtx),
+    },
+    multiScaleDetailSpectrum: msdRaw
+      ? {
+          enabled: readBoolean(msdRaw, 'enabled', msdCtx),
+          minScreenShare: readNumber(msdRaw, 'minScreenShare', msdCtx),
+          minRoughnessMedian: readNumber(msdRaw, 'minRoughnessMedian', msdCtx),
+          maxMedianDepthM: readNumber(msdRaw, 'maxMedianDepthM', msdCtx),
+          erodePx: readNumber(msdRaw, 'erodePx', msdCtx),
+          minHfRms: readNumber(msdRaw, 'minHfRms', msdCtx),
+          periodicLagRangePx: readBand2(msdRaw, 'periodicLagRangePx', msdCtx),
+          maxPeriodicPeak: readNumber(msdRaw, 'maxPeriodicPeak', msdCtx),
+          minAutocorrSignalRms: readNumber(msdRaw, 'minAutocorrSignalRms', msdCtx),
+          minAutocorrProminence: readNumber(msdRaw, 'minAutocorrProminence', msdCtx),
+        }
+      : null,
     relight: {
       azimuthDeltaDeg: 90,
       maxBlackCrushShare: readNumber(raw.relight, 'maxBlackCrushShare', `${ctx}.relight`),

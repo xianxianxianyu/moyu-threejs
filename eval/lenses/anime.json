@@ -82,6 +82,24 @@
     "minNearOverMidBounceRatio": 0.8,
     "minBounceDeficit": 0.004
   },
+  "depthPlaneSeparation": {
+    "enabled": true,
+    "nearMaxM": 22,
+    "midMaxM": 85,
+    "minBandPixelShare": 0.04,
+    "minBandLumaSpread": 0.032,
+    "minContrastDecay": 1.25,
+    "minReferenceContrast": 0.035
+  },
+  "cavityOcclusion": {
+    "enabled": true,
+    "ceilingNormalYMax": -0.45,
+    "facadeNormalYMin": -0.15,
+    "minCeilingPixelShare": 0.003,
+    "minFacadePixelShare": 0.01,
+    "maxCeilingToFacadeRatio": 0.95
+  },
+  "multiScaleDetailSpectrum": null,
   "relight": {
     "azimuthDeltaDeg": 90,
     "maxBlackCrushShare": 0.02,

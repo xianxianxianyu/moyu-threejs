@@ -5,14 +5,14 @@
       1024,
       1024
     ],
-    "combinedSizeBytes": 1021477,
+    "combinedSizeBytes": 619840,
     "sizesBytes": {
-      "yh-masonry-trim-albedo.png": 374852,
-      "yh-masonry-trim-normal.png": 369841,
-      "yh-masonry-trim-orm.png": 276784
+      "yh-masonry-trim-albedo.png": 251421,
+      "yh-masonry-trim-normal.png": 174302,
+      "yh-masonry-trim-orm.png": 194117
     },
     "anisotropyP50": 0.997,
-    "anisotropyP85": 1,
+    "anisotropyP85": 1.0,
     "midMetalShare": 0.0012,
     "uvBandsGltf": {
       "fortress_brick": [
@@ -38,8 +38,8 @@
     },
     "bands": {
       "fortress_brick": {
-        "anisotropyP50": 1,
-        "anisotropyP85": 1,
+        "anisotropyP50": 1.0,
+        "anisotropyP85": 1.0,
         "medianSrgb": 142.6,
         "minChannel": 100
       },
@@ -51,7 +51,7 @@
       },
       "cast_iron": {
         "anisotropyP50": 0.999,
-        "anisotropyP85": 1,
+        "anisotropyP85": 1.0,
         "medianSrgb": 91.4,
         "minChannel": 73
       },
@@ -69,44 +69,46 @@
       }
     }
   },
-  "totalTriangles": 64652,
-  "maxTrianglesBudget": 115000,
-  "totalVertices": 34812,
+  "totalTriangles": 111916,
+  "maxTrianglesBudget": 155000,
+  "totalVertices": 59611,
   "totalOpenEdges": 0,
-  "totalSizeBytes": 7567252,
+  "totalSizeBytes": 9380872,
   "modules": [
     {
       "module": "yh-citywall-bay.glb",
-      "meshCount": 3,
-      "vertices": 3572,
-      "triangles": 6540,
+      "meshCount": 6,
+      "vertices": 15772,
+      "triangles": 30836,
       "realDimsGltf": [
-        20,
-        11.95,
+        20.0,
+        12.079,
         10.9
       ],
       "boundsXBlt": [
-        -10,
-        10
+        -10.0,
+        10.0
       ],
-      "minYGltf": 0,
+      "minYGltf": 0.0,
       "totalOpenEdges": 0,
       "minBevelCreaseMPerM2": 0.937,
       "meshes": [
         {
           "mesh": "bluestone_slab_citywall_trim",
-          "tris": 2180,
-          "areaM2": 1077.655,
-          "minDimMm": 10900,
+          "tris": 23684,
+          "areaM2": 1316.185,
+          "minDimMm": 10900.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 1.193
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 3.563
         },
         {
           "mesh": "bluestone_slab_walkway_ribs",
           "tris": 220,
           "areaM2": 31.499,
-          "minDimMm": 22,
+          "minDimMm": 22.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 11.697
         },
         {
@@ -115,18 +117,46 @@
           "areaM2": 1774.366,
           "minDimMm": 10749.8,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 0.937
+        },
+        {
+          "mesh": "snow_drift_citywall_parapet",
+          "tris": 664,
+          "areaM2": 44.81,
+          "minDimMm": 175.0,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 7.052
+        },
+        {
+          "mesh": "snow_icicle_citywall_spouts",
+          "tris": 384,
+          "areaM2": 0.228,
+          "minDimMm": 70.5,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 93.458
+        },
+        {
+          "mesh": "snow_shell_citywall_caps",
+          "tris": 1744,
+          "areaM2": 75.055,
+          "minDimMm": 976.9,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 5.885
         }
       ],
       "file": "yh-citywall-bay.glb",
-      "sizeBytes": 1252900,
-      "sizeKB": 1223.5
+      "sizeBytes": 2558188,
+      "sizeKB": 2498.2
     },
     {
       "module": "yh-bastion-stair-gate.glb",
-      "meshCount": 8,
-      "vertices": 11326,
-      "triangles": 20864,
+      "meshCount": 12,
+      "vertices": 21837,
+      "triangles": 41140,
       "realDimsGltf": [
         24.14,
         10.8,
@@ -136,32 +166,35 @@
         -12.07,
         12.07
       ],
-      "minYGltf": 0,
+      "minYGltf": 0.0,
       "totalOpenEdges": 0,
       "minBevelCreaseMPerM2": 2.238,
       "meshes": [
         {
           "mesh": "bluestone_slab_bastion_trim",
-          "tris": 6300,
-          "areaM2": 768.965,
-          "minDimMm": 7650,
+          "tris": 14804,
+          "areaM2": 864.157,
+          "minDimMm": 7650.0,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 2.772
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 4.031
         },
         {
           "mesh": "bluestone_step_18_stairs",
-          "tris": 792,
-          "areaM2": 58.908,
-          "minDimMm": 3107.2,
+          "tris": 3960,
+          "areaM2": 61.919,
+          "minDimMm": 3114.8,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 9.449
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 13.196
         },
         {
           "mesh": "bronze_patina_door_knockers",
           "tris": 176,
           "areaM2": 3.281,
-          "minDimMm": 920,
+          "minDimMm": 920.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 11.823
         },
         {
@@ -170,50 +203,91 @@
           "areaM2": 1.49,
           "minDimMm": 1224.2,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 60.508
         },
         {
           "mesh": "fortress_brick_bastion_walls",
           "tris": 3444,
           "areaM2": 1191.077,
-          "minDimMm": 9152,
+          "minDimMm": 9152.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 2.238
         },
         {
           "mesh": "lantern_paper_gatehouse",
           "tris": 176,
           "areaM2": 2.232,
-          "minDimMm": 380,
+          "minDimMm": 380.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 11.612
         },
         {
           "mesh": "roof_grey_tile_gatehouse",
           "tris": 5440,
           "areaM2": 171.66,
-          "minDimMm": 3130,
+          "minDimMm": 3130.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 6.544
         },
         {
-          "mesh": "timber_crimson_gate_doors",
-          "tris": 2160,
-          "areaM2": 82.833,
-          "minDimMm": 3685.5,
+          "mesh": "snow_drift_stair_cheeks",
+          "tris": 1088,
+          "areaM2": 31.489,
+          "minDimMm": 3484.6,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 9.487
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 4.792
+        },
+        {
+          "mesh": "snow_icicle_gate_eaves",
+          "tris": 896,
+          "areaM2": 0.556,
+          "minDimMm": 401.9,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 97.152
+        },
+        {
+          "mesh": "snow_shell_bastion_caps",
+          "tris": 2852,
+          "areaM2": 171.791,
+          "minDimMm": 9162.3,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 2.488
+        },
+        {
+          "mesh": "timber_crimson_gate_doors",
+          "tris": 4696,
+          "areaM2": 87.043,
+          "minDimMm": 3799.3,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 11.5
+        },
+        {
+          "mesh": "timber_weathered_tie_beams",
+          "tris": 1232,
+          "areaM2": 48.728,
+          "minDimMm": 3858.3,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 17.324
         }
       ],
       "file": "yh-bastion-stair-gate.glb",
-      "sizeBytes": 2361952,
-      "sizeKB": 2306.6
+      "sizeBytes": 3353108,
+      "sizeKB": 3274.5
     },
     {
       "module": "yh-stone-moat-bridge.glb",
-      "meshCount": 3,
-      "vertices": 9796,
-      "triangles": 18020,
+      "meshCount": 5,
+      "vertices": 10292,
+      "triangles": 18964,
       "realDimsGltf": [
         6.06,
         4.66,
@@ -223,7 +297,7 @@
         -3.03,
         3.03
       ],
-      "minYGltf": 0,
+      "minYGltf": 0.0,
       "totalOpenEdges": 0,
       "minBevelCreaseMPerM2": 4.781,
       "meshes": [
@@ -231,8 +305,9 @@
           "mesh": "bluestone_slab_bridge_masonry",
           "tris": 16260,
           "areaM2": 1157.337,
-          "minDimMm": 4660,
+          "minDimMm": 4660.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 4.973
         },
         {
@@ -241,6 +316,7 @@
           "areaM2": 244.093,
           "minDimMm": 1730.4,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 4.781
         },
         {
@@ -249,18 +325,37 @@
           "areaM2": 33.036,
           "minDimMm": 1525.8,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 7.676
+        },
+        {
+          "mesh": "snow_icicle_bridge_spouts",
+          "tris": 256,
+          "areaM2": 0.137,
+          "minDimMm": 341.2,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 99.284
+        },
+        {
+          "mesh": "snow_shell_bridge_caps",
+          "tris": 688,
+          "areaM2": 45.382,
+          "minDimMm": 2483.7,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 9.296
         }
       ],
       "file": "yh-stone-moat-bridge.glb",
-      "sizeBytes": 2131572,
-      "sizeKB": 2081.6
+      "sizeBytes": 1850640,
+      "sizeKB": 1807.3
     },
     {
       "module": "yh-garrison-props.glb",
-      "meshCount": 16,
-      "vertices": 10118,
-      "triangles": 19228,
+      "meshCount": 21,
+      "vertices": 11710,
+      "triangles": 20976,
       "realDimsGltf": [
         28.074,
         7.821,
@@ -270,56 +365,62 @@
         -13.0014,
         15.0727
       ],
-      "minYGltf": 0,
+      "minYGltf": 0.0,
       "totalOpenEdges": 0,
-      "minBevelCreaseMPerM2": 3.844,
+      "minBevelCreaseMPerM2": 3.085,
       "meshes": [
         {
           "mesh": "banner_cloth_ming_pennant",
           "tris": 1008,
           "areaM2": 5.267,
-          "minDimMm": 241,
+          "minDimMm": 241.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 4.88
         },
         {
           "mesh": "bluestone_slab_balustrade_4m",
           "tris": 1080,
           "areaM2": 19.416,
-          "minDimMm": 400,
+          "minDimMm": 400.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 11.832
         },
         {
           "mesh": "bluestone_slab_banner_plinth",
           "tris": 60,
           "areaM2": 1.186,
-          "minDimMm": 380,
+          "minDimMm": 380.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 8.769
         },
         {
           "mesh": "bluestone_slab_bixi_stele",
           "tris": 1348,
           "areaM2": 32.512,
-          "minDimMm": 1420,
+          "minDimMm": 1420.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 9.666
         },
         {
           "mesh": "bluestone_slab_censer_plinth",
           "tris": 88,
           "areaM2": 7.775,
-          "minDimMm": 260,
+          "minDimMm": 260.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 3.844
         },
         {
           "mesh": "brazier_embers_censer",
           "tris": 92,
           "areaM2": 1.959,
-          "minDimMm": 100,
+          "minDimMm": 100.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 5.055
         },
         {
@@ -328,22 +429,25 @@
           "areaM2": 1.314,
           "minDimMm": 412.5,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 19.865
         },
         {
           "mesh": "bronze_patina_banner_collar",
           "tris": 136,
           "areaM2": 0.071,
-          "minDimMm": 112,
+          "minDimMm": 112.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 52.504
         },
         {
           "mesh": "bronze_patina_censer_trim",
           "tris": 164,
           "areaM2": 0.923,
-          "minDimMm": 480,
+          "minDimMm": 480.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 18.489
         },
         {
@@ -352,22 +456,25 @@
           "areaM2": 0.414,
           "minDimMm": 167.4,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 31.234
         },
         {
           "mesh": "cast_iron_brazier_basket",
           "tris": 1916,
           "areaM2": 3.669,
-          "minDimMm": 1004,
+          "minDimMm": 1004.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 36.199
         },
         {
           "mesh": "cast_iron_censer_body",
           "tris": 1568,
           "areaM2": 14.365,
-          "minDimMm": 1560,
+          "minDimMm": 1560.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 9.082
         },
         {
@@ -376,6 +483,7 @@
           "areaM2": 30.638,
           "minDimMm": 6023.1,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 20.791
         },
         {
@@ -384,153 +492,76 @@
           "areaM2": 19.311,
           "minDimMm": 3240.2,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 12.654
         },
         {
-          "mesh": "pine_needles_bough_pads",
-          "tris": 2392,
-          "areaM2": 63.882,
-          "minDimMm": 3909.9,
+          "mesh": "pine_needles_foliage_card_sprigs",
+          "tris": 1120,
+          "areaM2": 55.416,
+          "minDimMm": 4173.4,
           "openEdges": 0,
-          "bevelCreaseMPerM2": 10.384
+          "openSheetClass": "foliage-card",
+          "bevelCreaseMPerM2": 3.085
+        },
+        {
+          "mesh": "snow_shell_balustrade_cap",
+          "tris": 216,
+          "areaM2": 2.002,
+          "minDimMm": 104.0,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 11.356
+        },
+        {
+          "mesh": "snow_shell_censer_cap",
+          "tris": 96,
+          "areaM2": 1.144,
+          "minDimMm": 159.6,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 8.122
+        },
+        {
+          "mesh": "snow_shell_locust_forks",
+          "tris": 380,
+          "areaM2": 1.16,
+          "minDimMm": 968.4,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 18.291
+        },
+        {
+          "mesh": "snow_shell_pine_boughs",
+          "tris": 2236,
+          "areaM2": 8.696,
+          "minDimMm": 3636.7,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 15.2
+        },
+        {
+          "mesh": "snow_shell_stele_cap",
+          "tris": 92,
+          "areaM2": 1.126,
+          "minDimMm": 117.6,
+          "openEdges": 0,
+          "openSheetClass": null,
+          "bevelCreaseMPerM2": 6.1
         },
         {
           "mesh": "timber_crimson_banner_mast",
           "tris": 136,
           "areaM2": 1.894,
-          "minDimMm": 144,
+          "minDimMm": 144.0,
           "openEdges": 0,
+          "openSheetClass": null,
           "bevelCreaseMPerM2": 32.093
         }
       ],
       "file": "yh-garrison-props.glb",
-      "sizeBytes": 1820828,
-      "sizeKB": 1778.2
+      "sizeBytes": 1618936,
+      "sizeKB": 1581.0
     }
-  ],
-  "verifyAssetViews": {
-    "citywall-t1": {
-      "assetId": "yh-citywall-bay",
-      "tier": "tier1",
-      "backend": "WebGPU",
-      "status": "PASS",
-      "boundingDimsM": [
-        20,
-        11.95,
-        10.9
-      ],
-      "pitchM": 20,
-      "tileAxis": "x",
-      "albedoSummary": {
-        "dielectricPixels": 489510,
-        "dielectricLinearMedian": 0.253,
-        "bakedShadowShare": 0,
-        "maxWarmOrCoolBias": 0.001,
-        "topVsSideBiasDelta": 0.058,
-        "pass": true
-      },
-      "durationMs": 1281.4,
-      "faultCount": 0
-    },
-    "citywall-t2": {
-      "assetId": "yh-citywall-bay",
-      "tier": "tier2",
-      "backend": "WebGPU",
-      "status": "PASS",
-      "boundingDimsM": [
-        20,
-        11.95,
-        10.9
-      ],
-      "pitchM": 20,
-      "tileAxis": "x",
-      "albedoSummary": {
-        "dielectricPixels": 189631,
-        "dielectricLinearMedian": 0.253,
-        "bakedShadowShare": 0,
-        "maxWarmOrCoolBias": 0.013,
-        "topVsSideBiasDelta": 0.072,
-        "pass": true
-      },
-      "seamAudit": {
-        "checked": true,
-        "sampledRows": 368,
-        "maxVoidGapMm": 0,
-        "meanVoidGapMm": 0,
-        "medianDepthStepMm": 0,
-        "pass": true
-      },
-      "durationMs": 653.6,
-      "faultCount": 0
-    },
-    "stair-gate": {
-      "assetId": "yh-bastion-stair-gate",
-      "tier": "tier1",
-      "backend": "WebGPU",
-      "status": "PASS",
-      "boundingDimsM": [
-        24.14,
-        10.8,
-        10.306
-      ],
-      "pitchM": 24.14,
-      "tileAxis": "x",
-      "albedoSummary": {
-        "dielectricPixels": 231631,
-        "dielectricLinearMedian": 0.247,
-        "bakedShadowShare": 0,
-        "maxWarmOrCoolBias": 0.002,
-        "topVsSideBiasDelta": 0.062,
-        "pass": true
-      },
-      "durationMs": 1779.5,
-      "faultCount": 0
-    },
-    "moat-bridge": {
-      "assetId": "yh-stone-moat-bridge",
-      "tier": "tier1",
-      "backend": "WebGPU",
-      "status": "PASS",
-      "boundingDimsM": [
-        6.06,
-        4.66,
-        18.523
-      ],
-      "pitchM": 6.06,
-      "tileAxis": "x",
-      "albedoSummary": {
-        "dielectricPixels": 210246,
-        "dielectricLinearMedian": 0.237,
-        "bakedShadowShare": 0,
-        "maxWarmOrCoolBias": 0.045,
-        "topVsSideBiasDelta": 0.004,
-        "pass": true
-      },
-      "durationMs": 1139.8,
-      "faultCount": 0
-    },
-    "garrison-props": {
-      "assetId": "yh-garrison-props",
-      "tier": "tier1",
-      "backend": "WebGPU",
-      "status": "PASS",
-      "boundingDimsM": [
-        28.074,
-        7.821,
-        6.204
-      ],
-      "pitchM": 28.074,
-      "tileAxis": "x",
-      "albedoSummary": {
-        "dielectricPixels": 35838,
-        "dielectricLinearMedian": 0.105,
-        "bakedShadowShare": 0,
-        "maxWarmOrCoolBias": 0.081,
-        "topVsSideBiasDelta": 0.061,
-        "pass": true
-      },
-      "durationMs": 1452.1,
-      "faultCount": 0
-    }
-  }
+  ]
 }

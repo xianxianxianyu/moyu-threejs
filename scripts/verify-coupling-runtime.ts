@@ -50,6 +50,8 @@ interface BenchRunReport {
   readonly addedSeamVertices: number;
   readonly steadyFps: number;
   readonly fpsSamples: number[];
+  readonly mistRetinaFps?: number;
+  readonly mistRetinaFpsSamples?: number[];
   readonly stages: string[];
   readonly externalRequests: string[];
   readonly consoleErrors: string[];
@@ -279,6 +281,8 @@ import {
 } from 'three/tsl';
 import { createPhysicalSkyPMREM } from '@/runtime/PhysicalSkyPMREM';
 import { createStaticShadowBaker } from '@/runtime/StaticShadowBaker';
+import { StaticMergeProxy } from '@/runtime/StaticMergeProxy';
+import { bumpNormal } from '@/runtime/surfaceNormals';
 import { getVolumeNoiseLUT, lutFbm } from '@/runtime/VolumeNoiseLUT';
 import { autoContactAoNode, bakeAutoContactOcclusion } from '@/runtime/autoContactOcclusion';
 import {
@@ -287,10 +291,17 @@ import {
   bakeInstanceVariationAttribute,
   buildWorldCouplingField,
   computeTwoBodyColoredContactAO,
+  sampleOverheadSkyOcclusion,
   wireMaterialToWorldCouplingField,
   type ContactCouplingMode,
   type WorldCouplingFieldHandle,
 } from '@/runtime/WorldCouplingField';
+import {
+  createCloudGoboUniforms,
+  sampleCloudGobo,
+  updateCloudGobo,
+} from '@/runtime/cloudGoboLight';
+import { parallaxRelief } from '@/runtime/parallaxRelief';
 import {
   CouplingPostStack,
   type CouplingPostMode,
@@ -1557,6 +1568,334 @@ async function runWave4A2Probes(
       sA.mFloor.dispose(); sA.mPil.dispose();
       sB.mFloor.dispose(); sB.mPil.dispose();
     }
+
+    // -------------------------------------------------------------------------
+    // Probe 5: sampleOverheadSkyOcclusion (5.6m archway tunnel vs open sky)
+    // -------------------------------------------------------------------------
+    {
+      const p5Scene = new THREE.Scene();
+      const matArch = new THREE.MeshStandardMaterial({ color: '#787672' });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.2, 12), matArch);
+      floor.name = 'arch_floor';
+      floor.userData.attachment = 'ground';
+      floor.position.set(0, -0.1, 0);
+
+      const pierL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.4, 5.6), matArch);
+      pierL.name = 'arch_pier_left';
+      pierL.position.set(-2.4, 1.7, 0);
+
+      const pierR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.4, 5.6), matArch);
+      pierR.name = 'arch_pier_right';
+      pierR.position.set(2.4, 1.7, 0);
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.0, 5.6), matArch);
+      roof.name = 'arch_roof_vault';
+      roof.position.set(0, 3.9, 0);
+
+      const shallowLedge = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, 2.0), matArch);
+      shallowLedge.name = 'shallow_eave_ledge';
+      shallowLedge.position.set(-5.8, 3.575, 0);
+
+      const extWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 4.0, 4.0), matArch);
+      extWall.name = 'exterior_open_wall';
+      extWall.position.set(6.0, 2.0, 0);
+
+      p5Scene.add(floor, pierL, pierR, roof, shallowLedge, extWall);
+
+      const p5Field = buildWorldCouplingField(p5Scene);
+      metrics.probe5FieldBakeMs = p5Field.bakeMs;
+      metrics.probe5CanopyCells = p5Field.stats.activeCanopyHeightCells;
+      if (p5Field.canopyTopHeightField !== p5Field.uniforms.canopyTopHeightTex) {
+        failures.push('Probe5: canopyTopHeightField !== uniforms.canopyTopHeightTex');
+      }
+      if (p5Field.bakeMs >= 25) {
+        failures.push(\`Probe5: archway field bake exceeded 25ms (\${p5Field.bakeMs}ms)\`);
+      }
+      if (p5Field.stats.activeCanopyHeightCells <= 0) {
+        failures.push('Probe5: no active canopyTopHeightField cells baked');
+      }
+
+      const evalScene = new THREE.Scene();
+      const evalMats: THREE.Material[] = [];
+      const addSampleStrip = (
+        xCenter: number,
+        wPos: [number, number, number],
+        wNorm: [number, number, number],
+      ) => {
+        const m = new MeshBasicNodeMaterial();
+        const occ = sampleOverheadSkyOcclusion(
+          vec3(wPos[0], wPos[1], wPos[2]),
+          vec3(wNorm[0], wNorm[1], wNorm[2]),
+          p5Field.uniforms,
+        );
+        m.outputNode = vec4(vec3(occ), 1.0);
+        const q = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.0), m);
+        q.position.set(xCenter, 0, 0);
+        evalScene.add(q);
+        evalMats.push(m);
+      };
+
+      addSampleStrip(-1.5, [0.0, 3.38, 0.0], [0.0, -1.0, 0.0]);
+      addSampleStrip(-0.5, [-2.08, 1.7, 0.0], [1.0, 0.0, 0.0]);
+      addSampleStrip(0.5, [5.68, 2.0, 0.0], [-1.0, 0.0, 0.0]);
+      addSampleStrip(1.5, [-5.8, 3.2, 0.0], [0.0, -1.0, 0.0]);
+
+      const evalCam = new THREE.OrthographicCamera(-2.0, 2.0, 0.5, -0.5, 0.1, 10);
+      evalCam.position.set(0, 0, 2);
+      evalCam.lookAt(0, 0, 0);
+      const p5W = 160;
+      const p5H = 40;
+      const p5Px = await renderOrthoPass(evalScene, evalCam, p5W, p5H);
+
+      const ceilingVis = sampleRgba01(p5Px, p5W, p5H, p5W * 0.125, p5H * 0.5)[0];
+      const tunnelWallVis = sampleRgba01(p5Px, p5W, p5H, p5W * 0.375, p5H * 0.5)[0];
+      const exteriorVis = sampleRgba01(p5Px, p5W, p5H, p5W * 0.625, p5H * 0.5)[0];
+      const shallowLedgeVis = sampleRgba01(p5Px, p5W, p5H, p5W * 0.875, p5H * 0.5)[0];
+      const ceilingDarkening = (exteriorVis - ceilingVis) / Math.max(1e-4, exteriorVis);
+
+      metrics.probe5CeilVis = Number(ceilingVis.toFixed(3));
+      metrics.probe5WallVis = Number(tunnelWallVis.toFixed(3));
+      metrics.probe5ExtVis = Number(exteriorVis.toFixed(3));
+      metrics.probe5LedgeVis = Number(shallowLedgeVis.toFixed(3));
+      metrics.probe5Darkening = Number(ceilingDarkening.toFixed(3));
+
+      if (exteriorVis < 0.95) {
+        failures.push(\`Probe5: open-sky exterior wall occluded (ext=\${exteriorVis.toFixed(3)})\`);
+      }
+      if (ceilingDarkening < 0.55) {
+        failures.push(\`Probe5: archway ceiling darkening < 55% (dark=\${(ceilingDarkening * 100).toFixed(1)}%, ceil=\${ceilingVis.toFixed(3)}, ext=\${exteriorVis.toFixed(3)})\`);
+      }
+      if (tunnelWallVis < 0.20 || tunnelWallVis > 0.48) {
+        failures.push(\`Probe5: interior tunnel wall visibility outside [0.20, 0.48] (\${tunnelWallVis.toFixed(3)})\`);
+      }
+      if (shallowLedgeVis <= ceilingVis + 0.15) {
+        failures.push(\`Probe5: deep archway not separated from shallow ledge (ceil=\${ceilingVis.toFixed(3)}, ledge=\${shallowLedgeVis.toFixed(3)})\`);
+      }
+
+      for (const m of evalMats) m.dispose();
+      matArch.dispose();
+      p5Field.dispose();
+    }
+
+    // -------------------------------------------------------------------------
+    // Probe 6: sampleCloudGobo (hero clearing vs shadowed foreground >= 2.4:1)
+    // -------------------------------------------------------------------------
+    {
+      const gobo = createCloudGoboUniforms({
+        focusCenterXZ: [0, 0],
+        focusInnerRadiusM: 6,
+        focusOuterRadiusM: 18,
+        shadowFloor: 0.28,
+        cloudScaleM: 42,
+        sunDir: [0.45, 0.72, 0.52],
+        noiseBreakup: 0.28,
+      });
+      updateCloudGobo(gobo, { driftOffsetXZ: [3.5, -2.0] });
+
+      const gScene = new THREE.Scene();
+      const gMat = new MeshBasicNodeMaterial();
+      gMat.outputNode = vec4(vec3(sampleCloudGobo(positionWorld, gobo)), 1.0);
+      const gPlane = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), gMat);
+      gPlane.rotation.x = -Math.PI / 2;
+      gScene.add(gPlane);
+
+      const gCam = new THREE.OrthographicCamera(-30, 30, 30, -30, 0.1, 20);
+      gCam.position.set(0, 10, 0);
+      gCam.up.set(0, 0, -1);
+      gCam.lookAt(0, 0, 0);
+
+      const gW = 180;
+      const gH = 180;
+      const gPx = await renderOrthoPass(gScene, gCam, gW, gH);
+
+      const heroSun = sampleRgba01(gPx, gW, gH, gW * 0.5, gH * 0.5)[0];
+      const fgSun = sampleRgba01(gPx, gW, gH, gW * 0.5, gH * (0.5 + 26 / 60))[0];
+      const ratio = heroSun / Math.max(0.01, fgSun);
+
+      let ringMin = 1.0;
+      let ringMax = 0.0;
+      for (let k = 0; k < 16; k++) {
+        const ang = (k / 16) * Math.PI * 2;
+        const px = gW * (0.5 + (Math.cos(ang) * 12) / 60);
+        const py = gH * (0.5 + (Math.sin(ang) * 12) / 60);
+        const v = sampleRgba01(gPx, gW, gH, px, py)[0];
+        if (v < ringMin) ringMin = v;
+        if (v > ringMax) ringMax = v;
+      }
+      const edgeRange = ringMax - ringMin;
+
+      metrics.probe6HeroSun = Number(heroSun.toFixed(3));
+      metrics.probe6FgSun = Number(fgSun.toFixed(3));
+      metrics.probe6Ratio = Number(ratio.toFixed(2));
+      metrics.probe6EdgeRange = Number(edgeRange.toFixed(3));
+
+      if (heroSun < 0.90) {
+        failures.push(\`Probe6: hero sunlight attenuated (\${heroSun.toFixed(3)} < 0.90)\`);
+      }
+      if (fgSun > 0.42) {
+        failures.push(\`Probe6: foreground cloud shadow too bright (\${fgSun.toFixed(3)} > 0.42)\`);
+      }
+      if (ratio < 2.4) {
+        failures.push(\`Probe6: hero/foreground sun ratio < 2.4:1 (\${ratio.toFixed(2)}:1)\`);
+      }
+      if (edgeRange <= 0.015) {
+        failures.push(\`Probe6: cloud gobo edge lacks organic noise breakup (range=\${edgeRange.toFixed(3)})\`);
+      }
+
+      gMat.dispose();
+    }
+
+    // -------------------------------------------------------------------------
+    // Probe 7: parallaxRelief (tangentless StaticMergeProxy + grazing self-shadow)
+    // -------------------------------------------------------------------------
+    {
+      const hSize = 128;
+      const hData = new Uint8Array(hSize * hSize * 4);
+      for (let y = 0; y < hSize; y++) {
+        const rowBlock = Math.floor(y / 32);
+        const ly = y % 32;
+        for (let x = 0; x < hSize; x++) {
+          const offsetX = (x + (rowBlock % 2) * 32) % 64;
+          const isMortar = ly < 5 || ly > 27 || offsetX < 5 || offsetX > 59;
+          const gVal = isMortar ? 20 : 242;
+          const o = (y * hSize + x) * 4;
+          hData[o] = 255;
+          hData[o + 1] = gVal;
+          hData[o + 2] = 0;
+          hData[o + 3] = 255;
+        }
+      }
+      const heightTex = new THREE.DataTexture(hData, hSize, hSize, THREE.RGBAFormat, THREE.UnsignedByteType);
+      heightTex.wrapS = THREE.RepeatWrapping;
+      heightTex.wrapT = THREE.RepeatWrapping;
+      heightTex.minFilter = THREE.LinearFilter;
+      heightTex.magFilter = THREE.LinearFilter;
+      heightTex.generateMipmaps = false;
+      heightTex.colorSpace = THREE.NoColorSpace;
+      heightTex.needsUpdate = true;
+
+      const p7Scene = new THREE.Scene();
+      p7Scene.background = new THREE.Color('#0c1016');
+
+      const leftGroup = new THREE.Group();
+      const leftMat = new MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0.0 });
+      const relief = parallaxRelief({
+        heightMap: heightTex,
+        heightChannel: 'g',
+        heightScaleM: 0.06,
+        uvScale: 3.0,
+        steps: 12,
+        shadowSteps: 4,
+        lightDirWorld: [0.64, 0.64, 0.42],
+        fadeStartM: 10,
+        fadeEndM: 22,
+        selfShadowFloor: 0.32,
+      });
+      leftMat.colorNode = vec3(0.76, 0.72, 0.66)
+        .mul(mix(float(0.68), float(1.0), relief.height))
+        .mul(relief.selfShadow);
+      leftMat.normalNode = bumpNormal(relief.worldHeightOffset, 1.0);
+      leftMat.roughnessNode = float(0.78);
+
+      const leftWallSrc = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.2), leftMat);
+      leftWallSrc.position.set(-1.15, 0, 0);
+      leftGroup.add(leftWallSrc);
+      const mergedLeftProxy = StaticMergeProxy.build(leftGroup);
+
+      let foundMergedTangent = false;
+      let mergedMeshCount = 0;
+      mergedLeftProxy.root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          mergedMeshCount++;
+          if (obj.geometry.getAttribute('tangent')) foundMergedTangent = true;
+        }
+      });
+      metrics.probe7MergedNoTangent = !foundMergedTangent && mergedMeshCount > 0;
+      if (foundMergedTangent || mergedMeshCount === 0) {
+        failures.push(\`Probe7: StaticMergeProxy tangent-stripping check failed (meshes=\${mergedMeshCount}, hasTangent=\${foundMergedTangent})\`);
+      }
+      p7Scene.add(mergedLeftProxy.root);
+
+      const rightMat = new MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0.0 });
+      const flatH = texture(heightTex, uv().mul(3.0)).g;
+      rightMat.colorNode = vec3(0.76, 0.72, 0.66).mul(mix(float(0.68), float(1.0), flatH));
+      rightMat.roughnessNode = float(0.78);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 0.2), rightMat);
+      rightWall.position.set(1.15, 0, 0);
+      p7Scene.add(rightWall);
+
+      const grazeSun = new THREE.DirectionalLight('#fff2da', 4.8);
+      grazeSun.position.set(6.4, 6.4, 4.2);
+      p7Scene.add(grazeSun);
+      p7Scene.add(new THREE.HemisphereLight('#90a8c8', '#302c28', 0.25));
+
+      const p7Cam = new THREE.PerspectiveCamera(40, 256 / 128, 0.1, 80);
+      p7Cam.position.set(0.0, 0.0, 3.2);
+      p7Cam.lookAt(0, 0, 0);
+      p7Cam.updateMatrixWorld();
+
+      const p7W = 256;
+      const p7H = 128;
+      const p7Px = await renderOrthoPass(p7Scene, p7Cam, p7W, p7H);
+
+      const meanWallLuma = (x0: number, x1: number, y0: number, y1: number) => {
+        let acc = 0;
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            acc += rgbLuma(sampleRgba01(p7Px, p7W, p7H, x, y));
+            n++;
+          }
+        }
+        return n > 0 ? acc / n : 0;
+      };
+      const pomLuma = meanWallLuma(32, 108, 26, 102);
+      const flatLuma = meanWallLuma(148, 224, 26, 102);
+      const dLuma = Math.abs(flatLuma - pomLuma);
+      metrics.probe7PomLuma = Number(pomLuma.toFixed(3));
+      metrics.probe7FlatLuma = Number(flatLuma.toFixed(3));
+      metrics.probe7DeltaLuma = Number(dLuma.toFixed(3));
+
+      if (!Number.isFinite(pomLuma) || pomLuma <= 0.05) {
+        failures.push(\`Probe7: parallaxRelief produced dark/invalid output (pomLuma=\${pomLuma.toFixed(3)})\`);
+      }
+      if (dLuma < 0.04) {
+        failures.push(\`Probe7: parallaxRelief grazing self-shadow delta too small (dLuma=\${dLuma.toFixed(3)} < 0.04, pom=\${pomLuma.toFixed(3)}, flat=\${flatLuma.toFixed(3)})\`);
+      }
+
+      // Distance-fade check (> fadeEndM = 22m -> selfShadow >= 0.98)
+      const farScene = new THREE.Scene();
+      const farMat = new MeshBasicNodeMaterial();
+      const reliefFar = parallaxRelief({
+        heightMap: heightTex,
+        heightChannel: 'g',
+        heightScaleM: 0.06,
+        uvScale: 3.0,
+        steps: 12,
+        shadowSteps: 4,
+        lightDirWorld: [0.64, 0.64, 0.42],
+        fadeStartM: 10,
+        fadeEndM: 22,
+      });
+      farMat.outputNode = vec4(vec3(reliefFar.selfShadow), 1.0);
+      const farQuad = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), farMat);
+      farScene.add(farQuad);
+      const farCam = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+      farCam.position.set(0, 0, 28);
+      farCam.lookAt(0, 0, 0);
+      farCam.updateMatrixWorld();
+      const farPx = await renderOrthoPass(farScene, farCam, 64, 64);
+      const farSelfShadow = sampleRgba01(farPx, 64, 64, 32, 32)[0];
+      metrics.probe7FarSelfShadow = Number(farSelfShadow.toFixed(3));
+      if (farSelfShadow < 0.98) {
+        failures.push(\`Probe7: distance fade did not disable self-shadow past fadeEndM (far=\${farSelfShadow.toFixed(3)})\`);
+      }
+
+      farMat.dispose();
+      leftMat.dispose();
+      rightMat.dispose();
+      heightTex.dispose();
+    }
   } finally {
     rt.dispose();
     renderer.setRenderTarget(null);
@@ -1593,6 +1932,7 @@ interface HarnessController {
     mode: CouplingPostMode;
     coupled: boolean;
     badge?: string;
+    stratifiedMist?: boolean;
   }) => Promise<{
     fieldBakeMs: number;
     instanceVarBakeMs: number;
@@ -1606,6 +1946,12 @@ interface HarnessController {
     backingHeight: number;
     signRectPx: [number, number, number, number];
     mossRootRectPx: [number, number, number, number];
+  }>;
+  configureMistBandProbe: () => Promise<{
+    stages: string[];
+    valleyYpx: number;
+    courtyardYpx: number;
+    skyYpx: number;
   }>;
   runWave4A2Probes: (captureTrizoneBeauty: boolean) => Promise<Wave4A2ProbeReport>;
   measureFps: (windows: number, windowMs: number) => Promise<number[]>;
@@ -1637,12 +1983,21 @@ async function bootstrap(): Promise<void> {
 
   let currentSlice: BuiltTestSlice | null = null;
   let currentPost: CouplingPostStack | null = null;
+  let mistProbeScene: THREE.Scene | null = null;
+  let mistProbeCamera: THREE.PerspectiveCamera | null = null;
   let useCoupledPost = true;
   let isRebuilding = false;
   let animHandle = 0;
 
   const drawFrame = () => {
-    if (!currentSlice || isRebuilding) return;
+    if (isRebuilding) return;
+    if (mistProbeScene && mistProbeCamera && currentPost) {
+      mistProbeCamera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      mistProbeCamera.updateProjectionMatrix();
+      currentPost.render();
+      return;
+    }
+    if (!currentSlice) return;
     currentSlice.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
     currentSlice.camera.updateProjectionMatrix();
     if (useCoupledPost && currentPost) {
@@ -1675,7 +2030,7 @@ async function bootstrap(): Promise<void> {
     addedSeamVertices: 0,
     evaluatedMeshes: 0,
     stages: [],
-    async configureAndWarmup({ mode, coupled, badge }) {
+    async configureAndWarmup({ mode, coupled, badge, stratifiedMist }) {
       isRebuilding = true;
       if (currentPost) {
         currentPost.dispose();
@@ -1685,6 +2040,8 @@ async function bootstrap(): Promise<void> {
         currentSlice.dispose();
         currentSlice = null;
       }
+      mistProbeScene = null;
+      mistProbeCamera = null;
 
       const badgeEl = document.getElementById('compare-badge');
       if (badge) {
@@ -1734,6 +2091,22 @@ async function bootstrap(): Promise<void> {
                 },
                 vignette: { strength: 0.18, shape: 'widescreen' },
                 aa: 'smaa',
+                ...(stratifiedMist
+                  ? {
+                      stratifiedMist: {
+                        enabled: true,
+                        bands: [
+                          { baseY: -1.5, topY: 2.5, density: 0.032, color: '#8ca9c4' },
+                          { baseY: 2.5, topY: 8.5, density: 0.010, color: '#c9c0b0' },
+                          { baseY: 8.5, topY: 18.0, density: 0.004, color: '#dce0e6' },
+                        ],
+                        mieG: 0.62,
+                        mieStrength: 0.25,
+                        aerialStartM: 38,
+                        aerialMaxOpacity: 0.45,
+                      },
+                    }
+                  : {}),
               }
             : {
                 mode: 'anime-painterly',
@@ -1819,6 +2192,79 @@ async function bootstrap(): Promise<void> {
         backingHeight: api.backingHeight,
         signRectPx,
         mossRootRectPx,
+      };
+    },
+    async configureMistBandProbe() {
+      isRebuilding = true;
+      if (currentPost) {
+        currentPost.dispose();
+        currentPost = null;
+      }
+      if (currentSlice) {
+        currentSlice.dispose();
+        currentSlice = null;
+      }
+      const badgeEl = document.getElementById('compare-badge');
+      if (badgeEl) badgeEl.style.display = 'none';
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1a2944');
+      const stoneMat = new MeshBasicNodeMaterial({ color: '#383c44' });
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(56, 14, 1), stoneMat);
+      wall.position.set(0, 5.0, -30.5);
+      scene.add(wall);
+
+      const cam = new THREE.PerspectiveCamera(50, window.innerWidth / Math.max(1, window.innerHeight), 0.2, 180);
+      cam.position.set(0, 2.6, 0);
+      cam.lookAt(0, 6.2, -30);
+      cam.updateMatrixWorld();
+
+      mistProbeScene = scene;
+      mistProbeCamera = cam;
+      renderer.setPixelRatio(Number(params.get('dpr') || window.devicePixelRatio || 1));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMappingExposure = 1.05;
+
+      currentPost = new CouplingPostStack(renderer, scene, cam, {
+        mode: 'photoreal-coupling',
+        ao: { enabled: false },
+        ssgi: { enabled: false },
+        ssr: { enabled: false },
+        godrays: { enabled: false },
+        bloom: { enabled: false },
+        lens: { dofEnabled: false, halationEnabled: false, grainStrength: 0 },
+        aa: 'none',
+        stratifiedMist: {
+          enabled: true,
+          bands: [
+            { baseY: -1.5, topY: 2.8, density: 0.145, color: '#82b6ff' },
+            { baseY: 2.8, topY: 8.5, density: 0.012, color: '#c9a97c' },
+            { baseY: 8.5, topY: 13.0, density: 0.006, color: '#dce0e6' },
+          ],
+          sunDir: [0.35, 0.28, -0.89],
+          mieG: 0.62,
+          mieStrength: 0.22,
+          aerialStartM: 35,
+          aerialMaxOpacity: 0.55,
+        },
+      });
+
+      isRebuilding = false;
+      drawFrame();
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+
+      const projectY = (wy: number) => {
+        const v = new THREE.Vector3(0, wy, -30).project(cam);
+        return Math.max(0, Math.min(window.innerHeight - 1, Math.round((1 - (v.y * 0.5 + 0.5)) * window.innerHeight)));
+      };
+
+      return {
+        stages: [...currentPost.stages],
+        valleyYpx: projectY(0.8),
+        courtyardYpx: projectY(5.6),
+        skyYpx: projectY(16.0),
       };
     },
     async runWave4A2Probes(captureTrizoneBeauty: boolean) {
@@ -2125,6 +2571,40 @@ async function runBenchmarkCell(params: {
     const expectedH = res.height * res.dpr;
 
     const failures: string[] = [];
+    let mistRetinaFps: number | undefined;
+    let mistRetinaFpsSamples: number[] | undefined;
+
+    if (mode === 'photoreal-coupling' && res.dpr >= 2) {
+      const mistSetup = await page.evaluate(async () => {
+        const h = (
+          window as unknown as {
+            __COUPLING_VERIFY__: {
+              configureAndWarmup: (o: {
+                mode: CouplingModeId;
+                coupled: boolean;
+                stratifiedMist?: boolean;
+              }) => Promise<{ stages: string[] }>;
+              measureFps: (w: number, ms: number) => Promise<number[]>;
+            };
+          }
+        ).__COUPLING_VERIFY__;
+        const info = await h.configureAndWarmup({
+          mode: 'photoreal-coupling',
+          coupled: true,
+          stratifiedMist: true,
+        });
+        const samples = await h.measureFps(5, 400);
+        return { stages: info.stages, samples };
+      });
+      mistRetinaFpsSamples = mistSetup.samples;
+      mistRetinaFps = median(mistSetup.samples);
+      if (!mistSetup.stages.includes('stratified-mist')) {
+        failures.push(`Probe8B: stratified-mist stage missing (${mistSetup.stages.join(',')})`);
+      }
+      if (mistRetinaFps < 60) {
+        failures.push(`Probe8B: stratifiedMist Retina FPS ${mistRetinaFps} < 60 gate (${setupInfo.activeBackend})`);
+      }
+    }
 
     if (res.dpr === 1) {
       const shotBuf = await page.screenshot({ type: 'png' });
@@ -2177,6 +2657,72 @@ async function runBenchmarkCell(params: {
           encodePngRgba({ width: probeRes.trizoneWidth, height: probeRes.trizoneHeight, rgba: rawBytes }),
         );
       }
+
+      // Probe 8A: stratifiedMist vertical elevation band separation (valley vs courtyard vs sky)
+      const mistBandInfo = await page.evaluate(async () => {
+        const h = (
+          window as unknown as {
+            __COUPLING_VERIFY__: {
+              configureMistBandProbe: () => Promise<{
+                stages: string[];
+                valleyYpx: number;
+                courtyardYpx: number;
+                skyYpx: number;
+              }>;
+            };
+          }
+        ).__COUPLING_VERIFY__;
+        return h.configureMistBandProbe();
+      });
+      const mistBuf = await page.screenshot({ type: 'png' });
+      const mistImg = decodePngFast(mistBuf);
+      const sampleStrip = (cy: number): [number, number, number] => {
+        const x0 = Math.floor(mistImg.width * 0.35);
+        const x1 = Math.floor(mistImg.width * 0.65);
+        const y = Math.max(0, Math.min(mistImg.height - 1, cy));
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let x = x0; x < x1; x++) {
+          const o = (y * mistImg.width + x) * 4;
+          r += mistImg.rgba[o] / 255;
+          g += mistImg.rgba[o + 1] / 255;
+          b += mistImg.rgba[o + 2] / 255;
+          n++;
+        }
+        return n > 0 ? [r / n, g / n, b / n] : [0, 0, 0];
+      };
+      const vRgb = sampleStrip(mistBandInfo.valleyYpx);
+      const cRgb = sampleStrip(mistBandInfo.courtyardYpx);
+      const sRgb = sampleStrip(mistBandInfo.skyYpx);
+      const vLuma = 0.2126 * vRgb[0] + 0.7152 * vRgb[1] + 0.0722 * vRgb[2];
+      const cLuma = 0.2126 * cRgb[0] + 0.7152 * cRgb[1] + 0.0722 * cRgb[2];
+      const sLuma = 0.2126 * sRgb[0] + 0.7152 * sRgb[1] + 0.0722 * sRgb[2];
+      const vBR = vRgb[2] - vRgb[0];
+      const cBR = cRgb[2] - cRgb[0];
+      const p8Failures: string[] = [];
+      if (!mistBandInfo.stages.includes('stratified-mist')) {
+        p8Failures.push(`Probe8A: stratified-mist stage missing`);
+      }
+      if (vLuma <= cLuma + 0.05) {
+        p8Failures.push(`Probe8A: valley mist not brighter than courtyard veil (valley=${vLuma.toFixed(3)}, courtyard=${cLuma.toFixed(3)})`);
+      }
+      if (vBR <= cBR + 0.015) {
+        p8Failures.push(`Probe8A: valley cold blue tint not separated from courtyard (vB-R=${vBR.toFixed(3)}, cB-R=${cBR.toFixed(3)})`);
+      }
+      if (!Number.isFinite(sLuma) || Math.abs(sLuma - vLuma) <= 0.02) {
+        p8Failures.push(`Probe8A: sky band not distinct from valley mist (sky=${sLuma.toFixed(3)}, valley=${vLuma.toFixed(3)})`);
+      }
+      if (p8Failures.length > 0) {
+        probePass = false;
+        failures.push(...p8Failures);
+      }
+      probeSummary = JSON.stringify({
+        ...probeRes.metrics,
+        probe8ValleyLuma: Number(vLuma.toFixed(3)),
+        probe8CourtyardLuma: Number(cLuma.toFixed(3)),
+        probe8SkyLuma: Number(sLuma.toFixed(3)),
+        probe8ValleyBMinusR: Number(vBR.toFixed(3)),
+        probe8CourtyardBMinusR: Number(cBR.toFixed(3)),
+      });
     }
 
     if (externalRequests.length > 0) {
@@ -2226,6 +2772,8 @@ async function runBenchmarkCell(params: {
         evaluatedMeshes: setupInfo.evaluatedMeshes,
         steadyFps,
         fpsSamples,
+        mistRetinaFps,
+        mistRetinaFpsSamples,
         stages: setupInfo.stages,
         externalRequests,
         consoleErrors,
@@ -2291,10 +2839,10 @@ async function main(): Promise<void> {
 
           const tag = report.pass ? 'PASS' : 'FAIL';
           console.log(
-            `  [${tag}] ${report.mode.padEnd(19)} | ${report.activeBackend.padEnd(6)} | ${report.backingSize.padEnd(9)} | FPS=${String(report.steadyFps).padStart(3)} [${report.fpsSamples.join(',')}] | fieldBake=${report.fieldBakeMs.toFixed(2)}ms ao=${report.autoAoMs.toFixed(2)}ms(+${report.addedSeamVertices}v) ivar=${report.instanceVarBakeMs.toFixed(2)}ms (${report.evaluatedMeshes} meshes) | errs=${report.consoleErrors.length + report.pageErrors.length} warns=${report.shaderWarnings.length}`,
+            `  [${tag}] ${report.mode.padEnd(19)} | ${report.activeBackend.padEnd(6)} | ${report.backingSize.padEnd(9)} | FPS=${String(report.steadyFps).padStart(3)} [${report.fpsSamples.join(',')}]${report.mistRetinaFps !== undefined ? ` mistFPS=${report.mistRetinaFps} [${report.mistRetinaFpsSamples?.join(',')}]` : ''} | fieldBake=${report.fieldBakeMs.toFixed(2)}ms ao=${report.autoAoMs.toFixed(2)}ms(+${report.addedSeamVertices}v) ivar=${report.instanceVarBakeMs.toFixed(2)}ms (${report.evaluatedMeshes} meshes) | errs=${report.consoleErrors.length + report.pageErrors.length} warns=${report.shaderWarnings.length}`,
           );
           if (probeSummary !== undefined) {
-            console.log(`         Wave4A-2 Probes [${probePass ? 'PASS' : 'FAIL'}]: ${probeSummary}`);
+            console.log(`         Probes (1-3,5-8A) [${probePass ? 'PASS' : 'FAIL'}]: ${probeSummary}`);
           }
           if (!report.pass) {
             for (const f of report.failures) {

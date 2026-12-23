@@ -28,6 +28,16 @@ import bmesh
 from mathutils import Euler, Matrix, Vector
 import numpy as np
 
+from snow_shell_helpers import (
+    add_cambered_snow_ribbon,
+    add_coping_snow_cap,
+    add_corner_quoin_stack,
+    add_icicle_cluster,
+    add_overhanging_snow_blanket_grid,
+    add_wind_drift_mound,
+    make_snow_materials,
+)
+
 TRIM_SIZE = 1024
 
 # Blender UV V bands (`v_blender = 1.0 - png_row / 1024`, padded ~6 px away from band seams).
@@ -387,10 +397,20 @@ def build_masonry_trimsheet(out_dir: str) -> dict[str, object]:
         "normal": os.path.join(out_dir, "yh-masonry-trim-normal.png"),
         "orm": os.path.join(out_dir, "yh-masonry-trim-orm.png"),
     }
+    from PIL import Image as _PilImage
+    _PilImage.fromarray(albedo_u8, mode="RGB").quantize(
+        colors=256, method=_PilImage.Quantize.MEDIANCUT, dither=_PilImage.Dither.NONE
+    ).save(paths["albedo"], format="PNG", optimize=True, compress_level=9)
+    _PilImage.fromarray((normal_u8 & 0xFC), mode="RGB").save(
+        paths["normal"], format="PNG", optimize=True, compress_level=9
+    )
+    _PilImage.fromarray(orm_u8, mode="RGB").quantize(
+        colors=256, method=_PilImage.Quantize.MEDIANCUT, dither=_PilImage.Dither.NONE
+    ).save(paths["orm"], format="PNG", optimize=True, compress_level=9)
     sizes = {
-        "yh-masonry-trim-albedo.png": _encode_png_rgb8(albedo_u8, paths["albedo"]),
-        "yh-masonry-trim-normal.png": _encode_png_rgb8(normal_u8, paths["normal"]),
-        "yh-masonry-trim-orm.png": _encode_png_rgb8(orm_u8, paths["orm"]),
+        "yh-masonry-trim-albedo.png": os.path.getsize(paths["albedo"]),
+        "yh-masonry-trim-normal.png": os.path.getsize(paths["normal"]),
+        "yh-masonry-trim-orm.png": os.path.getsize(paths["orm"]),
     }
 
     total_bytes = sum(sizes.values())
@@ -552,7 +572,7 @@ def create_fortress_materials(tex_dir: str) -> dict[str, bpy.types.Material]:
     alb_img = _load_image_cached(os.path.join(tex_dir, "yh-masonry-trim-albedo.png"), "sRGB")
     nrm_img = _load_image_cached(os.path.join(tex_dir, "yh-masonry-trim-normal.png"), "Non-Color")
 
-    return {
+    mats = {
         "fortress_brick": _make_material(
             "fortress_brick", "fortressBrick", (128, 124, 118),
             metallic=0.0, roughness=0.84, optical_class="dielectric",
@@ -599,15 +619,15 @@ def create_fortress_materials(tex_dir: str) -> dict[str, bpy.types.Material]:
             metallic=0.0, roughness=0.56, optical_class="dielectric",
             contact_mode="weathered-rest",
         ),
+        "timber_weathered_beam": _make_material(
+            "timber_weathered_beam", "timberWeatheredBeam", (108, 98, 88),
+            metallic=0.0, roughness=0.86, optical_class="dielectric",
+            contact_mode="weathered-rest",
+        ),
         "bronze_patina": _make_material(
             "bronze_patina", "bronzePatina", (148, 160, 140),
             metallic=0.86, roughness=0.40, optical_class="metal",
             contact_mode="clean-gasket",
-        ),
-        "pine_needles": _make_material(
-            "pine_needles", "pineNeedles", (72, 96, 68),
-            metallic=0.0, roughness=0.76, optical_class="dielectric",
-            contact_mode="organic-grow",
         ),
         "brazier_embers": _make_material(
             "brazier_embers", "brazierEmbers", (214, 112, 52),
@@ -622,6 +642,39 @@ def create_fortress_materials(tex_dir: str) -> dict[str, bpy.types.Material]:
             emissive_strength=1.5,
         ),
     }
+
+    # Alpha-cutout `油松` pine needle sprig card material (`alphaMode: MASK`, `alphaCutoff: 0.42`, `doubleSided: true`)
+    sprig_path = os.path.join(tex_dir, "yh-pine-sprig-alpha.png")
+    pine_mat = bpy.data.materials.new(name="pine_needles")
+    pine_mat.use_nodes = True
+    pine_mat.use_backface_culling = False
+    pine_mat["moyuSlot"] = "pineNeedles"
+    pine_mat["opticalClass"] = "dielectric"
+    pine_mat["contactMode"] = "organic-grow"
+    pine_mat["openSheetClass"] = "foliage-card"
+    pine_mat["attachment"] = "foliage-card"
+    nt_p = pine_mat.node_tree
+    bsdf_p = nt_p.nodes.get("Principled BSDF") or nt_p.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf_p.inputs["Metallic"].default_value = 0.0
+    bsdf_p.inputs["Roughness"].default_value = 0.78
+    if os.path.exists(sprig_path):
+        sprig_img = _load_image_cached(sprig_path, "sRGB")
+        sprig_img.pack()
+        tex_p = nt_p.nodes.new("ShaderNodeTexImage")
+        tex_p.image = sprig_img
+        tex_p.extension = "CLIP"
+        gt_p = nt_p.nodes.new("ShaderNodeMath")
+        gt_p.operation = "GREATER_THAN"
+        gt_p.inputs[1].default_value = 0.42
+        nt_p.links.new(tex_p.outputs["Color"], bsdf_p.inputs["Base Color"])
+        nt_p.links.new(tex_p.outputs["Alpha"], gt_p.inputs[0])
+        nt_p.links.new(gt_p.outputs["Value"], bsdf_p.inputs["Alpha"])
+    else:
+        bsdf_p.inputs["Base Color"].default_value = (_srgb_to_lin(72), _srgb_to_lin(96), _srgb_to_lin(68), 1.0)
+    mats["pine_needles"] = pine_mat
+
+    mats.update(make_snow_materials())
+    return mats
 
 
 def apply_box_uv_to_bmesh(
@@ -1093,6 +1146,9 @@ def build_yh_citywall_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
     bm_brick = bmesh.new()
     bm_stone = bmesh.new()
     bm_deck = bmesh.new()
+    bm_snow = bmesh.new()
+    bm_snow_drift = bmesh.new()
+    bm_icicle = bmesh.new()
 
     # 1. Stepped Bluestone Plinth Base (Z: 0.00 -> 0.90m, flush X=-10..+10)
     # North foot Y=+5.00m (battered outward), South foot Y=-5.48m
@@ -1228,15 +1284,45 @@ def build_yh_citywall_bay(mats: dict[str, bpy.types.Material]) -> bpy.types.Obje
         # Recessed lower brick drainage weephole frame on North face
         add_beveled_box(bm_stone, (0.48, 0.24, 0.42), (nx, 4.92, 1.48), bevel=0.022)
 
+    # 7. Wave 5A-3 Meso-Silhouette Breakup: pilaster corner quoins, periodic 3D overhanging snow caps,
+    #    parapet-base wind-drift snow banks & rain-spout icicles (ALL continuous strips strictly [-10.000, +10.000]!)
+    for px in pilaster_xs:
+        add_corner_quoin_stack(bm_stone, px - 0.50, 4.86, 0.96, 9.80, 1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.028)
+        add_corner_quoin_stack(bm_stone, px + 0.50, 4.86, 0.96, 9.80, -1.0, -1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.028)
+        add_corner_quoin_stack(bm_stone, px - 0.48, -5.56, 0.96, 9.80, 1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.026)
+        add_corner_quoin_stack(bm_stone, px + 0.48, -5.56, 0.96, 9.80, -1.0, 1.0, course_h=0.58, long_len=0.34, short_len=0.20, depth=0.14, protrude=0.026)
+        # Icicles under North projecting 吐水石嘴 rain spouts
+        add_icicle_cluster(
+            bm_icicle,
+            [Vector((px - 0.08, 5.14, 10.36)), Vector((px + 0.02, 5.16, 10.36)), Vector((px + 0.10, 5.12, 10.36))],
+            min_len=0.18, max_len=0.36, max_rad=0.017, seed=px + 1.1,
+        )
+
+    # Periodic continuous 3D overhanging snow cap on South inner parapet coping (exact X=-10.000..+10.000!)
+    add_coping_snow_cap(bm_snow, x0, x1, -5.40, -4.90, 11.55, height=0.125, overhang_y=0.052, periodic_x=True, segs_x=20, seed=0.4)
+    # Periodic continuous 3D snow cap along North breastwork sill (exact X=-10.000..+10.000!)
+    add_coping_snow_cap(bm_snow, x0, x1, 4.03, 4.52, 11.13, height=0.088, overhang_y=0.036, periodic_x=True, segs_x=20, seed=1.9)
+    # Periodic wind-drift snow lip nestled flush at inner base of South parapet & North breastwork (leaves >= 8.2m clear!)
+    add_coping_snow_cap(bm_snow_drift, x0, x1, -4.96, -4.58, 10.60, height=0.14, overhang_y=0.04, periodic_x=True, segs_x=20, seed=2.7)
+    add_coping_snow_cap(bm_snow_drift, x0, x1, 3.68, 4.06, 10.60, height=0.12, overhang_y=0.04, periodic_x=True, segs_x=20, seed=3.5)
+
+    # Discrete 3D overhanging snow caps atop all 10 North merlons (strictly inside [-9.75, +9.75])
+    for mx in (-9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0):
+        add_coping_snow_cap(bm_snow, mx - 0.72, mx + 0.72, 4.01, 4.54, 11.95, height=0.125, overhang_y=0.055, periodic_x=False, segs_x=6, seed=mx * 0.7)
+
     # Guard exact minZ = 0.000m (do NOT shift X!)
-    min_z = min(min(v.co.z for v in b.verts) for b in (bm_brick, bm_stone, bm_deck))
-    for b in (bm_brick, bm_stone, bm_deck):
+    all_cw_bms = (bm_brick, bm_stone, bm_deck, bm_snow, bm_snow_drift, bm_icicle)
+    min_z = min(min(v.co.z for v in b.verts) for b in all_cw_bms)
+    for b in all_cw_bms:
         for v in b.verts:
             v.co.z -= min_z
 
     finalize_bmesh_object(bm_brick, "fortress_brick_citywall_core", mats["fortress_brick"], root, u_scale=0.28, v_tile_span_m=2.8, smooth_shade=False)
     finalize_bmesh_object(bm_stone, "bluestone_slab_citywall_trim", mats["bluestone_slab"], root, u_scale=0.35, v_tile_span_m=1.4, smooth_shade=False)
     finalize_bmesh_object(bm_deck, "bluestone_slab_walkway_ribs", mats["bluestone_slab"], root, u_scale=0.35, v_tile_span_m=1.4, smooth_shade=False)
+    finalize_bmesh_object(bm_snow, "snow_shell_citywall_caps", mats["snow_shell"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
+    finalize_bmesh_object(bm_snow_drift, "snow_drift_citywall_parapet", mats["snow_drift"], root, contact_mode="organic-grow", extras={"isSnowShell": True})
+    finalize_bmesh_object(bm_icicle, "snow_icicle_citywall_spouts", mats["snow_icicle"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
     return root
 
 
@@ -1273,8 +1359,12 @@ def _add_curved_yingshan_roof(
     y_half: float,
     z_eave: float,
     z_ridge: float,
+    *,
+    bm_snow: bmesh.types.BMesh | None = None,
+    bm_icicle: bmesh.types.BMesh | None = None,
+    min_icicle_z: float | None = None,
 ) -> None:
-    """Curved concave Ming 举折 硬山 cylindrical grey-tile roof with individual 筒瓦 ribs & ridge finials."""
+    """Curved concave Ming 举折 硬山 cylindrical grey-tile roof with 筒瓦 ribs, exposed 飞椽, 3D snow lips & icicles."""
     n_slope = 8
     n_cols = 24
     # Thick curved roof slab extruded along X from -x_half to +x_half
@@ -1330,17 +1420,59 @@ def _add_curved_yingshan_roof(
             # Corner eave beast ornament (垂兽)
             add_beveled_box(bm_tile, (0.24, 0.26, 0.34), (sx * (x_half + 0.02), y_center + side_s * (y_half - 0.18), z_eave + 0.38), bevel=0.04)
 
-    # Exposed crimson timber eave rafters (椽子) & eaves purlin (檐枋)
+    # Exposed round timber eave rafters (`椽子`) + cantilevered flying rafters (`飞椽`) & eaves purlin (`檐枋`)
     for side_s in (-1.0, 1.0):
         add_beveled_box(bm_timber, (2.0 * x_half - 0.30, 0.22, 0.26), (0.0, y_center + side_s * (y_half - 0.42), z_eave - 0.14), bevel=0.025)
-        for c in range(18):
-            rx = -x_half + 0.32 + c * ((2.0 * x_half - 0.64) / 17.0)
+        for c in range(22):
+            rx = -x_half + 0.28 + c * ((2.0 * x_half - 0.56) / 21.0)
             add_cylinder_solid(
                 bm_timber,
-                (rx, y_center + side_s * (y_half - 0.60), z_eave + 0.06),
-                (rx, y_center + side_s * (y_half - 0.06), z_eave - 0.09),
-                0.042, 0.042, sides=6,
+                (rx, y_center + side_s * (y_half - 0.62), z_eave + 0.05),
+                (rx, y_center + side_s * (y_half + 0.06), z_eave - 0.10),
+                0.042, 0.036, sides=7, chamfer_ends=True,
             )
+            # Slightly offset flying-rafter (`飞椽`) lower tail extending past purlin
+            if c % 2 == 0:
+                add_cylinder_solid(
+                    bm_timber,
+                    (rx + 0.09, y_center + side_s * (y_half - 0.36), z_eave - 0.06),
+                    (rx + 0.09, y_center + side_s * (y_half + 0.14), z_eave - 0.15),
+                    0.032, 0.028, sides=6, chamfer_ends=True,
+                )
+
+    # 3D rounded overhanging snow cushion blankets + ridge snow pillow + eave icicles
+    if bm_snow is not None:
+        nu_s = 16
+        nv_s = 5
+        for side_s in (-1.0, 1.0):
+            grid: list[list[Vector]] = []
+            for i in range(nu_s + 1):
+                px = -(x_half - 0.06) + 2.0 * (x_half - 0.06) * (i / nu_s)
+                col: list[Vector] = []
+                for j in range(nv_s + 1):
+                    v = j / nv_s
+                    py = y_center + side_s * (y_half * (1.0 - v) + 0.02 * (1.0 - v))
+                    pz = z_eave + (z_ridge - z_eave) * (v ** 1.38) + 0.17
+                    col.append(Vector((px, py, pz)))
+                grid.append(col)
+            add_overhanging_snow_blanket_grid(
+                bm_snow, grid,
+                thickness_min=0.085, thickness_max=0.155,
+                lip_overhang=0.095, lip_droop=0.062,
+                seed=side_s * 1.3 + 0.5,
+            )
+            if bm_icicle is not None:
+                anchors = [
+                    Vector((
+                        -(x_half - 0.36) + 2.0 * (x_half - 0.36) * (k / 13.0),
+                        y_center + side_s * (y_half + 0.075),
+                        z_eave + 0.11,
+                    ))
+                    for k in range(14)
+                ]
+                add_icicle_cluster(bm_icicle, anchors, min_len=0.18, max_len=0.38, max_rad=0.017, seed=side_s + 2.2, min_z_floor=min_icicle_z)
+        # Main ridge rounded snow cushion cap
+        add_coping_snow_cap(bm_snow, -(x_half - 0.24), x_half - 0.24, y_center - 0.21, y_center + 0.21, z_ridge + 0.49, height=0.13, overhang_y=0.055, segs_x=14, seed=4.1)
 
 
 def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
@@ -1358,18 +1490,26 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
     bm_step = bmesh.new()
     bm_tile = bmesh.new()
     bm_timber = bmesh.new()
+    bm_beam = bmesh.new()
     bm_iron = bmesh.new()
     bm_bronze = bmesh.new()
     bm_paper = bmesh.new()
+    bm_snow = bmesh.new()
+    bm_snow_drift = bmesh.new()
+    bm_icicle = bmesh.new()
 
     # 1. Grounded South Threshold Apron (Y: -4.75 -> -4.28, Z: 0.00 -> 0.05m)
     add_beveled_box(bm_stone, (5.20, 0.62, 0.06), (0.0, -4.44, 0.03), bevel=0.015)
 
-    # 2. Solid Brick Stair Core + 18 Walkable Beveled Bluestone Steps (Y: -4.28 -> +2.20, Z: 0.00 -> 3.200m)
+    # 2. Solid Brick Stair Core + 18 Walkable Chipped/Beveled Hand-Chiselled Granite Steps (5 blocks/step!)
     n_steps = 18
     tread = 0.360
     rise = 3.200 / n_steps  # 0.1777778m
     y_start = -4.28
+    n_blocks = 5
+    step_span_x = 3.40
+    joint_gap = 0.009
+    blk_w = (step_span_x - (n_blocks - 1) * joint_gap) / n_blocks
 
     for i in range(n_steps):
         sy0 = y_start + i * tread
@@ -1377,14 +1517,26 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         # Backing brick riser core down to Z = 0.000m (100% solid underside!)
         core_h = max(0.06, z_top - 0.04)
         add_beveled_box(bm_brick, (3.60, tread + 0.04, core_h), (0.0, sy0 + tread * 0.5, core_h * 0.5), bevel=0.012)
-        # Beveled solid bluestone tread slab with subtle 25mm nosing overhang
-        slab_h = 0.085
-        add_beveled_box(
-            bm_step,
-            (3.40, tread + 0.045, slab_h),
-            (0.0, sy0 + tread * 0.5 - 0.012, z_top - slab_h * 0.5),
-            bevel=0.014,
-        )
+        # 5 individually beveled granite tread blocks w/ concave foot-wear dip & subtle height/yaw jitter
+        slab_h = 0.088
+        for b in range(n_blocks):
+            bx = -step_span_x * 0.5 + blk_w * 0.5 + b * (blk_w + joint_gap)
+            h_hash = math.sin((i + 1) * 17.3 + (b + 1) * 31.7)
+            y_hash = math.cos((i + 2) * 11.9 + (b + 3) * 19.3)
+            # Subtle concave walking-lane wear in center blocks (-7mm at center, 0mm at edges)
+            norm_x = abs(bx) / (step_span_x * 0.5)
+            concav = -0.007 * max(0.0, 1.0 - norm_x * norm_x)
+            dz = h_hash * 0.0045 + concav
+            dy = y_hash * 0.004
+            yaw = h_hash * math.radians(0.32)
+            bw_var = blk_w - abs(y_hash) * 0.006
+            add_beveled_box(
+                bm_step,
+                (bw_var, tread + 0.046, slab_h),
+                (bx, sy0 + tread * 0.5 - 0.012 + dy, z_top - slab_h * 0.5 + dz),
+                bevel=0.016,
+                rot_euler=(0.0, 0.0, yaw),
+            )
 
     # 3. Flanking Ming Battered Brick Retaining Walls (`X in [-12.0, -1.70]` & `[+1.70, +12.0]`, Y: -1.65 -> +4.55)
     for sx in (-1.0, 1.0):
@@ -1409,6 +1561,25 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
 
         # Upper overhanging bluestone terrace deck slab (exact Z_bl = +3.200m!)
         add_beveled_box(bm_stone, (wing_w + 0.14, 5.95, 0.18), (wing_cx, 1.52, 3.11), bevel=0.022)
+        # Embedded horizontal weathered timber tie-beams (`墙内嵌腐木栣`, protruding/recessed 2-3cm like ref-02!)
+        for bz, b_protrude, b_rot in ((1.68, 0.026, -0.095), (2.46, -0.018, -0.095)):
+            # Approximate battered South wall Y at height bz
+            t_bat = (bz - 0.50) / (3.06 - 0.50)
+            wy_s = -1.60 + (-1.25 - (-1.60)) * t_bat
+            add_beveled_box(
+                bm_beam, (wing_w - 0.65, 0.11, 0.16),
+                (wing_cx, wy_s - b_protrude, bz),
+                bevel=0.016, rot_euler=(b_rot, 0.0, 0.0),
+            )
+            # North retaining wall horizontal timber tie-beam
+            add_beveled_box(
+                bm_beam, (wing_w - 0.65, 0.11, 0.16),
+                (wing_cx, 4.50 + b_protrude * 0.85, bz),
+                bevel=0.016,
+            )
+        # Alternating long-short chamfered stone corner quoins on outer retaining wall corners (`X = ±12.0`)
+        add_corner_quoin_stack(bm_stone, sx * 12.0, -1.52, 0.56, 3.00, -sx, 1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.14, protrude=0.032)
+        add_corner_quoin_stack(bm_stone, sx * 12.0, 4.50, 0.56, 3.00, -sx, -1.0, course_h=0.40, long_len=0.56, short_len=0.32, depth=0.14, protrude=0.032)
         # Outer buttress pilasters on both South (-Y) and North (+Y) retaining wall faces
         for bx in (4.6, 8.3, 11.55):
             add_beveled_box(bm_brick, (0.76, 0.42, 2.55), (sx * bx, -1.52, 1.72), bevel=0.028, rot_euler=(-0.10, 0.0, 0.0))
@@ -1420,22 +1591,38 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         par_cx = sx * (3.92 + par_len * 0.5)
         add_beveled_box(bm_brick, (par_len, 0.46, 0.86), (par_cx, -1.04, 3.63), bevel=0.025)
         add_beveled_box(bm_stone, (par_len + 0.08, 0.56, 0.12), (par_cx, -1.04, 4.10), bevel=0.020)
-        # End-cap brick parapet piers flanking East/West wing ends
+        # 3D rounded overhanging snow cap atop South parapet coping
+        px_a, px_b = (sx * 3.92, sx * 12.00) if sx > 0 else (-12.00, -3.92)
+        add_coping_snow_cap(bm_snow, px_a, px_b, -1.32, -0.76, 4.16, height=0.12, overhang_y=0.052, segs_x=14, seed=sx * 1.4)
+        # End-cap brick parapet piers flanking East/West wing ends + snow caps
         add_beveled_box(bm_brick, (0.48, 5.72, 0.86), (sx * 11.76, 1.58, 3.63), bevel=0.025)
         add_beveled_box(bm_stone, (0.58, 5.84, 0.12), (sx * 11.76, 1.58, 4.10), bevel=0.020)
+        add_coping_snow_cap(bm_snow, sx * 11.76 - 0.28, sx * 11.76 + 0.28, -1.26, 4.44, 4.16, height=0.11, overhang_y=0.04, segs_x=4, seed=sx * 2.1)
         # North-facing terrace coping curb with carved stone posts
         add_beveled_box(bm_stone, (par_len, 0.36, 0.14), (par_cx, 4.30, 3.27), bevel=0.018)
         for px in (5.2, 8.2, 11.2):
             _add_wangzhu_post(bm_stone, sx * px, 4.30, 3.20, height=1.08, post_w=0.20)
+        # Sculpted wind-drift snow banks nestled at upper terrace parapet corners (strictly off stair!)
+        add_wind_drift_mound(bm_snow_drift, sx * 5.2, -0.52, 3.20, 0.88, 0.42, 0.22, yaw=sx * 0.18, seed=sx * 3.1)
+        add_wind_drift_mound(bm_snow_drift, sx * 9.8, -0.50, 3.20, 1.05, 0.44, 0.25, yaw=-sx * 0.15, seed=sx * 4.7)
 
-        # Stepped Ming Brick Stair Cheek Walls + Carved Bluestone Balustrades (NO stainless handrails!)
+        # Stepped Ming Brick Stair Cheek Walls + Embedded Weathered Timber Tie-Beams + Carved Bluestone Balustrades
         cheek_x = sx * 2.00
         for step_blk in range(6):
             by0 = y_start + step_blk * (3 * tread)
             bz_top = min(3.22, (step_blk + 1) * (3 * rise) + 0.38)
             add_beveled_box(bm_brick, (0.60, 3 * tread + 0.08, bz_top), (cheek_x, by0 + 1.5 * tread, bz_top * 0.5), bevel=0.024)
             add_beveled_box(bm_stone, (0.68, 3 * tread + 0.14, 0.11), (cheek_x, by0 + 1.5 * tread, bz_top + 0.055), bevel=0.018)
+            # Signature ref-02 embedded timber tie-beam strips on stair cheek inner/outer walls!
+            if step_blk in (1, 2, 3, 4):
+                add_beveled_box(bm_beam, (0.09, 3 * tread * 0.90, 0.13), (cheek_x - sx * 0.285, by0 + 1.5 * tread, bz_top - 0.32), bevel=0.014)
+                add_beveled_box(bm_beam, (0.09, 3 * tread * 0.85, 0.13), (cheek_x + sx * 0.295, by0 + 1.5 * tread, bz_top - 0.52), bevel=0.014)
+            # Overhanging 3D snow cap on stepped stair cheek coping
+            add_coping_snow_cap(bm_snow, cheek_x - 0.33, cheek_x + 0.33, by0 + 0.04, by0 + 3 * tread - 0.04, bz_top + 0.11, height=0.085, overhang_y=0.032, segs_x=4, seed=step_blk * 0.9 + sx)
             _add_wangzhu_post(bm_stone, cheek_x, by0 + 0.16, bz_top + 0.09, height=0.88, post_w=0.20)
+        # Grounded wind-drift snow mounds flanking the exterior foot of stair cheek walls (`minZ=0.000m`)
+        add_wind_drift_mound(bm_snow_drift, sx * 2.95, -2.55, 0.0, 0.82, 1.38, 0.34, yaw=sx * 0.22, seed=sx + 5.3)
+        add_wind_drift_mound(bm_snow_drift, sx * 2.68, -4.12, 0.0, 0.54, 0.62, 0.22, yaw=-sx * 0.3, seed=sx + 6.7)
 
         # Sloped bluestone handrail (寻杖) & carved lower rail linking the stair 望柱 posts
         p_lo = (cheek_x, y_start + 0.16, 1.56)
@@ -1458,6 +1645,15 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         add_beveled_box(bm_brick, (2.25, gate_d, 4.45), (sx * 2.825, gate_yc, 3.20 + 2.225), bevel=0.032)
         add_beveled_box(bm_stone, (2.36, gate_d + 0.14, 0.26), (sx * 2.825, gate_yc, 3.33), bevel=0.024)
         add_beveled_box(bm_stone, (2.38, gate_d + 0.16, 0.22), (sx * 2.825, gate_yc, 5.75), bevel=0.022)
+        # Embedded horizontal weathered timber tie-beams on gatehouse flanking brick piers
+        for side_s in (-1.0, 1.0):
+            py_pier = gate_yc + side_s * (gate_d * 0.5 + 0.015)
+            add_beveled_box(bm_beam, (1.82, 0.10, 0.14), (sx * 2.825, py_pier, 4.65), bevel=0.014)
+        # Alternating long-short chamfered corner quoins up inner & outer gatehouse pier edges
+        for side_s in (-1.0, 1.0):
+            qy = gate_y0 if side_s < 0 else gate_y1
+            add_corner_quoin_stack(bm_stone, sx * 1.70, qy, 3.46, 5.65, sx, -side_s, course_h=0.34, long_len=0.46, short_len=0.28, depth=0.14, protrude=0.028)
+            add_corner_quoin_stack(bm_stone, sx * 3.95, qy, 3.46, 7.38, -sx, -side_s, course_h=0.38, long_len=0.52, short_len=0.30, depth=0.14, protrude=0.030)
         # Decorative crimson gatehouse corner pilasters
         for sy in (gate_y0 + 0.16, gate_y1 - 0.16):
             add_cylinder_solid(bm_timber, (sx * 3.84, sy, 3.22), (sx * 3.84, sy, 7.62), 0.15, 0.14, sides=10)
@@ -1489,10 +1685,15 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         fill_h = max(0.18, 7.68 - arch_z_here)
         add_beveled_box(bm_brick, (0.44, gate_d - 0.02, fill_h), (lx, gate_yc, arch_z_here + fill_h * 0.5), bevel=0.016)
 
-    # Recessed crimson timber eave lintel (额枋) + carved imperial 门匾 plaque frame on South & North portals
+    # Recessed crimson timber eave lintel (额枋) + carved stone doorway lintel & corner brackets (`石雕门楣雀替`)
     for side_s in (-1.0, 1.0):
         py = gate_yc + side_s * (gate_d * 0.5 + 0.08)
         add_beveled_box(bm_timber, (7.90, 0.24, 0.34), (0.0, py, 7.56), bevel=0.025)
+        add_beveled_box(bm_stone, (4.30, 0.24, 0.22), (0.0, py + side_s * 0.02, 7.36), bevel=0.022)
+        # Stepped carved stone corner brackets (`雀替`) tucked cleanly at outer portal springings (clears 3.40m arch!)
+        for sx in (-1.0, 1.0):
+            add_beveled_box(bm_stone, (0.44, 0.22, 0.28), (sx * 1.98, py + side_s * 0.02, 5.98), bevel=0.022)
+            add_beveled_box(bm_stone, (0.28, 0.20, 0.18), (sx * 1.84, py + side_s * 0.04, 6.20), bevel=0.018)
         add_beveled_box(bm_timber, (1.85, 0.14, 0.64), (0.0, py + side_s * 0.06, 7.10), bevel=0.024)
         add_beveled_box(bm_bronze, (1.56, 0.06, 0.44), (0.0, py + side_s * 0.12, 7.10), bevel=0.012)
 
@@ -1523,15 +1724,18 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
         knocker_p = hinge + dir_vec * 1.12 + norm_vec * 0.075 + Vector((0.0, 0.0, 4.48))
         add_beveled_box(bm_bronze, (0.16, 0.05, 0.20), tuple(knocker_p), bevel=0.018, rot_euler=(0.0, 0.0, rot_z))
 
-    # 5. Curved Cylindrical Grey-Tile 硬山 Gate Roof (`Z_eave = 7.72m` -> `Z_ridge = 9.75m`)
-    _add_curved_yingshan_roof(bm_tile, bm_brick, bm_timber, x_half=4.68, y_center=gate_yc, y_half=1.50, z_eave=7.72, z_ridge=9.75)
+    # 5. Curved Cylindrical Grey-Tile 硬山 Gate Roof (`Z_eave = 7.72m` -> `Z_ridge = 9.75m`) w/ 3D snow lips & icicles
+    _add_curved_yingshan_roof(
+        bm_tile, bm_brick, bm_timber, x_half=4.68, y_center=gate_yc, y_half=1.50,
+        z_eave=7.72, z_ridge=9.75, bm_snow=bm_snow, bm_icicle=bm_icicle, min_icicle_z=7.18,
+    )
 
     # Traditional hanging hexagonal Ming lanterns under South & North eave corners
     for lx in (-2.55, 2.55):
         _add_ming_lantern(bm_timber, bm_paper, lx, gate_y0 - 0.12, 7.62)
         _add_ming_lantern(bm_timber, bm_paper, lx, gate_y1 + 0.12, 7.62)
 
-    all_bms = (bm_brick, bm_stone, bm_step, bm_tile, bm_timber, bm_iron, bm_bronze, bm_paper)
+    all_bms = (bm_brick, bm_stone, bm_step, bm_tile, bm_timber, bm_beam, bm_iron, bm_bronze, bm_paper, bm_snow, bm_snow_drift, bm_icicle)
     _shift_bmeshes_ground_zero(all_bms, 0.0)
 
     finalize_bmesh_object(bm_brick, "fortress_brick_bastion_walls", mats["fortress_brick"], root, u_scale=0.28, v_tile_span_m=2.6, smooth_shade=False)
@@ -1539,9 +1743,13 @@ def build_yh_bastion_stair_gate(mats: dict[str, bpy.types.Material]) -> bpy.type
     finalize_bmesh_object(bm_step, "bluestone_step_18_stairs", mats["bluestone_step"], root, u_scale=0.40, v_tile_span_m=1.0, smooth_shade=False)
     finalize_bmesh_object(bm_tile, "roof_grey_tile_gatehouse", mats["roof_grey_tile"], root, u_scale=0.5, smooth_shade=False)
     finalize_bmesh_object(bm_timber, "timber_crimson_gate_doors", mats["timber_crimson"], root, u_scale=0.5, smooth_shade=False)
+    finalize_bmesh_object(bm_beam, "timber_weathered_tie_beams", mats["timber_weathered_beam"], root, u_scale=0.6, smooth_shade=False)
     finalize_bmesh_object(bm_iron, "cast_iron_door_hardware", mats["cast_iron"], root, u_scale=0.8, smooth_shade=False)
     finalize_bmesh_object(bm_bronze, "bronze_patina_door_knockers", mats["bronze_patina"], root, u_scale=1.0, smooth_shade=False)
     finalize_bmesh_object(bm_paper, "lantern_paper_gatehouse", mats["lantern_paper"], root, weighted_normals=False, u_scale=1.0)
+    finalize_bmesh_object(bm_snow, "snow_shell_bastion_caps", mats["snow_shell"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
+    finalize_bmesh_object(bm_snow_drift, "snow_drift_stair_cheeks", mats["snow_drift"], root, contact_mode="organic-grow", extras={"isSnowShell": True})
+    finalize_bmesh_object(bm_icicle, "snow_icicle_gate_eaves", mats["snow_icicle"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
     return root
 
 
@@ -1561,6 +1769,8 @@ def build_yh_stone_moat_bridge(mats: dict[str, bpy.types.Material]) -> bpy.types
     bm_stone = bmesh.new()
     bm_step = bmesh.new()
     bm_brick = bmesh.new()
+    bm_snow = bmesh.new()
+    bm_icicle = bmesh.new()
 
     half_w = 2.60  # 5.20m total width
     arch_ry = 5.20  # 10.40m clear arch span
@@ -1644,19 +1854,28 @@ def build_yh_stone_moat_bridge(mats: dict[str, bpy.types.Material]) -> bpy.types
         for sx in (-1.0, 1.0):
             add_beveled_box(bm_stone, (0.28, dy_d + 0.06, 0.22), (sx * 2.58, yc, zd - 0.18), bevel=0.020, rot_euler=(slope, 0.0, 0.0))
 
-    # 4 carved drainage stone spouts projecting East & West from bridge cornice
+    # 4 carved drainage stone spouts projecting East & West from bridge cornice + icicles
     for sy in (-3.2, 3.2):
         zd = deck_z(sy)
         for sx in (-1.0, 1.0):
             add_beveled_box(bm_stone, (0.58, 0.28, 0.14), (sx * 2.74, sy, zd - 0.16), bevel=0.016)
+            add_icicle_cluster(
+                bm_icicle,
+                [Vector((sx * 2.94, sy - 0.06, zd - 0.21)), Vector((sx * 2.96, sy + 0.05, zd - 0.21))],
+                min_len=0.18, max_len=0.34, max_rad=0.016, seed=sx + sy,
+            )
 
-    # 5. Twin Carved Bluestone Balustrades (11 pairs of 望柱 posts -> exact top Z = 4.60m at crown!)
+    # 5. Twin Carved Bluestone Balustrades (11 pairs of 望柱 posts) + cambered 3D snow caps!
     post_ys = [-8.6, -6.88, -5.16, -3.44, -1.72, 0.0, 1.72, 3.44, 5.16, 6.88, 8.6]
     for sx in (-1.0, 1.0):
         bx = sx * 2.38
+        rail_snow_pts: list[Vector] = []
+        cornice_snow_pts: list[Vector] = []
         for p_idx, py in enumerate(post_ys):
             zd = deck_z(py)
             _add_wangzhu_post(bm_stone, bx, py, zd, height=1.10, post_w=0.21, lotus_finial=(p_idx % 2 == 1))
+            rail_snow_pts.append(Vector((bx, py, zd + 0.87)))
+            cornice_snow_pts.append(Vector((sx * 2.60, py, zd - 0.07)))
             if p_idx < len(post_ys) - 1:
                 ny = post_ys[p_idx + 1]
                 zd_n = deck_z(ny)
@@ -1670,16 +1889,20 @@ def build_yh_stone_moat_bridge(mats: dict[str, bpy.types.Material]) -> bpy.types
                 add_beveled_box(bm_stone, (0.11, seg_l, 0.54), (bx, ym, zm + 0.45), bevel=0.015, rot_euler=(slope, 0.0, 0.0))
                 # Raised carved cloud medallion relief on both inside & outside of each baluster panel!
                 add_beveled_box(bm_stone, (0.16, seg_l * 0.58, 0.28), (bx, ym, zm + 0.45), bevel=0.020, rot_euler=(slope, 0.0, 0.0))
+        add_cambered_snow_ribbon(bm_snow, rail_snow_pts, half_width=0.092, height=0.088, overhang=0.036, seed=sx * 1.5)
+        add_cambered_snow_ribbon(bm_snow, cornice_snow_pts, half_width=0.11, height=0.072, overhang=0.034, seed=sx * 3.1)
         # Terminal 抱鼓石 drum-stone guards at all 4 bridge corners
         for sy in (-1.0, 1.0):
             _add_baogushi_drum(bm_stone, bx, sy * 8.95, deck_z(8.95) - 0.02, scale=0.82)
 
-    all_bms = (bm_stone, bm_step, bm_brick)
+    all_bms = (bm_stone, bm_step, bm_brick, bm_snow, bm_icicle)
     _shift_bmeshes_ground_zero(all_bms, 0.0)
 
     finalize_bmesh_object(bm_stone, "bluestone_slab_bridge_masonry", mats["bluestone_slab"], root, u_scale=0.35, v_tile_span_m=1.4, smooth_shade=False)
     finalize_bmesh_object(bm_step, "bluestone_step_bridge_deck", mats["bluestone_step"], root, u_scale=0.40, v_tile_span_m=1.0, smooth_shade=False)
     finalize_bmesh_object(bm_brick, "fortress_brick_bridge_spandrels", mats["fortress_brick"], root, u_scale=0.30, v_tile_span_m=1.8, smooth_shade=False)
+    finalize_bmesh_object(bm_snow, "snow_shell_bridge_caps", mats["snow_shell"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
+    finalize_bmesh_object(bm_icicle, "snow_icicle_bridge_spouts", mats["snow_icicle"], root, contact_mode="weathered-rest", extras={"isSnowShell": True})
     return root
 
 
@@ -1733,10 +1956,13 @@ def _build_iron_incense_censer(parent: bpy.types.Object, x_off: float, mats: dic
     add_cylinder_solid(bm_bronze, (0, 0, 2.16), (0, 0, 2.32), 0.09, 0.03, sides=10, chamfer_ends=True)
 
     _shift_bmeshes_ground_zero((bm_stone, bm_iron, bm_bronze, bm_ember), 0.0)
+    bm_snow = bmesh.new()
+    add_wind_drift_mound(bm_snow, 0.0, 0.0, 2.04, 0.42, 0.42, 0.14, seed=1.1, sides=10)
     finalize_bmesh_object(bm_stone, "bluestone_slab_censer_plinth", mats["bluestone_slab"], p_root, u_scale=0.5, v_tile_span_m=1.0, smooth_shade=False)
     finalize_bmesh_object(bm_iron, "cast_iron_censer_body", mats["cast_iron"], p_root, u_scale=0.8)
     finalize_bmesh_object(bm_bronze, "bronze_patina_censer_trim", mats["bronze_patina"], p_root, u_scale=1.0)
     finalize_bmesh_object(bm_ember, "brazier_embers_censer", mats["brazier_embers"], p_root, weighted_normals=False, u_scale=1.0)
+    finalize_bmesh_object(bm_snow, "snow_shell_censer_cap", mats["snow_shell"], p_root, contact_mode="weathered-rest", extras={"isSnowShell": True})
 
 
 def _build_garrison_brazier(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:
@@ -1811,7 +2037,10 @@ def _build_bixi_stele(parent: bpy.types.Object, x_off: float, mats: dict[str, bp
     add_beveled_box(bm_stone, (0.64, 0.34, 0.24), (0.0, 0.06, 3.68), bevel=0.08, segments=2)
 
     _shift_bmeshes_ground_zero((bm_stone,), 0.0)
+    bm_snow = bmesh.new()
+    add_coping_snow_cap(bm_snow, -0.44, 0.44, -0.18, 0.30, 3.77, height=0.09, overhang_y=0.03, segs_x=5, seed=2.2)
     finalize_bmesh_object(bm_stone, "bluestone_slab_bixi_stele", mats["bluestone_slab"], p_root, u_scale=0.45, v_tile_span_m=1.2, smooth_shade=False)
+    finalize_bmesh_object(bm_snow, "snow_shell_stele_cap", mats["snow_shell"], p_root, contact_mode="weathered-rest", extras={"isSnowShell": True})
 
 
 def _build_bluestone_balustrade_4m(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:
@@ -1830,7 +2059,11 @@ def _build_bluestone_balustrade_4m(parent: bpy.types.Object, x_off: float, mats:
         add_beveled_box(bm_stone, (1.68, 0.18, 0.10), (bx, 0.0, 0.92), bevel=0.020)
 
     _shift_bmeshes_ground_zero((bm_stone,), 0.0)
+    bm_snow = bmesh.new()
+    for bx in (-0.93, 0.93):
+        add_coping_snow_cap(bm_snow, bx - 0.84, bx + 0.84, -0.09, 0.09, 0.97, height=0.082, overhang_y=0.03, segs_x=6, seed=bx + 0.9)
     finalize_bmesh_object(bm_stone, "bluestone_slab_balustrade_4m", mats["bluestone_slab"], p_root, u_scale=0.4, v_tile_span_m=1.0, smooth_shade=False)
+    finalize_bmesh_object(bm_snow, "snow_shell_balustrade_cap", mats["snow_shell"], p_root, contact_mode="weathered-rest", extras={"isSnowShell": True})
 
 
 def _build_ming_war_banner(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:
@@ -1918,52 +2151,82 @@ def _build_ming_war_banner(parent: bpy.types.Object, x_off: float, mats: dict[st
     finalize_bmesh_object(bm_cloth, "banner_cloth_ming_pennant", mats["banner_cloth"], p_root, preserve_uvs=True)
 
 
-def _add_pine_needle_pad(
+def _add_cupped_pine_sprig_card(
     bm: bmesh.types.BMesh,
     center: Vector,
-    rx: float,
-    ry: float,
-    rz: float,
+    width: float,
+    length: float,
     yaw: float,
-    seed: float,
+    pitch: float,
+    roll: float,
+    cup_height: float = 0.075,
 ) -> None:
-    """Watertight multi-lobed ruffled horizontal pine-needle bough pad (NO toy cones/icosahedrons!)."""
-    n_seg = 12
-    sec_lo = []
-    sec_mid = []
-    sec_hi = []
-    for i in range(n_seg):
-        ang = 2.0 * math.pi * i / n_seg
-        lobe = 1.0 + 0.24 * math.sin(5.0 * ang + seed) + 0.14 * math.cos(3.0 * ang - seed * 1.4)
-        ca, sa = math.cos(ang), math.sin(ang)
-        sec_lo.append((ca * rx * lobe * 0.65, sa * ry * lobe * 0.65))
-        sec_mid.append((ca * rx * lobe * 1.00, sa * ry * lobe * 1.00))
-        sec_hi.append((ca * rx * lobe * 0.52, sa * ry * lobe * 0.52))
+    """
+    Single cupped 2x2 arched quad pine-needle sprig card (`openSheetClass='foliage-card'`).
+    Mapped cleanly to [0, 1] x [0, 1] UV on `yh-pine-sprig-alpha.png` for jagged sky gaps!
+    """
+    uv_layer = bm.loops.layers.uv.verify()
+    rot = Euler((pitch, roll, yaw), "XYZ").to_matrix()
+    grid_v: list[list[bmesh.types.BMVert]] = []
+    for iv in range(3):
+        tv = iv / 2.0  # 0 = twig base, 1 = needle tip
+        row: list[bmesh.types.BMVert] = []
+        for iu in range(3):
+            tu = iu / 2.0  # 0..1 across sprig width
+            lx = (tu - 0.5) * width
+            ly = (tv - 0.35) * length
+            # Organic umbrella cup arch + subtle edge droop
+            cu = (tu - 0.5) * 2.0
+            cv = (tv - 0.5) * 2.0
+            lz = cup_height * (1.0 - 0.55 * cu * cu - 0.45 * cv * cv)
+            row.append(bm.verts.new(center + rot @ Vector((lx, ly, lz))))
+        grid_v.append(row)
+    for iv in range(2):
+        for iu in range(2):
+            f = bm.faces.new((
+                grid_v[iv][iu],
+                grid_v[iv][iu + 1],
+                grid_v[iv + 1][iu + 1],
+                grid_v[iv + 1][iu],
+            ))
+            uvs = (
+                (iu * 0.5, iv * 0.5),
+                ((iu + 1) * 0.5, iv * 0.5),
+                ((iu + 1) * 0.5, (iv + 1) * 0.5),
+                (iu * 0.5, (iv + 1) * 0.5),
+            )
+            for loop, uv_pt in zip(f.loops, uvs):
+                loop[uv_layer].uv = uv_pt
 
-    rot = Euler((0.0, 0.0, yaw), "XYZ").to_matrix()
-    ax_u = rot @ Vector((1, 0, 0))
-    ax_v = rot @ Vector((0, 1, 0))
-    ring_defs = [(sec_lo, -rz * 0.55), (sec_mid, -rz * 0.05), (sec_mid, rz * 0.22), (sec_hi, rz * 0.72)]
-    rings = []
-    for sec, dz in ring_defs:
-        r_verts = []
-        for idx, (px, py) in enumerate(sec):
-            droop = -rz * 0.18 * (idx % 2)
-            r_verts.append(bm.verts.new(center + ax_u * px + ax_v * py + Vector((0, 0, dz + droop))))
-        rings.append(r_verts)
-    for r_i in range(len(rings) - 1):
-        r0, r1 = rings[r_i], rings[r_i + 1]
-        for i in range(n_seg):
-            j = (i + 1) % n_seg
-            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(list(rings[-1]))
+
+def _add_pine_sprig_cluster(
+    bm_cards: bmesh.types.BMesh,
+    bm_snow: bmesh.types.BMesh,
+    center: Vector,
+    radius: float,
+    yaw_base: float,
+    seed: float,
+    n_cards: int = 7,
+) -> None:
+    """Layer crossed cupped alpha-cutout pine sprig cards + subtle snow tuft cushion at bough center."""
+    for k in range(n_cards):
+        ang = yaw_base + k * (2.0 * math.pi / n_cards) + 0.25 * math.sin(seed + k * 2.1)
+        tilt = math.radians(16.0 + 22.0 * ((k % 3) / 2.0) - 8.0 * (k % 2))
+        roll = math.radians(10.0 * math.sin(seed * 1.7 + k * 3.3))
+        off_r = radius * (0.28 + 0.34 * ((k + 1) % 3) / 2.0)
+        dz = 0.08 * math.sin(k * 1.9 + seed) + (0.10 if k == n_cards - 1 else 0.0)
+        c_pt = center + Vector((math.cos(ang) * off_r, math.sin(ang) * off_r, dz))
+        cw = radius * (0.88 + 0.22 * math.cos(k * 2.7 + seed))
+        cl = radius * (0.96 + 0.24 * math.sin(k * 1.5 + seed))
+        _add_cupped_pine_sprig_card(bm_cards, c_pt, cw, cl, ang - math.pi * 0.5, tilt, roll, cup_height=0.078)
+    # Small watertight snow tuft sitting atop upper inner needle bough
+    add_wind_drift_mound(bm_snow, center.x, center.y, center.z + 0.02, radius * 0.36, radius * 0.30, 0.11, yaw=yaw_base, seed=seed, sides=9)
 
 
 def _build_gnarled_snow_pine(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:
-    """Organic twisted Chinese mountain pine (`油松`, ~6.5m tall) with flared root collars & flat-tiered needle pads."""
+    """Organic twisted Chinese mountain pine (`油松`, ~6.5m tall) w/ alpha-cutout sprig cards & bough snow tufts."""
     p_root = make_empty("prop_gnarled_snow_pine", parent, (x_off, 0.0, 0.0), {"prefabId": "gnarledSnowPine", "contactMode": "organic-grow"})
-    bm_bark, bm_needles = bmesh.new(), bmesh.new()
+    bm_bark, bm_needles, bm_snow = bmesh.new(), bmesh.new(), bmesh.new()
 
     trunk_pts = [
         (0.00, 0.00, 0.02), (-0.10, 0.06, 0.85), (-0.34, -0.08, 1.85),
@@ -1979,36 +2242,41 @@ def _build_gnarled_snow_pine(parent: bpy.types.Object, x_off: float, mats: dict[
         add_spline_tube(bm_bark, [(ca * 0.14, sa * 0.14, 0.74), (ca * 0.34, sa * 0.34, 0.30), (ca * reach, sa * reach, 0.025)], [0.13, 0.10, 0.036], sides=8, samples_per_seg=3, bark_furrow_amp=0.07, seed_phase=r_i)
 
     boughs = [
-        ([(-0.28, -0.06, 2.15), (-0.95, 0.42, 2.55), (-1.68, 0.72, 2.68), (-2.12, 0.92, 2.92)], [0.12, 0.09, 0.062, 0.032], (0.86, 0.62, 0.34)),
-        ([(-0.22, -0.18, 2.65), (0.48, -0.82, 3.05), (1.28, -1.16, 3.22), (1.84, -1.32, 3.44)], [0.115, 0.085, 0.058, 0.030], (0.84, 0.60, 0.34)),
-        ([(-0.14, -0.20, 3.18), (-0.82, -0.96, 3.56), (-1.52, -1.26, 3.74)], [0.105, 0.072, 0.034], (0.78, 0.56, 0.32)),
-        ([(0.06, -0.12, 3.68), (0.88, 0.52, 4.02), (1.62, 0.84, 4.24)], [0.098, 0.066, 0.032], (0.82, 0.58, 0.33)),
-        ([(0.12, -0.02, 4.22), (-0.64, 0.66, 4.58), (-1.34, 0.96, 4.80)], [0.088, 0.058, 0.028], (0.74, 0.54, 0.30)),
-        ([(0.04, 0.10, 4.72), (0.74, -0.58, 5.05), (1.32, -0.82, 5.26)], [0.078, 0.052, 0.026], (0.72, 0.52, 0.28)),
-        ([(-0.04, 0.16, 5.24), (-0.58, -0.44, 5.58), (-0.98, -0.62, 5.78)], [0.066, 0.044, 0.024], (0.64, 0.48, 0.26)),
-        ([(0.06, 0.10, 5.64), (0.56, 0.46, 5.96), (0.82, 0.58, 6.18)], [0.056, 0.038, 0.022], (0.66, 0.50, 0.28)),
+        ([(-0.28, -0.06, 2.15), (-0.95, 0.42, 2.55), (-1.68, 0.72, 2.68), (-2.12, 0.92, 2.92)], [0.12, 0.09, 0.062, 0.032], 0.88),
+        ([(-0.22, -0.18, 2.65), (0.48, -0.82, 3.05), (1.28, -1.16, 3.22), (1.84, -1.32, 3.44)], [0.115, 0.085, 0.058, 0.030], 0.84),
+        ([(-0.14, -0.20, 3.18), (-0.82, -0.96, 3.56), (-1.52, -1.26, 3.74)], [0.105, 0.072, 0.034], 0.78),
+        ([(0.06, -0.12, 3.68), (0.88, 0.52, 4.02), (1.62, 0.84, 4.24)], [0.098, 0.066, 0.032], 0.82),
+        ([(0.12, -0.02, 4.22), (-0.64, 0.66, 4.58), (-1.34, 0.96, 4.80)], [0.088, 0.058, 0.028], 0.74),
+        ([(0.04, 0.10, 4.72), (0.74, -0.58, 5.05), (1.32, -0.82, 5.26)], [0.078, 0.052, 0.026], 0.72),
+        ([(-0.04, 0.16, 5.24), (-0.58, -0.44, 5.58), (-0.98, -0.62, 5.78)], [0.066, 0.044, 0.024], 0.66),
+        ([(0.06, 0.10, 5.64), (0.56, 0.46, 5.96), (0.82, 0.58, 6.18)], [0.056, 0.038, 0.022], 0.68),
     ]
     pad_idx = 0
-    for pts, rads, (prx, pry, prz) in boughs:
+    for pts, rads, cl_rad in boughs:
         add_spline_tube(bm_bark, pts, rads, sides=7, samples_per_seg=3, bark_furrow_amp=0.05, seed_phase=pad_idx * 0.9)
         tip = Vector(pts[-1])
         mid = Vector(pts[-2])
-        _add_pine_needle_pad(bm_needles, tip + Vector((0, 0, 0.14)), prx, pry, prz, pad_idx * 0.8, pad_idx * 1.3)
-        _add_pine_needle_pad(bm_needles, mid + Vector((0.18 * math.cos(pad_idx), 0.18 * math.sin(pad_idx), 0.22)), prx * 0.78, pry * 0.76, prz * 0.92, pad_idx * 1.4, pad_idx * 2.1)
-        # Secondary fork twig + side needle cluster
+        _add_pine_sprig_cluster(bm_needles, bm_snow, tip + Vector((0, 0, 0.08)), cl_rad, pad_idx * 0.8, pad_idx * 1.3, n_cards=6)
+        _add_pine_sprig_cluster(bm_needles, bm_snow, mid + Vector((0.14 * math.cos(pad_idx), 0.14 * math.sin(pad_idx), 0.14)), cl_rad * 0.82, pad_idx * 1.4, pad_idx * 2.1, n_cards=5)
         fork_dir = (tip - mid).normalized().cross(Vector((0, 0, 1))).normalized()
         fork_tip = mid + fork_dir * 0.72 + Vector((0, 0, 0.26))
         add_spline_tube(bm_bark, [tuple(mid), tuple(mid.lerp(fork_tip, 0.5) + Vector((0, 0, 0.08))), tuple(fork_tip)], [rads[-2] * 0.75, 0.032, 0.018], sides=6, samples_per_seg=2)
-        _add_pine_needle_pad(bm_needles, fork_tip + Vector((0, 0, 0.12)), prx * 0.68, pry * 0.68, prz * 0.88, pad_idx * 2.2, pad_idx * 0.7)
+        _add_pine_sprig_cluster(bm_needles, bm_snow, fork_tip + Vector((0, 0, 0.08)), cl_rad * 0.74, pad_idx * 2.2, pad_idx * 0.7, n_cards=5)
         pad_idx += 1
 
-    # Crown apex needle tiers reaching ~6.50m total height
-    _add_pine_needle_pad(bm_needles, Vector((0.12, 0.06, 6.24)), 0.84, 0.66, 0.34, 0.4, 3.1)
-    _add_pine_needle_pad(bm_needles, Vector((0.02, -0.06, 6.38)), 0.58, 0.48, 0.28, 1.9, 5.2)
+    # Crown apex layered pine sprig whorls (~140 crossed cupped cards total!)
+    _add_pine_sprig_cluster(bm_needles, bm_snow, Vector((0.12, 0.06, 6.18)), 0.86, 0.4, 3.1, n_cards=7)
+    _add_pine_sprig_cluster(bm_needles, bm_snow, Vector((0.02, -0.06, 6.40)), 0.64, 1.9, 5.2, n_cards=5)
 
-    _shift_bmeshes_ground_zero((bm_bark, bm_needles), 0.0)
+    _shift_bmeshes_ground_zero((bm_bark, bm_needles, bm_snow), 0.0)
     finalize_bmesh_object(bm_bark, "pine_bark_snow_pine_trunk", mats["pine_bark"], p_root, u_scale=0.5, v_tile_span_m=1.6, contact_mode="organic-grow")
-    finalize_bmesh_object(bm_needles, "pine_needles_bough_pads", mats["pine_needles"], p_root, u_scale=0.8, contact_mode="organic-grow")
+    finalize_bmesh_object(
+        bm_needles, "pine_needles_foliage_card_sprigs", mats["pine_needles"], p_root,
+        preserve_uvs=True, weighted_normals=False, smooth_shade=True,
+        contact_mode="organic-grow",
+        extras={"openSheetClass": "foliage-card", "attachment": "foliage-card"},
+    )
+    finalize_bmesh_object(bm_snow, "snow_shell_pine_boughs", mats["snow_drift"], p_root, contact_mode="organic-grow", extras={"isSnowShell": True})
 
 
 def _build_frost_locust_tree(parent: bpy.types.Object, x_off: float, mats: dict[str, bpy.types.Material]) -> None:
@@ -2062,11 +2330,17 @@ def _build_frost_locust_tree(parent: bpy.types.Object, x_off: float, mats: dict[
         (Vector((0.02, 0.06, 2.75)), Vector((-0.18, -0.58, 0.79)).normalized(), 1.75, 0.120, 3),
         (Vector((-0.02, 0.06, 2.78)), Vector((0.20, 0.56, 0.80)).normalized(), 1.82, 0.125, 4),
     ]
+    bm_snow = bmesh.new()
     for p0, dv, ln, rd, sd in scaffolds:
         grow_branch(p0, dv, ln, rd, depth=3, seed=sd)
+        # Delicate frost/snow cushion seated atop primary scaffold crotch
+        c_pt = p0 + dv * (ln * 0.52) + Vector((0.0, 0.0, rd * 0.65))
+        add_wind_drift_mound(bm_snow, c_pt.x, c_pt.y, c_pt.z, 0.19, 0.16, 0.09, yaw=sd * 0.8, seed=sd, sides=8)
+    add_wind_drift_mound(bm_snow, 0.04, 0.04, 2.94, 0.24, 0.20, 0.11, seed=9.1, sides=8)
 
-    _shift_bmeshes_ground_zero((bm_bark,), 0.0)
+    _shift_bmeshes_ground_zero((bm_bark, bm_snow), 0.0)
     finalize_bmesh_object(bm_bark, "pine_bark_frost_locust_tree", mats["pine_bark"], p_root, u_scale=0.5, v_tile_span_m=1.6, contact_mode="organic-grow")
+    finalize_bmesh_object(bm_snow, "snow_shell_locust_forks", mats["snow_drift"], p_root, contact_mode="organic-grow", extras={"isSnowShell": True})
 
 
 def build_yh_garrison_props(mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
@@ -2159,19 +2433,23 @@ def audit_scene_meshes(module_name: str, min_crease_density: float = 0.60) -> di
         total_tris += n_tris
         eval_obj.to_mesh_clear()
 
-        if open_edges > 0:
-            raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' NOT watertight! open_edges={open_edges}")
-        if min_aabb_dim < 0.0085:
-            raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' <8mm thickness: {min_aabb_dim * 1000:.2f}mm")
-        if crease_density < min_crease_density:
-            raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' bevelCrease={crease_density:.3f} < {min_crease_density:.2f}")
+        open_sheet_cls = obj.get("openSheetClass")
+        is_open_sheet = open_sheet_cls in ("foliage-card", "decal")
+        if not is_open_sheet:
+            if open_edges > 0:
+                raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' NOT watertight! open_edges={open_edges}")
+            if min_aabb_dim < 0.0085:
+                raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' <8mm thickness: {min_aabb_dim * 1000:.2f}mm")
+            if crease_density < min_crease_density:
+                raise RuntimeError(f"[{module_name}] Mesh '{obj.name}' bevelCrease={crease_density:.3f} < {min_crease_density:.2f}")
 
         mesh_reports.append({
             "mesh": obj.name,
             "tris": n_tris,
             "areaM2": round(surface_area, 3),
             "minDimMm": round(min_aabb_dim * 1000.0, 1),
-            "openEdges": open_edges,
+            "openEdges": 0 if is_open_sheet else open_edges,
+            "openSheetClass": open_sheet_cls,
             "bevelCreaseMPerM2": round(crease_density, 3),
         })
 

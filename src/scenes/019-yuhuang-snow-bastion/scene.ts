@@ -1,20 +1,28 @@
 import * as THREE from 'three';
-import { uniform } from 'three/tsl';
+import { normalWorld, positionWorld, uniform } from 'three/tsl';
 import type { UniformNode, WebGPURenderer } from 'three/webgpu';
 import {
   bakeAutoContactOcclusion,
   bakeInstanceVariationAttribute,
   buildWorldCouplingField,
   fnv1a32,
+  sampleCloudGobo,
+  sampleOverheadSkyOcclusion,
   type AdaptivePostStackHandle,
   type WorldCouplingFieldHandle,
 } from '@/runtime';
-import { loadYuhuangKit, type YuhuangKitBundle } from '@/assets/environments/yuhuang-bastion/loadYuhuangKit';
+import {
+  loadYuhuangKit,
+  loadYuhuangScannedPbrPack,
+  type YuhuangKitBundle,
+} from '@/assets/environments/yuhuang-bastion/loadYuhuangKit';
 import {
   createCarvedBluestoneMaterial,
   createFrozenMoatIceMaterial,
   createMingFortressBrickMaterial,
   createMingFortressCompoundMaterial,
+  createMingPineSprigMaterial,
+  createMingProjectedDecalMaterial,
   createWindSculptedSnowGroundMaterial,
   createYanshanAlpineTerrainMaterial,
 } from '@/styles/photoreal-ornate/ops/mingSnowBastionPbr';
@@ -69,7 +77,14 @@ export interface YuhuangWindUniforms {
 }
 
 interface YuhuangMaterialSuite {
-  readonly compoundMat: THREE.Material;
+  readonly masonryCompoundMat: THREE.Material;
+  readonly pavilionCompoundMat: THREE.Material;
+  readonly propCompoundMat: THREE.Material;
+  readonly pineTrunkMat: THREE.Material;
+  readonly pineSprigMat: THREE.Material;
+  readonly decalEfflMat: THREE.Material;
+  readonly decalDripMat: THREE.Material;
+  readonly decalXuanziMat: THREE.Material;
   readonly snowGroundMat: THREE.Material;
   readonly bluestoneMat: THREE.Material;
   readonly brickMat: THREE.Material;
@@ -81,8 +96,36 @@ interface YuhuangMaterialSuite {
 function createLightweightLawMaterials(): YuhuangMaterialSuite {
   const mk = (name: string, hex: number, rough = 0.78) =>
     new THREE.MeshStandardMaterial({ name, color: hex, roughness: rough, metalness: 0.0 });
+  const pineSprigMat = new THREE.MeshStandardMaterial({
+    name: 'yh_law_pine_sprig',
+    color: 0x304a32,
+    roughness: 0.82,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+    alphaTest: 0.42,
+  });
+  pineSprigMat.userData = { openSheetClass: 'foliage-card', attachment: 'foliage-card' };
+  const mkDecal = (name: string, hex: number) => {
+    const m = new THREE.MeshStandardMaterial({
+      name,
+      color: hex,
+      roughness: 0.82,
+      metalness: 0.0,
+      transparent: true,
+      depthWrite: false,
+    });
+    m.userData = { openSheetClass: 'decal', attachment: 'decal' };
+    return m;
+  };
   return {
-    compoundMat: mk('yh_law_compound', 0x7c7268),
+    masonryCompoundMat: mk('yh_law_masonry_compound', 0x6a6c70),
+    pavilionCompoundMat: mk('yh_law_pavilion_compound', 0x7c7268),
+    propCompoundMat: mk('yh_law_prop_compound', 0x666462),
+    pineTrunkMat: mk('yh_law_pine_trunk', 0x52463d),
+    pineSprigMat,
+    decalEfflMat: mkDecal('yh_law_decal_effl', 0xd6dbe0),
+    decalDripMat: mkDecal('yh_law_decal_drip', 0x45474a),
+    decalXuanziMat: mkDecal('yh_law_decal_xuanzi', 0x4a6b78),
     snowGroundMat: mk('yh_law_snow', 0xc6cfd9, 0.65),
     bluestoneMat: mk('yh_law_bluestone', 0x676f78),
     brickMat: mk('yh_law_brick', 0x6a6359),
@@ -90,6 +133,42 @@ function createLightweightLawMaterials(): YuhuangMaterialSuite {
     backdropCompoundMat: mk('yh_law_backdrop_compound', 0x746d66),
     yanshanSnowMat: mk('yh_law_yanshan', 0x9aa9bb, 0.78),
   };
+}
+
+function addOpenSheetMesh(
+  parent: THREE.Object3D,
+  opts: {
+    readonly name: string;
+    readonly geometry: THREE.BufferGeometry;
+    readonly material: THREE.Material;
+    readonly pos: readonly [number, number, number];
+    readonly rotY?: number;
+    readonly scale?: readonly [number, number, number];
+    readonly sheetClass: 'foliage-card' | 'decal';
+    readonly supportParent: string;
+    readonly contactMode?: 'organic-grow' | 'weathered-rest' | 'clean-gasket';
+  },
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(opts.geometry, opts.material);
+  mesh.name = opts.name;
+  mesh.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
+  if (opts.rotY !== undefined) mesh.rotation.y = opts.rotY;
+  if (opts.scale) mesh.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+  mesh.castShadow = false;
+  mesh.receiveShadow = opts.sheetClass !== 'foliage-card';
+  mesh.userData = {
+    attachment: opts.sheetClass,
+    openSheetClass: opts.sheetClass,
+    supportParent: opts.supportParent,
+    contactMode: opts.contactMode ?? (opts.sheetClass === 'foliage-card' ? 'organic-grow' : 'clean-gasket'),
+    opticalClass: 'dielectric',
+    noCollider: true,
+    roamIgnore: true,
+    skipCouplingField: true,
+    skipContactAo: true,
+  };
+  parent.add(mesh);
+  return mesh;
 }
 
 function addSolidMesh(
@@ -301,7 +380,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z1_bixi_stele_${tag}`,
       geometry: prep.geometries.props.bixiStele,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 7.8, 0.0, 45.2],
       attachment: 'rest',
       supportParent: 'yh_south_city_ground',
@@ -309,7 +388,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z1_brazier_${tag}`,
       geometry: prep.geometries.props.garrisonBrazier,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 3.8, 0.0, 47.4],
       attachment: 'rest',
       supportParent: 'yh_south_city_ground',
@@ -319,18 +398,28 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z1_pine_${tag}`,
       geometry: prep.geometries.props.gnarledSnowPine,
-      material: mats.compoundMat,
+      material: mats.pineTrunkMat,
       pos: [sx * 17.8, 0.0, 48.4],
       rotY: sx < 0 ? 0.5 : -0.8,
       scale: [1.18, 1.15, 1.18],
       attachment: 'rest',
       supportParent: 'yh_south_city_ground',
-      contactMode: 'weathered-rest',
+      contactMode: 'organic-grow',
+    });
+    addOpenSheetMesh(root, {
+      name: `z1_pine_${tag}_sprigs`,
+      geometry: prep.geometries.gnarledSnowPineSprigs,
+      material: mats.pineSprigMat,
+      pos: [sx * 17.8, 0.0, 48.4],
+      rotY: sx < 0 ? 0.5 : -0.8,
+      scale: [1.18, 1.15, 1.18],
+      sheetClass: 'foliage-card',
+      supportParent: `z1_pine_${tag}`,
     });
     addSolidMesh(root, {
       name: `z1_locust_${tag}`,
       geometry: prep.geometries.props.frostLocustTree,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 24.4, 0.0, 43.2],
       rotY: sx < 0 ? 1.2 : -1.4,
       attachment: 'rest',
@@ -367,7 +456,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_tianwang_hall',
     geometry: prep.geometries.tianwangHall,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [0.0, 2.2, 33.0],
     attachment: 'rest',
     supportParent: 'yh_lower_courtyard_deck',
@@ -376,7 +465,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_east_side_hall',
     geometry: prep.geometries.sideHall,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [13.5, 2.2, 22.0],
     rotY: -Math.PI / 2,
     attachment: 'rest',
@@ -385,7 +474,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_west_side_hall',
     geometry: prep.geometries.sideHall,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [-13.5, 2.2, 22.0],
     rotY: Math.PI / 2,
     attachment: 'rest',
@@ -395,7 +484,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_incense_censer',
     geometry: prep.geometries.props.ironIncenseCenser,
-    material: mats.compoundMat,
+    material: mats.propCompoundMat,
     pos: [0.0, 2.275, 21.5],
     attachment: 'rest',
     supportParent: 'z2_axial_bluestone_path',
@@ -436,7 +525,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z2_brazier_stair_${tag}`,
       geometry: prep.geometries.props.garrisonBrazier,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 3.1, 2.2, 11.6],
       attachment: 'rest',
       supportParent: 'yh_lower_courtyard_deck',
@@ -446,7 +535,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z2_brazier_tw_${tag}`,
       geometry: prep.geometries.props.garrisonBrazier,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 3.5, 2.2, 27.6],
       attachment: 'rest',
       supportParent: 'yh_lower_courtyard_deck',
@@ -457,18 +546,28 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z2_pine_${tag}`,
       geometry: prep.geometries.props.gnarledSnowPine,
-      material: mats.compoundMat,
+      material: mats.pineTrunkMat,
       pos: [sx < 0 ? -5.8 : 6.2, 2.2, sx < 0 ? 14.8 : 16.6],
       rotY: sx < 0 ? 0.9 : -0.4,
       scale: [0.92, 0.98, 0.92],
       attachment: 'rest',
       supportParent: 'yh_lower_courtyard_deck',
-      contactMode: 'weathered-rest',
+      contactMode: 'organic-grow',
+    });
+    addOpenSheetMesh(root, {
+      name: `z2_pine_${tag}_sprigs`,
+      geometry: prep.geometries.gnarledSnowPineSprigs,
+      material: mats.pineSprigMat,
+      pos: [sx < 0 ? -5.8 : 6.2, 2.2, sx < 0 ? 14.8 : 16.6],
+      rotY: sx < 0 ? 0.9 : -0.4,
+      scale: [0.92, 0.98, 0.92],
+      sheetClass: 'foliage-card',
+      supportParent: `z2_pine_${tag}`,
     });
     addSolidMesh(root, {
       name: `z2_locust_${tag}`,
       geometry: prep.geometries.props.frostLocustTree,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 23.2, 0.0, 26.5],
       rotY: sx < 0 ? -0.6 : 1.1,
       scale: [1.05, 1.08, 1.05],
@@ -496,11 +595,52 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_bastion_stair_gate',
     geometry: prep.geometries.bastionStairGate,
-    material: mats.compoundMat,
+    material: mats.masonryCompoundMat,
     pos: [0.0, 2.2, 5.7],
     attachment: 'rest',
     supportParent: 'yh_lower_courtyard_deck',
   });
+
+  // Real-photo Sony A7CR projected decals (3mm offset, non-repeating efflorescence salt & meltwater drips)
+  const decalSpecs: ReadonlyArray<{
+    name: string;
+    mat: THREE.Material;
+    w: number;
+    h: number;
+    pos: readonly [number, number, number];
+    rotY: number;
+    host: string;
+  }> = [
+    // South bastion flanking brick walls (Z = 7.303m)
+    { name: 'yh_decal_effl_sw_outer', mat: mats.decalEfflMat, w: 2.2, h: 1.8, pos: [-6.8, 3.92, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_drip_sw_inner', mat: mats.decalDripMat, w: 1.4, h: 2.0, pos: [-3.15, 4.18, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_se_inner', mat: mats.decalEfflMat, w: 1.5, h: 1.9, pos: [3.2, 3.88, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_drip_se_outer', mat: mats.decalDripMat, w: 2.1, h: 2.1, pos: [6.5, 4.15, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_sw_far', mat: mats.decalEfflMat, w: 2.0, h: 1.6, pos: [-10.0, 4.02, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_effl_se_far', mat: mats.decalEfflMat, w: 1.9, h: 1.7, pos: [9.9, 3.96, 7.303], rotY: 0, host: 'yh_bastion_stair_gate' },
+    // 18-step stair canyon inner brick flank walls (X = ±1.697m, adjacent to embedded timber tie-beams)
+    { name: 'yh_decal_canyon_w_effl', mat: mats.decalEfflMat, w: 1.85, h: 1.45, pos: [-1.697, 4.28, 6.22], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_w_drip', mat: mats.decalDripMat, w: 1.15, h: 1.55, pos: [-1.697, 4.55, 5.12], rotY: Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_e_effl', mat: mats.decalEfflMat, w: 1.90, h: 1.50, pos: [1.697, 4.24, 6.18], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_canyon_e_drip', mat: mats.decalDripMat, w: 1.25, h: 1.60, pos: [1.697, 4.52, 5.08], rotY: -Math.PI / 2, host: 'yh_bastion_stair_gate' },
+    // Gatehouse south brick piers (Z = 3.623m)
+    { name: 'yh_decal_gate_w_drip', mat: mats.decalDripMat, w: 1.45, h: 2.4, pos: [-2.82, 7.72, 3.623], rotY: 0, host: 'yh_bastion_stair_gate' },
+    { name: 'yh_decal_gate_e_effl', mat: mats.decalEfflMat, w: 1.50, h: 2.1, pos: [2.82, 7.45, 3.623], rotY: 0, host: 'yh_bastion_stair_gate' },
+    // Main Pavilion 1F masonry flank frieze motifs (`Z = -12.447m`)
+    { name: 'yh_decal_pav_frieze_w', mat: mats.decalXuanziMat, w: 1.9, h: 0.72, pos: [-3.15, 8.38, -12.447], rotY: 0, host: 'yh_main_pavilion_superstructure' },
+    { name: 'yh_decal_pav_frieze_e', mat: mats.decalXuanziMat, w: 1.9, h: 0.72, pos: [3.15, 8.38, -12.447], rotY: 0, host: 'yh_main_pavilion_superstructure' },
+  ];
+  for (const ds of decalSpecs) {
+    addOpenSheetMesh(root, {
+      name: ds.name,
+      geometry: new THREE.PlaneGeometry(ds.w, ds.h),
+      material: ds.mat,
+      pos: ds.pos,
+      rotY: ds.rotY,
+      sheetClass: 'decal',
+      supportParent: ds.host,
+    });
+  }
 
   // =========================================================================
   // 4. ZONE 4 — UPPER CITY-WALL BASTION (`X = ±22.5, Z = -26.5..+0.35, Y = -5.2 -> +5.4m`)
@@ -541,7 +681,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'z4_north_battlement',
     geometry: createCrenellatedBattlementRunGeometry(44.8, 0.48),
-    material: mats.compoundMat,
+    material: mats.masonryCompoundMat,
     pos: [0, 5.4, -26.24],
     attachment: 'rest',
     supportParent: 'yh_upper_bastion_deck',
@@ -550,7 +690,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z4_wing_battlement_${tag}`,
       geometry: createCrenellatedBattlementRunGeometry(7.6, 0.48),
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [sx * 22.24, 5.4, -22.2],
       rotY: Math.PI / 2,
       attachment: 'rest',
@@ -577,7 +717,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z4_south_balustrade_${tag}`,
       geometry: prep.geometries.props.bluestoneBalustrade4m,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 17.5, 5.4, 0.12],
       attachment: 'rest',
       supportParent: 'yh_upper_bastion_deck',
@@ -596,7 +736,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_east_bell_tower',
     geometry: prep.geometries.bellDrumTower,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [11.5, 5.4, -3.5],
     attachment: 'rest',
     supportParent: 'yh_upper_bastion_deck',
@@ -604,7 +744,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_west_drum_tower',
     geometry: prep.geometries.bellDrumTower,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [-11.5, 5.4, -3.5],
     attachment: 'rest',
     supportParent: 'yh_upper_bastion_deck',
@@ -614,7 +754,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_east_hanging_gate',
     geometry: prep.geometries.hangingFlowerGate,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [20.78, 5.4, -13.5],
     rotY: Math.PI / 2,
     attachment: 'rest',
@@ -623,7 +763,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_west_hanging_gate',
     geometry: prep.geometries.hangingFlowerGate,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     pos: [-20.78, 5.4, -13.5],
     rotY: -Math.PI / 2,
     attachment: 'rest',
@@ -634,7 +774,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_upper_incense_censer',
     geometry: prep.geometries.props.ironIncenseCenser,
-    material: mats.compoundMat,
+    material: mats.propCompoundMat,
     pos: [0.0, 5.4, -5.0],
     attachment: 'rest',
     supportParent: 'yh_upper_bastion_deck',
@@ -645,7 +785,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z4_brazier_pav_${tag}`,
       geometry: prep.geometries.props.garrisonBrazier,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 4.2, 5.4, -6.2],
       attachment: 'rest',
       supportParent: 'yh_upper_bastion_deck',
@@ -655,7 +795,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z4_banner_bastion_${tag}`,
       geometry: prep.geometries.props.mingWarBanner,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 16.0, 5.4, -25.1],
       attachment: 'rest',
       supportParent: 'yh_upper_bastion_deck',
@@ -663,7 +803,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `z4_stele_${tag}`,
       geometry: prep.geometries.props.bixiStele,
-      material: mats.compoundMat,
+      material: mats.propCompoundMat,
       pos: [sx * 14.5, 5.4, -19.2],
       rotY: sx < 0 ? 0.35 : -0.35,
       attachment: 'rest',
@@ -680,21 +820,21 @@ function buildYuhuangWorldGroup(
   addSolidMesh(mainPavGroup, {
     name: 'yh_main_pavilion_plinth',
     geometry: prep.geometries.mainPavilionPlinth,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     attachment: 'rest',
     supportParent: 'yh_upper_bastion_deck',
   });
   addSolidMesh(mainPavGroup, {
     name: 'yh_main_pavilion_front_stair',
     geometry: prep.geometries.mainPavilionFrontStair,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     attachment: 'anchor',
     supportParent: 'yh_main_pavilion_plinth',
   });
   addSolidMesh(mainPavGroup, {
     name: 'yh_main_pavilion_superstructure',
     geometry: prep.geometries.mainPavilionSuperstructure,
-    material: mats.compoundMat,
+    material: mats.pavilionCompoundMat,
     attachment: 'anchor',
     supportParent: 'yh_main_pavilion_plinth',
   });
@@ -712,7 +852,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: bay.id,
       geometry: prep.geometries.citywallBayBase,
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [bay.x, -5.2, -14.0],
       attachment: 'rest',
       supportParent: 'yh_outer_north_moat_ground',
@@ -720,7 +860,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `${bay.id}_north_parapet`,
       geometry: prep.geometries.citywallBayNorthParapet,
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [bay.x, -5.2, -14.0],
       attachment: 'rest',
       supportParent: bay.id,
@@ -728,7 +868,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `${bay.id}_south_parapet`,
       geometry: prep.geometries.citywallBaySouthParapet,
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [bay.x, -5.2, -14.0],
       attachment: 'rest',
       supportParent: bay.id,
@@ -736,7 +876,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: bay.hasWestGauge ? 'yh_west_rampart_deck' : `${bay.id}_walkway_ribs`,
       geometry: prep.geometries.citywallWalkwayRibs,
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [bay.x, -5.2, -14.0],
       attachment: 'anchor',
       supportParent: bay.id,
@@ -759,7 +899,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `yh_end_bastion_north_parapet_${tag}`,
       geometry: createCrenellatedBattlementRunGeometry(9.3, 0.48),
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [sx * 67.22, 5.4, -18.92], // outer end stops at ±71.87, clear of outer parapet (±71.96)
       attachment: 'rest',
       supportParent: endName,
@@ -767,7 +907,7 @@ function buildYuhuangWorldGroup(
     addSolidMesh(root, {
       name: `yh_end_bastion_outer_parapet_${tag}`,
       geometry: createCrenellatedBattlementRunGeometry(10.6, 0.48),
-      material: mats.compoundMat,
+      material: mats.masonryCompoundMat,
       pos: [sx * 72.2, 5.4, -13.76],
       rotY: Math.PI / 2,
       attachment: 'rest',
@@ -788,7 +928,7 @@ function buildYuhuangWorldGroup(
       addSolidMesh(root, {
         name: `z5_brazier_${tag}_${i}`,
         geometry: prep.geometries.props.garrisonBrazier,
-        material: mats.compoundMat,
+        material: mats.propCompoundMat,
         pos: [bx, 5.4, -16.0],
         attachment: 'rest',
         supportParent: i < 2 ? (i === 0 ? `yh_citywall_bay_${tag}1` : `yh_citywall_bay_${tag}2`) : `yh_citywall_bay_${tag}2`,
@@ -798,7 +938,7 @@ function buildYuhuangWorldGroup(
       addSolidMesh(root, {
         name: `z5_banner_${tag}_${i}`,
         geometry: prep.geometries.props.mingWarBanner,
-        material: mats.compoundMat,
+        material: mats.propCompoundMat,
         pos: [sx * (29.8 + i * 14.2), 5.4, -17.3],
         attachment: 'rest',
         supportParent: i === 0 ? `yh_citywall_bay_${tag}1` : `yh_citywall_bay_${tag}2`,
@@ -812,7 +952,7 @@ function buildYuhuangWorldGroup(
   addSolidMesh(root, {
     name: 'yh_stone_moat_bridge',
     geometry: prep.geometries.stoneMoatBridge,
-    material: mats.compoundMat,
+    material: mats.masonryCompoundMat,
     pos: [0.0, -5.6, -41.0], // Spans Z[-50.26, -31.74] across East-West frozen moat!
     attachment: 'rest',
     supportParent: 'yh_frozen_moat_ice',
@@ -923,8 +1063,8 @@ function buildYuhuangWorldGroup(
     const sc = 0.34 + detRand(i * 47) * 0.14;
     addSolidMesh(root, {
       name: `moat_shrub_${i}`,
-      geometry: prep.geometries.props.frostLocustTree,
-      material: mats.compoundMat,
+      geometry: prep.geometries.frostLocustShrub,
+      material: mats.propCompoundMat,
       pos: [sx, -5.20, sz],
       rotY: detRand(i * 53) * Math.PI * 2,
       scale: [sc * 1.4, sc * 0.65, sc * 1.4],
@@ -1003,22 +1143,37 @@ function buildYuhuangWorldGroup(
     const tx = side * (22 + col * 24 + row * 12 + (detRand(i * 13 + 3) - 0.5) * 3.5);
     const tz = -72 - row * 28 - detRand(i * 17 + 7) * 8.0;
     const sc = 0.92 + detRand(i + 5) * 0.55;
+    const isOuterPine = i % 3 !== 0;
+    const outerRy = detRand(i + 17) * Math.PI * 2;
+    const outerSy = sc * (0.95 + detRand(i + 31) * 0.25);
     addSolidMesh(root, {
       name: `outer_pine_${i}`,
-      geometry: i % 3 === 0 ? prep.geometries.props.frostLocustTree : prep.geometries.props.gnarledSnowPine,
-      material: mats.compoundMat,
+      geometry: isOuterPine ? prep.geometries.props.gnarledSnowPine : prep.geometries.props.frostLocustTree,
+      material: isOuterPine ? mats.pineTrunkMat : mats.propCompoundMat,
       pos: [tx, -5.2, tz],
-      rotY: detRand(i + 17) * Math.PI * 2,
-      scale: [sc, sc * (0.95 + detRand(i + 31) * 0.25), sc],
+      rotY: outerRy,
+      scale: [sc, outerSy, sc],
       attachment: 'rest',
       supportParent: 'yh_outer_north_plain',
-      contactMode: 'weathered-rest',
+      contactMode: 'organic-grow',
       castShadow: false,
       noCollider: true,
       roamIgnore: true,
       skipCouplingField: true,
       skipContactAo: true,
     });
+    if (isOuterPine) {
+      addOpenSheetMesh(root, {
+        name: `outer_pine_${i}_sprigs`,
+        geometry: prep.geometries.gnarledSnowPineSprigs,
+        material: mats.pineSprigMat,
+        pos: [tx, -5.2, tz],
+        rotY: outerRy,
+        scale: [sc, outerSy, sc],
+        sheetClass: 'foliage-card',
+        supportParent: `outer_pine_${i}`,
+      });
+    }
   }
 
   // Dense enclosed 1377 Ming Yuzhou `四合院` courtyard street blocks along coherent `胡同` lanes!
@@ -1086,22 +1241,36 @@ function buildYuhuangWorldGroup(
       const tz = 91.0 + row * 34.0;
       const idx = row * 7 + (col + 3);
       const sc = 0.78 + detRand(idx * 17 + 13) * 0.22;
+      const isHutongPine = idx % 3 === 0;
+      const hRy = detRand(idx * 23) * Math.PI * 2;
       addSolidMesh(root, {
         name: `hutong_tree_${idx}`,
-        geometry: idx % 3 === 0 ? prep.geometries.props.gnarledSnowPine : prep.geometries.props.frostLocustTree,
-        material: mats.compoundMat,
+        geometry: isHutongPine ? prep.geometries.props.gnarledSnowPine : prep.geometries.props.frostLocustTree,
+        material: isHutongPine ? mats.pineTrunkMat : mats.propCompoundMat,
         pos: [tx, 0.0, tz],
-        rotY: detRand(idx * 23) * Math.PI * 2,
+        rotY: hRy,
         scale: [sc, sc, sc],
         attachment: 'rest',
         supportParent: 'yh_south_city_ground',
-        contactMode: 'weathered-rest',
+        contactMode: 'organic-grow',
         castShadow: false,
         noCollider: true,
         roamIgnore: true,
         skipCouplingField: true,
         skipContactAo: true,
       });
+      if (isHutongPine) {
+        addOpenSheetMesh(root, {
+          name: `hutong_tree_${idx}_sprigs`,
+          geometry: prep.geometries.gnarledSnowPineSprigs,
+          material: mats.pineSprigMat,
+          pos: [tx, 0.0, tz],
+          rotY: hRy,
+          scale: [sc, sc, sc],
+          sheetClass: 'foliage-card',
+          supportParent: `hutong_tree_${idx}`,
+        });
+      }
     }
   }
 
@@ -1249,7 +1418,10 @@ export async function buildLensScene(
   const scene = new THREE.Scene();
   scene.name = 'yuhuang_snow_bastion_scene';
 
-  const kit = await loadYuhuangKit({ upgradeNodeMaterials: false });
+  const [kit, scannedPack] = await Promise.all([
+    loadYuhuangKit({ upgradeNodeMaterials: false }),
+    loadYuhuangScannedPbrPack({ maxAnisotropy: 8 }),
+  ]);
   const prep = prepareYuhuangKit(kit);
 
   const placeholderMats = createLightweightLawMaterials();
@@ -1304,65 +1476,225 @@ export async function buildLensScene(
     Math.cos(sunRadEl) * Math.cos(sunRadAz),
   ];
 
-  // Upgrade meshes onto `mingSnowBastionPbr.ts` (normalWrites === 1, shift-invariant!)
-  const compoundMat = createMingFortressCompoundMaterial({
-    name: 'yuhuang/fortress-compound-pbr',
+  // Q1 3D overhead archway/under-eave sky occlusion & cloud-gobo sun value-grouping nodes
+  const overheadOccNode = sampleOverheadSkyOcclusion(
+    positionWorld,
+    normalWorld,
+    couplingField.uniforms,
+    {
+      minSkyVis: 0.14,
+      heightThresholdM: 0.35,
+      radiusNear: 1.2,
+      radiusFar: 3.2,
+      normalBiasM: 0.18,
+    },
+  );
+  const cloudGoboNode = sampleCloudGobo(positionWorld, lighting.cloudGoboUniforms);
+
+  // Upgrade meshes onto Wave 5B scanned CC0 PBR + Q1 parallaxRelief (`<= 15` WebGL2 samplers, `normalWrites === 1`)!
+  const masonryCompoundMat = createMingFortressCompoundMaterial({
+    name: 'yuhuang/masonry-compound-spom',
     couplingField,
+    overheadOccNode,
+    cloudGoboNode,
     sunDir: sunVec,
-    masonryAlbedoTex: kit.masonryTrimTextures.albedo,
-    masonryOrmTex: kit.masonryTrimTextures.orm,
-    plaqueTexture: prep.plaqueTexture,
+    sunDirUniform: lighting.sunDirUniform,
+    brickScannedMaps: scannedPack.brick,
+    brickTileMeters: 1.8,
+    heightRelief: 0.030,
+    stoneAlbedoTex: scannedPack.stone.albedo,
+    stoneRdaTex: scannedPack.stone.rda,
+    stoneTileMeters: 1.6,
     timeUniform: windUniforms.timeUniform,
     gustStrengthUniform: windUniforms.gustStrengthUniform,
     windDirUniform: windUniforms.windDirUniform,
     bounceActivityUniform,
-    contactAoStrength: 1.32,
+    contactAoStrength: 1.24,
     groundBounceStrength: 0.42,
     snowAmount: 1.0,
     lanternIntensity: 3.1,
     emberIntensity: 4.8,
     latticeGlowIntensity: 0.62,
   });
+  const pavilionCompoundMat = createMingFortressCompoundMaterial({
+    name: 'yuhuang/pavilion-compound-spom',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
+    roofAlbedoTex: scannedPack.roofTile.albedo,
+    roofRdaTex: scannedPack.roofTile.rda,
+    roofTileMeters: 1.6,
+    timberAlbedoTex: scannedPack.timber.albedo,
+    timberRdaTex: scannedPack.timber.rda,
+    timberTileMeters: 1.5,
+    plaqueTexture: prep.plaqueTexture,
+    timeUniform: windUniforms.timeUniform,
+    gustStrengthUniform: windUniforms.gustStrengthUniform,
+    windDirUniform: windUniforms.windDirUniform,
+    bounceActivityUniform,
+    contactAoStrength: 1.28,
+    groundBounceStrength: 0.36,
+    snowAmount: 1.0,
+    lanternIntensity: 3.1,
+    emberIntensity: 4.8,
+    latticeGlowIntensity: 0.62,
+  });
+  const propCompoundMat = createMingFortressCompoundMaterial({
+    name: 'yuhuang/prop-compound-spom',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
+    stoneAlbedoTex: scannedPack.stone.albedo,
+    stoneRdaTex: scannedPack.stone.rda,
+    stoneTileMeters: 1.6,
+    snowAlbedoTex: scannedPack.snow.albedo,
+    snowRdaTex: scannedPack.snow.rda,
+    timeUniform: windUniforms.timeUniform,
+    gustStrengthUniform: windUniforms.gustStrengthUniform,
+    windDirUniform: windUniforms.windDirUniform,
+    bounceActivityUniform,
+    contactAoStrength: 1.24,
+    groundBounceStrength: 0.34,
+    snowAmount: 1.0,
+    lanternIntensity: 3.1,
+    emberIntensity: 4.8,
+    latticeGlowIntensity: 0.62,
+  });
+  const pineTrunkMat = createMingFortressCompoundMaterial({
+    name: 'yuhuang/pine-trunk-organic-spom',
+    contactMode: 'organic-grow',
+    disablePom: true,
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
+    stoneAlbedoTex: scannedPack.stone.albedo,
+    stoneRdaTex: scannedPack.stone.rda,
+    stoneTileMeters: 1.6,
+    snowAlbedoTex: scannedPack.snow.albedo,
+    snowRdaTex: scannedPack.snow.rda,
+    timeUniform: windUniforms.timeUniform,
+    gustStrengthUniform: windUniforms.gustStrengthUniform,
+    windDirUniform: windUniforms.windDirUniform,
+    bounceActivityUniform,
+    contactAoStrength: 1.24,
+    groundBounceStrength: 0.34,
+    snowAmount: 1.0,
+    lanternIntensity: 3.1,
+    emberIntensity: 4.8,
+    latticeGlowIntensity: 0.62,
+  });
+  const pineSprigMat = createMingPineSprigMaterial({
+    name: 'yuhuang/pine-sprig-cards',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
+    sprigTexture: scannedPack.pineSprig,
+    alphaTest: 0.48,
+    rimTranslucency: 0.48,
+  });
+  const decalEfflMat = createMingProjectedDecalMaterial({
+    name: 'yuhuang/decal-efflorescence',
+    decalColorTexture: scannedPack.decals.color,
+    decalMaskTexture: scannedPack.decals.mask,
+    quadrant: 'efflorescence-salt',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    opacity: 0.56,
+    roughness: 0.90,
+  });
+  const decalDripMat = createMingProjectedDecalMaterial({
+    name: 'yuhuang/decal-soot-drip',
+    decalColorTexture: scannedPack.decals.color,
+    decalMaskTexture: scannedPack.decals.mask,
+    quadrant: 'soot-rain-drip',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    opacity: 0.58,
+    roughness: 0.78,
+  });
+  const decalXuanziMat = createMingProjectedDecalMaterial({
+    name: 'yuhuang/decal-xuanzi-frieze',
+    decalColorTexture: scannedPack.decals.color,
+    decalMaskTexture: scannedPack.decals.mask,
+    quadrant: 'xuanzi-frieze',
+    couplingField,
+    overheadOccNode,
+    cloudGoboNode,
+    opacity: 0.85,
+    roughness: 0.68,
+  });
   const backdropCompoundMat = createMingFortressCompoundMaterial({
     name: 'yuhuang/backdrop-oldtown-pbr',
+    disablePom: true,
     couplingField: null,
+    cloudGoboNode,
     sunDir: sunVec,
-    masonryAlbedoTex: null,
-    masonryOrmTex: null,
-    plaqueTexture: null,
+    sunDirUniform: lighting.sunDirUniform,
+    brickScannedMaps: scannedPack.brick,
+    brickTileMeters: 1.8,
+    roofAlbedoTex: scannedPack.roofTile.albedo,
+    roofRdaTex: scannedPack.roofTile.rda,
+    roofTileMeters: 1.6,
     snowAmount: 1.15,
     latticeGlowIntensity: 0.52,
     instanceVariationStrength: 1.15,
   });
   const snowGroundMat = createWindSculptedSnowGroundMaterial({
     name: 'yuhuang/wind-sculpted-snow',
+    contactMode: 'weathered-rest',
     couplingField,
+    cloudGoboNode,
     sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
     bounceActivityUniform,
+    scannedMaps: scannedPack.snow,
+    worldTileMeters: 1.8,
+    heightRelief: 0,
     rippleFreq: 0.34,
     glintStrength: 0.36,
   });
   const bluestoneMat = createCarvedBluestoneMaterial({
     name: 'yuhuang/carved-bluestone',
     couplingField,
+    cloudGoboNode,
     sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
     bounceActivityUniform,
+    scannedMaps: scannedPack.stone,
+    worldTileMeters: 1.6,
+    heightRelief: 0,
     blockFreq: 0.92,
     snowAmount: 0.65,
   });
   const brickMat = createMingFortressBrickMaterial({
     name: 'yuhuang/fortress-brick',
     couplingField,
+    cloudGoboNode,
     sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
     bounceActivityUniform,
-    courseFreqY: 4.6,
+    scannedMaps: scannedPack.brick,
+    worldTileMeters: 1.8,
+    heightRelief: 0.028,
+    courseFreqY: 8.2,
     brickFreqXZ: 2.25,
-    groundBounceStrength: 0.36,
+    groundBounceStrength: 0.22,
     snowAmount: 0.95,
   });
   const frozenIceMat = createFrozenMoatIceMaterial({
     name: 'yuhuang/frozen-moat-ice',
     couplingField,
+    cloudGoboNode,
     sunDir: sunVec,
     bounceActivityUniform,
     snowDustAmount: 0.38,
@@ -1371,12 +1703,21 @@ export async function buildLensScene(
   const yanshanSnowMat = createYanshanAlpineTerrainMaterial({
     name: 'yuhuang/yanshan-mountains',
     couplingField: null,
+    cloudGoboNode,
     sunDir: sunVec,
+    sunDirUniform: lighting.sunDirUniform,
   });
 
   const upgradeMat = (orig: THREE.Material | THREE.Material[]): THREE.Material => {
     const m = Array.isArray(orig) ? orig[0] : orig;
-    if (m === placeholderMats.compoundMat) return compoundMat;
+    if (m === placeholderMats.masonryCompoundMat) return masonryCompoundMat;
+    if (m === placeholderMats.pavilionCompoundMat) return pavilionCompoundMat;
+    if (m === placeholderMats.propCompoundMat) return propCompoundMat;
+    if (m === placeholderMats.pineTrunkMat) return pineTrunkMat;
+    if (m === placeholderMats.pineSprigMat) return pineSprigMat;
+    if (m === placeholderMats.decalEfflMat) return decalEfflMat;
+    if (m === placeholderMats.decalDripMat) return decalDripMat;
+    if (m === placeholderMats.decalXuanziMat) return decalXuanziMat;
     if (m === placeholderMats.backdropCompoundMat) return backdropCompoundMat;
     if (m === placeholderMats.snowGroundMat) return snowGroundMat;
     if (m === placeholderMats.bluestoneMat) return bluestoneMat;
@@ -1436,6 +1777,7 @@ export async function buildLensScene(
       postByCamera.clear();
       couplingField.dispose();
       lighting.dispose();
+      scannedPack.dispose();
       prep.dispose();
       kit.dispose();
     },

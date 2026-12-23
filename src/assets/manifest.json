@@ -1812,8 +1812,8 @@
   },
   "yuhuangBastion/mainPavilion": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1c-019-blender-pavilions",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-main-pavilion.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_pavilions.py",
@@ -1825,8 +1825,8 @@
       17.941,
       15.78
     ],
-    "triangleCount": 91464,
-    "sizeBytes": 5820980,
+    "triangleCount": 110052,
+    "sizeBytes": 6499272,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -1851,14 +1851,16 @@
       "lantern_paper",
       "plaque_gold",
       "plaque_tablet",
-      "iron_bell"
+      "iron_bell",
+      "snow_shell",
+      "snow_icicle"
     ],
     "description": "Two-tier Ming Yuhuang Pavilion main hall including 0.90m bluestone plinth, 1F perimeter veranda at local Y=0.90m, and 2F balcony at local Y=4.40m (W1-C)."
   },
   "yuhuangBastion/bellDrumTower": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1c-019-blender-pavilions",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-bell-drum-tower.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_pavilions.py",
@@ -1870,8 +1872,8 @@
       9.075,
       7.47
     ],
-    "triangleCount": 30892,
-    "sizeBytes": 2266484,
+    "triangleCount": 40296,
+    "sizeBytes": 2550032,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -1905,14 +1907,16 @@
       "bronze_bell",
       "iron_bell",
       "plaque_gold",
-      "lantern_paper"
+      "lantern_paper",
+      "snow_shell",
+      "snow_icicle"
     ],
     "description": "Twin-socket Ming Bell & Drum Tower (3.82m pillar grid) instanced on East Bell and West Drum courtyard sockets (W1-C)."
   },
   "yuhuangBastion/tianwangHall": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1c-019-blender-pavilions",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-tianwang-hall.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_pavilions.py",
@@ -1924,8 +1928,8 @@
       7.66,
       8.63
     ],
-    "triangleCount": 17776,
-    "sizeBytes": 1650984,
+    "triangleCount": 21820,
+    "sizeBytes": 1717616,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -1949,14 +1953,16 @@
       "lattice_door",
       "plaque_gold",
       "lantern_paper",
-      "iron_bell"
+      "iron_bell",
+      "snow_shell",
+      "snow_icicle"
     ],
     "description": "Southern approach Tianwang Hall with open pass-through central bay (X in [-1.8, 1.8], headroom >= 3.1m) (W1-C)."
   },
   "yuhuangBastion/sideHall": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1c-019-blender-pavilions",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-side-hall.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_pavilions.py",
@@ -1966,10 +1972,10 @@
     "realDims": [
       11.8,
       6.385,
-      7.18
+      7.196
     ],
-    "triangleCount": 15228,
-    "sizeBytes": 1507500,
+    "triangleCount": 18888,
+    "sizeBytes": 1558912,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2001,14 +2007,16 @@
       "lattice_door",
       "lantern_paper",
       "plaque_gold",
-      "iron_bell"
+      "iron_bell",
+      "snow_shell",
+      "snow_icicle"
     ],
     "description": "Lower courtyard flanking side hall instanced for East Botang and West Zhaitang (W1-C)."
   },
   "yuhuangBastion/hangingFlowerGate": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1c-019-blender-pavilions",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-hanging-flower-gate.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_pavilions.py",
@@ -2018,10 +2026,10 @@
     "realDims": [
       4.8,
       5.613,
-      3.35
+      3.386
     ],
-    "triangleCount": 9572,
-    "sizeBytes": 1162660,
+    "triangleCount": 11248,
+    "sizeBytes": 1112564,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2052,14 +2060,16 @@
       "masonry_grey_brick",
       "lattice_door",
       "plaque_gold",
-      "iron_bell"
+      "iron_bell",
+      "snow_shell",
+      "snow_icicle"
     ],
     "description": "Hanging-flower courtyard side gate with open doorway width >= 2.4m and headroom >= 2.85m (W1-C)."
   },
   "yuhuangBastion/citywallBay": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1d-019-blender-fortress",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-citywall-bay.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -2068,15 +2078,15 @@
     "license": "procedural-clean-room MIT",
     "realDims": [
       20,
-      11.95,
+      12.079,
       10.9
     ],
     "walkwayDeckLocalY": 10.6,
     "tileAxis": "x",
     "tilePitchM": 20,
     "seamGapMaxMm": 0,
-    "triangleCount": 6540,
-    "sizeBytes": 1252900,
+    "triangleCount": 30836,
+    "sizeBytes": 2558188,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2097,8 +2107,8 @@
   },
   "yuhuangBastion/bastionStairGate": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1d-019-blender-fortress",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-bastion-stair-gate.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -2112,8 +2122,8 @@
     ],
     "stairRiseLocalY": 3.2,
     "stepCount": 18,
-    "triangleCount": 20864,
-    "sizeBytes": 2361952,
+    "triangleCount": 41140,
+    "sizeBytes": 3353108,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2140,8 +2150,8 @@
   },
   "yuhuangBastion/stoneMoatBridge": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1d-019-blender-fortress",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-stone-moat-bridge.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -2153,8 +2163,8 @@
       4.66,
       18.523
     ],
-    "triangleCount": 18020,
-    "sizeBytes": 2131572,
+    "triangleCount": 18964,
+    "sizeBytes": 1850640,
     "contactMode": "weathered-rest",
     "sockets": [
       {
@@ -2176,8 +2186,8 @@
   },
   "yuhuangBastion/garrisonProps": {
     "status": "candidate",
-    "version": "1.0.0",
-    "ownerWave": "w1d-019-blender-fortress",
+    "version": "2.0.0",
+    "ownerWave": "w5a3-019-scanned-pbr-and-3d-shells",
     "file": "src/assets/environments/yuhuang-bastion/loadYuhuangKit.ts",
     "source": "src/assets/environments/yuhuang-bastion/models/yh-garrison-props.glb",
     "generator": "tools/blender-yuhuang-gen/generate_yuhuang_fortress.py",
@@ -2189,8 +2199,8 @@
       7.821,
       6.204
     ],
-    "triangleCount": 19228,
-    "sizeBytes": 1820828,
+    "triangleCount": 20976,
+    "sizeBytes": 1618936,
     "contactMode": "weathered-rest",
     "prefabs": [
       {

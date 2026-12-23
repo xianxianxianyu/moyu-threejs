@@ -163,6 +163,133 @@ function isExemptGroundOrContinuousTrack(rec: MeshRecord): boolean {
   return false;
 }
 
+function pointToTriangleDistSq(
+  p: THREE.Vector3,
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  c: THREE.Vector3,
+): number {
+  const abx = b.x - a.x;
+  const aby = b.y - a.y;
+  const abz = b.z - a.z;
+  const acx = c.x - a.x;
+  const acy = c.y - a.y;
+  const acz = c.z - a.z;
+  const apx = p.x - a.x;
+  const apy = p.y - a.y;
+  const apz = p.z - a.z;
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return apx * apx + apy * apy + apz * apz;
+
+  const bpx = p.x - b.x;
+  const bpy = p.y - b.y;
+  const bpz = p.z - b.z;
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return bpx * bpx + bpy * bpy + bpz * bpz;
+
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const v = d1 / (d1 - d3);
+    const dx = apx - v * abx;
+    const dy = apy - v * aby;
+    const dz = apz - v * abz;
+    return dx * dx + dy * dy + dz * dz;
+  }
+
+  const cpx = p.x - c.x;
+  const cpy = p.y - c.y;
+  const cpz = p.z - c.z;
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return cpx * cpx + cpy * cpy + cpz * cpz;
+
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const w = d2 / (d2 - d6);
+    const dx = apx - w * acx;
+    const dy = apy - w * acy;
+    const dz = apz - w * acz;
+    return dx * dx + dy * dy + dz * dz;
+  }
+
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const w = (d4 - d3) / (d4 - d3 + (d5 - d6));
+    const dx = bpx - w * (c.x - b.x);
+    const dy = bpy - w * (c.y - b.y);
+    const dz = bpz - w * (c.z - b.z);
+    return dx * dx + dy * dy + dz * dz;
+  }
+
+  const denom = 1 / (va + vb + vc);
+  const v = vb * denom;
+  const w = vc * denom;
+  const dx = apx - abx * v - acx * w;
+  const dy = apy - aby * v - acy * w;
+  const dz = apz - abz * v - acz * w;
+  return dx * dx + dy * dy + dz * dz;
+}
+
+/**
+ * Triangle-level surface proximity check for non-solid open sheets (`foliage-card`, `decal`,
+ * `water-plane`) seated inside the outer OBB of a concave compound solid mesh.
+ */
+function isOpenSheetNearSolidTriangles(
+  sheet: MeshRecord,
+  solid: MeshRecord,
+  maxGapM = 0.08,
+): boolean {
+  const sa = sheet.obb.worldAabb;
+  const expMinX = sa.min.x - maxGapM;
+  const expMinY = sa.min.y - maxGapM;
+  const expMinZ = sa.min.z - maxGapM;
+  const expMaxX = sa.max.x + maxGapM;
+  const expMaxY = sa.max.y + maxGapM;
+  const expMaxZ = sa.max.z + maxGapM;
+
+  const nearSolidTris: WorldTriangle[] = [];
+  for (const t of solid.triangles) {
+    const tMinX = Math.min(t.a.x, t.b.x, t.c.x);
+    const tMaxX = Math.max(t.a.x, t.b.x, t.c.x);
+    if (tMaxX < expMinX || tMinX > expMaxX) continue;
+    const tMinY = Math.min(t.a.y, t.b.y, t.c.y);
+    const tMaxY = Math.max(t.a.y, t.b.y, t.c.y);
+    if (tMaxY < expMinY || tMinY > expMaxY) continue;
+    const tMinZ = Math.min(t.a.z, t.b.z, t.c.z);
+    const tMaxZ = Math.max(t.a.z, t.b.z, t.c.z);
+    if (tMaxZ < expMinZ || tMinZ > expMaxZ) continue;
+    nearSolidTris.push(t);
+  }
+  if (nearSolidTris.length === 0) return false;
+
+  const tris = sheet.triangles;
+  if (tris.length === 0) return false;
+  const maxSamples = 48;
+  const stride = tris.length <= 16 ? 1 : Math.max(1, Math.floor(tris.length / maxSamples));
+  const maxGapSq = maxGapM * maxGapM;
+  const centroid = new THREE.Vector3();
+
+  for (let i = 0; i < tris.length; i += stride) {
+    const st = tris[i]!;
+    centroid.set(
+      (st.a.x + st.b.x + st.c.x) / 3,
+      (st.a.y + st.b.y + st.c.y) / 3,
+      (st.a.z + st.b.z + st.c.z) / 3,
+    );
+    const pts = [st.a, st.b, st.c, centroid];
+    for (const p of pts) {
+      for (const ct of nearSolidTris) {
+        if (pointToTriangleDistSq(p, ct.a, ct.b, ct.c) <= maxGapSq) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /** Measure vertical support surface Y of candidate support `sup` directly beneath `child`'s XZ footprint. */
 function measureSupportTopY(child: MeshRecord, sup: MeshRecord): number | null {
   const ca = child.obb.worldAabb;
@@ -892,12 +1019,16 @@ export function evaluateSceneLaw(
         }
       }
     } else {
-      // foliage-card | water-plane | decal must touch or sit within 50mm of a solid host
+      // foliage-card | water-plane | decal must touch or sit within 50mm of a solid host;
+      // when nested inside a concave compound solid's OBB (penM > 0.25), verify triangle-level proximity.
       let hostCand: MeshRecord | null = null;
       let hostPen = -Infinity;
       for (const cand of solidRecords) {
         const penM = computeObbPenetrationM(rec.obb, cand.obb);
-        if (penM >= -0.05 && penM <= 0.25) {
+        if (
+          (penM >= -0.05 && penM <= 0.25) ||
+          (penM > 0.25 && isOpenSheetNearSolidTriangles(rec, cand, 0.08))
+        ) {
           addGraphEdge(rec.name, cand.name);
           if (!hostCand || cand.name === rec.declaredParent) {
             hostCand = cand;

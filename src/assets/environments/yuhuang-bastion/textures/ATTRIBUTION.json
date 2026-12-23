@@ -1,0 +1,249 @@
+{
+  "pack": "yuhuang-bastion-scanned-pbr-v1",
+  "license": "CC0 1.0 Public Domain (Poly Haven scans) + Scene 019 Sony A7CR refs (in-repo)",
+  "webpQualities": {
+    "albedo": 76,
+    "normal": 76,
+    "rda": 72
+  },
+  "assets": {
+    "ming-brick": {
+      "polyHavenId": "castle_brick_07",
+      "pageUrl": "https://polyhaven.com/a/castle_brick_07",
+      "apiUrl": "https://api.polyhaven.com/files/castle_brick_07",
+      "sourceUrls": {
+        "Diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_brick_07/castle_brick_07_diff_1k.jpg",
+        "nor_gl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_brick_07/castle_brick_07_nor_gl_1k.png",
+        "Rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_brick_07/castle_brick_07_rough_1k.jpg",
+        "Displacement": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/castle_brick_07/castle_brick_07_disp_1k.png",
+        "AO": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/castle_brick_07/castle_brick_07_ao_1k.jpg"
+      },
+      "license": "CC0 1.0 Public Domain",
+      "format": "WEBP",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "rdaPacking": "R=Roughness, G=Displacement/Height, B=AmbientOcclusion",
+      "calibrationStats": {
+        "linearLumaMedian": 0.2001,
+        "linearLumaP05": 0.1604,
+        "linearLumaP95": 0.35,
+        "meanLinearRGB": [
+          0.2194,
+          0.2194,
+          0.2194
+        ],
+        "normalMeanB": 243.8,
+        "dispStd": 0.1961,
+        "roughSource": "scanned",
+        "roughP05P95": [
+          0.65,
+          0.96
+        ],
+        "aoMin": 0.35
+      }
+    },
+    "ming-stone": {
+      "polyHavenId": "old_stone_wall_02",
+      "pageUrl": "https://polyhaven.com/a/old_stone_wall_02",
+      "apiUrl": "https://api.polyhaven.com/files/old_stone_wall_02",
+      "sourceUrls": {
+        "Diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall_02/old_stone_wall_02_diff_1k.jpg",
+        "nor_gl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_nor_gl_1k.png",
+        "Rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall_02/old_stone_wall_02_rough_1k.jpg",
+        "Displacement": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/old_stone_wall_02/old_stone_wall_02_disp_1k.png",
+        "AO": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/old_stone_wall_02/old_stone_wall_02_ao_1k.jpg"
+      },
+      "license": "CC0 1.0 Public Domain",
+      "format": "WEBP",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "rdaPacking": "R=Roughness, G=Displacement/Height, B=AmbientOcclusion",
+      "calibrationStats": {
+        "linearLumaMedian": 0.2374,
+        "linearLumaP05": 0.1647,
+        "linearLumaP95": 0.3256,
+        "meanLinearRGB": [
+          0.2407,
+          0.2407,
+          0.2407
+        ],
+        "normalMeanB": 249.0,
+        "dispStd": 0.1946,
+        "roughSource": "disp+ao-derived",
+        "roughP05P95": [
+          0.721,
+          0.898
+        ],
+        "aoMin": 0.421
+      }
+    },
+    "ming-timber": {
+      "polyHavenId": "weathered_peeling_timber",
+      "pageUrl": "https://polyhaven.com/a/weathered_peeling_timber",
+      "apiUrl": "https://api.polyhaven.com/files/weathered_peeling_timber",
+      "sourceUrls": {
+        "Diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_diff_1k.jpg",
+        "nor_gl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/weathered_peeling_timber/weathered_peeling_timber_nor_gl_1k.png",
+        "Rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_rough_1k.jpg",
+        "Displacement": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/weathered_peeling_timber/weathered_peeling_timber_disp_1k.png",
+        "AO": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_peeling_timber/weathered_peeling_timber_ao_1k.jpg"
+      },
+      "license": "CC0 1.0 Public Domain",
+      "format": "WEBP",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "rdaPacking": "R=Roughness, G=Displacement/Height, B=AmbientOcclusion",
+      "calibrationStats": {
+        "linearLumaMedian": 0.14,
+        "linearLumaP05": 0.1148,
+        "linearLumaP95": 0.3,
+        "meanLinearRGB": [
+          0.167,
+          0.1627,
+          0.1572
+        ],
+        "normalMeanB": 252.7,
+        "dispStd": 0.1643,
+        "roughSource": "scanned",
+        "roughP05P95": [
+          0.62,
+          0.95
+        ],
+        "aoMin": 0.396
+      }
+    },
+    "ming-roof-tile": {
+      "polyHavenId": "grey_roof_tiles_02",
+      "pageUrl": "https://polyhaven.com/a/grey_roof_tiles_02",
+      "apiUrl": "https://api.polyhaven.com/files/grey_roof_tiles_02",
+      "sourceUrls": {
+        "Diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_diff_1k.jpg",
+        "nor_gl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_1k.png",
+        "Rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_rough_1k.jpg",
+        "Displacement": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/grey_roof_tiles_02/grey_roof_tiles_02_disp_1k.png",
+        "AO": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_ao_1k.jpg"
+      },
+      "license": "CC0 1.0 Public Domain",
+      "format": "WEBP",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "rdaPacking": "R=Roughness, G=Displacement/Height, B=AmbientOcclusion",
+      "calibrationStats": {
+        "linearLumaMedian": 0.15,
+        "linearLumaP05": 0.055,
+        "linearLumaP95": 0.193,
+        "meanLinearRGB": [
+          0.1434,
+          0.1446,
+          0.1443
+        ],
+        "normalMeanB": 250.2,
+        "dispStd": 0.2243,
+        "roughSource": "scanned",
+        "roughP05P95": [
+          0.52,
+          0.92
+        ],
+        "aoMin": 0.35
+      }
+    },
+    "ming-snow": {
+      "polyHavenId": "snow_02",
+      "pageUrl": "https://polyhaven.com/a/snow_02",
+      "apiUrl": "https://api.polyhaven.com/files/snow_02",
+      "sourceUrls": {
+        "Diffuse": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+        "nor_gl": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_02/snow_02_nor_gl_1k.png",
+        "Rough": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_rough_1k.jpg",
+        "Displacement": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/snow_02/snow_02_disp_1k.png",
+        "AO": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_ao_1k.jpg"
+      },
+      "license": "CC0 1.0 Public Domain",
+      "format": "WEBP",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "rdaPacking": "R=Roughness, G=Displacement/Height, B=AmbientOcclusion",
+      "calibrationStats": {
+        "linearLumaMedian": 0.73,
+        "linearLumaP05": 0.5715,
+        "linearLumaP95": 0.8098,
+        "meanLinearRGB": [
+          0.7171,
+          0.7171,
+          0.7175
+        ],
+        "normalMeanB": 249.1,
+        "dispStd": 0.1695,
+        "roughSource": "disp+ao-derived",
+        "roughP05P95": [
+          0.687,
+          0.778
+        ],
+        "aoMin": 0.58
+      }
+    }
+  },
+  "decalAtlas": {
+    "colorFile": "yh-a7cr-decals.jpg",
+    "maskFile": "yh-a7cr-decals-mask.png",
+    "sources": [
+      "ref-02-18step-mountain-gate.jpg",
+      "ref-03-upper-bell-drum-bastion.jpg",
+      "ref-04-main-pavilion-front-snow.jpg",
+      "ref-05-main-pavilion-rear-dougong.jpg"
+    ],
+    "quadrants": {
+      "xuanzi-frieze": [
+        0.0,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "weathered-plaque": [
+        0.5,
+        0.5,
+        1.0,
+        1.0
+      ],
+      "efflorescence-salt": [
+        0.0,
+        0.0,
+        0.5,
+        0.5
+      ],
+      "soot-rain-drip": [
+        0.5,
+        0.0,
+        1.0,
+        0.5
+      ]
+    },
+    "saltMaskCoverage": 0.4,
+    "dripMaskCoverage": 0.1
+  },
+  "pineSprig": {
+    "file": "yh-pine-sprig-alpha.png",
+    "resolution": [
+      512,
+      512
+    ],
+    "whorlCount": 34,
+    "needleCount": 785,
+    "opaqueCoverageAt042": 0.347,
+    "transparentBleedRGB": [
+      74,
+      96,
+      68
+    ]
+  }
+}

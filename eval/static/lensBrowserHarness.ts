@@ -44,6 +44,7 @@ export interface CaptureRequest {
   readonly datum?: DatumSpec;
   readonly width: number;
   readonly height: number;
+  readonly clayHierarchy?: boolean;
 }
 
 export interface BrowserCapturePayload {
@@ -63,6 +64,7 @@ export interface BrowserCapturePayload {
   readonly worldNormalB64: string;
   readonly linearDepthB64: string;
   readonly clayB64: string;
+  readonly clayHierarchyB64?: string;
   readonly beautyB64: string;
   readonly relight90B64: string;
   readonly oblique45B64: string;
@@ -500,67 +502,101 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     return pixels;
   };
 
+  const applyAlphaCutout = (
+    overrideMat: MeshBasicNodeMaterial | MeshStandardNodeMaterial,
+    origMat: THREE.Material,
+  ): void => {
+    const rec = origMat as unknown as {
+      alphaTest?: number;
+      opacityNode?: Node<'float'> | null;
+      alphaTestNode?: Node<'float'> | null;
+      alphaMap?: THREE.Texture | null;
+      map?: THREE.Texture | null;
+    };
+    const cutVal = typeof rec.alphaTest === 'number' && rec.alphaTest > 0 ? rec.alphaTest : 0;
+    if (cutVal <= 0 && !rec.alphaTestNode) return;
+    if (rec.opacityNode) {
+      overrideMat.opacityNode = rec.opacityNode;
+    } else if (rec.alphaMap) {
+      overrideMat.opacityNode = texture(rec.alphaMap).g;
+    } else if (rec.map) {
+      overrideMat.opacityNode = texture(rec.map).a;
+    }
+    if (rec.alphaTestNode) {
+      overrideMat.alphaTestNode = rec.alphaTestNode;
+    }
+    overrideMat.alphaTest = cutVal > 0 ? cutVal : 0.5;
+  };
+
   // 1. ObjectID AOV (exact 24-bit integer ID, 0 MSAA bleed)
   const objectIdRgba = await renderDataPass((_mesh, reg, origMat) => {
     const r = ((reg.objectId >> 16) & 0xff) / 255;
     const g = ((reg.objectId >> 8) & 0xff) / 255;
     const b = (reg.objectId & 0xff) / 255;
     const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    applyAlphaCutout(m, origMat);
     m.outputNode = vec4(float(r), float(g), float(b), float(1));
     return m;
   }, 0x000000);
 
-  // 2. Albedo AOV (unlit physical reflectance encoded in exact IEC sRGB bytes)
-  const albedoRgba = await renderDataPass((_mesh, _reg, origMat) => {
-    const m = new MeshBasicNodeMaterial({ side: origMat.side });
-    const rec = origMat as unknown as {
-      colorNode?: Node<'vec3'> | null;
-      color?: THREE.Color;
-      map?: THREE.Texture | null;
-      userData?: { albedoNode?: Node<'vec3'> };
-    };
-    let linCol: Node<'vec3'> | Node<'color'>;
-    if (rec.userData?.albedoNode) {
-      linCol = rec.userData.albedoNode;
-    } else if (rec.colorNode) {
-      linCol = rec.colorNode;
-    } else if (rec.map) {
-      const base = rec.color ? colorToVec3Node(rec.color) : vec3(1, 1, 1);
-      linCol = texture(rec.map).rgb.mul(base);
-    } else if (rec.color) {
-      linCol = colorToVec3Node(rec.color);
-    } else {
-      linCol = colorToVec3Node(0x808080);
-    }
-    m.outputNode = vec4(linearToSrgbNode(linCol), float(1));
-    return m;
-  }, 0x000000);
+  // Skip unused Albedo/RoughMetal passes when running Gate 2 `--clay-hierarchy`
+  const albedoRgba = req.clayHierarchy
+    ? new Uint8Array(0)
+    : await renderDataPass((_mesh, _reg, origMat) => {
+        const m = new MeshBasicNodeMaterial({ side: origMat.side });
+        applyAlphaCutout(m, origMat);
+        const rec = origMat as unknown as {
+          colorNode?: Node<'vec3'> | null;
+          color?: THREE.Color;
+          map?: THREE.Texture | null;
+          userData?: { albedoNode?: Node<'vec3'> };
+        };
+        let linCol: Node<'vec3'> | Node<'color'>;
+        if (rec.userData?.albedoNode) {
+          linCol = rec.userData.albedoNode;
+        } else if (rec.colorNode) {
+          linCol = rec.colorNode;
+        } else if (rec.map) {
+          const base = rec.color ? colorToVec3Node(rec.color) : vec3(1, 1, 1);
+          linCol = texture(rec.map).rgb.mul(base);
+        } else if (rec.color) {
+          linCol = colorToVec3Node(rec.color);
+        } else {
+          linCol = colorToVec3Node(0x808080);
+        }
+        m.outputNode = vec4(linearToSrgbNode(linCol), float(1));
+        return m;
+      }, 0x000000);
 
   // 3. Roughness / Metalness / OpticalClass AOV
-  const roughMetalRgba = await renderDataPass((_mesh, reg, origMat) => {
-    const m = new MeshBasicNodeMaterial({ side: origMat.side });
-    const rec = origMat as unknown as {
-      roughnessNode?: Node<'float'> | null;
-      metalnessNode?: Node<'float'> | null;
-      roughness?: number;
-      metalness?: number;
-      userData?: { roughnessNode?: Node<'float'>; metalnessNode?: Node<'float'> };
-    };
-    const rNode =
-      rec.userData?.roughnessNode ??
-      rec.roughnessNode ??
-      float(typeof rec.roughness === 'number' ? rec.roughness : 0.5);
-    const mNode =
-      rec.userData?.metalnessNode ??
-      rec.metalnessNode ??
-      float(typeof rec.metalness === 'number' ? rec.metalness : 0.0);
-    m.outputNode = vec4(clamp(rNode, 0, 1), clamp(mNode, 0, 1), float(classByteNorm(reg.opticalClass)), float(1));
-    return m;
-  }, 0x000000);
+  const roughMetalRgba = req.clayHierarchy
+    ? new Uint8Array(0)
+    : await renderDataPass((_mesh, reg, origMat) => {
+        const m = new MeshBasicNodeMaterial({ side: origMat.side });
+        applyAlphaCutout(m, origMat);
+        const rec = origMat as unknown as {
+          roughnessNode?: Node<'float'> | null;
+          metalnessNode?: Node<'float'> | null;
+          roughness?: number;
+          metalness?: number;
+          userData?: { roughnessNode?: Node<'float'>; metalnessNode?: Node<'float'> };
+        };
+        const rNode =
+          rec.userData?.roughnessNode ??
+          rec.roughnessNode ??
+          float(typeof rec.roughness === 'number' ? rec.roughness : 0.5);
+        const mNode =
+          rec.userData?.metalnessNode ??
+          rec.metalnessNode ??
+          float(typeof rec.metalness === 'number' ? rec.metalness : 0.0);
+        m.outputNode = vec4(clamp(rNode, 0, 1), clamp(mNode, 0, 1), float(classByteNorm(reg.opticalClass)), float(1));
+        return m;
+      }, 0x000000);
 
   // 4. WorldNormal AOV (includes Mikkelsen TSL normalNode / normalMap perturbations!)
   const worldNormalRgba = await renderDataPass((_mesh, _reg, origMat) => {
     const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    applyAlphaCutout(m, origMat);
     const rec = origMat as unknown as {
       normalNode?: Node<'vec3'> | null;
       normalMap?: THREE.Texture | null;
@@ -584,6 +620,7 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
   const far = heroCam.far;
   const linearDepthRgba = await renderDataPass((_mesh, _reg, origMat) => {
     const m = new MeshBasicNodeMaterial({ side: origMat.side });
+    applyAlphaCutout(m, origMat);
     const zNorm = clamp(positionView.z.negate().sub(near).div(far - near), 0, 1);
     const z16 = zNorm.mul(65535.0).floor();
     const hi = z16.div(256.0).floor().div(255.0);
@@ -651,8 +688,30 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
   disposableMats.push(edgeLineMat);
   const edgeOverlays: Array<{ host: THREE.Mesh; lines: THREE.LineSegments }> = [];
 
+  const clayCutoutMats = new Map<THREE.Material, THREE.Material>();
   for (const mesh of meshes) {
-    mesh.material = clayMat;
+    const orig = origMaterials.get(mesh)!;
+    const single = Array.isArray(orig) ? orig[0] : orig;
+    const cutRec = single as unknown as { alphaTest?: number; alphaTestNode?: Node<'float'> | null };
+    if ((typeof cutRec.alphaTest === 'number' && cutRec.alphaTest > 0) || cutRec.alphaTestNode) {
+      let cutClay = clayCutoutMats.get(single);
+      if (!cutClay) {
+        const cm = new MeshStandardNodeMaterial({
+          name: 'diagnostic_matte_clay_cutout',
+          color: 0xb7b5af,
+          roughness: 0.82,
+          metalness: 0.0,
+          side: single.side,
+        });
+        applyAlphaCutout(cm, single);
+        disposableMats.push(cm);
+        clayCutoutMats.set(single, cm);
+        cutClay = cm;
+      }
+      mesh.material = cutClay;
+    } else {
+      mesh.material = clayMat;
+    }
     const edgesGeom = new THREE.EdgesGeometry(mesh.geometry, 18);
     disposableGeoms.push(edgesGeom);
     const lines = new THREE.LineSegments(edgesGeom, edgeLineMat);
@@ -668,44 +727,110 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     host.remove(lines);
   }
 
-  // Restore original materials & background for Beauty, Relight (+90deg), oblique_45, and ortho_top
+  // Restore original materials & background
   scene.background = origBg;
   for (const mesh of meshes) {
     mesh.material = origMaterials.get(mesh)!;
   }
 
-  // 7. Beauty (Hero via AdaptivePostStack / renderBeauty hook; Oblique 45 & Ortho Top) at baseline sun azimuth
-  built.setSunAzimuthDeg(datum.sun.azimuthDeg);
-  await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
+  let clayHierarchyRgba: Uint8Array | undefined;
+  let beautyRgba: Uint8Array;
+  let relight90Rgba: Uint8Array;
+  let oblique45Rgba: Uint8Array;
+  let orthoTopRgba: Uint8Array;
 
-  // Warmup pass to flush shadow maps & MRT post-processing pipeline cleanly before pixel readback
-  await nextAnimationFrame();
-  prepareVisualOutputState();
-  if (built.renderBeauty) {
-    await built.renderBeauty(renderer, scene, heroCam);
+  if (req.clayHierarchy) {
+    // Gate 2 `--clay-hierarchy`: neutral #808080 dielectric clay (roughness 0.78, metalness 0.0)
+    // preserving live lights, shadows, aoNode / WorldCouplingField overhead occlusion, fog/mist & post stack!
+    const clayHierarchyMats = new Map<THREE.Material, THREE.Material>();
+    for (const mesh of meshes) {
+      const orig = origMaterials.get(mesh)!;
+      const single = Array.isArray(orig) ? orig[0] : orig;
+      let hierMat = clayHierarchyMats.get(single);
+      if (!hierMat) {
+        const rec = single as unknown as {
+          aoNode?: Node<'float'> | null;
+          alphaMap?: THREE.Texture | null;
+          alphaTest?: number;
+          userData?: {
+            aoNode?: Node<'float'>;
+            overheadOcclusionNode?: Node<'float'>;
+          };
+        };
+        const m = new MeshStandardNodeMaterial({
+          name: 'diagnostic_clay_hierarchy',
+          color: 0x808080,
+          roughness: 0.78,
+          metalness: 0.0,
+          side: single.side,
+        });
+        const preservedAo =
+          rec.aoNode ?? rec.userData?.aoNode ?? rec.userData?.overheadOcclusionNode ?? null;
+        if (preservedAo) {
+          m.aoNode = preservedAo;
+        }
+        applyAlphaCutout(m, single);
+        disposableMats.push(m);
+        clayHierarchyMats.set(single, m);
+        hierMat = m;
+      }
+      mesh.material = hierMat;
+    }
+
+    built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+    await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
+
+    await nextAnimationFrame();
+    prepareVisualOutputState();
+    if (built.renderBeauty) {
+      await built.renderBeauty(renderer, scene, heroCam);
+    } else {
+      renderer.render(scene, heroCam);
+    }
+    clayHierarchyRgba = await renderBeautyPass(heroCam);
+    beautyRgba = clayHierarchyRgba;
+    relight90Rgba = new Uint8Array(0);
+    oblique45Rgba = new Uint8Array(0);
+    orthoTopRgba = new Uint8Array(0);
+
+    for (const mesh of meshes) {
+      mesh.material = origMaterials.get(mesh)!;
+    }
   } else {
-    renderer.render(scene, heroCam);
+    // 7. Beauty (Hero via AdaptivePostStack / renderBeauty hook; Oblique 45 & Ortho Top) at baseline sun azimuth
+    built.setSunAzimuthDeg(datum.sun.azimuthDeg);
+    await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
+
+    // Warmup pass to flush shadow maps & MRT post-processing pipeline cleanly before pixel readback
+    await nextAnimationFrame();
+    prepareVisualOutputState();
+    if (built.renderBeauty) {
+      await built.renderBeauty(renderer, scene, heroCam);
+    } else {
+      renderer.render(scene, heroCam);
+    }
+
+    beautyRgba = await renderBeautyPass(heroCam);
+    oblique45Rgba = await renderRawVisualPass(obliqueCam);
+    orthoTopRgba = await renderRawVisualPass(orthoCam);
+
+    // 8. Relight (+90deg sun azimuth) — invokes onRelight (for synchronous HDR PMREM sky re-bake) + renderBeauty!
+    const relightAz = datum.sun.azimuthDeg + 90;
+    built.setSunAzimuthDeg(relightAz);
+    await built.onRelight?.(relightAz, datum.sun.elevationDeg, renderer);
+
+    await nextAnimationFrame();
+    prepareVisualOutputState();
+    if (built.renderBeauty) {
+      await built.renderBeauty(renderer, scene, heroCam);
+    } else {
+      renderer.render(scene, heroCam);
+    }
+    relight90Rgba = await renderBeautyPass(heroCam);
   }
-
-  const beautyRgba = await renderBeautyPass(heroCam);
-  const oblique45Rgba = await renderRawVisualPass(obliqueCam);
-  const orthoTopRgba = await renderRawVisualPass(orthoCam);
-
-  // 8. Relight (+90deg sun azimuth) — invokes onRelight (for synchronous HDR PMREM sky re-bake) + renderBeauty!
-  const relightAz = datum.sun.azimuthDeg + 90;
-  built.setSunAzimuthDeg(relightAz);
-  await built.onRelight?.(relightAz, datum.sun.elevationDeg, renderer);
-
-  await nextAnimationFrame();
-  prepareVisualOutputState();
-  if (built.renderBeauty) {
-    await built.renderBeauty(renderer, scene, heroCam);
-  } else {
-    renderer.render(scene, heroCam);
-  }
-  const relight90Rgba = await renderBeautyPass(heroCam);
 
   // Restore sun & cleanup
+  const relightAz = datum.sun.azimuthDeg + 90;
   built.setSunAzimuthDeg(datum.sun.azimuthDeg);
   await built.onRelight?.(datum.sun.azimuthDeg, datum.sun.elevationDeg, renderer);
   built.dispose?.();
@@ -729,15 +854,16 @@ async function captureTarget(req: CaptureRequest): Promise<BrowserCapturePayload
     usedRenderBeautyHook,
     registered,
     objectIdB64: uint8ToBase64(objectIdRgba),
-    albedoB64: uint8ToBase64(albedoRgba),
-    roughMetalB64: uint8ToBase64(roughMetalRgba),
+    albedoB64: albedoRgba.length > 0 ? uint8ToBase64(albedoRgba) : '',
+    roughMetalB64: roughMetalRgba.length > 0 ? uint8ToBase64(roughMetalRgba) : '',
     worldNormalB64: uint8ToBase64(worldNormalRgba),
     linearDepthB64: uint8ToBase64(linearDepthRgba),
     clayB64: uint8ToBase64(clayRgba),
+    clayHierarchyB64: clayHierarchyRgba ? uint8ToBase64(clayHierarchyRgba) : undefined,
     beautyB64: uint8ToBase64(beautyRgba),
-    relight90B64: uint8ToBase64(relight90Rgba),
-    oblique45B64: uint8ToBase64(oblique45Rgba),
-    orthoTopB64: uint8ToBase64(orthoTopRgba),
+    relight90B64: relight90Rgba.length > 0 ? uint8ToBase64(relight90Rgba) : '',
+    oblique45B64: oblique45Rgba.length > 0 ? uint8ToBase64(oblique45Rgba) : '',
+    orthoTopB64: orthoTopRgba.length > 0 ? uint8ToBase64(orthoTopRgba) : '',
   };
 }
 

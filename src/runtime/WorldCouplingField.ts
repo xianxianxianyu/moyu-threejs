@@ -7,6 +7,8 @@ import {
   type UniformNode,
 } from 'three/webgpu';
 import {
+  Fn,
+  If,
   abs,
   attribute,
   cameraViewMatrix,
@@ -55,6 +57,27 @@ export interface WorldCouplingFieldOptions {
   readonly shouldSkipMesh?: (mesh: THREE.Mesh) => boolean;
   /** Also bake `aInstanceVar` across `root` if not already present (default `false`; call `bakeInstanceVariationAttribute` explicitly or set `true`). */
   readonly bakeInstanceVariation?: boolean;
+  /** Optional custom filter deciding which meshes contribute to `canopyTopHeightField` (skips floors, water, decals, and tiny foliage by default). */
+  readonly canopyInclude?: (mesh: THREE.Mesh) => boolean;
+  /** Minimum height above local ground (meters) required to register as overhead canopy/roof/archway cover (default `1.2`). */
+  readonly canopyMinHeightMeters?: number;
+}
+
+/**
+ * Options for {@link sampleOverheadSkyOcclusion}, evaluating camera-invariant 3D sky visibility
+ * against the baked top-down `canopyTopHeightField`.
+ */
+export interface OverheadSkyOcclusionOptions {
+  /** Minimum sky-visibility multiplier inside deep covered ceilings/vaults (default `0.14`). */
+  readonly minSkyVis?: number;
+  /** Vertical clearance `Y_top > worldPos.y + heightThresholdM` required to count as overhead cover (default `0.35`). */
+  readonly heightThresholdM?: number;
+  /** Near 8-direction sampling ring radius in world meters (default `1.2`). */
+  readonly radiusNear?: number;
+  /** Far 8-direction sampling ring radius in world meters (default `3.2`). */
+  readonly radiusFar?: number;
+  /** Horizontal surface-normal push in world meters to avoid wall self-occlusion (default `0.18`). */
+  readonly normalBiasM?: number;
 }
 
 export interface WorldCouplingFieldBounds {
@@ -78,6 +101,7 @@ export interface WorldCouplingFieldStats {
   readonly activeWetCells: number;
   readonly activeOverheadCells: number;
   readonly activeCreviceCells: number;
+  readonly activeCanopyHeightCells: number;
   readonly meanGroundBounceLuma: number;
 }
 
@@ -87,6 +111,8 @@ export interface WorldCouplingFieldUniforms {
   readonly invSizeXZ: UniformNode<'vec2', THREE.Vector2>;
   readonly minY: UniformNode<'float', number>;
   readonly sizeY: UniformNode<'float', number>;
+  /** Top-down `HalfFloatType` RGBA DataTexture storing `R = Y_top`, `G = coverPresence`, `B = Y_bot`, `A = 1`. */
+  readonly canopyTopHeightTex: THREE.DataTexture;
 }
 
 export interface WorldCouplingFieldHandle {
@@ -124,6 +150,14 @@ export interface WorldCouplingFieldHandle {
    * - `A`: downward bleed weight `[0, 1]`
    */
   readonly propDownwardBleedField: THREE.DataTexture;
+  /**
+   * 256x256 RGBA16F (`HalfFloatType`) DataTexture over scene XZ bounds:
+   * - `R`: maximum overhead roof / archway / eave / canopy world `Y_top(x, z)`
+   * - `G`: canopy/structure presence mask (`0` = open sky, `1` = covered)
+   * - `B`: minimum overhead underside world `Y_bot(x, z)`
+   * - `A`: `1.0`
+   */
+  readonly canopyTopHeightField: THREE.DataTexture;
   readonly resolution: number;
   readonly bounds: WorldCouplingFieldBounds;
   readonly minXZ: THREE.Vector2;
@@ -255,6 +289,8 @@ const FLOOR_NAME_RE =
   /(?:^|[_\-/])(floor|ground|platform|pavement|asphalt|tile|tiles|deck|road|sidewalk|ballast|tactile|slab|plaza|walkway|terrain|earth|mud|gravel)(?:$|[_\-/0-9])/i;
 const OVERHEAD_BEAM_NAME_RE =
   /(?:^|[_\-/])(beam|girder|flange|truss|purlin|rafter|catenary|gantry|lintel|header|eave|gutter|overhang|canopy|roof|soffit|awning)(?:$|[_\-/0-9])/i;
+const DECAL_PARTICLE_NAME_RE =
+  /(?:^|[_\-/])(decal|particle|spark|dust|snow|rain|leaf_card|sprite|vfx)(?:$|[_\-/0-9])/i;
 
 const EDT_INF = 1e10;
 
@@ -882,6 +918,9 @@ interface CouplingGridWorkspace {
   readonly overheadDrip: Float32Array;
   readonly roofShelter: Float32Array;
   readonly canopyShelter: Float32Array;
+  readonly canopyTopY: Float32Array;
+  readonly canopyBotY: Float32Array;
+  readonly canopyPresent: Uint8Array;
   readonly firstGroup: Int32Array;
   readonly secondGroup: Int32Array;
   readonly dWaterSq: Float32Array;
@@ -919,6 +958,9 @@ function createGridWorkspace(N: number): CouplingGridWorkspace {
     overheadDrip: new Float32Array(total),
     roofShelter: new Float32Array(total),
     canopyShelter: new Float32Array(total),
+    canopyTopY: new Float32Array(total),
+    canopyBotY: new Float32Array(total),
+    canopyPresent: new Uint8Array(total),
     firstGroup: new Int32Array(total),
     secondGroup: new Int32Array(total),
     dWaterSq: new Float32Array(total),
@@ -1379,6 +1421,9 @@ function acquireGridWorkspace(N: number): CouplingGridWorkspace {
   ws.overheadDrip.fill(0);
   ws.roofShelter.fill(0);
   ws.canopyShelter.fill(0);
+  ws.canopyTopY.fill(-1e9);
+  ws.canopyBotY.fill(1e9);
+  ws.canopyPresent.fill(0);
   ws.firstGroup.fill(0);
   ws.secondGroup.fill(0);
   return ws;
@@ -1562,6 +1607,7 @@ interface ScannedProxy {
   readonly groupId: number;
   readonly kind: 'water' | 'floor' | 'foliage' | 'solid';
   readonly explicitBeamHint: boolean;
+  readonly canopyEligible: boolean;
   readonly minX: number;
   readonly minY: number;
   readonly minZ: number;
@@ -1628,6 +1674,26 @@ function classifyMeshKind(mesh: THREE.Mesh, worldSx: number, worldSy: number, wo
     kind: 'solid',
     explicitBeamHint: OVERHEAD_BEAM_NAME_RE.test(name),
   };
+}
+
+function isCanopyEligibleMesh(
+  mesh: THREE.Mesh,
+  kind: 'water' | 'floor' | 'foliage' | 'solid',
+  canopyInclude?: (mesh: THREE.Mesh) => boolean,
+): boolean {
+  if (kind === 'floor' || kind === 'water') return false;
+  const ud = mesh.userData as Record<string, unknown> | undefined;
+  if (
+    ud?.attachment === 'decal' ||
+    ud?.role === 'decal' ||
+    ud?.isDecal === true ||
+    ud?.isParticle === true
+  ) {
+    return false;
+  }
+  if (mesh.name && DECAL_PARTICLE_NAME_RE.test(mesh.name)) return false;
+  if (canopyInclude) return canopyInclude(mesh) === true;
+  return true;
 }
 
 /**
@@ -1737,6 +1803,7 @@ export function buildWorldCouplingField(
         const wsy = tmpWorldBox[4] - tmpWorldBox[1];
         const wsz = tmpWorldBox[5] - tmpWorldBox[2];
         const { kind, explicitBeamHint } = classifyMeshKind(obj, wsx, wsy, wsz);
+        const canopyEligible = isCanopyEligibleMesh(obj, kind, options.canopyInclude);
         if (kind === 'water') waterSurfaces++;
         else if (kind === 'floor') floorSurfaces++;
 
@@ -1794,6 +1861,7 @@ export function buildWorldCouplingField(
             groupId: gid,
             kind,
             explicitBeamHint,
+            canopyEligible,
             minX,
             minY,
             minZ,
@@ -1815,6 +1883,7 @@ export function buildWorldCouplingField(
       const wsy = tmpWorldBox[4] - tmpWorldBox[1];
       const wsz = tmpWorldBox[5] - tmpWorldBox[2];
       const { kind, explicitBeamHint } = classifyMeshKind(obj, wsx, wsy, wsz);
+      const canopyEligible = isCanopyEligibleMesh(obj, kind, options.canopyInclude);
       if (kind === 'water') waterSurfaces++;
       else if (kind === 'floor') floorSurfaces++;
 
@@ -1879,6 +1948,7 @@ export function buildWorldCouplingField(
           groupId: gid,
           kind,
           explicitBeamHint,
+          canopyEligible,
           minX,
           minY,
           minZ,
@@ -1941,6 +2011,9 @@ export function buildWorldCouplingField(
     overheadDrip,
     roofShelter,
     canopyShelter,
+    canopyTopY,
+    canopyBotY,
+    canopyPresent,
     firstGroup,
     secondGroup,
     dWaterSq,
@@ -1993,6 +2066,7 @@ export function buildWorldCouplingField(
 
   const radCellsX = Math.max(1, Math.ceil(BLEED_RADIUS / cellSizeX));
   const radCellsZ = Math.max(1, Math.ceil(BLEED_RADIUS / cellSizeZ));
+  const canopyMinH = Math.max(0.4, options.canopyMinHeightMeters ?? 1.2);
 
   for (let p = 0; p < proxies.length; p++) {
     const pr = proxies[p];
@@ -2006,14 +2080,26 @@ export function buildWorldCouplingField(
     const refFloorY = supportY[centerIdx];
 
     if (pr.kind === 'foliage') {
+      const fsx = pr.maxX - pr.minX;
+      const fsz = pr.maxZ - pr.minZ;
       if (pr.maxY > refFloorY + 0.75) {
         canopyOccluders++;
+        const stampTop =
+          pr.canopyEligible &&
+          pr.maxY > refFloorY + canopyMinH &&
+          pr.minY > refFloorY + 0.55 &&
+          Math.max(fsx, fsz) >= 0.85;
         for (let iz = iz0; iz <= iz1; iz++) {
           const row = iz * N;
           for (let ix = ix0; ix <= ix1; ix++) {
             const c = row + ix;
             // Canopy shelter occupies [0.18, 0.56] so Komorebi dapples separate cleanly from >= 0.72 steel drip lines
             canopyShelter[c] = Math.min(0.56, canopyShelter[c] + 0.30);
+            if (stampTop) {
+              if (pr.maxY > canopyTopY[c]) canopyTopY[c] = pr.maxY;
+              if (pr.minY < canopyBotY[c]) canopyBotY[c] = pr.minY;
+              canopyPresent[c] = 1;
+            }
           }
         }
       } else {
@@ -2041,6 +2127,7 @@ export function buildWorldCouplingField(
       const isNarrowBeamOrFlange = minHoriz <= 1.55 || pr.explicitBeamHint && minHoriz <= 2.4;
       const edgeWidthCellsX = Math.max(1, Math.round(0.26 / cellSizeX));
       const edgeWidthCellsZ = Math.max(1, Math.round(0.26 / cellSizeZ));
+      const stampTop = pr.canopyEligible && pr.maxY > refFloorY + canopyMinH && pr.minY > refFloorY + 0.55;
 
       for (let iz = iz0; iz <= iz1; iz++) {
         const row = iz * N;
@@ -2057,6 +2144,11 @@ export function buildWorldCouplingField(
             if (onXEdge || onZEdge) {
               overheadDrip[c] = Math.max(overheadDrip[c], 0.92);
             }
+          }
+          if (stampTop) {
+            if (pr.maxY > canopyTopY[c]) canopyTopY[c] = pr.maxY;
+            if (pr.minY < canopyBotY[c]) canopyBotY[c] = pr.minY;
+            canopyPresent[c] = 1;
           }
         }
       }
@@ -2195,6 +2287,43 @@ export function buildWorldCouplingField(
     'runtime/world-prop-downward-bleed-field',
   );
 
+  const canopyRgba16 = new Uint16Array(totalCells * 4);
+  const hfUncovered = THREE.DataUtils.toHalfFloat(clampNum(minY - 1.0, -60000, 60000));
+  const hfZero = THREE.DataUtils.toHalfFloat(0);
+  const hfOne = THREE.DataUtils.toHalfFloat(1);
+  let activeCanopyHeightCells = 0;
+  for (let i = 0; i < totalCells; i++) {
+    const o4 = i * 4;
+    if (canopyPresent[i] === 0) {
+      canopyRgba16[o4] = hfUncovered;
+      canopyRgba16[o4 + 1] = hfZero;
+      canopyRgba16[o4 + 2] = hfUncovered;
+      canopyRgba16[o4 + 3] = hfOne;
+    } else {
+      activeCanopyHeightCells++;
+      canopyRgba16[o4] = THREE.DataUtils.toHalfFloat(clampNum(canopyTopY[i], -60000, 60000));
+      canopyRgba16[o4 + 1] = hfOne;
+      canopyRgba16[o4 + 2] = THREE.DataUtils.toHalfFloat(clampNum(canopyBotY[i], -60000, 60000));
+      canopyRgba16[o4 + 3] = hfOne;
+    }
+  }
+  const canopyTopHeightField = new THREE.DataTexture(
+    canopyRgba16,
+    N,
+    N,
+    THREE.RGBAFormat,
+    THREE.HalfFloatType,
+  );
+  canopyTopHeightField.name = 'runtime/world-canopy-top-height-field';
+  canopyTopHeightField.wrapS = THREE.ClampToEdgeWrapping;
+  canopyTopHeightField.wrapT = THREE.ClampToEdgeWrapping;
+  canopyTopHeightField.minFilter = THREE.LinearFilter;
+  canopyTopHeightField.magFilter = THREE.LinearFilter;
+  canopyTopHeightField.generateMipmaps = false;
+  canopyTopHeightField.unpackAlignment = 1;
+  canopyTopHeightField.colorSpace = THREE.NoColorSpace;
+  canopyTopHeightField.needsUpdate = true;
+
   const minXZVec = new THREE.Vector2(minX, minZ);
   const sizeXZVec = new THREE.Vector2(sizeX, sizeZ);
   const invSizeXZVec = new THREE.Vector2(invSizeX, invSizeZ);
@@ -2205,6 +2334,7 @@ export function buildWorldCouplingField(
     invSizeXZ: uniform(invSizeXZVec),
     minY: uniform(minY),
     sizeY: uniform(sizeY),
+    canopyTopHeightTex: canopyTopHeightField,
   };
 
   const bakeMs = Math.round((performance.now() - t0) * 100) / 100;
@@ -2220,6 +2350,7 @@ export function buildWorldCouplingField(
     activeWetCells,
     activeOverheadCells,
     activeCreviceCells,
+    activeCanopyHeightCells,
     meanGroundBounceLuma: Math.round((sumBounceLuma / totalCells) * 1000) / 1000,
   };
 
@@ -2230,6 +2361,7 @@ export function buildWorldCouplingField(
     groundNormalAndBleedField,
     groundIntrinsicAlbedoField,
     propDownwardBleedField,
+    canopyTopHeightField,
     resolution: N,
     bounds: { minX, minY, minZ, maxX, maxY, maxZ },
     minXZ: minXZVec,
@@ -2243,6 +2375,7 @@ export function buildWorldCouplingField(
       groundNormalAndBleedField.dispose();
       groundIntrinsicAlbedoField.dispose();
       propDownwardBleedField.dispose();
+      canopyTopHeightField.dispose();
     },
   };
 }
@@ -2269,7 +2402,12 @@ try {
   warmSlope.userData.attachment = 'ground';
   warmSlope.rotation.x = -1.2;
 
-  warmGroup.add(warmFloor, warmProp, warmSlope);
+  const gRoof = new THREE.BoxGeometry(1.4, 0.2, 1.4);
+  const warmRoof = new THREE.Mesh(gRoof, mProp);
+  warmRoof.name = 'warm_roof';
+  warmRoof.position.set(0, 2.2, 0);
+
+  warmGroup.add(warmFloor, warmProp, warmSlope, warmRoof);
   const warmField = buildWorldCouplingField(warmGroup, { resolution: 64 });
   warmField.dispose();
   gFloor.dispose();
@@ -2278,9 +2416,112 @@ try {
   mProp.dispose();
   gSlope.dispose();
   mSlope.dispose();
+  gRoof.dispose();
   _cachedWorkspace = createGridWorkspace(256);
 } catch {
   /* ignore */
+}
+
+const CANOPY_RING_DIRS: ReadonlyArray<readonly [number, number]> = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [0.70710678, 0.70710678],
+  [-0.70710678, 0.70710678],
+  [0.70710678, -0.70710678],
+  [-0.70710678, -0.70710678],
+];
+
+/**
+ * Pure camera-invariant 3D TSL overhead sky-visibility factor in `[minSkyVis, 1.0]`.
+ *
+ * Queries the top-down `canopyTopHeightField` at the fragment center plus 8 cardinal/diagonal
+ * offsets across near (`radiusNear`, default `1.2m`) and far (`radiusFar`, default `3.2m`) rings
+ * to distinguish deep stone archway vaults and under-eave overhangs from shallow exterior ledges.
+ * Downward-facing ceilings (`N.y <= -0.35`) attenuate strongest toward `minSkyVis` (`0.14`),
+ * vertical interior tunnel walls attenuate to `~0.25–0.42`, and open-sky surfaces return `1.0`.
+ */
+export function sampleOverheadSkyOcclusion(
+  worldPos: V3,
+  worldNormal: V3,
+  fieldUniforms: WorldCouplingFieldUniforms | WorldCouplingFieldHandle,
+  opts: OverheadSkyOcclusionOptions = {},
+): F {
+  const u = 'uniforms' in fieldUniforms ? fieldUniforms.uniforms : fieldUniforms;
+  const minSkyVis = clampNum(opts.minSkyVis ?? 0.14, 0.02, 1.0);
+  const threshold = Math.max(0.05, opts.heightThresholdM ?? 0.35);
+  const radiusNear = Math.max(0.2, opts.radiusNear ?? 1.2);
+  const radiusFar = Math.max(radiusNear + 0.2, opts.radiusFar ?? 3.2);
+  const normalBiasM = clampNum(opts.normalBiasM ?? 0.18, 0.0, 0.5);
+
+  const canopyTex = texture(u.canopyTopHeightTex);
+
+  const occludeFn = Fn(() => {
+    const N = safeNormalize3(worldNormal);
+    const queryXZ = vec2(worldPos.x, worldPos.z).add(vec2(N.x, N.z).mul(normalBiasM));
+
+    const sampleCoverAt = (xz: V2): F => {
+      const uvRaw = xz.sub(u.minXZ).mul(u.invSizeXZ);
+      const inBounds = uvRaw.x
+        .greaterThanEqual(0.0)
+        .and(uvRaw.x.lessThanEqual(1.0))
+        .and(uvRaw.y.greaterThanEqual(0.0))
+        .and(uvRaw.y.lessThanEqual(1.0))
+        .select(float(1.0), float(0.0));
+      const uvClamped = clamp(uvRaw, vec2(0.002, 0.002), vec2(0.998, 0.998));
+      // Explicit mip level 0 keeps sampling WGSL-uniformity-safe inside If() on WebGPU & WebGL2.
+      const tap = canopyTex.sample(uvClamped).level(float(0));
+      const heightAbove = smoothstep(
+        float(threshold * 0.45),
+        float(threshold * 1.05),
+        tap.r.sub(worldPos.y),
+      );
+      const presentMask = smoothstep(float(0.15), float(0.65), tap.g);
+      return heightAbove.mul(presentMask).mul(inBounds);
+    };
+
+    const c0 = sampleCoverAt(queryXZ);
+    const skyVisVar = float(1.0).toVar();
+
+    If(c0.greaterThan(0.005), () => {
+      let nearSum: F = float(0.0);
+      let farSum: F = float(0.0);
+      for (let i = 0; i < 4; i++) {
+        const [dxN, dzN] = CANOPY_RING_DIRS[i];
+        nearSum = nearSum.add(sampleCoverAt(queryXZ.add(vec2(dxN * radiusNear, dzN * radiusNear))));
+        const [dxF, dzF] = CANOPY_RING_DIRS[i + 4];
+        farSum = farSum.add(sampleCoverAt(queryXZ.add(vec2(dxF * radiusFar, dzF * radiusFar))));
+      }
+      const nearFrac = nearSum.mul(0.25);
+      const farFrac = farSum.mul(0.25);
+      const enclosure = clamp(
+        c0.mul(0.25).add(nearFrac.mul(0.50)).add(farFrac.mul(0.25)),
+        0.0,
+        1.0,
+      );
+
+      const minVis = float(minSkyVis);
+      const ceilEnc = smoothstep(float(0.20), float(0.78), enclosure);
+      const visCeil = mix(float(1.0), minVis, ceilEnc);
+
+      const wallMinVis = mix(minVis, float(1.0), 0.18);
+      const wallEnc = smoothstep(float(0.22), float(0.75), enclosure);
+      const visWall = mix(float(1.0), wallMinVis, wallEnc);
+
+      const floorMinVis = mix(minVis, float(1.0), 0.34);
+      const floorEnc = smoothstep(float(0.25), float(0.85), enclosure);
+      const visFloor = mix(float(1.0), floorMinVis, floorEnc);
+
+      const visNonCeil = mix(visWall, visFloor, smoothstep(float(0.15), float(0.85), N.y));
+      const rawVis = mix(visNonCeil, visCeil, smoothstep(float(0.05), float(-0.35), N.y));
+      skyVisVar.assign(clamp(mix(float(1.0), rawVis, c0), minVis, float(1.0)));
+    });
+
+    return skyVisVar;
+  });
+
+  return occludeFn();
 }
 
 /**
